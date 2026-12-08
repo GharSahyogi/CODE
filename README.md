@@ -25,6 +25,27 @@ Use Node.js 24 or newer. The app uses the built-in Node.js SQLite module and has
 
 The local database defaults to `data/pilot.sqlite`. Keep `.env` and the database out of source control. Use synthetic records while developing.
 
+## Deploy a demo on Railway
+
+This app can run as a small single-instance demo. The SQLite database must live on a Railway volume so records survive redeploys.
+
+1. Push the code to GitHub, create a Railway project from the `GharSahyogi/CODE` repository, and deploy the `main` branch. Use `npm start` as the start command.
+2. Attach a volume to the app service at `/data`.
+3. Set these service variables:
+
+   ```text
+   HOST=0.0.0.0
+   DB_PATH=/data/pilot.sqlite
+   COOKIE_SECURE=1
+   ADMIN_EMAIL=your-admin-email
+   ADMIN_PASSWORD=use-a-long-unique-password
+   ```
+
+   Leave `PORT` to Railway. Configure `/healthz` as the service health-check path.
+4. Generate a public domain and verify that `/healthz` returns `{"status":"ok"}`. Test registration and the manual introduction workflow with synthetic data, then redeploy once to confirm the database persists.
+
+Do not enter real family or professional records into a public demo. The app has no public access gate, account verification, safeguarding workflow, or support process yet. Back up the volume before using any non-disposable records.
+
 ## Try the manual introduction flow
 
 1. Register a professional, create a profile, and consent to profile review.

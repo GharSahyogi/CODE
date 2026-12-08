@@ -258,6 +258,14 @@ export async function handleRequest(req, res) {
   res.setHeader('Content-Security-Policy',"default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
   try {
     const path = new URL(req.url, 'http://localhost').pathname;
+    if (req.method === 'GET' && path === '/healthz') {
+      const database = get('SELECT 1 AS healthy');
+      if (database.healthy !== 1) fail(503, 'Service is not ready.');
+      res.setHeader('Cache-Control','no-store');
+      res.setHeader('Content-Type','application/json; charset=utf-8');
+      res.end(JSON.stringify({status:'ok'}));
+      return;
+    }
     if (path.startsWith('/api/')) {
       res.setHeader('Cache-Control','no-store');
       res.setHeader('Content-Type','application/json; charset=utf-8');
