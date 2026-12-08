@@ -1,0 +1,272 @@
+import { createServer } from 'node:http';
+import { DatabaseSync } from 'node:sqlite';
+import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
+import { promisify } from 'node:util';
+import { mkdirSync, readFileSync } from 'node:fs';
+import { dirname } from 'node:path';
+
+const databasePath = process.env.DB_PATH || 'data/pilot.sqlite';
+if (databasePath !== ':memory:') mkdirSync(dirname(databasePath), { recursive: true });
+const db = new DatabaseSync(databasePath);
+db.exec(`
+  PRAGMA foreign_keys = ON;
+  PRAGMA journal_mode = WAL;
+  CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY, email TEXT NOT NULL UNIQUE, name TEXT NOT NULL,
+    password TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('family','professional','admin'))
+  );
+  CREATE TABLE IF NOT EXISTS sessions (
+    token TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), expires INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS professionals (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id), category TEXT NOT NULL, locality TEXT NOT NULL,
+    experience INTEGER NOT NULL, skills TEXT NOT NULL, availability TEXT NOT NULL, charges INTEGER NOT NULL,
+    consent_at TEXT NOT NULL, visible INTEGER NOT NULL, approved INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE TABLE IF NOT EXISTS requirements (
+    id INTEGER PRIMARY KEY, family_id INTEGER NOT NULL REFERENCES users(id), category TEXT NOT NULL,
+    locality TEXT NOT NULL, schedule TEXT NOT NULL, budget INTEGER NOT NULL, details TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'submitted', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE TABLE IF NOT EXISTS enquiries (
+    id INTEGER PRIMARY KEY, requirement_id INTEGER NOT NULL REFERENCES requirements(id),
+    professional_id INTEGER NOT NULL REFERENCES professionals(user_id), status TEXT NOT NULL DEFAULT 'requested'
+  );
+  CREATE UNIQUE INDEX IF NOT EXISTS active_enquiry ON enquiries(requirement_id)
+    WHERE status IN ('requested','accepted','connected');
+  CREATE TABLE IF NOT EXISTS audit (
+    id INTEGER PRIMARY KEY, actor INTEGER NOT NULL REFERENCES users(id), action TEXT NOT NULL,
+    subject INTEGER NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  );
+`);
+const categories = ['Babysitting', 'Nanny services', 'Cooking', 'Elderly care'];
+const get = (sql, ...args) => db.prepare(sql).get(...args);
+const all = (sql, ...args) => db.prepare(sql).all(...args);
+const run = (sql, ...args) => db.prepare(sql).run(...args);
+const audit = (actor, action, subject) => run('INSERT INTO audit(actor,action,subject) VALUES (?,?,?)', actor, action, subject);
+function transaction(fn) {
+  db.exec('BEGIN IMMEDIATE');
+  try { const result = fn(); db.exec('COMMIT'); return result; }
+  catch (error) { db.exec('ROLLBACK'); throw error; }
+}
+const derive = promisify(scrypt);
+async function passwordHash(password, salt = randomBytes(16).toString('hex')) {
+  return salt + ':' + (await derive(password, salt, 64)).toString('hex');
+}
+const digest = value => createHash('sha256').update(value).digest('hex');
+const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+if (adminEmail && !get("SELECT id FROM users WHERE role='admin'")) {
+  if (!validEmail(adminEmail) || (process.env.ADMIN_PASSWORD?.length ?? 0) < 12) {
+    throw new Error('Set a valid ADMIN_EMAIL and an ADMIN_PASSWORD of at least 12 characters.');
+  }
+  run("INSERT INTO users(email,name,password,role) VALUES (?,'Pilot administrator',?,'admin')",
+    adminEmail, await passwordHash(process.env.ADMIN_PASSWORD));
+}
+const assets = new Map([
+  ['/', ['index.html','text/html; charset=utf-8']],
+  ['/app.js', ['app.js','text/javascript; charset=utf-8']],
+  ['/style.css', ['style.css','text/css; charset=utf-8']],
+]);
+const active = new Set(['submitted', 'declined']);
+function fail(status, message) { throw Object.assign(new Error(message), { status }); }
+function field(body, name, max, optional = false) {
+  const raw = body[name];
+  const value = typeof raw === 'string' ? raw.trim() : '';
+  if ((!optional && !value) || value.length > max) fail(400, 'Check the ' + name + ' field.');
+  return value;
+}
+function integer(body, name, max) {
+  if (body[name] === '' || body[name] == null) fail(400, 'Enter a number for ' + name + '.');
+  const value = Number(body[name]);
+  if (!Number.isSafeInteger(value) || value < 0 || value > max) fail(400, 'Check the ' + name + ' field.');
+  return value;
+}
+function category(body) {
+  if (!categories.includes(body.category)) fail(400, 'Choose a service category.');
+  return body.category;
+}
+function validEmail(email) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email); }
+async function jsonBody(req) {
+  if (!/^application\/json(?:;|$)/i.test(req.headers['content-type'] || '')) fail(415, 'Send a JSON request.');
+  let bytes = 0;
+  const chunks = [];
+  for await (const chunk of req) {
+    bytes += chunk.length;
+    if (bytes > 16384) fail(413, 'Request is too large.');
+    chunks.push(chunk);
+  }
+  let value;
+  try { value = JSON.parse(Buffer.concat(chunks).toString()); }
+  catch { fail(400, 'Invalid JSON request.'); }
+  if (!value || typeof value !== 'object' || Array.isArray(value)) fail(400, 'Invalid request.');
+  return value;
+}
+function requireRole(user, role) {
+  if (!user) fail(401, 'Sign in to continue.');
+  if (user.role !== role) fail(403, 'This action is unavailable for your account.');
+}
+const attempts = new Map();
+function limitAuth(req) {
+  const now = Date.now();
+  for (const [address, attempt] of attempts) if (attempt.until <= now) attempts.delete(address);
+  const address = req.socket.remoteAddress;
+  const attempt = attempts.get(address) ?? { count: 0, until: now + 60_000 };
+  attempts.set(address, attempt);
+  if (++attempt.count > 20) fail(429, 'Too many attempts. Try again in a minute.');
+}
+function setCookie(res, token, maxAge) {
+  const secure = process.env.COOKIE_SECURE === '1' ? '; Secure' : '';
+  res.setHeader('Set-Cookie', 'gs_session=' + token + '; Path=/; HttpOnly; SameSite=Strict; Max-Age=' + maxAge + secure);
+}
+async function api(req, res, path) {
+  const token = req.headers.cookie?.match(/(?:^|;\s*)gs_session=([a-f0-9]{64})(?:;|$)/)?.[1];
+  const session = token && digest(token);
+  const user = session && get(`SELECT u.id,u.name,u.email,u.role FROM users u
+    JOIN sessions s ON s.user_id=u.id WHERE s.token=? AND s.expires>?`, session, Date.now());
+  if (req.method === 'GET' && path === '/api/session') return { user: user || null, categories };
+  if (req.method === 'GET' && path === '/api/dashboard') {
+    if (!user) fail(401, 'Sign in to view your dashboard.');
+    const requirements = `SELECT r.*, u.name AS family_name FROM requirements r JOIN users u ON u.id=r.family_id`;
+    const enquiries = `SELECT e.*,r.category,r.locality,r.schedule,r.budget,u.name AS professional_name
+      FROM enquiries e JOIN requirements r ON r.id=e.requirement_id JOIN users u ON u.id=e.professional_id`;
+    if (user.role === 'family') return {
+      requirements: all(requirements + ' WHERE r.family_id=? ORDER BY r.id DESC', user.id),
+      enquiries: all(enquiries + ' WHERE r.family_id=? ORDER BY e.id DESC', user.id)
+    };
+    if (user.role === 'professional') return {
+      profile: get('SELECT * FROM professionals WHERE user_id=?', user.id) || null,
+      enquiries: all(enquiries + " WHERE e.professional_id=? AND e.status NOT IN ('cancelled') ORDER BY e.id DESC", user.id)
+    };
+    return {
+      requirements: all(requirements.replace('u.name AS family_name','u.name AS family_name, u.email AS family_email') + ' ORDER BY r.id DESC'),
+      professionals: all('SELECT p.*,u.name,u.email FROM professionals p JOIN users u ON u.id=p.user_id ORDER BY p.user_id DESC'),
+      enquiries: all(enquiries + ' ORDER BY e.id DESC')
+    };
+  }
+  if (req.method !== 'POST') fail(404, 'Page unavailable.');
+  const body = await jsonBody(req);
+  if (path === '/api/register' || path === '/api/login') {
+    limitAuth(req);
+    const email = field(body, 'email', 254).toLowerCase();
+    const password = typeof body.password === 'string' ? body.password : '';
+    if (!validEmail(email) || password.length > 128 || password.length < 12) fail(400, 'Use a valid email and a password of 12–128 characters.');
+    let account = get('SELECT * FROM users WHERE email=?', email);
+    if (path === '/api/register') {
+      const name = field(body, 'name', 80);
+      if (!['family','professional'].includes(body.role)) fail(400, 'Choose an account type.');
+      const hash = await passwordHash(password);
+      if (!run('INSERT OR IGNORE INTO users(email,name,password,role) VALUES (?,?,?,?)', email, name, hash, body.role).changes) {
+        fail(409, 'An account already exists for this email.');
+      }
+      account = get('SELECT * FROM users WHERE email=?', email);
+    } else {
+      const hash = await passwordHash(password, account?.password.split(':')[0] ?? 'unknown-account');
+      if (!account || !timingSafeEqual(Buffer.from(hash), Buffer.from(account.password))) fail(401, 'Email or password is incorrect.');
+    }
+    const newToken = randomBytes(32).toString('hex');
+    transaction(() => {
+      run('DELETE FROM sessions WHERE expires<=? OR token=?', Date.now(), session ?? '');
+      run('INSERT INTO sessions VALUES (?,?,?)', digest(newToken), account.id, Date.now() + 604800000);
+    });
+    setCookie(res, newToken, 604800);
+    return { ok: true };
+  }
+  if (path === '/api/logout') {
+    if (session) run('DELETE FROM sessions WHERE token=?', session);
+    setCookie(res, '', 0);
+    return { ok: true };
+  }
+  if (path === '/api/requirements') {
+    requireRole(user, 'family');
+    run('INSERT INTO requirements(family_id,category,locality,schedule,budget,details) VALUES (?,?,?,?,?,?)',
+      user.id, category(body), field(body,'locality',100), field(body,'schedule',180),
+      integer(body,'budget',1000000), field(body,'details',1200,true));
+  } else if (path === '/api/profile') {
+    requireRole(user, 'professional');
+    if (body.consent !== true) fail(400, 'Consent is required to save your profile.');
+    run(`INSERT INTO professionals VALUES (?,?,?,?,?,?,?,?,?,0)
+      ON CONFLICT(user_id) DO UPDATE SET category=excluded.category,locality=excluded.locality,
+      experience=excluded.experience,skills=excluded.skills,availability=excluded.availability,
+      charges=excluded.charges,consent_at=excluded.consent_at,visible=excluded.visible,approved=0`,
+      user.id, category(body), field(body,'locality',100), integer(body,'experience',80),
+      field(body,'skills',450), field(body,'availability',180), integer(body,'charges',1000000),
+      new Date().toISOString(), body.visible === true ? 1 : 0);
+  } else if (path === '/api/admin/review') {
+    requireRole(user, 'admin');
+    const id = integer(body,'id',Number.MAX_SAFE_INTEGER);
+    transaction(() => {
+      if (!run('UPDATE professionals SET approved=? WHERE user_id=?', body.approved === true ? 1 : 0, id).changes) fail(404, 'Profile unavailable.');
+      audit(user.id, body.approved === true ? 'profile_approved' : 'profile_unapproved', id);
+    });
+  } else if (path === '/api/admin/introduce') {
+    requireRole(user, 'admin');
+    const id = integer(body,'id',Number.MAX_SAFE_INTEGER);
+    transaction(() => {
+      const requirement = get('SELECT * FROM requirements WHERE id=?', id);
+      const profile = get('SELECT * FROM professionals WHERE user_id=?', integer(body,'professional',Number.MAX_SAFE_INTEGER));
+      if (!requirement || !active.has(requirement.status)) fail(409, 'This request cannot receive a new introduction.');
+      if (!profile?.approved || !profile.visible || profile.category !== requirement.category ||
+          profile.locality.toLowerCase() !== requirement.locality.toLowerCase()) {
+        fail(409, 'Choose an approved, available profile in the same service and locality.');
+      }
+      const result = run('INSERT INTO enquiries(requirement_id,professional_id) VALUES (?,?)', id, profile.user_id);
+      run("UPDATE requirements SET status='requested' WHERE id=?", id);
+      audit(user.id,'introduction_requested',result.lastInsertRowid);
+    });
+  } else if (path === '/api/enquiries/respond' || path === '/api/admin/connect') {
+    const connecting = path === '/api/admin/connect';
+    requireRole(user, connecting ? 'admin' : 'professional');
+    const id = integer(body,'id',Number.MAX_SAFE_INTEGER);
+    const next = connecting ? 'connected' : body.status;
+    if (!connecting && !['accepted','declined'].includes(next)) fail(400, 'Choose accept or decline.');
+    transaction(() => {
+      const enquiry = get('SELECT * FROM enquiries WHERE id=?', id);
+      if (!enquiry || (!connecting && enquiry.professional_id !== user.id)) fail(404, 'Introduction unavailable.');
+      if (enquiry.status !== (connecting ? 'accepted' : 'requested')) fail(409, 'This introduction has already changed.');
+      run('UPDATE enquiries SET status=? WHERE id=?', next, id);
+      run('UPDATE requirements SET status=? WHERE id=?', next, enquiry.requirement_id);
+      audit(user.id, 'introduction_' + next, id);
+    });
+  } else if (path === '/api/requirements/cancel') {
+    requireRole(user, 'family');
+    const id = integer(body,'id',Number.MAX_SAFE_INTEGER);
+    transaction(() => {
+      if (!run("UPDATE requirements SET status='cancelled' WHERE id=? AND family_id=? AND status NOT IN ('connected','cancelled')", id, user.id).changes) {
+        fail(409, 'This request cannot be cancelled.');
+      }
+      run("UPDATE enquiries SET status='cancelled' WHERE requirement_id=? AND status IN ('requested','accepted')", id);
+    });
+  } else fail(404, 'Action unavailable.');
+  return { ok: true };
+}
+export async function handleRequest(req, res) {
+  res.setHeader('X-Content-Type-Options','nosniff');
+  res.setHeader('Referrer-Policy','no-referrer');
+  res.setHeader('Content-Security-Policy',"default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
+  try {
+    const path = new URL(req.url, 'http://localhost').pathname;
+    if (path.startsWith('/api/')) {
+      res.setHeader('Cache-Control','no-store');
+      res.setHeader('Content-Type','application/json; charset=utf-8');
+      if (req.headers['sec-fetch-site'] === 'cross-site') fail(403, 'Cross-site requests are unavailable.');
+      res.end(JSON.stringify(await api(req,res,path)));
+    } else {
+      const asset = req.method === 'GET' && assets.get(path);
+      if (!asset) fail(404, 'Page unavailable.');
+      res.setHeader('Content-Type',asset[1]);
+      res.end(readFileSync(new URL('./public/' + asset[0], import.meta.url)));
+    }
+  } catch (error) {
+    res.statusCode = error.status || 500;
+    res.setHeader('Content-Type','application/json; charset=utf-8');
+    if (!error.status) console.error(error);
+    res.end(JSON.stringify({ error: error.status ? error.message : 'Something went wrong. Please try again.' }));
+  }
+}
+if (process.env.GHARS_TEST !== '1') {
+  const server = createServer(handleRequest);
+  const host = process.env.HOST || '127.0.0.1';
+  server.listen(Number(process.env.PORT ?? 3000), host, () => {
+    console.log('GharSahyogi listening at http://' + host + ':' + server.address().port);
+  });
+}

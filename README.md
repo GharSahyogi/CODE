@@ -1,29 +1,42 @@
 # GharSahyogi
 
-A private web pilot for arranging babysitting, nanny services, cooking and non-medical elderly care. Families submit requests, professionals register and provide profile details, and an administrator reviews profiles and facilitates introductions.
+GharSahyogi is an early-stage family-support platform concept for babysitting, nanny services, cooking and non-medical elderly care. The current local demo supports consent-based professional profiles, family requests and team-reviewed manual introductions. A locality-level pilot is still being explored; no customer traction, completed placements or AI integration is established.
+
+The product scope excludes maid and housekeeping services. Elderly care in this demo is non-medical. Profile approval records internal review only. Identity and background checks are outside the current workflow.
 
 ## Run locally
 
-Use Node.js 24 or newer. No dependency installation is required.
+Use Node.js 24 or newer. The app uses the built-in Node.js SQLite module and has no external package dependencies.
 
 1. Copy `.env.example` to `.env`.
-2. Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` with a password of at least 12 characters before starting. This creates the initial administrator if the database has none.
-3. Run `npm start` and open http://127.0.0.1:3000.
 
-Family and professional accounts are created via the website. Data persists in `data/pilot.sqlite`. Keep the database and `.env` out of source control.
+   ```sh
+   cp .env.example .env
+   ```
 
-## Try an introduction
+2. To create the first administrator, uncomment and set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env`. Use a valid email and a password of at least 12 characters.
+3. Start the app.
 
-1. Register a professional, enter a city and locality, choose a service and consent to introduction review.
-2. Register a family in a separate browser session. Submit a request using the same service and locality text.
-3. Sign in as the administrator. Approve the profile and request an introduction from the family request.
-4. Sign in as the professional and accept or decline. After acceptance, an administrator can use the contact details in the admin dashboard to coordinate the introduction offline and mark it connected.
+   ```sh
+   npm start
+   ```
 
-Profile approval confirms internal review only. No identity or background check is implied. Showing all four services and accepting private test requests does not establish pilot coverage in any locality. The initial match filter uses service and exact case-insensitive locality text. Admins review schedule, skills and charges manually.
+4. Open [http://127.0.0.1:3000](http://127.0.0.1:3000).
 
-## App integration
+The local database defaults to `data/pilot.sqlite`. Keep `.env` and the database out of source control. Use synthetic records while developing.
 
-The browser uses the JSON API in `server.mjs`. Key endpoints include `GET /api/session`, `GET /api/dashboard`, and POST routes for registration, login, requirements, professional profiles, introductions and acceptance. The initial authentication is a same-origin HTTP-only cookie. A future mobile client will need its own authenticated session flow. This version runs as a single Node process with SQLite. It is intended for local testing with synthetic records. Public operation requires a deployment environment, production authentication and operational trust and privacy processes.
+## Try the manual introduction flow
 
-Run `npm test` for the end-to-end API checks.
-# CODE
+1. Register a professional, create a profile, and consent to profile review.
+2. In a separate browser session, register a family and submit a request with the same service and locality.
+3. Sign in as the administrator, review the profile and request an introduction.
+4. Sign in as the professional and accept or decline. After acceptance, the administrator can coordinate next steps offline and mark the introduction connected.
+
+Run the existing workflow checks with `npm test`.
+
+## Current product boundaries
+
+- Matches use the same service and exact case-insensitive locality text; the administrator reviews schedule, skills and charges manually.
+- No identity or background checks, clinical care, AI matching or production deployment are included.
+- The first locality, first launch category, safeguarding process and pricing model remain open decisions.
+- Do not present proposed pilot targets as completed outcomes.

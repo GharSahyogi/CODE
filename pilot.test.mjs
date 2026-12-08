@@ -1,0 +1,56 @@
+import assert from 'node:assert/strict';
+import { Readable } from 'node:stream';
+import { test } from 'node:test';
+
+test('family, professional and administrator complete an introduction with isolated accounts', async () => {
+  const password = 'Local-pilot-password-123';
+  Object.assign(process.env, {GHARS_TEST:'1', DB_PATH:':memory:',
+    ADMIN_EMAIL:'admin@example.test', ADMIN_PASSWORD:password, COOKIE_SECURE:'0'});
+  const {handleRequest} = await import('./server.mjs');
+  async function exchange(path, body, cookie) {
+    const req = Object.assign(Readable.from(body === undefined ? [] : [Buffer.from(JSON.stringify(body))]), {
+      url:path, method:body === undefined ? 'GET' : 'POST', socket:{remoteAddress:'test'},
+      headers:{...(body === undefined ? {} : {'content-type':'application/json'}), ...(cookie ? {cookie} : {})}
+    });
+    const headers = new Map();
+    const res = {statusCode:200, setHeader:(key,value) => headers.set(key,value), end(value) { this.body = String(value); }};
+    await handleRequest(req,res);
+    return {status:res.statusCode, body:res.body, cookie:headers.get('Set-Cookie')?.split(';')[0]};
+  }
+  async function request(path, body, cookie, expected = 200) {
+    const response = await exchange('/api/' + path,body,cookie);
+    const result = JSON.parse(response.body);
+    assert.equal(response.status, expected, response.body);
+    return {result, cookie:response.cookie};
+  }
+  const signUp = (name,role) => request('register',{password,name,role,email:name + '@example.test'});
+  const admin = await request('login',{email:'admin@example.test',password});
+  const family = await signUp('family','family');
+  const otherFamily = await signUp('other','family');
+  const professional = await signUp('professional','professional');
+  const service = {category:'Cooking',locality:'Test locality'};
+  assert.match((await exchange('/')).body, /One Family\. Every Essential Need\. One Platform\./);
+  await request('dashboard',undefined,undefined,401);
+  await request('requirements',{...service,schedule:'Weekday evenings',budget:4000},family.cookie);
+  await request('profile',{...service,experience:3,skills:'Meal preparation',availability:'Weekday evenings',
+    charges:4000,consent:true,visible:true},professional.cookie);
+  const initial = (await request('dashboard',undefined,admin.cookie)).result;
+  const id = initial.requirements[0].id;
+  const professionalId = initial.professionals[0].user_id;
+  await request('admin/review',{id:professionalId,approved:true},family.cookie,403);
+  assert.equal((await request('dashboard',undefined,otherFamily.cookie)).result.requirements.length,0);
+  await request('requirements/cancel',{id},otherFamily.cookie,409);
+  await request('admin/introduce',{id,professional:professionalId},admin.cookie,409);
+  await request('admin/review',{id:professionalId,approved:true},admin.cookie);
+  await request('admin/introduce',{id,professional:professionalId},admin.cookie);
+  await request('admin/introduce',{id,professional:professionalId},admin.cookie,409);
+  const enquiry = (await request('dashboard',undefined,professional.cookie)).result.enquiries[0];
+  assert.equal(enquiry.status,'requested');
+  await request('enquiries/respond',{id:enquiry.id,status:'accepted'},professional.cookie);
+  await request('admin/connect',{id:enquiry.id},admin.cookie);
+  const complete = (await request('dashboard',undefined,family.cookie)).result;
+  assert.equal(complete.requirements[0].status,'connected');
+  assert.equal(complete.enquiries[0].professional_name,'professional');
+  await request('logout',{},family.cookie);
+  await request('dashboard',undefined,family.cookie,401);
+});
