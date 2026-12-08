@@ -14,6 +14,7 @@ const escape = value => String(value ?? '').replace(/[&<>"']/g, character => ({
   '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
 })[character]);
 const money = value => new Intl.NumberFormat('en-IN', { style:'currency', currency:'INR', maximumFractionDigits:0 }).format(value);
+const normalizeLocality = value => String(value ?? '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('en-IN');
 function notify(message) {
   notice.textContent = message;
   notice.hidden = false;
@@ -37,7 +38,8 @@ function field(label,name,value='',type='text',extra='') {
 }
 function category(value) {
   return `<label>Service<select name="category" required>${categories.map(item =>
-    `<option ${item === value ? 'selected' : ''}>${escape(item)}</option>`).join('')}</select></label>`;
+    `<option ${item === value ? 'selected' : ''}>${escape(item)}</option>`).join('')}</select>
+    <small>Babysitting is occasional or time-bounded; nanny services are regular childcare. Elderly care in this demo is non-medical.</small></label>`;
 }
 function form(path, fields, label, message) {
   return `<form data-api="${path}" data-message="${message}">${fields}<p class="error" role="alert" hidden></p><button>${label}</button></form>`;
@@ -45,7 +47,7 @@ function form(path, fields, label, message) {
 function auth(role) {
   const register = Boolean(role);
   const description = register
-    ? 'Create an account to take part in the GharSahyogi pilot.'
+    ? 'Create an account to use the GharSahyogi demo.'
     : 'Access your GharSahyogi dashboard.';
   const fields = (register ? `<input type="hidden" name="role" value="${role}">
     ${field('Your name','name','','text','required maxlength="80" autocomplete="name"')}` : '') +
@@ -75,9 +77,9 @@ function enquiry(item) {
 function family(data) {
   const fields = category(preferredCategory) +
     field('City and locality or PIN code','locality','','text','required maxlength="100"') +
-    field('Days and times needed','schedule','','text','required maxlength="180"') +
+    field('Days, hours and frequency','schedule','','text','required maxlength="180" placeholder="For example, weekdays 3–7 pm, ongoing"') +
     field('Budget in ₹','budget','','number','required min="0" max="1000000"') +
-    '<label>Additional details<textarea name="details" maxlength="1200"></textarea></label><small>Keep names of children, home addresses and medical details out of this form.</small>';
+    '<label>Duties or preferences<textarea name="details" maxlength="1200" placeholder="Share the tasks and service details that matter to you."></textarea><small>For cooking, include meal count or cuisine; for care, describe non-medical duties. Don’t include names, home addresses or medical details.</small></label>';
   return panel('Request support', form('requirements',fields,'Submit request','Request submitted.')) +
     panel('Your requests', data.requirements.map(item => row(requirement(item) +
       (['connected','cancelled'].includes(item.status) ? '' : action('Cancel request','requirements/cancel',item.id))
@@ -91,12 +93,12 @@ function professional(data) {
   const fields = category(p.category) +
     field('City and locality or PIN code','locality',p.locality,'text','required maxlength="100"') +
     field('Years of experience','experience',p.experience,'number','required min="0" max="80"') +
-    field('Skills and languages','skills',p.skills,'text','required maxlength="450"') +
+    field('Skills, duties and languages offered','skills',p.skills,'text','required maxlength="450"') +
     field('Days and times available','availability',p.availability,'text','required maxlength="180"') +
     field('Expected charges in ₹','charges',p.charges,'number','required min="0" max="1000000"') +
     `<label class="check"><input type="checkbox" name="visible" ${p.visible || !data.profile ? 'checked' : ''}> Consider my profile for introductions</label>
     <label class="check"><input type="checkbox" name="consent" required> I consent to GharSahyogi using these details to review my profile and facilitate introductions.</label>`;
-  return panel('Your professional profile',(data.profile ? badge(p.approved ? 'Profile approved' : 'Awaiting profile review') : '') +
+  return panel('Your professional profile',(data.profile ? badge(p.approved ? 'Internal review complete' : 'Pending internal review') : '') +
     form('profile',fields,'Save profile','Profile saved for review.')) +
     panel('Introduction requests',data.enquiries.map(item => row(enquiry(item) + `<p>Budget ${money(item.budget)}</p>` +
       (item.status === 'requested' ? `<div class="actions">${action('Accept','enquiries/respond',item.id,'data-status="accepted"')}
@@ -105,15 +107,15 @@ function professional(data) {
 }
 function admin(data) {
   return panel('Review professional profiles',data.professionals.map(p => row(`<h3>${escape(p.name)}</h3>
-    ${badge(p.approved ? 'Profile approved' : 'Awaiting profile review')}
+    ${badge(p.approved ? 'Internal review complete' : 'Pending internal review')}
     <p>${escape(p.category)} · ${escape(p.locality)} · ${p.experience} years</p>
     <p>${escape(p.skills)} · ${escape(p.availability)} · ${money(p.charges)}</p>
     <p>${p.visible ? 'Open to introductions' : 'Profile paused'} · ${escape(p.email)}</p>
-    ${action(p.approved ? 'Remove profile approval' : 'Approve profile','admin/review',p.user_id,`data-approved="${!p.approved}"`)}`
+    ${action(p.approved ? 'Reopen internal review' : 'Mark internal review complete','admin/review',p.user_id,`data-approved="${!p.approved}"`)}`
   )).join('') || empty('No profiles awaiting review.')) +
   panel('Family requests', data.requirements.map(item => {
     const matches = data.professionals.filter(p => p.approved && p.visible && p.category === item.category &&
-      p.locality.toLowerCase() === item.locality.toLowerCase());
+      normalizeLocality(p.locality) === normalizeLocality(item.locality));
     const fields = `<input type="hidden" name="id" value="${item.id}"><label>Professional<select name="professional" required>
       ${matches.map(p => `<option value="${p.user_id}">${escape(p.name)} · ${escape(p.availability)} · ${money(p.charges)}</option>`).join('')}</select></label>`;
     return row(requirement(item) + `<p>Family account · ${escape(item.family_name)} · ${escape(item.family_email)}</p>` +
@@ -123,7 +125,26 @@ function admin(data) {
   }).join('') || empty('No family requests yet.')) +
   panel('Introductions',data.enquiries.map(item => row(enquiry(item) + `<p>${escape(item.professional_name)}</p>` +
     (item.status === 'accepted' ? action('Mark as connected','admin/connect',item.id) : '')
-  )).join('') || empty('No introductions yet.'));
+  )).join('') || empty('No introductions yet.')) +
+  panel('Recent workflow activity',data.activity.map(item => {
+    const descriptions = {
+      profile_approved: 'Profile marked internally reviewed',
+      profile_unapproved: 'Internal profile review removed',
+      professional_profile_saved: 'Professional profile created or updated',
+      requirement_submitted: 'Family request submitted',
+      requirement_cancelled: 'Family request cancelled',
+      introduction_requested: 'Manual introduction requested',
+      introduction_accepted: 'Professional accepted introduction',
+      introduction_declined: 'Professional declined introduction',
+      introduction_connected: 'Introduction marked connected'
+    };
+    const subjectType = item.action.startsWith('profile_') || item.action === 'professional_profile_saved'
+      ? 'Professional record'
+      : item.action.startsWith('requirement_') ? 'Family request' : 'Introduction record';
+    return row(`<p><strong>${escape(descriptions[item.action] || item.action)}</strong></p>
+      <p>${escape(item.actor_name)} · ${subjectType} #${escape(item.subject)}</p>
+      <small>${escape(item.created_at)} UTC</small>`);
+  }).join('') || empty('Profile review and introduction actions will appear here.'));
 }
 async function refresh() {
   const session = await api('session');
@@ -135,7 +156,8 @@ async function dashboard() {
   const data = await api('dashboard');
   const render = {family,professional,admin}[user.role];
   workspace(user.role === 'admin' ? 'Pilot administration' : 'Welcome, ' + user.name,
-    `<div class="dashboard-grid">${render(data)}</div>`);
+    `${user.role === 'admin' ? '<p class="muted">Profile approval records internal review only. Identity and background checks are not performed in this demo.</p>' : ''}
+    <div class="dashboard-grid">${render(data)}</div>`);
 }
 document.addEventListener('click', async event => {
   const button = event.target.closest('button[data-action],button[data-api]');

@@ -32,11 +32,14 @@ The local database defaults to `data/pilot.sqlite`. Keep `.env` and the database
 3. Sign in as the administrator, review the profile and request an introduction.
 4. Sign in as the professional and accept or decline. After acceptance, the administrator can coordinate next steps offline and mark the introduction connected.
 
+The administrator dashboard shows recent profile, request, review and introduction actions. Internal profile review is not identity verification or a background check.
+
 Run the existing workflow checks with `npm test`.
 
 ## Current product boundaries
 
-- Matches use the same service and exact case-insensitive locality text; the administrator reviews schedule, skills and charges manually.
+- Matches require the same service and locality text, compared case-insensitively with repeated whitespace collapsed. No approximate or map-based location matching is used. The administrator reviews schedule, duties, skills and charges manually.
+- Family requests capture days, hours and frequency, plus service-specific duties or preferences. Professionals describe their skills, duties, languages and availability.
 - No identity or background checks, clinical care, AI matching or production deployment are included.
 - The first locality, first launch category, safeguarding process and pricing model remain open decisions.
 - Do not present proposed pilot targets as completed outcomes.

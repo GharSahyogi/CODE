@@ -85,6 +85,10 @@ function category(body) {
   if (!categories.includes(body.category)) fail(400, 'Choose a service category.');
   return body.category;
 }
+function sameLocality(first, second) {
+  const normalize = value => value.trim().replace(/\s+/g, ' ').toLocaleLowerCase('en-IN');
+  return normalize(first) === normalize(second);
+}
 function validEmail(email) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email); }
 async function jsonBody(req) {
   if (!/^application\/json(?:;|$)/i.test(req.headers['content-type'] || '')) fail(415, 'Send a JSON request.');
@@ -140,7 +144,9 @@ async function api(req, res, path) {
     return {
       requirements: all(requirements.replace('u.name AS family_name','u.name AS family_name, u.email AS family_email') + ' ORDER BY r.id DESC'),
       professionals: all('SELECT p.*,u.name,u.email FROM professionals p JOIN users u ON u.id=p.user_id ORDER BY p.user_id DESC'),
-      enquiries: all(enquiries + ' ORDER BY e.id DESC')
+      enquiries: all(enquiries + ' ORDER BY e.id DESC'),
+      activity: all(`SELECT a.action,a.subject,a.created_at,u.name AS actor_name
+        FROM audit a JOIN users u ON u.id=a.actor ORDER BY a.id DESC LIMIT 50`)
     };
   }
   if (req.method !== 'POST') fail(404, 'Page unavailable.');
@@ -178,19 +184,25 @@ async function api(req, res, path) {
   }
   if (path === '/api/requirements') {
     requireRole(user, 'family');
-    run('INSERT INTO requirements(family_id,category,locality,schedule,budget,details) VALUES (?,?,?,?,?,?)',
-      user.id, category(body), field(body,'locality',100), field(body,'schedule',180),
-      integer(body,'budget',1000000), field(body,'details',1200,true));
+    transaction(() => {
+      const result = run('INSERT INTO requirements(family_id,category,locality,schedule,budget,details) VALUES (?,?,?,?,?,?)',
+        user.id, category(body), field(body,'locality',100), field(body,'schedule',180),
+        integer(body,'budget',1000000), field(body,'details',1200,true));
+      audit(user.id,'requirement_submitted',result.lastInsertRowid);
+    });
   } else if (path === '/api/profile') {
     requireRole(user, 'professional');
     if (body.consent !== true) fail(400, 'Consent is required to save your profile.');
-    run(`INSERT INTO professionals VALUES (?,?,?,?,?,?,?,?,?,0)
-      ON CONFLICT(user_id) DO UPDATE SET category=excluded.category,locality=excluded.locality,
-      experience=excluded.experience,skills=excluded.skills,availability=excluded.availability,
-      charges=excluded.charges,consent_at=excluded.consent_at,visible=excluded.visible,approved=0`,
-      user.id, category(body), field(body,'locality',100), integer(body,'experience',80),
-      field(body,'skills',450), field(body,'availability',180), integer(body,'charges',1000000),
-      new Date().toISOString(), body.visible === true ? 1 : 0);
+    transaction(() => {
+      run(`INSERT INTO professionals VALUES (?,?,?,?,?,?,?,?,?,0)
+        ON CONFLICT(user_id) DO UPDATE SET category=excluded.category,locality=excluded.locality,
+        experience=excluded.experience,skills=excluded.skills,availability=excluded.availability,
+        charges=excluded.charges,consent_at=excluded.consent_at,visible=excluded.visible,approved=0`,
+        user.id, category(body), field(body,'locality',100), integer(body,'experience',80),
+        field(body,'skills',450), field(body,'availability',180), integer(body,'charges',1000000),
+        new Date().toISOString(), body.visible === true ? 1 : 0);
+      audit(user.id,'professional_profile_saved',user.id);
+    });
   } else if (path === '/api/admin/review') {
     requireRole(user, 'admin');
     const id = integer(body,'id',Number.MAX_SAFE_INTEGER);
@@ -206,7 +218,7 @@ async function api(req, res, path) {
       const profile = get('SELECT * FROM professionals WHERE user_id=?', integer(body,'professional',Number.MAX_SAFE_INTEGER));
       if (!requirement || !active.has(requirement.status)) fail(409, 'This request cannot receive a new introduction.');
       if (!profile?.approved || !profile.visible || profile.category !== requirement.category ||
-          profile.locality.toLowerCase() !== requirement.locality.toLowerCase()) {
+          !sameLocality(profile.locality, requirement.locality)) {
         fail(409, 'Choose an approved, available profile in the same service and locality.');
       }
       const result = run('INSERT INTO enquiries(requirement_id,professional_id) VALUES (?,?)', id, profile.user_id);
@@ -235,6 +247,7 @@ async function api(req, res, path) {
         fail(409, 'This request cannot be cancelled.');
       }
       run("UPDATE enquiries SET status='cancelled' WHERE requirement_id=? AND status IN ('requested','accepted')", id);
+      audit(user.id,'requirement_cancelled',id);
     });
   } else fail(404, 'Action unavailable.');
   return { ok: true };
