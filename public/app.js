@@ -84,7 +84,7 @@ function form(path, fields, label, message) {
 function auth(role) {
   const register = Boolean(role);
   const description = register
-    ? 'Create an account to use the GharSahyogi demo.'
+    ? 'Create your GharSahyogi account.'
     : 'Access your GharSahyogi dashboard.';
   const fields = (register ? `<input type="hidden" name="role" value="${role}">
     ${field('Your name','name','','text','required maxlength="80" autocomplete="name"')}` : '') +

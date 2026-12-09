@@ -1,41 +1,33 @@
-# Founding 100 QR campaign
+# Founding 100 enrollment and QR campaign
 
-## Delivered pre-launch flow
+## Live customer flow
 
-`https://gharsahyogi.in/founding-100` is the campaign preview. Five mobile-first screens cover the welcome, proposed benefits, illustrative membership card, launch steps and thank-you. There is no mandatory registration, contact collection, payment, actual coupon or activation in this journey.
+Open https://gharsahyogi.in/founding-100. The five pages introduce the community, explain proposed benefits, enroll the family and display its card, explain launch-time steps, and say thank you. The page uses the official brand, supplied family imagery, responsive layouts and reduced-motion support.
 
-Benefits remain explicitly proposed as requested. The campaign targets the first 100 surveyed Gurugram households across the existing four services. This is separate from the broader nationwide product roadmap.
+Browsing requires no account or payment. To enroll, create or sign in to a family account from the Membership page. The website returns to the campaign after signup/login. Enter a 10-digit Indian mobile number and locality. The server assigns a real member ID from **GS-001 to GS-100**, saves it to the account and displays the personalized card. The SVG download contains the saved ID and display name. The customer dashboard's Founding membership link reopens the card.
 
-## Unique household invitations and QR sheets
+An account can enroll only once; retries return its existing ID. A mobile number already used for enrollment cannot be used by a different account. Mobile and email ownership are not yet verified, so these checks do not establish unique household identity. Staff should reconcile memberships with survey records.
 
-1. Sign in to the deployed website as an administrator and open **Founding 100**.
-2. The server prepares the 100 random 256-bit links automatically on startup. **Create 100 invitations** is also available as an idempotent recovery action. It preserves existing links and does not re-enable revoked invitations.
-3. Associate each invitation with an anonymous survey reference. Keep names, contact details and communication permissions in the existing survey system; do not put personal data in the reference or URL.
-4. Download the printable QR sheets. Open the downloaded HTML file, then print or save as PDF at 100% scale. The SVG QR artwork includes a four-module white quiet zone and Q error correction.
-5. Verify that the destination domain is live. Test every printed QR on multiple physical phones before distribution. Do not distribute disabled invitations or the entire private sheet publicly.
+## IDs, capacity and invitations
 
-The QR fragment contains a random invitation token, not a name, telephone number or survey reference. It is sent to the server through a POST body to validate the invitation and record an open. Reloads count as additional opens; scan counts are not unique-person counts. The preview URL does not mark a household as invited.
+The server prepares a stable batch of 100 random 256-bit invitation links on startup. Existing links survive restart and redeploy on the persistent database. An invitation claims its assigned slot; enrollment without an invitation takes the next enabled, unclaimed slot. A transaction prevents double allocation, and further enrollment is rejected when all enabled slots are claimed.
 
-Admin controls show first/last open, open count, activation status and hamper status. Invitations can be disabled or re-enabled; an unavailable invitation reveals no household details. Endpoints require admin authorization. Downloaded invitation links are private campaign material.
+## Administrator workflow
 
-## Deployment
+Sign in as administrator and open **Founding 100**. The page shows enrolled and opened counts, member IDs, mobile numbers/localities, anonymous survey references and invitation state. References should contain survey IDs rather than contact data.
 
-The website uses the existing Railway service and persistent volume. Run `npm ci` when installing dependencies. `PUBLIC_ORIGIN` defaults to `https://gharsahyogi.in`; set it explicitly if the final domain changes. The origin must use HTTPS outside localhost. Print QR sheets only after the final origin is confirmed; changing the origin does not redirect already-printed codes automatically.
+Download the printable QR sheets, open the HTML file and print or save as PDF at 100% scale. Each invitation has a unique QR with a four-module white quiet zone and Q error correction. Private sheets must stay with the team. The public QR files in `output/founding` point to the general campaign and do not identify a surveyed household.
 
-New database tables and the opt-in staff directory column are added without deleting existing data. Back up the persistent database before production changes.
+Test final printed codes on multiple phones before distribution. The test batch's 100 QR codes were independently decoded against their printed URLs. Open counts include reloads and are not unique-person counts.
 
-## Launch-time work still required
+## Deployment and privacy
 
-This pre-launch QR release deliberately does not issue real membership IDs, coupons or discount entitlements. The card uses `GS-PREVIEW` and `PREVIEW-NOT-VALID`.
+Use the existing Railway persistent database volume. `npm ci` installs the QR dependency. `PUBLIC_ORIGIN` defaults to https://gharsahyogi.in and must be HTTPS outside localhost. The origin determines printed destinations; changing it does not automatically redirect old printed codes.
 
-Before activation: finalize discount eligibility, economics, hamper budget, early-access dates, referral rewards and replacement/support procedures. Implement verified mobile ownership, account-linked activation, server-side booking discounts and notification providers. Use the separately recorded survey communication consents to determine permitted channels. No messages or calls are sent by this release.
+Invitation URLs contain random tokens, not contact details or survey references. Admin endpoints require administrator access. Family endpoints return only the signed-in family's membership. Membership data is not part of the public campaign response. Claims and admin changes are audited without passwords or session tokens.
 
-## Artifacts
+## Benefits and launch-time work
 
-`node scripts/founding-preview-qr.mjs` regenerates the public campaign preview PNG and SVG in `output/founding`. These are clearly named preview codes and do not replace the 100 household-specific QR sheets from the live admin panel.
+Membership enrollment is real and free. The lifetime 20% discount and other privileges remain **proposed**, as requested. Cards are not payment credentials or active coupons. No payment, coupon redemption, marketing message or call is triggered by enrollment.
 
-## Real enrollment update (supersedes preview-only membership above)
-
-Families can now sign in or create a family account and claim a real membership from screen 3. The system saves their mobile number (currently unverified) and locality, links the claim to their family account, and issues GS-001 through GS-100. An invitation claims its assigned slot; the public QR claims the next enabled, unclaimed slot. Each account can claim once; repeats return the same member ID. Once all 100 slots are filled, further claims are rejected. The customer dashboard links back to the saved card.
-
-Membership enrollment is real. The proposed discount, coupon, hamper and other benefits remain inactive. Mobile verification and promotional communication consent have not been implemented; no marketing communications are sent. An account does not prove unique household identity, and staff should reconcile claims with survey records.
+Mobile verification, account recovery, communication-consent collection/delivery providers and booking/payment integrations remain launch-time work. Benefits require approved economics, eligibility, dates, hamper budget and support/replacement processes before activation.
