@@ -9,7 +9,7 @@ Benefits remain explicitly proposed as requested. The campaign targets the first
 ## Unique household invitations and QR sheets
 
 1. Sign in to the deployed website as an administrator and open **Founding 100**.
-2. Click **Create 100 invitations**. This creates at most 100 random 256-bit links. Repeating it preserves all existing links and does not re-enable revoked invitations.
+2. The server prepares the 100 random 256-bit links automatically on startup. **Create 100 invitations** is also available as an idempotent recovery action. It preserves existing links and does not re-enable revoked invitations.
 3. Associate each invitation with an anonymous survey reference. Keep names, contact details and communication permissions in the existing survey system; do not put personal data in the reference or URL.
 4. Download the printable QR sheets. Open the downloaded HTML file, then print or save as PDF at 100% scale. The SVG QR artwork includes a four-module white quiet zone and Q error correction.
 5. Verify that the destination domain is live. Test every printed QR on multiple physical phones before distribution. Do not distribute disabled invitations or the entire private sheet publicly.

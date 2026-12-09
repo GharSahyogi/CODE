@@ -9,6 +9,7 @@ test('Founding 100 invitations are capped, private, stable and never activate on
   const transaction=fn=>{db.exec('BEGIN IMMEDIATE');try{const result=fn();db.exec('COMMIT');return result;}catch(e){db.exec('ROLLBACK');throw e;}};
   const campaign=foundingCampaign(db,transaction);
   const admin={id:1,role:'admin'};
+  assert.equal(db.prepare('SELECT count(*) AS total FROM founding_invitations').get().total,100);
   await assert.rejects(campaign('/api/admin/founding/create',{},null),{status:401});
   await assert.rejects(campaign('/api/admin/founding/list',{}, {id:2,role:'family'}),{status:403});
   await campaign('/api/admin/founding/create',{},admin);
