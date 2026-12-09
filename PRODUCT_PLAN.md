@@ -15,7 +15,7 @@ The Railway deployment is a testing environment. The goal is a real subscription
 
 Design direction: use the supplied reference screens for compact navigation, a customer sidebar, service discovery, staff profiles and a guided booking journey. Apply the official green/orange brand with readable typography and responsive layouts. The customer dashboard now prioritizes services, has real request/decision counts, and opens the request form after service selection. Staff browsing, subscription checkout, messaging and booking management remain separate implementation work; reference-screen reviews, verification badges, guarantees and prices are not real product data.
 
-1. Discovery: searchable service catalogue and shareable service detail pages are implemented. Next: city/locality selection and staff profiles. Show actual availability and explicit empty states.
+1. Discovery: searchable service catalogue and shareable service detail pages are implemented. Family-only staff directory now supports service/locality filters, pagination and explicit staff publishing consent. Only visible, internally reviewed, opted-in profiles appear. Next: structured cities/localities, employee staffing and actual bookable schedules.
 2. Subscription configuration: service scope, hours, frequency, duration, inclusions, transparent pricing and cancellation/replacement rules. Commercial rules are pending founder answers.
 3. Staff operations: employee onboarding, publishable profile consent, skills, service areas, shifts, leave and replacement assignments. Internal review must remain distinct from completed identity/background verification.
 4. Booking engine: subscription entitlement checks, available slots, atomic reservations, overlap prevention, confirmation, rescheduling and cancellation.
@@ -60,5 +60,7 @@ Use React Native with Expo and TypeScript as the proposed shared mobile stack. K
 - Complete privacy/terms, support ownership and deletion workflows; obtain founder sign-off on service area, launch category, verification criteria and pricing.
 
 ## Current milestone
+
+Founding 100 pre-launch campaign: five responsive QR pages, proposed-benefit labels, illustrative card, stable capped invitation batch, admin scan tracking and printable QR export. See FOUNDING_100.md. Production household invitations require the administrator to generate the batch on the deployed database. Activation, real coupons and launch notifications are separate launch-time work.
 
 Core introduction prototype plus the first shared API foundation. Public launch and mobile applications are not yet complete. Ship focused increments to GitHub; treat Railway auto-deploys as testing releases until release readiness is completed.

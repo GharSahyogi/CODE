@@ -5,6 +5,7 @@ import { promisify } from 'node:util';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { services } from './public/services.js';
+import { foundingCampaign } from './founding.mjs';
 
 const databasePath = process.env.DB_PATH || 'data/pilot.sqlite';
 if (databasePath !== ':memory:') mkdirSync(dirname(databasePath), { recursive: true });
@@ -41,6 +42,10 @@ db.exec(`
     subject INTEGER NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
   );
 `);
+// Existing profiles remain private until their owner explicitly opts in.
+if (!db.prepare('PRAGMA table_info(professionals)').all().some(column => column.name === 'directory_consent_at')) {
+  db.exec('ALTER TABLE professionals ADD COLUMN directory_consent_at TEXT');
+}
 const categories = services.map(service => service.name);
 const get = (sql, ...args) => db.prepare(sql).get(...args);
 const all = (sql, ...args) => db.prepare(sql).all(...args);
@@ -51,6 +56,7 @@ function transaction(fn) {
   try { const result = fn(); db.exec('COMMIT'); return result; }
   catch (error) { db.exec('ROLLBACK'); throw error; }
 }
+const founding = foundingCampaign(db,transaction);
 const derive = promisify(scrypt);
 async function passwordHash(password, salt = randomBytes(16).toString('hex')) {
   return salt + ':' + (await derive(password, salt, 64)).toString('hex');
@@ -70,6 +76,11 @@ const assets = new Map([
   ['/style.css', ['style.css','text/css; charset=utf-8']],
   ['/logo.png', ['logo.png','image/png']],
   ['/services.js', ['services.js','text/javascript; charset=utf-8']],
+  ['/founding-100', ['founding.html','text/html; charset=utf-8']],
+  ['/founding.js', ['founding.js','text/javascript; charset=utf-8']],
+  ['/founding-admin.js', ['founding-admin.js','text/javascript; charset=utf-8']],
+  ['/founding.css', ['founding.css','text/css; charset=utf-8']],
+  ['/founding-family-reference.png', ['founding-family-reference.png','image/png']],
   ['/api-client.js', ['api-client.js','text/javascript; charset=utf-8']],
 ]);
 const active = new Set(['submitted', 'declined']);
@@ -161,6 +172,22 @@ async function api(req, res, path) {
   }
   if (req.method !== 'POST') fail(404, 'Page unavailable.');
   const body = await jsonBody(req);
+  if (path.startsWith('/api/founding/') || path.startsWith('/api/admin/founding/')) return founding(path,body,user);
+  if (path === '/api/directory/search') {
+    requireRole(user, 'family');
+    const service = field(body,'category',80,true);
+    if (service && !categories.includes(service)) fail(400, 'Choose a service category.');
+    const locality = field(body,'locality',100,true).replace(/\s+/g,' ').toLocaleLowerCase('en-IN');
+    const offset = integer(body,'offset',1000000);
+    const conditions = `p.approved=1 AND p.visible=1 AND p.directory_consent_at IS NOT NULL
+      AND (?='' OR p.category=?) AND (?='' OR instr(lower(p.locality),?)>0)`;
+    const params = [service,service,locality,locality];
+    const total = get(`SELECT count(*) AS total FROM professionals p WHERE ${conditions}`, ...params).total;
+    const professionals = all(`SELECT p.user_id AS id,u.name,p.category,p.locality,p.experience,p.skills,p.availability
+      FROM professionals p JOIN users u ON u.id=p.user_id WHERE ${conditions}
+      ORDER BY p.user_id DESC LIMIT 12 OFFSET ?`, ...params,offset);
+    return {professionals,total,offset,hasMore:offset + professionals.length < total};
+  }
   if (['/api/account/name','/api/account/password','/api/account/revoke-sessions'].includes(path)) {
     if (!user) fail(401, 'Sign in to manage your account.');
     if (path === '/api/account/name') {
@@ -240,13 +267,15 @@ async function api(req, res, path) {
     requireRole(user, 'professional');
     if (body.consent !== true) fail(400, 'Consent is required to save your profile.');
     transaction(() => {
-      run(`INSERT INTO professionals VALUES (?,?,?,?,?,?,?,?,?,0)
+      run(`INSERT INTO professionals(user_id,category,locality,experience,skills,availability,charges,consent_at,visible,approved,directory_consent_at) VALUES (?,?,?,?,?,?,?,?,?,0,?)
         ON CONFLICT(user_id) DO UPDATE SET category=excluded.category,locality=excluded.locality,
         experience=excluded.experience,skills=excluded.skills,availability=excluded.availability,
-        charges=excluded.charges,consent_at=excluded.consent_at,visible=excluded.visible,approved=0`,
+        charges=excluded.charges,consent_at=excluded.consent_at,visible=excluded.visible,approved=0,
+        directory_consent_at=excluded.directory_consent_at`,
         user.id, category(body), field(body,'locality',100), integer(body,'experience',80),
         field(body,'skills',450), field(body,'availability',180), integer(body,'charges',1000000),
-        new Date().toISOString(), body.visible === true ? 1 : 0);
+        new Date().toISOString(), body.visible === true ? 1 : 0,
+        body.directoryConsent === true ? new Date().toISOString() : null);
       audit(user.id,'professional_profile_saved',user.id);
     });
   } else if (path === '/api/admin/review') {

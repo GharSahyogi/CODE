@@ -39,8 +39,9 @@ test('family, professional and administrator complete an introduction with isola
   assert.ok(catalogueServices.every(service => !('salary' in service) && !('email' in service)));
   await request('dashboard',undefined,undefined,401);
   await request('requirements',{...service,schedule:'Weekday evenings',budget:4000},family.cookie);
-  await request('profile',{...service,experience:3,skills:'Meal preparation',availability:'Weekday evenings',
-    charges:4000,consent:true,visible:true},professional.cookie);
+  const profile = {...service,experience:3,skills:'Meal preparation',availability:'Weekday evenings',
+    charges:4000,consent:true,visible:true};
+  await request('profile',profile,professional.cookie);
   const initial = (await request('dashboard',undefined,admin.cookie)).result;
   const id = initial.requirements[0].id;
   const professionalId = initial.professionals[0].user_id;
@@ -49,6 +50,18 @@ test('family, professional and administrator complete an introduction with isola
   await request('requirements/cancel',{id},otherFamily.cookie,409);
   await request('admin/introduce',{id,professional:professionalId},admin.cookie,409);
   await request('admin/review',{id:professionalId,approved:true},admin.cookie);
+  const search = {category:'Cooking',locality:'test',offset:0};
+  await request('directory/search',search,undefined,401);
+  await request('directory/search',search,professional.cookie,403);
+  assert.equal((await request('directory/search',search,family.cookie)).result.total,0);
+  await request('profile',{...profile,directoryConsent:true},professional.cookie);
+  assert.equal((await request('directory/search',search,family.cookie)).result.total,0);
+  await request('admin/review',{id:professionalId,approved:true},admin.cookie);
+  const listed = (await request('directory/search',search,family.cookie)).result;
+  assert.equal(listed.total,1);
+  assert.deepEqual(Object.keys(listed.professionals[0]).sort(),['id','name','category','locality','experience','skills','availability'].sort());
+  assert.equal((await request('directory/search',{...search,locality:'elsewhere'},family.cookie)).result.total,0);
+  await request('directory/search',{...search,offset:-1},family.cookie,400);
   await request('admin/introduce',{id,professional:professionalId},admin.cookie);
   await request('admin/introduce',{id,professional:professionalId},admin.cookie,409);
   const enquiry = (await request('dashboard',undefined,professional.cookie)).result.enquiries[0];
@@ -97,4 +110,7 @@ test('family, professional and administrator complete an introduction with isola
   await request('dashboard',undefined,webSession.cookie,401);
   await request('dashboard',undefined,replacement.cookie);
   await request('account/name',{name:'Anonymous'},undefined,401);
+  await request('profile',{...profile,directoryConsent:false},professional.cookie);
+  await request('admin/review',{id:professionalId,approved:true},admin.cookie);
+  assert.equal((await request('directory/search',search,replacement.cookie)).result.total,0);
 });

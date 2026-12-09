@@ -21,7 +21,15 @@ Family submits requirement → admin reviews a matching profile and requests int
 
 Mobile token support is a foundation, not a complete mobile identity system. Contact verification, recovery, device session controls and provider integrations are tracked in PRODUCT_PLAN.md.
 
-## Account settings
+## Staff directory
+
+`POST /api/v1/directory/search` requires a family session. Body: `{category:"",locality:"",offset:0}`. Empty category/locality means no filter; locality is a case-insensitive substring. Returns `{professionals,total,offset,hasMore}` with up to 12 profiles in a stable ID order. Invalid categories or offsets are rejected.
+
+Only internally reviewed, visible profiles with explicit directory consent appear. Returned fields are limited to ID, name, service category, locality, experience, skills and stated availability. Contact details, charges, consent timestamps and account credentials are excluded. Profiles are not available booking slots or confirmed employees.
+
+`POST /api/v1/profile` accepts `directoryConsent:true` to opt in; omission or false withdraws it. Existing profiles default to no directory consent. Saving a profile requires renewed internal review before listing.
+
+## Account settings endpoints
 
 These endpoints require a cookie or bearer session and accept POST JSON:
 
@@ -30,3 +38,9 @@ These endpoints require a cookie or bearer session and accept POST JSON:
 - `/api/v1/account/revoke-sessions`: `{}` revokes all other sessions while keeping the current session.
 
 Changes are recorded in the audit log without password or token contents. Password changes use the authentication attempt limit and reject concurrent stale updates. Password recovery without the current password still needs a verified delivery provider.
+
+## Founding 100
+
+`POST /api/v1/founding/visit` accepts `{token}` anonymously and returns only invitation recognition and the proposed-benefits/preview status. It records an open without activating membership. Invalid and disabled tokens return the same 404 response.
+
+Admin-only POST endpoints: `admin/founding/create` creates a stable batch capped at 100; `admin/founding/list` lists private campaign records and links; `admin/founding/export` additionally includes each QR as SVG; `admin/founding/update` accepts `{id,reference,enabled}` for anonymous household references and reversible invitation disabling. Contacts and communication consents remain in the survey system; none are collected by the anonymous QR pages.

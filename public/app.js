@@ -1,5 +1,6 @@
 import { createApiClient } from './api-client.js';
 import { services } from './services.js';
+import { foundingAdmin } from './founding-admin.js';
 const api = createApiClient();
 const main = document.querySelector('#main');
 const nav = document.querySelector('#nav');
@@ -149,6 +150,7 @@ function professional(data) {
     field('Days and times available','availability',p.availability,'text','required maxlength="180"') +
     field('Expected charges in ₹','charges',p.charges,'number','required min="0" max="1000000"') +
     `<label class="check"><input type="checkbox" name="visible" ${p.visible || !data.profile ? 'checked' : ''}> Consider my profile for introductions</label>
+    <label class="check"><input type="checkbox" name="directoryConsent" ${p.directory_consent_at ? 'checked' : ''}> Show my name, service, locality, experience, skills and availability to signed-in families in the staff directory. I can withdraw this by unchecking it and saving.</label>
     <label class="check"><input type="checkbox" name="consent" required> I consent to GharSahyogi using these details to review my profile and facilitate introductions.</label>`;
   return panel('Your professional profile',(data.profile ? badge(p.approved ? 'Internal review complete' : 'Pending internal review') : '') +
     form('profile',fields,'Save profile','Profile saved for review.')) +
@@ -214,6 +216,7 @@ async function refresh() {
   ({user,categories} = session);
   nav.innerHTML = user ? '<button class="secondary" data-action="dashboard">Dashboard</button><button class="text-button" data-action="account">Account</button><button class="text-button" data-action="logout">Sign out</button>' :
     '<a href="/#services">Services</a><button class="secondary" data-action="login">Sign in</button>';
+  if(user?.role === 'admin') nav.insertAdjacentHTML('afterbegin','<button class="text-button" data-action="founding-admin">Founding 100</button>');
 }
 async function dashboard() {
   const data = await api('dashboard');
@@ -226,7 +229,7 @@ async function dashboard() {
     section.classList.add('customer-workspace');
     section.innerHTML = `<aside class="customer-sidebar"><p class="sidebar-caption">YOUR WORKSPACE</p>
       <nav aria-label="Customer workspace"><button class="sidebar-current" data-action="dashboard">⌂ <span>Overview</span></button>
-      <a href="#customer-services">⌕ <span>Find support</span></a><a href="#customer-activity">▤ <span>My requests</span></a>
+      <button data-action="directory">⌕ <span>Browse staff</span></button><a href="#customer-activity">▤ <span>My requests</span></a>
       <a href="#customer-introductions">♡ <span>Introductions</span></a><button data-action="account">◉ <span>My account</span></button></nav>
       <div class="sidebar-note"><span class="eyebrow">GHARSAHYOGI</span><h2>Har ghar ka<br>bharosa.</h2><p>Support that fits the way you live.</p><a href="#customer-services">Explore services ↗</a></div></aside>
       <div class="customer-content">${section.innerHTML}</div>`;
@@ -247,6 +250,41 @@ function accountSettings() {
     ${panel('Other sessions','<p>Sign out on your other browsers and devices. This session stays signed in.</p>' +
       form('account/revoke-sessions','','Sign out other sessions','Other sessions signed out.'))}
     </div>`);
+}
+let directoryOffset = 0;
+let directoryRequest = 0;
+let directoryQuery = {category:'',locality:''};
+async function directory(reset = true) {
+  if (reset) {
+    directoryOffset = 0;
+    directoryQuery = {category:'',locality:''};
+    workspace('Find support for your home', `<button class="text-button" data-action="dashboard">← Your dashboard</button>
+      <p class="service-lead">Explore profiles shared by professionals with families. Our team currently coordinates introductions; a profile does not guarantee a bookable slot.</p>
+      <form data-directory-form class="directory-filters panel"><label>Service<select name="category"><option value="">All services</option>${services.map(service => `<option>${escape(service.name)}</option>`).join('')}</select></label>
+      ${field('Locality or PIN code','locality','','search','maxlength="100" placeholder="Search your area"')}
+      <button>Find staff</button></form><p class="muted">Profiles have completed internal review. This is not identity or background verification.</p>
+      <p role="status" data-directory-count></p><div class="directory-grid" data-directory-results></div>
+      <div class="actions directory-pagination"><button class="secondary" data-action="directory-prev" hidden>← Previous</button><button class="secondary" data-action="directory-next" hidden>Next →</button></div>`);
+  }
+  const results = main.querySelector('[data-directory-results]');
+  if (!results) return;
+  const count = main.querySelector('[data-directory-count]');
+  const requestNumber = ++directoryRequest;
+  count.textContent = 'Finding profiles…';
+  results.setAttribute('aria-busy','true');
+  try {
+    const data = await api('directory/search',{...directoryQuery,offset:directoryOffset});
+    if (!results.isConnected || requestNumber !== directoryRequest) return;
+    count.textContent = data.total ? `Showing ${directoryOffset + 1}–${directoryOffset + data.professionals.length} of ${data.total} profiles` : 'No profiles found in this search.';
+    results.innerHTML = data.professionals.map(p => `<article class="panel directory-card"><div class="directory-person"><span class="directory-avatar" aria-hidden="true">${escape(p.name.trim().slice(0,1).toLocaleUpperCase('en-IN'))}</span><div><h2>${escape(p.name)}</h2><p>${escape(p.category)} · ${escape(p.locality)}</p></div></div>
+      <p><strong>${p.experience} years</strong> of experience</p><p>${escape(p.skills)}</p>
+      <details><summary>Profile details</summary><h3>Availability shared by professional</h3><p>${escape(p.availability)}</p><p class="muted">Schedule and service arrangements need confirmation. No payment is collected here.</p></details>
+      <button class="secondary" data-action="directory-request" data-category="${escape(p.category)}" data-locality="${escape(p.locality)}">Request support in this area ↗</button></article>`).join('') || `<div class="panel directory-empty"><h2>Let’s find another way to help</h2><p>Try a nearby locality or another service. You can also share your requirements with the team.</p><button data-action="family">Create a support request</button></div>`;
+    main.querySelector('[data-action="directory-prev"]').hidden = directoryOffset === 0;
+    main.querySelector('[data-action="directory-next"]').hidden = !data.hasMore;
+  } catch (error) {
+    if (results.isConnected && requestNumber === directoryRequest) { count.textContent = error.message; results.innerHTML = ''; }
+  } finally { if (requestNumber === directoryRequest) results.removeAttribute('aria-busy'); }
 }
 function filterAdminRequests() {
   const search = main.querySelector('[data-request-search]');
@@ -290,6 +328,21 @@ document.addEventListener('click', async event => {
       await refresh();
       showHome();
       notify('Signed out.');
+    } else if (intent === 'founding-admin' && user?.role === 'admin') {
+      await foundingAdmin(workspace);
+    } else if (intent === 'directory') {
+      await directory();
+    } else if (intent === 'directory-next' || intent === 'directory-prev') {
+      directoryOffset = Math.max(0,directoryOffset + (intent === 'directory-next' ? 12 : -12));
+      await directory(false);
+    } else if (intent === 'directory-request') {
+      preferredCategory = selected;
+      await dashboard();
+      const request = main.querySelector('#customer-request');
+      request.open = true;
+      request.querySelector('[name="locality"]').value = button.dataset.locality;
+      request.scrollIntoView({behavior:'smooth',block:'start'});
+      request.querySelector('[name="schedule"]').focus({preventScroll:true});
     } else if (intent === 'request-service' && user?.role === 'family') {
       preferredCategory = selected;
       const request = main.querySelector('#customer-request');
@@ -316,6 +369,15 @@ document.addEventListener('click', async event => {
   finally { button.disabled = false; }
 });
 document.addEventListener('submit', async event => {
+  if (event.target.matches('[data-directory-form]')) {
+    event.preventDefault();
+    const submit = event.target.querySelector('button');
+    submit.disabled = true;
+    directoryQuery = Object.fromEntries(new FormData(event.target));
+    directoryOffset = 0;
+    try { await directory(false); } finally { submit.disabled = false; }
+    return;
+  }
   const form = event.target.closest('form[data-api]');
   if (!form) return;
   event.preventDefault();
