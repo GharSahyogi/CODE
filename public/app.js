@@ -36,13 +36,17 @@ function showHome() {
   main.innerHTML = landing;
   filterServices();
 }
+function servicePhoto(service) {
+  const photo = service.id === 'nanny' ? 'babysitting' : service.id;
+  return `<img class="service-photo" src="/marketplace/${photo}.jpg" alt="" width="146" height="88" loading="lazy">`;
+}
 function filterServices() {
   const input = main.querySelector('[data-service-search]');
   if (!input) return;
   const query = input.value.trim().toLocaleLowerCase('en-IN');
   const grid = main.querySelector('.service-grid');
   const matches = services.filter(service => `${service.name} ${service.summary} ${service.keywords}`.toLocaleLowerCase('en-IN').includes(query));
-  grid.innerHTML = matches.map(service => `<article class="service-card service-card-${service.id}"><span class="service-icon" aria-hidden="true">${service.icon}</span>
+  grid.innerHTML = matches.map(service => `<article class="service-card service-card-${service.id}">${servicePhoto(service)}
     <h3>${escape(service.name)}</h3><p>${escape(service.summary)}</p>
     <a class="service-link" href="#service/${service.id}">View service <span aria-hidden="true">↗</span></a></article>`).join('');
   main.querySelector('[data-service-count]').textContent = matches.length ? `${matches.length} services to explore` : 'No services match. Try cooking, nanny, babysitting or elderly care.';
@@ -130,7 +134,7 @@ function family(data) {
       <button class="text-button" data-action="account"><span aria-hidden="true">◉</span><span>Manage your account</span><span aria-hidden="true">↗</span></button>
     </nav>
     <section id="customer-services" class="customer-services"><div class="customer-section-heading"><div><p class="eyebrow">SUPPORT FOR YOUR EVERYDAY</p><h2>Explore our services</h2></div><p>Start with what your household needs.</p></div>
-    <div class="customer-service-grid">${services.map((service,index) => `<article class="customer-service-card service-tone-${index}"><span class="service-icon" aria-hidden="true">${service.icon}</span><h3>${escape(service.name)}</h3><p>${escape(service.summary)}</p><div class="customer-card-actions"><button class="text-button" data-action="request-service" data-category="${escape(service.name)}">Request support ↗</button><a href="#service/${service.id}">Details</a></div></article>`).join('')}</div></section>
+    <div class="customer-service-grid">${services.map((service,index) => `<article class="customer-service-card service-tone-${index}">${servicePhoto(service)}<h3>${escape(service.name)}</h3><p>${escape(service.summary)}</p><div class="customer-card-actions"><button class="text-button" data-action="request-service" data-category="${escape(service.name)}">Request support ↗</button><a href="#service/${service.id}">Details</a></div></article>`).join('')}</div></section>
     <details class="customer-request panel" id="customer-request"><summary><span>Tell us what you need</span><span class="muted">Create a support request</span></summary><p class="muted">Our team currently coordinates introductions. Subscription prices: To be declared. Booking and subscription checkout are not open yet.</p>${form('requirements',fields,'Submit request','Request submitted.')}</details>
     <section id="customer-activity"><div class="customer-section-heading"><div><p class="eyebrow">KEEP EVERYTHING IN ONE PLACE</p><h2>Your support activity</h2></div><p>Track requests and choose your next step.</p></div><div class="customer-activity-grid">` +
     panel('Your requests', data.requirements.map(item => row(requirement(item) +
@@ -226,19 +230,29 @@ async function dashboard() {
   workspace(user.role === 'admin' ? 'Operations dashboard' : user.role === 'family' ? 'Family dashboard' : 'Welcome, ' + user.name,
     `${user.role === 'admin' ? '<p class="muted">Profile approval records internal review only. Internal approval does not certify identity or background verification.</p>' : ''}
     <div class="${user.role === 'family' ? 'customer-dashboard' : 'dashboard-grid'}">${render(data)}</div>`);
-  if (user.role === 'family') {
-    const section = main.querySelector('.workspace');
-    section.classList.add('customer-workspace');
-    section.innerHTML = `<aside class="customer-sidebar"><p class="sidebar-caption">YOUR WORKSPACE</p>
-      <nav aria-label="Customer workspace"><button class="sidebar-current" data-action="dashboard">⌂ <span>Overview</span></button>
-      <button data-action="directory">⌕ <span>Browse staff</span></button><a href="#customer-activity">▤ <span>My requests</span></a>
-      <a href="#customer-introductions">♡ <span>Introductions</span></a><a href="/founding-100#step=3">☆ <span>My Founding card</span></a><button data-action="account">◉ <span>My account</span></button></nav>
-      <div class="sidebar-note"><span class="eyebrow">GHARSAHYOGI</span><h2>Har ghar ka<br>bharosa.</h2><p>Support that fits the way you live.</p><a href="#customer-services">Explore services ↗</a></div></aside>
-      <div class="customer-content">${section.innerHTML}</div>`;
-    document.body.classList.add('customer-mode');
-    section.querySelector('h1').focus();
-  }
+  if (user.role === 'family') familyNavigation('dashboard');
   filterAdminRequests();
+}
+function familyNavigation(active) {
+  const section = main.querySelector('.workspace');
+  const navItem = (action, icon, label) =>
+    `<button data-action="${action}" ${action === active ? 'class="sidebar-current" aria-current="page"' : ''}><span aria-hidden="true">${icon}</span> <span>${label}</span></button>`;
+  section.classList.add('customer-workspace');
+  const content = document.createElement('div');
+  content.className = 'customer-content';
+  content.append(...section.childNodes);
+  section.innerHTML = `<aside class="customer-sidebar">
+    <nav aria-label="Family workspace">
+      ${navItem('dashboard', '⌂', 'Dashboard')}
+      ${navItem('directory', '⌕', 'Find help')}
+      <button data-action="family-requests"><span aria-hidden="true">▤</span> <span>My requests</span></button>
+      <a href="/founding-100#step=3"><span aria-hidden="true">☆</span> <span>My Founding card</span></a>
+      ${navItem('account', '◉', 'My account')}
+    </nav>
+  </aside>`;
+  section.append(content);
+  document.body.classList.add('customer-mode');
+  content.querySelector('h1').focus();
 }
 function accountSettings() {
   workspace('Account settings', `<p>${escape(user.email)}</p>
@@ -252,6 +266,7 @@ function accountSettings() {
     ${panel('Other sessions','<p>Sign out on your other browsers and devices. This session stays signed in.</p>' +
       form('account/revoke-sessions','','Sign out other sessions','Other sessions signed out.'))}
     </div>`);
+  if (user.role === 'family') familyNavigation('account');
 }
 let directoryOffset = 0;
 let directoryRequest = 0;
@@ -260,13 +275,14 @@ async function directory(reset = true) {
   if (reset) {
     directoryOffset = 0;
     directoryQuery = {category:'',locality:''};
-    workspace('Find support for your home', `<button class="text-button" data-action="dashboard">← Your dashboard</button>
+    workspace('Find help near you', `
       <p class="service-lead">Explore profiles shared by professionals with families. Our team currently coordinates introductions; a profile does not guarantee a bookable slot.</p>
       <form data-directory-form class="directory-filters panel"><label>Service<select name="category"><option value="">All services</option>${services.map(service => `<option>${escape(service.name)}</option>`).join('')}</select></label>
       ${field('Locality or PIN code','locality','','search','maxlength="100" placeholder="Search your area"')}
       <button>Find staff</button></form><p class="muted">Profiles have completed internal review. This is not identity or background verification.</p>
       <p role="status" data-directory-count></p><div class="directory-grid" data-directory-results></div>
       <div class="actions directory-pagination"><button class="secondary" data-action="directory-prev" hidden>← Previous</button><button class="secondary" data-action="directory-next" hidden>Next →</button></div>`);
+    familyNavigation('directory');
   }
   const results = main.querySelector('[data-directory-results]');
   if (!results) return;
@@ -332,6 +348,9 @@ document.addEventListener('click', async event => {
       notify('Signed out.');
     } else if (intent === 'founding-admin' && user?.role === 'admin') {
       await foundingAdmin(workspace);
+    } else if (intent === 'family-requests' && user?.role === 'family') {
+      if (!main.querySelector('#customer-activity')) await dashboard();
+      main.querySelector('#customer-activity').scrollIntoView({block:'start'});
     } else if (intent === 'directory') {
       await directory();
     } else if (intent === 'directory-next' || intent === 'directory-prev') {

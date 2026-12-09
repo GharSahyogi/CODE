@@ -88,3 +88,29 @@ footer nav a, footer nav .text-button { color: inherit; }
   .site-header nav button { padding-inline: .65rem; font-size: .83rem; }
   .service-grid { grid-template-columns: 1fr; }
 }
+
+.home-hero { background: #f4eee5; }
+.home-hero-inner { padding-block: clamp(2.25rem, 4vw, 4.5rem); }
+.home-hero-photo { object-position: 75% 34%; }
+.service-photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 5 / 3;
+  object-fit: cover;
+  border-radius: 10px;
+}
+.service-grid .service-card { padding: .75rem 1rem 1rem; }
+.service-grid .service-photo { margin-bottom: .9rem; }
+.service-card h3 { margin: .15rem 0; }
+.customer-service-card .service-photo { margin-bottom: .75rem; }
+.customer-workspace .directory-filters { margin-top: 1.5rem; }
+.customer-workspace .directory-grid,
+.customer-workspace .dashboard-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.directory-card { display: flex; flex-direction: column; align-items: start; gap: .6rem; }
+.directory-card > button { margin-top: auto; }
+#customer-activity { scroll-margin-top: 6rem; }
+@media (max-width: 720px) {
+  .customer-workspace .directory-grid,
+  .customer-workspace .dashboard-grid { grid-template-columns: 1fr; }
+}
