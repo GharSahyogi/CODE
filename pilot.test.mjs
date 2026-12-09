@@ -7,10 +7,10 @@ test('family, professional and administrator complete an introduction with isola
   Object.assign(process.env, {GHARS_TEST:'1', DB_PATH:':memory:',
     ADMIN_EMAIL:'admin@example.test', ADMIN_PASSWORD:password, COOKIE_SECURE:'0'});
   const {handleRequest} = await import('./server.mjs');
-  async function exchange(path, body, cookie) {
+  async function exchange(path, body, cookie, extraHeaders = {}) {
     const req = Object.assign(Readable.from(body === undefined ? [] : [Buffer.from(JSON.stringify(body))]), {
       url:path, method:body === undefined ? 'GET' : 'POST', socket:{remoteAddress:'test'},
-      headers:{...(body === undefined ? {} : {'content-type':'application/json'}), ...(cookie ? {cookie} : {})}
+      headers:{...(body === undefined ? {} : {'content-type':'application/json'}), ...(cookie ? {cookie} : {}), ...extraHeaders}
     });
     const headers = new Map();
     const res = {statusCode:200, setHeader:(key,value) => headers.set(key,value), end(value) { this.body = String(value); }};
@@ -47,10 +47,26 @@ test('family, professional and administrator complete an introduction with isola
   const enquiry = (await request('dashboard',undefined,professional.cookie)).result.enquiries[0];
   assert.equal(enquiry.status,'requested');
   await request('enquiries/respond',{id:enquiry.id,status:'accepted'},professional.cookie);
+  await request('admin/connect',{id:enquiry.id},admin.cookie,409);
+  await request('family/respond',{id:enquiry.id,status:'accepted'},otherFamily.cookie,409);
+  await request('family/respond',{id:enquiry.id,status:'accepted'},professional.cookie,403);
+  await request('family/respond',{id:enquiry.id,status:'accepted'},family.cookie);
   await request('admin/connect',{id:enquiry.id},admin.cookie);
   const complete = (await request('dashboard',undefined,family.cookie)).result;
   assert.equal(complete.requirements[0].status,'connected');
   assert.equal(complete.enquiries[0].professional_name,'professional');
   await request('logout',{},family.cookie);
   await request('dashboard',undefined,family.cookie,401);
+  const mobileLogin = await exchange('/api/v1/mobile/login',{email:'family@example.test',password});
+  assert.equal(mobileLogin.status,200);
+  assert.equal(mobileLogin.cookie,undefined);
+  const {accessToken} = JSON.parse(mobileLogin.body);
+  assert.match(accessToken,/^[a-f0-9]{64}$/);
+  const mobileHeaders = {authorization:`Bearer ${accessToken}`};
+  const mobileDashboard = await exchange('/api/v1/dashboard',undefined,undefined,mobileHeaders);
+  assert.equal(mobileDashboard.status,200);
+  assert.equal(JSON.parse(mobileDashboard.body).requirements[0].status,'connected');
+  assert.equal((await exchange('/api/v1/dashboard',undefined,admin.cookie,{authorization:'Bearer invalid'})).status,401);
+  await exchange('/api/v1/logout',{},undefined,mobileHeaders);
+  assert.equal((await exchange('/api/v1/dashboard',undefined,undefined,mobileHeaders)).status,401);
 });

@@ -1,5 +1,7 @@
 # GharSahyogi
 
+See [PRODUCT_PLAN.md](PRODUCT_PLAN.md) for the web, Android and iOS launch roadmap and [API.md](API.md) for the shared API and native session contract. The current deployment is for testing; launch development is in progress.
+
 GharSahyogi is an early-stage family-support platform concept for babysitting, nanny services, cooking and non-medical elderly care. The current local demo supports consent-based professional profiles, family requests and team-reviewed manual introductions. A locality-level pilot is still being explored; no customer traction, completed placements or AI integration is established.
 
 The product scope excludes maid and housekeeping services. Elderly care in this demo is non-medical. Profile approval records internal review only. Identity and background checks are outside the current workflow.
@@ -51,9 +53,9 @@ Do not enter real family or professional records into a public demo. The app has
 1. Register a professional, create a profile, and consent to profile review.
 2. In a separate browser session, register a family and submit a request with the same service and locality.
 3. Sign in as the administrator, review the profile and request an introduction.
-4. Sign in as the professional and accept or decline. After acceptance, the administrator can coordinate next steps offline and mark the introduction connected.
+4. Sign in as the professional and accept or decline. If accepted, the family chooses whether to continue; the administrator can mark the introduction connected only after both sides agree.
 
-The administrator dashboard shows recent profile, request, review and introduction actions. Internal profile review is not identity verification or a background check.
+The administrator dashboard lets the team search family requests by service, locality or family details, filter by workflow status, and review recent profile, request, review and introduction actions. Internal profile review is not identity verification or a background check.
 
 Run the existing workflow checks with `npm test`.
 

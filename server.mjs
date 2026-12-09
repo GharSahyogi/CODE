@@ -32,8 +32,9 @@ db.exec(`
     id INTEGER PRIMARY KEY, requirement_id INTEGER NOT NULL REFERENCES requirements(id),
     professional_id INTEGER NOT NULL REFERENCES professionals(user_id), status TEXT NOT NULL DEFAULT 'requested'
   );
-  CREATE UNIQUE INDEX IF NOT EXISTS active_enquiry ON enquiries(requirement_id)
-    WHERE status IN ('requested','accepted','connected');
+  DROP INDEX IF EXISTS active_enquiry;
+  CREATE UNIQUE INDEX active_enquiry ON enquiries(requirement_id)
+    WHERE status IN ('requested','accepted','family_accepted','connected');
   CREATE TABLE IF NOT EXISTS audit (
     id INTEGER PRIMARY KEY, actor INTEGER NOT NULL REFERENCES users(id), action TEXT NOT NULL,
     subject INTEGER NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -66,6 +67,7 @@ const assets = new Map([
   ['/', ['index.html','text/html; charset=utf-8']],
   ['/app.js', ['app.js','text/javascript; charset=utf-8']],
   ['/style.css', ['style.css','text/css; charset=utf-8']],
+  ['/api-client.js', ['api-client.js','text/javascript; charset=utf-8']],
 ]);
 const active = new Set(['submitted', 'declined']);
 function fail(status, message) { throw Object.assign(new Error(message), { status }); }
@@ -123,7 +125,11 @@ function setCookie(res, token, maxAge) {
   res.setHeader('Set-Cookie', 'gs_session=' + token + '; Path=/; HttpOnly; SameSite=Strict; Max-Age=' + maxAge + secure);
 }
 async function api(req, res, path) {
-  const token = req.headers.cookie?.match(/(?:^|;\s*)gs_session=([a-f0-9]{64})(?:;|$)/)?.[1];
+  const mobileAuth = ['/api/v1/mobile/login','/api/v1/mobile/register'].includes(path);
+  path = path.replace(/^\/api\/v1\/mobile\/(login|register)$/, '/api/$1').replace(/^\/api\/v1\//, '/api/');
+  const authorization = req.headers.authorization;
+  if (authorization && !/^Bearer [a-f0-9]{64}$/.test(authorization)) fail(401, 'Invalid session token.');
+  const token = authorization ? authorization.slice(7) : req.headers.cookie?.match(/(?:^|;\s*)gs_session=([a-f0-9]{64})(?:;|$)/)?.[1];
   const session = token && digest(token);
   const user = session && get(`SELECT u.id,u.name,u.email,u.role FROM users u
     JOIN sessions s ON s.user_id=u.id WHERE s.token=? AND s.expires>?`, session, Date.now());
@@ -174,6 +180,7 @@ async function api(req, res, path) {
       run('DELETE FROM sessions WHERE expires<=? OR token=?', Date.now(), session ?? '');
       run('INSERT INTO sessions VALUES (?,?,?)', digest(newToken), account.id, Date.now() + 604800000);
     });
+    if (mobileAuth) return { ok: true, accessToken: newToken, tokenType: 'Bearer', expiresIn: 604800 };
     setCookie(res, newToken, 604800);
     return { ok: true };
   }
@@ -225,6 +232,19 @@ async function api(req, res, path) {
       run("UPDATE requirements SET status='requested' WHERE id=?", id);
       audit(user.id,'introduction_requested',result.lastInsertRowid);
     });
+  } else if (path === '/api/family/respond') {
+    requireRole(user, 'family');
+    const id = integer(body,'id',Number.MAX_SAFE_INTEGER);
+    if (!['accepted','declined'].includes(body.status)) fail(400, 'Choose whether to continue with this introduction.');
+    transaction(() => {
+      const enquiry = get(`SELECT e.* FROM enquiries e JOIN requirements r ON r.id=e.requirement_id
+        WHERE e.id=? AND r.family_id=?`, id, user.id);
+      if (!enquiry || enquiry.status !== 'accepted') fail(409, 'This introduction is no longer awaiting your decision.');
+      const next = body.status === 'accepted' ? 'family_accepted' : 'declined';
+      run('UPDATE enquiries SET status=? WHERE id=?', next, id);
+      run('UPDATE requirements SET status=? WHERE id=?', next, enquiry.requirement_id);
+      audit(user.id, 'introduction_family_' + body.status, id);
+    });
   } else if (path === '/api/enquiries/respond' || path === '/api/admin/connect') {
     const connecting = path === '/api/admin/connect';
     requireRole(user, connecting ? 'admin' : 'professional');
@@ -234,7 +254,7 @@ async function api(req, res, path) {
     transaction(() => {
       const enquiry = get('SELECT * FROM enquiries WHERE id=?', id);
       if (!enquiry || (!connecting && enquiry.professional_id !== user.id)) fail(404, 'Introduction unavailable.');
-      if (enquiry.status !== (connecting ? 'accepted' : 'requested')) fail(409, 'This introduction has already changed.');
+      if (enquiry.status !== (connecting ? 'family_accepted' : 'requested')) fail(409, 'This introduction has already changed.');
       run('UPDATE enquiries SET status=? WHERE id=?', next, id);
       run('UPDATE requirements SET status=? WHERE id=?', next, enquiry.requirement_id);
       audit(user.id, 'introduction_' + next, id);
@@ -246,7 +266,7 @@ async function api(req, res, path) {
       if (!run("UPDATE requirements SET status='cancelled' WHERE id=? AND family_id=? AND status NOT IN ('connected','cancelled')", id, user.id).changes) {
         fail(409, 'This request cannot be cancelled.');
       }
-      run("UPDATE enquiries SET status='cancelled' WHERE requirement_id=? AND status IN ('requested','accepted')", id);
+      run("UPDATE enquiries SET status='cancelled' WHERE requirement_id=? AND status IN ('requested','accepted','family_accepted')", id);
       audit(user.id,'requirement_cancelled',id);
     });
   } else fail(404, 'Action unavailable.');

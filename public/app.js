@@ -1,9 +1,12 @@
+import { createApiClient } from './api-client.js';
+const api = createApiClient();
 const main = document.querySelector('#main');
 const nav = document.querySelector('#nav');
 const notice = document.querySelector('#notice');
 const landing = main.innerHTML;
 const statuses = {
-  submitted: 'Submitted', requested: 'Introduction requested', accepted: 'Accepted',
+  submitted: 'Submitted', requested: 'Introduction requested', accepted: 'Professional accepted',
+  family_accepted: 'Family agreed to connect',
   declined: 'Declined', connected: 'Connected', cancelled: 'Cancelled'
 };
 let user;
@@ -20,14 +23,6 @@ function notify(message) {
   notice.hidden = false;
   clearTimeout(timer);
   timer = setTimeout(() => { notice.hidden = true; }, 4500);
-}
-async function api(path, body) {
-  const response = await fetch('/api/' + path, body === undefined ? {} : {
-    method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(body)
-  });
-  const result = await response.json();
-  if (!response.ok) throw new Error(result.error || 'Please try again.');
-  return result;
 }
 function workspace(title, content, isAuth = false) {
   main.innerHTML = `<section class="workspace ${isAuth ? 'auth' : ''}"><h1 tabindex="-1">${escape(title)}</h1>${content}</section>`;
@@ -60,7 +55,7 @@ function auth(role) {
       '<button class="text-button" data-action="family">Join as a family</button><button class="text-button" data-action="professional">Join as a professional</button>'}</div>`, true);
 }
 const badge = status => `<span class="status">${escape(statuses[status] || status)}</span>`;
-const row = content => `<article class="row">${content}</article>`;
+const row = (content, attributes = '') => `<article class="row" ${attributes}>${content}</article>`;
 const panel = (title,content) => `<section class="panel"><h2>${title}</h2>${content}</section>`;
 const empty = message => `<p class="muted">${message}</p>`;
 function action(label,path,id,extras='') {
@@ -85,7 +80,10 @@ function family(data) {
       (['connected','cancelled'].includes(item.status) ? '' : action('Cancel request','requirements/cancel',item.id))
     )).join('') || empty('Your requests will appear here.')) +
     panel('Introductions',data.enquiries.map(item => row(enquiry(item) +
-      (['accepted','connected'].includes(item.status) ? `<p>${escape(item.professional_name)}</p>` : '')
+      (['accepted','family_accepted','connected'].includes(item.status) ? `<p>${escape(item.professional_name)}</p>` : '') +
+      (item.status === 'accepted' ? `<p>Your professional accepted the introduction. Would you like GharSahyogi to help you connect?</p>
+        <div class="actions">${action('Continue','family/respond',item.id,'data-status="accepted"')}
+        ${action('Decline','family/respond',item.id,'data-status="declined"')}</div>` : '')
     )).join('') || empty('Introductions will appear here when the team finds a potential match.'));
 }
 function professional(data) {
@@ -106,14 +104,7 @@ function professional(data) {
     )).join('') || empty('Introduction requests will appear here.'));
 }
 function admin(data) {
-  return panel('Review professional profiles',data.professionals.map(p => row(`<h3>${escape(p.name)}</h3>
-    ${badge(p.approved ? 'Internal review complete' : 'Pending internal review')}
-    <p>${escape(p.category)} · ${escape(p.locality)} · ${p.experience} years</p>
-    <p>${escape(p.skills)} · ${escape(p.availability)} · ${money(p.charges)}</p>
-    <p>${p.visible ? 'Open to introductions' : 'Profile paused'} · ${escape(p.email)}</p>
-    ${action(p.approved ? 'Reopen internal review' : 'Mark internal review complete','admin/review',p.user_id,`data-approved="${!p.approved}"`)}`
-  )).join('') || empty('No profiles awaiting review.')) +
-  panel('Family requests', data.requirements.map(item => {
+  const requestRows = data.requirements.map(item => {
     const matches = data.professionals.filter(p => p.approved && p.visible && p.category === item.category &&
       normalizeLocality(p.locality) === normalizeLocality(item.locality));
     const fields = `<input type="hidden" name="id" value="${item.id}"><label>Professional<select name="professional" required>
@@ -121,10 +112,23 @@ function admin(data) {
     return row(requirement(item) + `<p>Family account · ${escape(item.family_name)} · ${escape(item.family_email)}</p>` +
       (['submitted','declined'].includes(item.status)
         ? (matches.length ? form('admin/introduce',fields,'Request introduction','Introduction requested.') : empty('No approved profiles in this service and locality.'))
-        : ''));
-  }).join('') || empty('No family requests yet.')) +
+        : ''), `data-request-card data-search="${escape([item.category,item.locality,item.family_name,item.family_email,item.schedule,item.details].join(' '))}" data-status="${escape(item.status)}"`);
+  }).join('');
+  const statusOptions = ['submitted','requested','accepted','family_accepted','declined','connected','cancelled'];
+  const requestFilters = `<div class="request-filters">
+    <label>Search requests<input type="search" data-request-search placeholder="Service, locality or family" autocomplete="off"></label>
+    <label>Request status<select data-request-status><option value="all">All statuses</option>${statusOptions.map(status => `<option value="${status}">${escape(statuses[status] || status)}</option>`).join('')}</select></label>
+    </div><p class="muted" data-request-count aria-live="polite"></p><p class="muted" data-request-empty hidden>No requests match these filters.</p>`;
+  return panel('Review professional profiles',data.professionals.map(p => row(`<h3>${escape(p.name)}</h3>
+    ${badge(p.approved ? 'Internal review complete' : 'Pending internal review')}
+    <p>${escape(p.category)} · ${escape(p.locality)} · ${p.experience} years</p>
+    <p>${escape(p.skills)} · ${escape(p.availability)} · ${money(p.charges)}</p>
+    <p>${p.visible ? 'Open to introductions' : 'Profile paused'} · ${escape(p.email)}</p>
+    ${action(p.approved ? 'Reopen internal review' : 'Mark internal review complete','admin/review',p.user_id,`data-approved="${!p.approved}"`)}`
+  )).join('') || empty('No profiles awaiting review.')) +
+  panel('Family requests', requestFilters + `<div class="request-list">${requestRows || empty('No family requests yet.')}</div>`) +
   panel('Introductions',data.enquiries.map(item => row(enquiry(item) + `<p>${escape(item.professional_name)}</p>` +
-    (item.status === 'accepted' ? action('Mark as connected','admin/connect',item.id) : '')
+    (item.status === 'family_accepted' ? action('Mark as connected','admin/connect',item.id) : '')
   )).join('') || empty('No introductions yet.')) +
   panel('Recent workflow activity',data.activity.map(item => {
     const descriptions = {
@@ -136,6 +140,8 @@ function admin(data) {
       introduction_requested: 'Manual introduction requested',
       introduction_accepted: 'Professional accepted introduction',
       introduction_declined: 'Professional declined introduction',
+      introduction_family_accepted: 'Family agreed to connect',
+      introduction_family_declined: 'Family declined introduction',
       introduction_connected: 'Introduction marked connected'
     };
     const subjectType = item.action.startsWith('profile_') || item.action === 'professional_profile_saved'
@@ -158,7 +164,31 @@ async function dashboard() {
   workspace(user.role === 'admin' ? 'Pilot administration' : 'Welcome, ' + user.name,
     `${user.role === 'admin' ? '<p class="muted">Profile approval records internal review only. Identity and background checks are not performed in this demo.</p>' : ''}
     <div class="dashboard-grid">${render(data)}</div>`);
+  filterAdminRequests();
 }
+function filterAdminRequests() {
+  const search = main.querySelector('[data-request-search]');
+  if (!search) return;
+  const status = main.querySelector('[data-request-status]').value;
+  const query = search.value.trim().toLocaleLowerCase('en-IN');
+  const cards = [...main.querySelectorAll('[data-request-card]')];
+  let visible = 0;
+  for (const card of cards) {
+    const matches = (!query || card.dataset.search.toLocaleLowerCase('en-IN').includes(query)) &&
+      (status === 'all' || card.dataset.status === status);
+    card.hidden = !matches;
+    if (matches) visible++;
+  }
+  main.querySelector('[data-request-count]').textContent = `${visible} of ${cards.length} requests`;
+  // Keep the initial empty-state message when there are no records at all.
+  main.querySelector('[data-request-empty]').hidden = visible !== 0 || cards.length === 0;
+}
+document.addEventListener('input', event => {
+  if (event.target.matches('[data-request-search]')) filterAdminRequests();
+});
+document.addEventListener('change', event => {
+  if (event.target.matches('[data-request-status]')) filterAdminRequests();
+});
 document.addEventListener('click', async event => {
   const button = event.target.closest('button[data-action],button[data-api]');
   if (!button) return;

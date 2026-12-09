@@ -1,0 +1,25 @@
+// Shared transport for the website and future React Native clients.
+export class ApiError extends Error {
+  constructor(message, status) { super(message); this.name = 'ApiError'; this.status = status; }
+}
+export function createApiClient({ baseUrl = '', fetchImpl = globalThis.fetch, getToken = () => null } = {}) {
+  const base = baseUrl.replace(/\/$/, '');
+  if (base && !base.startsWith('https://') && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(base)) {
+    throw new Error('Use HTTPS for the API, or localhost for development.');
+  }
+  return async function request(path, body, { signal } = {}) {
+    if (!/^[a-z][a-z0-9/-]*$/.test(path) || path.includes('//')) throw new Error('Invalid API path.');
+    const token = await getToken();
+    const response = await fetchImpl(`${base}/api/v1/${path}`, {
+      method: body === undefined ? 'GET' : 'POST', credentials: token ? 'omit' : 'same-origin', signal,
+      headers: { ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) })
+    });
+    let result;
+    try { result = await response.json(); }
+    catch { throw new ApiError('The service returned an unexpected response. Please try again.', response.status); }
+    if (!response.ok) throw new ApiError(result.error || 'Please try again.', response.status);
+    return result;
+  };
+}
