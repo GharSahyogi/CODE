@@ -32,13 +32,9 @@ function serviceDetails(id) {
     <p class="muted">No payment is collected here.</p></aside></div>`);
 }
 function showHome() {
-  document.body.classList.remove('customer-mode');
+  document.body.classList.remove('customer-mode', 'operations-mode');
   main.innerHTML = landing;
   filterServices();
-}
-function servicePhoto(service) {
-  const photo = service.id === 'nanny' ? 'babysitting' : service.id;
-  return `<img class="service-photo" src="/marketplace/${photo}.jpg" alt="" width="146" height="88" loading="lazy">`;
 }
 function filterServices() {
   const input = main.querySelector('[data-service-search]');
@@ -46,7 +42,7 @@ function filterServices() {
   const query = input.value.trim().toLocaleLowerCase('en-IN');
   const grid = main.querySelector('.service-grid');
   const matches = services.filter(service => `${service.name} ${service.summary} ${service.keywords}`.toLocaleLowerCase('en-IN').includes(query));
-  grid.innerHTML = matches.map(service => `<article class="service-card service-card-${service.id}">${servicePhoto(service)}
+  grid.innerHTML = matches.map(service => `<article class="service-card">
     <h3>${escape(service.name)}</h3><p>${escape(service.summary)}</p>
     <a class="service-link" href="#service/${service.id}">View service <span aria-hidden="true">↗</span></a></article>`).join('');
   main.querySelector('[data-service-count]').textContent = matches.length ? `${matches.length} services to explore` : 'No services match. Try cooking, nanny, babysitting or elderly care.';
@@ -73,7 +69,7 @@ function notify(message) {
   timer = setTimeout(() => { notice.hidden = true; }, 4500);
 }
 function workspace(title, content, isAuth = false) {
-  document.body.classList.remove('customer-mode');
+  document.body.classList.remove('customer-mode', 'operations-mode');
   main.innerHTML = `<section class="workspace ${isAuth ? 'auth' : ''}"><h1 tabindex="-1">${escape(title)}</h1>${content}</section>`;
   main.querySelector('h1').focus();
 }
@@ -134,7 +130,7 @@ function family(data) {
       <button class="text-button" data-action="account"><span aria-hidden="true">◉</span><span>Manage your account</span><span aria-hidden="true">↗</span></button>
     </nav>
     <section id="customer-services" class="customer-services"><div class="customer-section-heading"><div><p class="eyebrow">SUPPORT FOR YOUR EVERYDAY</p><h2>Explore our services</h2></div><p>Start with what your household needs.</p></div>
-    <div class="customer-service-grid">${services.map((service,index) => `<article class="customer-service-card service-tone-${index}">${servicePhoto(service)}<h3>${escape(service.name)}</h3><p>${escape(service.summary)}</p><div class="customer-card-actions"><button class="text-button" data-action="request-service" data-category="${escape(service.name)}">Request support ↗</button><a href="#service/${service.id}">Details</a></div></article>`).join('')}</div></section>
+    <div class="customer-service-grid">${services.map((service,index) => `<article class="customer-service-card service-tone-${index}"><h3>${escape(service.name)}</h3><p>${escape(service.summary)}</p><div class="customer-card-actions"><button class="text-button" data-action="request-service" data-category="${escape(service.name)}">Request support ↗</button><a href="#service/${service.id}">Details</a></div></article>`).join('')}</div></section>
     <details class="customer-request panel" id="customer-request"><summary><span>Tell us what you need</span><span class="muted">Create a support request</span></summary><p class="muted">Our team currently coordinates introductions. Subscription prices: To be declared. Booking and subscription checkout are not open yet.</p>${form('requirements',fields,'Submit request','Request submitted.')}</details>
     <section id="customer-activity"><div class="customer-section-heading"><div><p class="eyebrow">KEEP EVERYTHING IN ONE PLACE</p><h2>Your support activity</h2></div><p>Track requests and choose your next step.</p></div><div class="customer-activity-grid">` +
     panel('Your requests', data.requirements.map(item => row(requirement(item) +
@@ -231,7 +227,48 @@ async function dashboard() {
     `${user.role === 'admin' ? '<p class="muted">Profile approval records internal review only. Internal approval does not certify identity or background verification.</p>' : ''}
     <div class="${user.role === 'family' ? 'customer-dashboard' : 'dashboard-grid'}">${render(data)}</div>`);
   if (user.role === 'family') familyNavigation('dashboard');
+  if (user.role === 'admin') operationsLayout(data);
   filterAdminRequests();
+}
+const operationsSections = ['Requests', 'Professionals', 'Introductions', 'Activity'];
+let operationsSection = 'Requests';
+
+function showOperationsSection(section) {
+  operationsSection = section;
+  main.querySelectorAll('[data-operations-panel]').forEach(panel => {
+    panel.hidden = panel.dataset.operationsPanel !== section;
+  });
+  main.querySelectorAll('[data-operations-section]').forEach(button => {
+    if (button.dataset.operationsSection === section) button.setAttribute('aria-current', 'true');
+    else button.removeAttribute('aria-current');
+  });
+}
+
+function operationsLayout(data) {
+  const workspace = main.querySelector('.workspace');
+  const grid = workspace.querySelector('.dashboard-grid');
+  ['Professionals', 'Requests', 'Introductions', 'Activity'].forEach((name, index) => {
+    grid.children[index].dataset.operationsPanel = name;
+  });
+  const counts = [
+    ['Open requests', data.requirements.filter(item => !['connected', 'cancelled'].includes(item.status)).length],
+    ['Profiles to review', data.professionals.filter(profile => !profile.approved).length],
+    ['Ready to connect', data.enquiries.filter(item => item.status === 'family_accepted').length]
+  ];
+  workspace.classList.add('operations-workspace');
+  workspace.innerHTML = `<aside class="operations-sidebar"><p>Operations</p>
+    <nav aria-label="Operations sections">
+      ${operationsSections.map(name => `<button type="button" data-operations-section="${name}">${name}</button>`).join('')}
+      <button type="button" data-action="founding-admin">Founding 100</button>
+    </nav></aside><div class="operations-content"><h1 tabindex="-1">Operations dashboard</h1>
+    <dl class="operations-counts">${counts.map(([label, count]) => `<div><dt>${label}</dt><dd>${count}</dd></div>`).join('')}</dl>
+    </div>`;
+  workspace.querySelector('.operations-content').append(grid);
+  grid.querySelector('[data-operations-panel="Professionals"]').insertAdjacentHTML('afterbegin',
+    '<p class="muted">Use this queue to complete internal profile reviews.</p>');
+  document.body.classList.add('operations-mode');
+  showOperationsSection(operationsSection);
+  workspace.querySelector('h1').focus();
 }
 function familyNavigation(active) {
   const section = main.querySelector('.workspace');
@@ -329,6 +366,8 @@ document.addEventListener('change', event => {
   if (event.target.matches('[data-request-status]')) filterAdminRequests();
 });
 document.addEventListener('click', async event => {
+  const sectionButton = event.target.closest('[data-operations-section]');
+  if (sectionButton) { showOperationsSection(sectionButton.dataset.operationsSection); return; }
   const button = event.target.closest('button[data-action],button[data-api]');
   if (!button) return;
   button.disabled = true;

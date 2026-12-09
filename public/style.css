@@ -114,3 +114,63 @@ footer nav a, footer nav .text-button { color: inherit; }
   .customer-workspace .directory-grid,
   .customer-workspace .dashboard-grid { grid-template-columns: 1fr; }
 }
+
+/* Align public sections and keep utility screens compact. */
+.site-header .brand-logo { width: 135px; height: 58px; object-fit: cover; object-position: center; }
+.site-header { min-height: 68px; }
+#main .services, #main .how-section, #main #subscriptions {
+  width: min(1120px, calc(100% - 2.5rem));
+  max-width: none;
+  margin-inline: auto;
+}
+#main .services { padding: clamp(2rem, 5vw, 4rem) 0; }
+#main .service-grid { margin-top: 1.1rem; gap: .8rem; }
+#main .service-grid article {
+  min-height: 0;
+  padding: 1.25rem;
+  background: #fff;
+  border: 1px solid #dce5dd;
+  border-top: 3px solid #40765d;
+  border-radius: 10px;
+}
+#main .service-grid article p { margin: .55rem 0 1rem; }
+#main .service-grid article:hover { box-shadow: none; transform: none; border-top-color: #d07438; }
+#main #subscriptions { padding: 1.25rem 1.5rem; margin-block: 0 1.5rem; background: #edf2ec; }
+#main #subscriptions h2 { font-size: 1.25rem; }
+#main .how-section { padding: clamp(1.5rem, 4vw, 3rem); margin-bottom: 2.5rem; display: block; }
+#main .how-section .how-intro, #main .how-section .steps { width: 100%; max-width: none; margin-inline: 0; }
+#main .how-section .steps { padding: 0; }
+#main .how-section .steps li { display: block; }
+#main .how-section .steps li > span { display: grid; place-items: center; width: 2rem; height: 2rem; background: #e9f2ed; color: #0d5238; border-radius: 50%; margin-bottom: .65rem; }
+#main .how-intro h2 { font-size: clamp(1.75rem, 3vw, 2.5rem); }
+
+.operations-mode .site-header { padding-inline: clamp(1rem, 3vw, 3rem); }
+.operations-mode footer { display: none; }
+.workspace.operations-workspace {
+  max-width: 1440px; margin: 0 auto; padding: 0;
+  min-height: calc(100vh - 68px); display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+}
+.operations-sidebar { background: #103c2d; color: white; padding: 1.25rem .85rem; }
+.operations-sidebar > p { margin: .25rem .75rem 1rem; font-weight: 700; color: #c3dece; }
+.operations-sidebar nav { display: grid; gap: .35rem; }
+.operations-sidebar button { background: transparent; border: 0; color: #fff; text-align: left; min-height: 44px; }
+.operations-sidebar button:hover, .operations-sidebar button[aria-current] { background: #286045; }
+.operations-content { padding: clamp(1rem, 4vw, 3rem); min-width: 0; }
+.operations-content h1 { font-size: clamp(1.6rem, 3vw, 2.4rem); margin: 0 0 1.25rem; }
+.operations-counts { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .7rem; margin: 0 0 1.25rem; }
+.operations-counts div { background: #fff; padding: .85rem 1rem; border: 1px solid #dce5dd; border-radius: 10px; }
+.operations-counts dt { color: #4d675a; font-size: .82rem; }
+.operations-counts dd { margin: .2rem 0 0; font-size: 1.55rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.operations-content .dashboard-grid { display: block; margin: 0; }
+.operations-content .panel { overflow-wrap: anywhere; padding: clamp(.9rem, 2vw, 1.35rem); }
+.operations-content .panel h2 { font-size: 1.25rem; }
+.operations-content .request-list { display: grid; gap: .65rem; }
+@media (max-width: 740px) {
+  .workspace.operations-workspace { display: block; }
+  .operations-sidebar nav { display: flex; overflow-x: auto; }
+  .operations-sidebar button { flex: none; }
+  .operations-sidebar > p { display: none; }
+  .operations-sidebar { padding: .35rem; }
+  .operations-content .request-filters { grid-template-columns: 1fr; }
+}
