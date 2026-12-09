@@ -157,6 +157,41 @@ async function api(req, res, path) {
   }
   if (req.method !== 'POST') fail(404, 'Page unavailable.');
   const body = await jsonBody(req);
+  if (['/api/account/name','/api/account/password','/api/account/revoke-sessions'].includes(path)) {
+    if (!user) fail(401, 'Sign in to manage your account.');
+    if (path === '/api/account/name') {
+      const name = field(body, 'name', 80);
+      transaction(() => {
+        run('UPDATE users SET name=? WHERE id=?', name, user.id);
+        audit(user.id, 'account_name_updated', user.id);
+      });
+    } else if (path === '/api/account/password') {
+      limitAuth(req);
+      const account = get('SELECT password FROM users WHERE id=?', user.id);
+      const current = typeof body.currentPassword === 'string' ? body.currentPassword : '';
+      const next = typeof body.newPassword === 'string' ? body.newPassword : '';
+      if (current.length > 128 || !current || next.length < 12 || next.length > 128) fail(400, 'Enter your current password and a new password of 12–128 characters.');
+      const candidate = await passwordHash(current, account.password.split(':')[0]);
+      if (!timingSafeEqual(Buffer.from(candidate), Buffer.from(account.password))) fail(403, 'Current password is incorrect.');
+      if (current === next) fail(400, 'Choose a different new password.');
+      const hash = await passwordHash(next);
+      transaction(() => {
+        // Recheck after asynchronous hashing so a concurrent change or logout wins.
+        if (!get('SELECT token FROM sessions WHERE token=? AND expires>?', session, Date.now()) ||
+            !run('UPDATE users SET password=? WHERE id=? AND password=?', hash, user.id, account.password).changes) {
+          fail(409, 'Your account changed. Sign in again before retrying.');
+        }
+        run('DELETE FROM sessions WHERE user_id=? AND token<>?', user.id, session);
+        audit(user.id, 'account_password_changed', user.id);
+      });
+    } else {
+      transaction(() => {
+        run('DELETE FROM sessions WHERE user_id=? AND token<>?', user.id, session);
+        audit(user.id, 'account_sessions_revoked', user.id);
+      });
+    }
+    return { ok: true };
+  }
   if (path === '/api/register' || path === '/api/login') {
     limitAuth(req);
     const email = field(body, 'email', 254).toLowerCase();

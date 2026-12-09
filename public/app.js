@@ -142,11 +142,14 @@ function admin(data) {
       introduction_declined: 'Professional declined introduction',
       introduction_family_accepted: 'Family agreed to connect',
       introduction_family_declined: 'Family declined introduction',
+      account_name_updated: 'Account name updated',
+      account_password_changed: 'Account password changed',
+      account_sessions_revoked: 'Other account sessions signed out',
       introduction_connected: 'Introduction marked connected'
     };
     const subjectType = item.action.startsWith('profile_') || item.action === 'professional_profile_saved'
       ? 'Professional record'
-      : item.action.startsWith('requirement_') ? 'Family request' : 'Introduction record';
+      : item.action.startsWith('requirement_') ? 'Family request' : item.action.startsWith('account_') ? 'Account' : 'Introduction record';
     return row(`<p><strong>${escape(descriptions[item.action] || item.action)}</strong></p>
       <p>${escape(item.actor_name)} · ${subjectType} #${escape(item.subject)}</p>
       <small>${escape(item.created_at)} UTC</small>`);
@@ -155,7 +158,7 @@ function admin(data) {
 async function refresh() {
   const session = await api('session');
   ({user,categories} = session);
-  nav.innerHTML = user ? '<button class="secondary" data-action="dashboard">Dashboard</button><button class="text-button" data-action="logout">Sign out</button>' :
+  nav.innerHTML = user ? '<button class="secondary" data-action="dashboard">Dashboard</button><button class="text-button" data-action="account">Account</button><button class="text-button" data-action="logout">Sign out</button>' :
     '<a href="/#services">Services</a><button class="secondary" data-action="login">Sign in</button>';
 }
 async function dashboard() {
@@ -165,6 +168,19 @@ async function dashboard() {
     `${user.role === 'admin' ? '<p class="muted">Profile approval records internal review only. Identity and background checks are not performed in this demo.</p>' : ''}
     <div class="dashboard-grid">${render(data)}</div>`);
   filterAdminRequests();
+}
+function accountSettings() {
+  workspace('Account settings', `<p>${escape(user.email)}</p>
+    <div class="dashboard-grid">
+    ${panel('Your name', form('account/name', field('Name','name',user.name,'text','required maxlength="80" autocomplete="name"'),'Save name','Name updated.'))}
+    ${panel('Change password', form('account/password',
+      field('Current password','currentPassword','','password','required maxlength="128" autocomplete="current-password"') +
+      field('New password','newPassword','','password','required minlength="12" maxlength="128" autocomplete="new-password"') +
+      '<small>Use 12–128 characters. Changing your password signs out your other sessions.</small>',
+      'Change password','Password changed. Other sessions are signed out.'))}
+    ${panel('Other sessions','<p>Sign out on your other browsers and devices. This session stays signed in.</p>' +
+      form('account/revoke-sessions','','Sign out other sessions','Other sessions signed out.'))}
+    </div>`);
 }
 function filterAdminRequests() {
   const search = main.querySelector('[data-request-search]');
@@ -204,6 +220,8 @@ document.addEventListener('click', async event => {
       await refresh();
       main.innerHTML = landing;
       notify('Signed out.');
+    } else if (intent === 'account' && user) {
+      accountSettings();
     } else if (intent === 'dashboard' || user) {
       preferredCategory = selected || preferredCategory;
       await dashboard();
@@ -226,8 +244,9 @@ document.addEventListener('submit', async event => {
   error.hidden = true;
   try {
     await api(form.dataset.api,body);
-    if (['login','register'].includes(form.dataset.api)) await refresh();
-    await dashboard();
+    if (['login','register','account/name'].includes(form.dataset.api)) await refresh();
+    if (form.dataset.api.startsWith('account/')) accountSettings();
+    else await dashboard();
     notify(form.dataset.message);
   } catch (failure) { error.textContent = failure.message; error.hidden = false; }
   finally { submit.disabled = false; }

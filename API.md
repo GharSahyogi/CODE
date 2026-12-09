@@ -18,3 +18,13 @@ The website uses `public/api-client.js` with same-origin cookies. Native clients
 Family submits requirement → admin reviews a matching profile and requests introduction → professional accepts → family agrees → admin marks connected. Either party can decline at its decision step. The backend enforces ownership and transition order across every client.
 
 Mobile token support is a foundation, not a complete mobile identity system. Contact verification, recovery, device session controls and provider integrations are tracked in PRODUCT_PLAN.md.
+
+## Account settings
+
+These endpoints require a cookie or bearer session and accept POST JSON:
+
+- `/api/v1/account/name`: `{name}` updates the signed-in user's display name (1–80 trimmed characters). Email and role cannot be changed here.
+- `/api/v1/account/password`: `{currentPassword,newPassword}` verifies the current password and sets a different password of 12–128 characters. Other web and mobile sessions are revoked; the current session keeps its original expiry.
+- `/api/v1/account/revoke-sessions`: `{}` revokes all other sessions while keeping the current session.
+
+Changes are recorded in the audit log without password or token contents. Password changes use the authentication attempt limit and reject concurrent stale updates. Password recovery without the current password still needs a verified delivery provider.

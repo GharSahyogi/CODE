@@ -12,7 +12,7 @@ The Railway deployment is a testing environment. The goal is a real service for 
 ## 2. Launch account and operational workflows — next
 
 - Verify contact ownership and implement password recovery with short-lived, single-use tokens through a selected delivery provider.
-- Add account settings, session management, account deletion and data retention controls.
+- Added account name settings, current-password-verified password changes and revocation of other web/mobile sessions. Remaining: device session listing, account deletion and data retention controls.
 - Define and implement professional verification, safeguarding, incident reporting and support handling with the operations team.
 - Add structured cities/localities, service durations, charge units and availability. Current locality text and unqualified charges are insufficient for booking.
 - Add a booking lifecycle, cancellation rules and service completion records after introductions. Agree pricing and refund rules before integrating payments.
