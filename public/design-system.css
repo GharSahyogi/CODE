@@ -1,1 +1,22 @@
-/* Kept for older pages that load this URL. Site styles are defined in style.css. */
+:root {
+  color-scheme: light;
+  --paper: #faf7f2;
+  --canvas: #fff;
+  --linen: #f2ede4;
+  --green: #064b32;
+  --green-hover: #043825;
+  --green-tint: #e8f2ec;
+  --line: #dfd9cd;
+  --control-line: #e3e8e5;
+  --ink: #14251d;
+  --muted: #495c52;
+  --accent: #e9611b;
+  --danger: #923224;
+  --danger-tint: #f9eee9;
+  --radius: 6px;
+  --shadow: 0 14px 40px rgb(20 37 29 / 12%);
+  --display: Georgia, "Times New Roman", serif;
+  --body: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --gutter: clamp(16px,4vw,48px);
+  --header: 68px;
+}
