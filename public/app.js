@@ -514,6 +514,8 @@ const locationDialog = document.querySelector('#location-dialog');
 const chooseLocation = document.querySelector('#choose-location');
 const cityButtons = [...document.querySelectorAll('#city-list button')];
 const localityInput = document.querySelector('#locality');
+const detectLocation = document.querySelector('#detect-location');
+const locationStatus = document.querySelector('#location-status');
 const cityFromLink = new URLSearchParams(location.search).get('city');
 const previousCity = sessionStorage.getItem('catalogueCity');
 let savedCity = cityButtons.some(button => button.textContent === cityFromLink) ? cityFromLink : previousCity;
@@ -522,6 +524,69 @@ if (savedCity && savedCity !== previousCity) {
   sessionStorage.removeItem('catalogueLocality');
 }
 let draftCity;
+let locationRequest = 0;
+let locating = false;
+
+// Approximate metro areas for suggesting a city. These are not service boundaries.
+const metroAreas = [
+  { city:'Delhi NCR', latitude:28.61, longitude:77.21, radiusKm:38 },
+  { city:'Mumbai', latitude:19.08, longitude:72.88, radiusKm:23 },
+  { city:'Bengaluru', latitude:12.97, longitude:77.59, radiusKm:20 },
+  { city:'Hyderabad', latitude:17.39, longitude:78.49, radiusKm:20 },
+  { city:'Chennai', latitude:13.08, longitude:80.27, radiusKm:20 },
+  { city:'Kolkata', latitude:22.57, longitude:88.36, radiusKm:18 },
+  { city:'Pune', latitude:18.52, longitude:73.86, radiusKm:17 }
+];
+function cityNear({latitude, longitude, accuracy}) {
+  // A local distance approximation is sufficient at these metro radii.
+  for (const metro of metroAreas) {
+    const northKm = (latitude - metro.latitude) * 111;
+    const eastKm = (longitude - metro.longitude) * 111 * Math.cos(metro.latitude * Math.PI / 180);
+    if (Math.hypot(northKm, eastKm) + accuracy / 1000 <= metro.radiusKm) return metro.city;
+  }
+  return '';
+}
+function saveLocation(city, locality) {
+  savedCity = city;
+  sessionStorage.setItem('catalogueCity', city);
+  sessionStorage.setItem('catalogueLocality', locality);
+  updateLocationLabel();
+}
+function detectCity(automatic = false) {
+  if (locating) return;
+  if (!window.isSecureContext || !navigator.geolocation) {
+    if (!automatic) locationStatus.textContent = 'Location detection is unavailable. Choose your city below.';
+    return;
+  }
+  const request = ++locationRequest;
+  locating = true;
+  detectLocation.disabled = true;
+  if (!automatic) locationStatus.textContent = 'Detecting your city…';
+  function finish() {
+    locating = false;
+    detectLocation.disabled = false;
+    return request === locationRequest;
+  }
+  navigator.geolocation.getCurrentPosition(({coords}) => {
+    if (!finish()) return;
+    const city = cityNear(coords);
+    if (!city) {
+      if (locationDialog.open) locationStatus.textContent = 'We couldn’t match your location to a listed city. Choose a city below.';
+      return;
+    }
+    if (city !== draftCity && locationDialog.open) localityInput.value = '';
+    if (automatic) saveLocation(city, '');
+    if (locationDialog.open) {
+      selectCity(city);
+      locationStatus.textContent = `${city} detected. You can add your locality or choose another city.`;
+    }
+  }, error => {
+    if (!finish() || !locationDialog.open) return;
+    locationStatus.textContent = error.code === 1
+      ? 'Location permission was denied. Choose your city below.'
+      : 'We couldn’t detect your location. Choose your city below or try again.';
+  }, {enableHighAccuracy:false, timeout:8000, maximumAge:300000});
+}
 function selectCity(city) {
   draftCity = city;
   for (const button of cityButtons) button.setAttribute('aria-pressed', String(button.textContent === city));
@@ -534,19 +599,31 @@ updateLocationLabel();
 chooseLocation.onclick = () => {
   selectCity(savedCity);
   localityInput.value = sessionStorage.getItem('catalogueLocality') || '';
+  locationStatus.textContent = locating ? 'Detecting your city…' : '';
   locationDialog.showModal();
 };
 for (const button of cityButtons) button.onclick = () => {
+  locationRequest++;
+  locationStatus.textContent = '';
   if (draftCity !== button.textContent) localityInput.value = '';
   selectCity(button.textContent);
 };
+localityInput.oninput = () => {
+  locationRequest++;
+  locationStatus.textContent = '';
+};
+detectLocation.onclick = () => detectCity();
 document.querySelector('#save-location').onclick = () => {
-  savedCity = draftCity;
-  sessionStorage.setItem('catalogueCity', savedCity);
-  sessionStorage.setItem('catalogueLocality', localityInput.value.trim());
-  updateLocationLabel();
+  locationRequest++;
+  saveLocation(draftCity, localityInput.value.trim());
   locationDialog.close();
 };
+locationDialog.addEventListener('close', () => { locationRequest++; });
+const publicDiscoveryPage = location.pathname === '/' || /^\/services(?:\/|$)/.test(location.pathname);
+if (publicDiscoveryPage && !location.hash && !savedCity && !sessionStorage.getItem('locationDetectionAttempted')) {
+  sessionStorage.setItem('locationDetectionAttempted', 'true');
+  detectCity(true);
+}
 for (const id of ['toggle-menu', 'toggle-search']) {
   const toggle = document.getElementById(id);
   const target = document.getElementById(toggle.getAttribute('aria-controls'));

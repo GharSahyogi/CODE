@@ -129,6 +129,9 @@ body {font:400 16px/24px var(--font-family)}
 #location-dialog h2 {font:600 28px/36px var(--font-family)}
 .location-heading {display:flex;justify-content:space-between;align-items:center}
 .location-heading form {display:block;margin:0}
+#detect-location {display:inline-flex;align-items:center;gap:8px;margin-top:12px}
+#location-status {font-size:14px;line-height:20px;margin:8px 0 0}
+#location-status:empty {margin:0}
 .city-list {display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
 .city-list button {background:#f6f8f6;border:0;color:inherit;font-weight:600}
 .city-list button[aria-pressed=true] {background:#28543d;color:white}

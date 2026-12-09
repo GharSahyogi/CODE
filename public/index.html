@@ -37,6 +37,8 @@
 </header>
 <dialog id="location-dialog" aria-labelledby="location-title">
   <div class="location-heading"><h2 id="location-title">Select city</h2><form method="dialog"><button class="icon-control" aria-label="Close location picker"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></form></div>
+  <button type="button" class="secondary" id="detect-location"><img src="/icons/map-pin.svg" alt="" width="20" height="20"> Use current location</button>
+  <p id="location-status" role="status"></p>
   <div id="city-list" class="city-list"><button type="button">Delhi NCR</button><button type="button">Mumbai</button><button type="button">Bengaluru</button><button type="button">Hyderabad</button><button type="button">Chennai</button><button type="button">Kolkata</button><button type="button">Pune</button></div>
   <label for="locality">Find your locality</label><input id="locality" type="text" maxlength="100" placeholder="Enter locality or PIN code" autocomplete="address-level3">
   <button type="button" id="save-location">Use this location</button>
