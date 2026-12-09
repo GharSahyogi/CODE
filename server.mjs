@@ -80,6 +80,9 @@ const assets = new Map([
   ['/founding.js', ['founding.js','text/javascript; charset=utf-8']],
   ['/founding-admin.js', ['founding-admin.js','text/javascript; charset=utf-8']],
   ['/founding.css', ['founding.css','text/css; charset=utf-8']],
+  ['/founding-welcome.webp', ['founding-welcome.webp','image/webp']],
+  ['/founding-closing.webp', ['founding-closing.webp','image/webp']],
+  ['/founding-hamper.webp', ['founding-hamper.webp','image/webp']],
   ['/founding-family-reference.png', ['founding-family-reference.png','image/png']],
   ['/api-client.js', ['api-client.js','text/javascript; charset=utf-8']],
 ]);
