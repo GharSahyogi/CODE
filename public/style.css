@@ -12,3 +12,8 @@ footer{border-top:1px solid var(--line);border-bottom:none;color:var(--muted);fo
 .request-filters{display:grid;grid-template-columns:minmax(0,2fr) minmax(12rem,1fr);gap:.8rem;margin:1rem 0}.request-filters label{font-size:.88rem}.request-card[hidden]{display:none}.request-filters+ p{margin:.4rem 0;color:var(--muted)}[hidden]{display:none!important}
 @media(max-width:620px){.request-filters{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important}}
+/* Brand artwork includes cream margins; frame it without modifying the source. */
+:root{--green:#064b32;--green-deep:#033a26;--orange:#e9611b}
+.brand-logo{display:block;width:190px;height:86px;object-fit:cover;mix-blend-mode:multiply}
+.site-header{padding-top:.35rem;padding-bottom:.35rem}
+@media(max-width:620px){.site-header{flex-wrap:wrap;gap:.4rem}.brand-logo{width:158px;height:72px}.site-header nav{gap:.6rem}}

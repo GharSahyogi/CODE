@@ -1,6 +1,28 @@
 # GharSahyogi launch development
 
-The Railway deployment is a testing environment. The goal is a real service for families and professionals, with a web product and Android/iOS apps sharing one backend. This plan is a proposed implementation sequence; launch geography, operations and commercial terms still need founder decisions.
+The Railway deployment is a testing environment. The goal is a real subscription service with a web product and Android/iOS apps sharing one backend.
+
+## Confirmed product direction
+
+- Nationwide scope: every city, with actual bookable availability determined by staffed service areas and employee schedules.
+- Families browse staff profiles and book services directly.
+- GharSahyogi pays staff salaries; customers subscribe according to their needs.
+- All services are intended for launch. Confirm whether this means the existing four categories or an expanded home-service catalogue before adding categories.
+- No fixed launch deadline or platform constraint has been specified.
+- Urban Company is the reference for service discovery and booking usability; GharSahyogi needs its own subscription and employee operating model.
+
+## Revised build order for the subscription product
+
+1. Discovery: city/locality selection, searchable service catalogue, service details and staff profiles. Show actual availability and explicit empty states.
+2. Subscription configuration: service scope, hours, frequency, duration, inclusions, transparent pricing and cancellation/replacement rules. Commercial rules are pending founder answers.
+3. Staff operations: employee onboarding, publishable profile consent, skills, service areas, shifts, leave and replacement assignments. Internal review must remain distinct from completed identity/background verification.
+4. Booking engine: subscription entitlement checks, available slots, atomic reservations, overlap prevention, confirmation, rescheduling and cancellation.
+5. Family workspace: upcoming visits, assigned employee, subscription usage, renewals, invoices and support.
+6. Operations workspace: staffing coverage, schedules, attendance, substitutions, incidents and salary records. Salary calculations require agreed employment and payroll rules.
+7. Payments: provider integration, verified webhooks, idempotent subscription activation, failed payments, cancellation and refunds. Never activate paid access from a browser redirect alone.
+8. Android/iOS apps reuse the API and booking rules after these contracts are established.
+
+The existing introduction workflow is prototype functionality. Direct booking and subscriptions require the new domain model above; current introductions are not confirmed bookings or paid subscriptions. Earlier pilot milestones below describe existing implementation, not the revised commercial scope.
 
 ## 1. Foundation — in progress
 
