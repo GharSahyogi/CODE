@@ -3,6 +3,9 @@ const api = createApiClient();
 const main = document.querySelector('#campaign');
 const token = new URLSearchParams(location.hash.slice(1)).get('invite');
 let invited = false;
+let membership=null;
+let familyName="";
+const esc=value=>String(value??"").replace(/[&<>"\']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","\'":"&#39;"}[c]));
 let ready = false;
 const titles = ['Welcome','Your privileges','Card preview','After launch','Thank you'];
 const benefits = [
@@ -35,7 +38,7 @@ function render() {
     `<div class="screen-copy"><p class="overline">WHAT HAPPENS NEXT?</p><h1>We’ll be in touch<br>at launch.</h1><p>Where you have shared your contact details and separately agreed to be contacted, the team plans to reach you by:</p><ul class="contact-list"><li>✉ <span>Email notification</span></li><li>◉ <span>WhatsApp notification</span></li><li>☎ <span>A welcome call from our team</span></li></ul><h2>Activate when you’re ready.</h2><p>The activation link will ask you to verify your mobile number and complete your name, locality, preferred services and family requirements.</p><div class="assurance">You don’t need to share any details here. Contact permissions are managed through the survey process. Notification and mobile-verification services will be enabled for launch.</div></div>`,
     `<div class="screen-copy thank-you"><div class="seal" aria-hidden="true">⌂</div><p class="overline">TO OUR FOUNDING FAMILIES</p><h1>Thank you for<br>believing in us.</h1><p class="intro">We look forward to caring for the people who matter most to you.</p><p class="launch-note">See you at launch.</p><p>There’s nothing to pay or activate today. Keep your invitation and look out for updates through the channels you’ve agreed to.</p></div>`
   ];
-  main.innerHTML = `<div class="campaign-meta"><span class="campaign-tag">THE FOUNDING 100</span><span>${invited ? 'Invitation recognized' : 'Campaign preview'}</span></div><ol class="progress" aria-label="Your invitation progress">${titles.map((title,i)=>`<li ${i+1===current?'aria-current="step"':''}><span>${i+1}</span><small>${title}</small></li>`).join('')}</ol><section class="campaign-screen">${pages[current-1]}</section><nav class="journey-actions" aria-label="Invitation navigation">${current>1?'<button class="back" data-step="'+(current-1)+'">← Back</button>':''}${current<5?'<button class="continue" data-step="'+(current+1)+'">'+['Discover your benefits','View your card','What happens next?','Got it'][current-1]+' <span>→</span></button>':'<a class="continue" href="/">Finish <span>→</span></a>'}</nav><p class="step-counter">${current} of 5 · ${titles[current-1]}</p>`;
+  main.innerHTML = `<div class="campaign-meta"><span class="campaign-tag">THE FOUNDING 100</span><span>${invited ? 'Invitation recognized' : 'Campaign preview'}</span></div><ol class="progress" aria-label="Your invitation progress">${titles.map((title,i)=>`<li ${i+1===current?'aria-current="step"':''}><span>${i+1}</span><small>${title}</small></li>`).join('')}</ol><section class="campaign-screen">${current===3 ? memberScreen() : pages[current-1]}</section><nav class="journey-actions" aria-label="Invitation navigation">${current>1?'<button class="back" data-step="'+(current-1)+'">← Back</button>':''}${current<5?'<button class="continue" data-step="'+(current+1)+'">'+['Discover your benefits','View your card','What happens next?','Got it'][current-1]+' <span>→</span></button>':'<a class="continue" href="/">Finish <span>→</span></a>'}</nav><p class="step-counter">${current} of 5 · ${titles[current-1]}</p>`;
   main.querySelector('h1').setAttribute('tabindex','-1');
   main.querySelector('h1').focus({preventScroll:true});
   window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
@@ -43,6 +46,7 @@ function render() {
 async function initialize() {
   try {
     if(token) { const result=await api('founding/visit',{token}); invited=result.invited; }
+    try { const account=await api('founding/membership',{});membership=account.membership;familyName=account.name; } catch {}
     ready=true; render();
   } catch {
     main.innerHTML='<section class="screen-copy"><p class="overline">LET’S GET YOU BACK ON TRACK</p><h1>We couldn’t open this invitation.</h1><p>Check that you scanned the complete QR code. If it still doesn’t open, contact the team that gave you the invitation.</p><button class="continue" data-retry>Try again</button><p><a href="/founding-100">View the campaign preview</a></p></section>';
@@ -53,4 +57,14 @@ main.addEventListener('click',event=>{
   if(event.target.closest('[data-retry]')) initialize();
 });
 window.addEventListener('popstate',render);
+function memberScreen() {
+ if(membership) return `<div class="screen-copy"><p class="overline">FOUNDING FAMILY MEMBERSHIP</p><h1>Welcome, ${esc(familyName)}.</h1><article class="membership-card"><p>GharSahyogi</p><span>FOUNDING FAMILY MEMBER</span><h2>${esc(familyName)}</h2><div class="card-info"><div><small>YOUR MEMBER ID</small><strong>${esc(membership.member_id)}</strong></div></div><p class="card-validity">Membership enrolled · Benefits remain proposed</p></article><p>Your membership is saved to your family account. Mobile verification, coupons and service bookings are not active yet.</p></div>`;
+ return `<div class="screen-copy"><p class="overline">BECOME A FOUNDING FAMILY</p><h1>Claim your membership.</h1><p>One membership per family account. IDs run from GS-001 to GS-100. Benefits remain proposed.</p><form id="claim-family"><label>Mobile number<input name="mobile" inputmode="tel" pattern="[6-9][0-9]{9}" maxlength="10" required autocomplete="tel-national"></label><label>Locality / sector<input name="locality" maxlength="100" required autocomplete="address-level3"></label><p>We save these details with your membership to coordinate your family support. This does not subscribe you to promotional messages. Your mobile number has not yet been verified.</p><button class="continue">Claim membership →</button><p id="claim-error" role="alert"></p></form><p><a href="/#founding-signin" id="claim-signin">Sign in or create a family account first →</a></p></div>`;
+}
+main.addEventListener('click',event=>{if(event.target.closest('#claim-signin')) sessionStorage.setItem('foundingReturn',location.pathname+location.hash);});
+main.addEventListener('submit',async event=>{
+ if(event.target.id!=='claim-family')return;event.preventDefault();const button=event.target.querySelector('button');button.disabled=true;
+ try {const result=await api('founding/claim',{...Object.fromEntries(new FormData(event.target)),...(token?{token}:{})});membership=result.membership;familyName=result.name;render();}
+ catch(error){document.querySelector('#claim-error').textContent=error.message;}finally{button.disabled=false;}
+});
 await initialize();

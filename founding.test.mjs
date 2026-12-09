@@ -38,3 +38,20 @@ test('Founding 100 invitations are capped, private, stable and never activate on
   await assert.rejects(campaign('/api/admin/founding/update',{id:101,reference:'',enabled:true},admin),{status:400});
   db.close();
 });
+
+test('real families receive GS-001 through GS-100 once, with a strict capacity',async()=>{
+  const db=new DatabaseSync(':memory:');db.exec('CREATE TABLE audit(actor INTEGER,action TEXT,subject INTEGER)');
+  const transaction=fn=>{db.exec('BEGIN IMMEDIATE');try{const r=fn();db.exec('COMMIT');return r;}catch(e){db.exec('ROLLBACK');throw e;}};
+  const campaign=foundingCampaign(db,transaction);
+  await assert.rejects(campaign('/api/founding/claim',{mobile:'9000000000',locality:'Sector 1'},null),{status:401});
+  for(let id=1;id<=100;id++) {
+    const user={id,role:'family',name:'Family '+id};
+    const body={mobile:String(9000000000+id),locality:'Sector 1'};
+    const first=await campaign('/api/founding/claim',body,user);
+    assert.equal(first.membership.member_id,'GS-'+String(id).padStart(3,'0'));
+    assert.deepEqual(await campaign('/api/founding/claim',body,user),first);
+  }
+  await assert.rejects(campaign('/api/founding/claim',{mobile:'9000000101',locality:'Sector 1'},{id:101,role:'family'}),{status:409});
+  const own=await campaign('/api/founding/membership',{}, {id:1,role:'family',name:'Family 1'});
+  assert.equal(own.membership.member_id,'GS-001');db.close();
+});

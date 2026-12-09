@@ -33,3 +33,9 @@ Before activation: finalize discount eligibility, economics, hamper budget, earl
 ## Artifacts
 
 `node scripts/founding-preview-qr.mjs` regenerates the public campaign preview PNG and SVG in `output/founding`. These are clearly named preview codes and do not replace the 100 household-specific QR sheets from the live admin panel.
+
+## Real enrollment update (supersedes preview-only membership above)
+
+Families can now sign in or create a family account and claim a real membership from screen 3. The system saves their mobile number (currently unverified) and locality, links the claim to their family account, and issues GS-001 through GS-100. An invitation claims its assigned slot; the public QR claims the next enabled, unclaimed slot. Each account can claim once; repeats return the same member ID. Once all 100 slots are filled, further claims are rejected. The customer dashboard links back to the saved card.
+
+Membership enrollment is real. The proposed discount, coupon, hamper and other benefits remain inactive. Mobile verification and promotional communication consent have not been implemented; no marketing communications are sent. An account does not prove unique household identity, and staff should reconcile claims with survey records.

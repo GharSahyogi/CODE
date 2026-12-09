@@ -11,6 +11,10 @@ export function foundingCampaign(db, transaction) {
     member_id TEXT, coupon TEXT, hamper_status TEXT NOT NULL DEFAULT 'not_scheduled'
   )`);
   const get = (sql,...args) => db.prepare(sql).get(...args);
+  for (const [name,type] of [['family_id','INTEGER'],['mobile','TEXT'],['locality','TEXT']]) {
+    if (!db.prepare('PRAGMA table_info(founding_invitations)').all().some(c=>c.name===name)) db.exec(`ALTER TABLE founding_invitations ADD COLUMN ${name} ${type}`);
+  }
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS founding_family ON founding_invitations(family_id) WHERE family_id IS NOT NULL');
   const run = (sql,...args) => db.prepare(sql).run(...args);
   const all = sql => db.prepare(sql).all();
   const prepareBatch = () => {
@@ -22,6 +26,23 @@ export function foundingCampaign(db, transaction) {
   const link = token => origin.origin + '/founding-100#invite=' + token;
   transaction(prepareBatch);
   return async (path, body, user) => {
+    if (path === '/api/founding/membership' || path === '/api/founding/claim') {
+      if (!user) fail(401,'Sign in to claim your membership.');
+      if (user.role !== 'family') fail(403,'Founding membership is for family accounts.');
+      const owned = () => get('SELECT member_id,activation_status,locality FROM founding_invitations WHERE family_id=?',user.id) || null;
+      if (path.endsWith('/membership')) return {membership:owned(),name:user.name};
+      if (owned()) return {membership:owned(),name:user.name};
+      if (typeof body.mobile !== 'string' || !/^[6-9][0-9]{9}$/.test(body.mobile) || typeof body.locality !== 'string' || !body.locality.trim() || body.locality.length>100) fail(400,'Enter a valid 10-digit Indian mobile number and locality.');
+      transaction(() => {
+        if (owned()) return;
+        const invite = body.token ? get('SELECT id,family_id FROM founding_invitations WHERE token=? AND enabled=1',body.token) : get('SELECT id FROM founding_invitations WHERE family_id IS NULL AND enabled=1 ORDER BY id LIMIT 1');
+        if (!invite || invite.family_id) fail(409,'This invitation is unavailable, or all 100 memberships have been claimed.');
+        const memberId='GS-'+String(invite.id).padStart(3,'0');
+        run("UPDATE founding_invitations SET family_id=?,mobile=?,locality=?,member_id=?,activation_status='enrolled' WHERE id=? AND family_id IS NULL",user.id,body.mobile,body.locality.trim(),memberId,invite.id);
+        run('INSERT INTO audit(actor,action,subject) VALUES (?,?,?)',user.id,'founding_family_enrolled',invite.id);
+      });
+      return {membership:owned(),name:user.name};
+    }
     if (path === '/api/founding/visit') {
       if (typeof body.token !== 'string' || !/^[a-f0-9]{64}$/.test(body.token)) fail(404,'This invitation is unavailable. Please contact the team that invited you.');
       const invite = get('SELECT id FROM founding_invitations WHERE token=? AND enabled=1',body.token);
