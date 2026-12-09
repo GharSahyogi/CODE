@@ -10,9 +10,22 @@
 <script src="/app.js" type="module"></script>
 </head>
 <body itemscope itemtype="https://schema.org/Organization"><a class="skip-link" href="#main">Skip to content</a>
+<svg class="brand-definitions" width="0" height="0" aria-hidden="true">
+  <defs>
+    <filter id="remove-logo-matte" color-interpolation-filters="sRGB">
+      <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 -2 0 1.7"/>
+    </filter>
+    <image id="brand-artwork" href="/logo.webp" width="150" height="150" filter="url(#remove-logo-matte)"/>
+  </defs>
+</svg>
 <header class="site-header">
   <div class="shell header-row">
-    <a class="brand wordmark" itemprop="url" href="/" aria-label="GharSahyogi home"><span itemprop="name">GharSahyogi</span></a>
+    <a class="brand wordmark" itemprop="url" href="/" aria-label="GharSahyogi home">
+      <svg width="136" height="36" viewBox="0 0 136 36" aria-hidden="true">
+        <svg width="38" height="36" viewBox="53 41 44 40"><use href="#brand-artwork"/></svg>
+        <svg x="43" y="8" width="93" height="20" viewBox="21 82.25 108 19.75"><use href="#brand-artwork"/></svg>
+      </svg>
+    </a>
     <button type="button" class="location-pill" id="choose-location"><img src="/icons/map-pin.svg" alt="" width="20" height="20"><span>Select city</span></button>
     <button type="button" class="icon-control search-toggle" id="toggle-search" aria-label="Search services" aria-expanded="false" aria-controls="header-search-form"><img src="/icons/search.svg" alt="" width="20" height="20"></button>
     <form action="/services" class="header-search" role="search" id="header-search-form">
@@ -75,7 +88,7 @@
   </div></section>
 </main>
 <footer class="site-footer home-band tinted"><div class="shell footer-grid">
-  <div><a class="brand wordmark" href="/">GharSahyogi</a><p>Care and cooking for your home.</p></div>
+  <div><a class="brand wordmark" href="/" aria-label="GharSahyogi home"><svg width="112" height="61" viewBox="20 42 110 60" aria-hidden="true"><use href="#brand-artwork"/></svg></a><p>Care and cooking for your home.</p></div>
   <div><h3>Company</h3><ul><li><a href="/how-it-works">About</a></li><li><a href="/join">Work with us</a></li><li><a href="/help">Help</a></li></ul></div>
   <div><h3>Legal</h3><ul><li><a href="/privacy">Privacy</a></li><li><a href="/terms">Terms</a></li></ul></div>
   <div><h3>Cities</h3><ul><li><a href="/services?city=Delhi%20NCR">Delhi NCR</a></li><li><a href="/services?city=Mumbai">Mumbai</a></li><li><a href="/services?city=Bengaluru">Bengaluru</a></li><li><a href="/services?city=Hyderabad">Hyderabad</a></li><li><a href="/services?city=Chennai">Chennai</a></li><li><a href="/services?city=Kolkata">Kolkata</a></li><li><a href="/services?city=Pune">Pune</a></li></ul></div>
