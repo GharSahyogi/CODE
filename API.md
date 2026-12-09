@@ -50,3 +50,5 @@ Real founding enrollment: family-authenticated `POST /api/v1/founding/claim` tak
 ## Public website routes
 
 Public service links now use `/services/<id>`. Existing hash service links remain supported. `/services`, `/how-it-works`, `/join`, `/help`, `/privacy` and `/terms` return HTML. `/sitemap.xml` and `/robots.txt` support discovery. JSON API contracts are unchanged.
+
+Service pages include scope in the initial HTML. The catalogue accepts a `q` website query parameter for client-side filtering. Existing JSON catalogue icon fields are preserved for legacy clients.

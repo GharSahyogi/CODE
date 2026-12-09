@@ -96,3 +96,8 @@ dialog h1 {font-size:28px}
 .header-search input {width:100%;padding:8px}
 footer h2 {font-size:20px}
 @media(max-width:700px){.header-search {order:4;max-width:none;width:100%}.site-header {position:sticky;top:0}.home-hero-inner {padding:8px 0}.home-hero-photo {min-height:160px}}
+@media (max-width:700px) {
+  body:has(.service-next) {padding-bottom:76px}
+  .service-next > button {position:fixed;bottom:0;left:0;width:100%;padding:16px 16px calc(16px + env(safe-area-inset-bottom));z-index:9;border-radius:0}
+  .service-next {position:static}
+}

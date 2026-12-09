@@ -16,3 +16,12 @@ test('information routes contain their own content and professional entry point'
   assert.match(publicPage('/privacy', template), /Retention periods/);
   assert.match(publicPage('/join', template), /data-action="professional"/);
 });
+
+test('service deep links and catalogue search have distinct initial documents', () => {
+  const cooking = publicPage('/services/cooking', template);
+  assert.match(cooking, /<h1>Cooking<\/h1>/);
+  assert.match(cooking, /Meal preparation for your household/);
+  const catalogue = publicPage('/services', template);
+  assert.match(catalogue, /<h1>Our services<\/h1>/);
+  assert.doesNotMatch(catalogue, /class="home-hero"/);
+});

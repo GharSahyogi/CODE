@@ -19,13 +19,13 @@ function serviceDetails(id) {
   const service = services.find(item => item.id === id);
   if (!service) return showHome();
   preferredCategory = service.name;
-  workspace(service.name, `<button class="text-button" data-action="home"> All services</button>
+  workspace(service.name, `<a href="/services">All services</a>
     <p class="service-lead">${escape(service.description)}</p>
     <div class="service-detail-grid"><nav class="category-rail" aria-label="Service categories">${services.map(item => `<a href="/services/${item.id}" ${item.id === id ? 'aria-current="page"' : ''}>${escape(item.name)}</a>`).join('')}</nav><div>
     ${panel('What support can include',`<ul class="scope-list">${service.includes.map(text => `<li>${escape(text)}</li>`).join('')}</ul>`)}
     ${panel('Outside this service',`<ul class="scope-list">${service.excludes.map(text => `<li>${escape(text)}</li>`).join('')}</ul>`)}
     ${panel('Before you get started',`<p>${escape(service.prepare)}</p>`)}
-    </div><aside class="panel service-next"><p class="eyebrow">PLAN YOUR SUPPORT</p><h2>A routine that works for you</h2>
+    </div><aside class="panel service-next"><h2>Request support</h2>
     <p>Choose the days, hours and duties your household needs.</p>
     <p class="muted">Subscription plans and direct booking are being developed. Currently you can submit a request for a team-coordinated introduction. Availability is not guaranteed.</p>
     <button data-action="family" data-category="${escape(service.name)}">${user?.role === 'family' ? 'Create a request' : user ? 'Open your dashboard' : 'Get started'}</button>
@@ -86,7 +86,6 @@ function form(path, fields, label, message) {
   return `<form data-api="${path}" data-message="${message}">${fields}<label class="consent"><input type="checkbox" required> I consent to using these details for this request. <a href="/privacy">Privacy notice</a></label><p class="error" role="alert" hidden></p><button>${label}</button></form>`;
 }
 function auth(role) {
-  const previous = main.innerHTML;
   document.querySelector('#auth-dialog')?.remove();
   const register = Boolean(role);
   const description = register
@@ -97,12 +96,9 @@ function auth(role) {
     field('Email','email','','email','required maxlength="254" autocomplete="email"') +
     field('Password','password','','password',`required minlength="12" maxlength="128" autocomplete="${register ? 'new-password' : 'current-password'}"`) +
     (register ? '<small>Use at least 12 characters.</small>' : '');
-  workspace(register ? (role === 'family' ? 'Join as a family' : 'Join as a professional') : 'Sign in',
-    `<p class="muted">${description}</p><div class="panel">${form(register ? 'register' : 'login',fields,register ? 'Create account' : 'Sign in','Signed in.')}</div>
-    <div class="actions">${register ? '<button class="text-button" data-action="login">Already have an account? Sign in</button>' :
-      '<button class="text-button" data-action="family">Join as a family</button><button class="text-button" data-action="professional">Join as a professional</button>'}</div>`, true);
-  const content = main.innerHTML;
-  main.innerHTML = previous;
+  const title = register ? (role === 'family' ? 'Join as a family' : 'Join as a professional') : 'Sign in';
+  const methods = register ? '' : `<div class="tabs" role="tablist" aria-label="Sign-in method"><button id="phone-tab" role="tab" aria-selected="false" aria-controls="phone-panel" tabindex="-1">Phone</button><button id="email-tab" role="tab" aria-selected="true" aria-controls="email-panel">Email</button></div><div role="tabpanel" id="phone-panel" aria-labelledby="phone-tab" hidden><p>Phone codes are unavailable. Sign in with your email and password.</p></div>`;
+  const content = `<section class="auth"><h1>${title}</h1>${methods}<div ${register ? '' : 'role="tabpanel" id="email-panel" aria-labelledby="email-tab"'}><p>${description}</p>${form(register ? 'register' : 'login', fields, register ? 'Create account' : 'Sign in', 'Signed in.')}</div><div class="actions">${register ? '<button data-action="login">Already have an account? Sign in</button>' : '<button data-action="family">Join as a family</button><button data-action="professional">Join as a professional</button>'}</div></section>`;
   const dialog = document.createElement('dialog');
   dialog.id = 'auth-dialog';
   dialog.setAttribute('aria-label', register ? 'Create account' : 'Sign in');
@@ -110,6 +106,25 @@ function auth(role) {
   document.body.append(dialog);
   dialog.querySelector('.modal-close').onclick = () => dialog.close();
   dialog.addEventListener('close', () => dialog.remove());
+  const tabs = Array.from(dialog.querySelectorAll('[role="tab"]'));
+  function activate(tab) {
+    for (const item of tabs) {
+      const selected = item === tab;
+      item.setAttribute('aria-selected', String(selected));
+      item.tabIndex = selected ? 0 : -1;
+      dialog.querySelector('#' + item.getAttribute('aria-controls')).hidden = !selected;
+    }
+    tab.focus();
+  }
+  tabs.forEach((tab, index) => {
+    tab.onclick = () => activate(tab);
+    tab.onkeydown = event => {
+      if (['ArrowRight','ArrowLeft','Home','End'].includes(event.key)) {
+        event.preventDefault();
+        activate(tabs[event.key === 'Home' ? 0 : event.key === 'End' ? 1 : 1 - index]);
+      }
+    };
+  });
   dialog.showModal();
 }
 const badge = status => `<span class="status">${escape(statuses[status] || status)}</span>`;
@@ -142,10 +157,10 @@ function family(data) {
       <a href="#customer-introductions"><strong>${decisions}</strong><span>Awaiting your decision</span></a>
       <button class="text-button" data-action="account"><span aria-hidden="true"></span><span>Manage your account</span></button>
     </nav>
-    <section id="customer-services" class="customer-services"><div class="customer-section-heading"><div><p class="eyebrow">SUPPORT FOR YOUR EVERYDAY</p><h2>Explore our services</h2></div><p>Start with what your household needs.</p></div>
+    <section id="customer-services" class="customer-services"><div class="customer-section-heading"><div><h2>Explore our services</h2></div><p>Start with what your household needs.</p></div>
     <div class="customer-service-grid">${services.map((service,index) => `<article class="customer-service-card service-tone-${index}"><h3>${escape(service.name)}</h3><p>${escape(service.summary)}</p><div class="customer-card-actions"><button class="text-button" data-action="request-service" data-category="${escape(service.name)}">Request support </button><a href="/services/${service.id}">Details</a></div></article>`).join('')}</div></section>
     <details class="customer-request panel" id="customer-request"><summary><span>Tell us what you need</span><span class="muted">Create a support request</span></summary><p class="muted">Our team currently coordinates introductions. Booking and subscription checkout are not open yet.</p>${form('requirements',fields,'Submit request','Request submitted.')}</details>
-    <section id="customer-activity"><div class="customer-section-heading"><div><p class="eyebrow">KEEP EVERYTHING IN ONE PLACE</p><h2>Your support activity</h2></div><p>Track requests and choose your next step.</p></div><div class="customer-activity-grid">` +
+    <section id="customer-activity"><div class="customer-section-heading"><div><h2>Your support activity</h2></div><p>Track requests and choose your next step.</p></div><div class="customer-activity-grid">` +
     panel('Your requests', data.requirements.map(item => row(requirement(item) +
       (['connected','cancelled'].includes(item.status) ? '' : action('Cancel request','requirements/cancel',item.id))
     )).join('') || empty('Your requests will appear here.')) +
@@ -285,19 +300,19 @@ function operationsLayout(data) {
 }
 function familyNavigation(active) {
   const section = main.querySelector('.workspace');
-  const navItem = (action, icon, label) =>
-    `<button data-action="${action}" ${action === active ? 'class="sidebar-current" aria-current="page"' : ''}><span aria-hidden="true">${icon}</span> <span>${label}</span></button>`;
+  const navItem = (action, label) =>
+    `<button data-action="${action}" ${action === active ? 'class="sidebar-current" aria-current="page"' : ''}><span>${label}</span></button>`;
   section.classList.add('customer-workspace');
   const content = document.createElement('div');
   content.className = 'customer-content';
   content.append(...section.childNodes);
   section.innerHTML = `<aside class="customer-sidebar">
     <nav aria-label="Family workspace">
-      ${navItem('dashboard', '', 'Dashboard')}
-      ${navItem('directory', '⌕', 'Find help')}
-      <button data-action="family-requests"><span aria-hidden="true">▤</span> <span>My requests</span></button>
-      <a href="/founding-100#step=3"><span aria-hidden="true">☆</span> <span>My Founding card</span></a>
-      ${navItem('account', '', 'My account')}
+      ${navItem('dashboard', 'Dashboard')}
+      ${navItem('directory', 'Find help')}
+      <button data-action="family-requests"><span>My requests</span></button>
+      <a href="/founding-100#step=3"><span>My Founding card</span></a>
+      ${navItem('account', 'My account')}
     </nav>
   </aside>`;
   section.append(content);
@@ -340,6 +355,7 @@ async function directory(reset = true) {
   const requestNumber = ++directoryRequest;
   count.textContent = 'Finding profiles…';
   results.setAttribute('aria-busy','true');
+  results.innerHTML = '<div class="skeleton" aria-hidden="true"></div>';
   try {
     const data = await api('directory/search',{...directoryQuery,offset:directoryOffset});
     if (!results.isConnected || requestNumber !== directoryRequest) return;
@@ -351,7 +367,7 @@ async function directory(reset = true) {
     main.querySelector('[data-action="directory-prev"]').hidden = directoryOffset === 0;
     main.querySelector('[data-action="directory-next"]').hidden = !data.hasMore;
   } catch (error) {
-    if (results.isConnected && requestNumber === directoryRequest) { count.textContent = error.message; results.innerHTML = ''; }
+    if (results.isConnected && requestNumber === directoryRequest) { count.textContent = error.message; results.innerHTML = '<div class="error-state"><button data-action="directory-retry">Retry search</button></div>'; }
   } finally { if (requestNumber === directoryRequest) results.removeAttribute('aria-busy'); }
 }
 function filterAdminRequests() {
@@ -403,6 +419,8 @@ document.addEventListener('click', async event => {
     } else if (intent === 'family-requests' && user?.role === 'family') {
       if (!main.querySelector('#customer-activity')) await dashboard();
       main.querySelector('#customer-activity').scrollIntoView({block:'start'});
+    } else if (intent === 'directory-retry') {
+      await directory(false);
     } else if (intent === 'directory') {
       await directory();
     } else if (intent === 'directory-next' || intent === 'directory-prev') {
@@ -457,7 +475,7 @@ document.addEventListener('submit', async event => {
   const submit = form.querySelector('button');
   const error = form.querySelector('.error');
   const body = Object.fromEntries(new FormData(form));
-  for (const input of form.querySelectorAll('input[type=checkbox]')) body[input.name] = input.checked;
+  for (const input of form.querySelectorAll('input[type=checkbox][name]')) body[input.name] = input.checked;
   submit.disabled = true;
   error.hidden = true;
   try {
