@@ -72,6 +72,15 @@ if (adminEmail && !get("SELECT id FROM users WHERE role='admin'")) {
     adminEmail, await passwordHash(process.env.ADMIN_PASSWORD));
 }
 const assets = new Map([
+  ['/logo.webp', ['logo.webp','image/webp']],
+  ['/icons/baby.svg', ['icons/baby.svg','image/svg+xml']],
+  ['/icons/users.svg', ['icons/users.svg','image/svg+xml']],
+  ['/icons/cooking-pot.svg', ['icons/cooking-pot.svg','image/svg+xml']],
+  ['/icons/heart-handshake.svg', ['icons/heart-handshake.svg','image/svg+xml']],
+  ['/icons/map-pin.svg', ['icons/map-pin.svg','image/svg+xml']],
+  ['/icons/search.svg', ['icons/search.svg','image/svg+xml']],
+  ['/icons/smartphone.svg', ['icons/smartphone.svg','image/svg+xml']],
+
   ['/design-system.css', ['design-system.css','text/css; charset=utf-8']],
   ['/', ['index.html','text/html; charset=utf-8']],
   ['/app.js', ['app.js','text/javascript; charset=utf-8']],

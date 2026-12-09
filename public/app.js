@@ -19,9 +19,9 @@ function serviceDetails(id) {
   const service = services.find(item => item.id === id);
   if (!service) return showHome();
   preferredCategory = service.name;
-  workspace(service.name, `<button class="text-button" data-action="home">← All services</button>
+  workspace(service.name, `<button class="text-button" data-action="home"> All services</button>
     <p class="service-lead">${escape(service.description)}</p>
-    <div class="service-detail-grid"><div>
+    <div class="service-detail-grid"><nav class="category-rail" aria-label="Service categories">${services.map(item => `<a href="/services/${item.id}" ${item.id === id ? 'aria-current="page"' : ''}>${escape(item.name)}</a>`).join('')}</nav><div>
     ${panel('What support can include',`<ul class="scope-list">${service.includes.map(text => `<li>${escape(text)}</li>`).join('')}</ul>`)}
     ${panel('Outside this service',`<ul class="scope-list">${service.excludes.map(text => `<li>${escape(text)}</li>`).join('')}</ul>`)}
     ${panel('Before you get started',`<p>${escape(service.prepare)}</p>`)}
@@ -83,9 +83,11 @@ function category(value) {
     <small>Babysitting is occasional or time-bounded; nanny services are regular childcare. Elderly care covers non-medical support and companionship.</small></label>`;
 }
 function form(path, fields, label, message) {
-  return `<form data-api="${path}" data-message="${message}">${fields}<p class="error" role="alert" hidden></p><button>${label}</button></form>`;
+  return `<form data-api="${path}" data-message="${message}">${fields}<label class="consent"><input type="checkbox" required> I consent to using these details for this request. <a href="/privacy">Privacy notice</a></label><p class="error" role="alert" hidden></p><button>${label}</button></form>`;
 }
 function auth(role) {
+  const previous = main.innerHTML;
+  document.querySelector('#auth-dialog')?.remove();
   const register = Boolean(role);
   const description = register
     ? 'Create your GharSahyogi account.'
@@ -99,6 +101,16 @@ function auth(role) {
     `<p class="muted">${description}</p><div class="panel">${form(register ? 'register' : 'login',fields,register ? 'Create account' : 'Sign in','Signed in.')}</div>
     <div class="actions">${register ? '<button class="text-button" data-action="login">Already have an account? Sign in</button>' :
       '<button class="text-button" data-action="family">Join as a family</button><button class="text-button" data-action="professional">Join as a professional</button>'}</div>`, true);
+  const content = main.innerHTML;
+  main.innerHTML = previous;
+  const dialog = document.createElement('dialog');
+  dialog.id = 'auth-dialog';
+  dialog.setAttribute('aria-label', register ? 'Create account' : 'Sign in');
+  dialog.innerHTML = '<button type="button" class="secondary modal-close">Close</button>' + content;
+  document.body.append(dialog);
+  dialog.querySelector('.modal-close').onclick = () => dialog.close();
+  dialog.addEventListener('close', () => dialog.remove());
+  dialog.showModal();
 }
 const badge = status => `<span class="status">${escape(statuses[status] || status)}</span>`;
 const row = (content, attributes = '') => `<article class="row" ${attributes}>${content}</article>`;
@@ -124,15 +136,15 @@ function family(data) {
   const activeRequests = data.requirements.filter(item => !['cancelled','connected','declined'].includes(item.status)).length;
   const decisions = data.enquiries.filter(item => item.status === 'accepted').length;
   return `<div class="customer-welcome"><p>HELLO, ${escape(user.name.toLocaleUpperCase('en-IN'))}</p><span>Your space for everyday support</span></div>
-    <section class="customer-banner"><div><h2>Find help for your home</h2><p>Browse available profiles by service and locality, or send your requirements to our team.</p><button data-action="directory">Browse staff →</button></div></section>
+    <section class="customer-banner"><div><h2>Find help for your home</h2><p>Browse available profiles by service and locality, or send your requirements to our team.</p><button data-action="directory">Browse staff </button></div></section>
     <nav class="customer-shortcuts" aria-label="Your support overview">
       <a href="#customer-activity"><strong>${activeRequests}</strong><span>Active requests</span></a>
       <a href="#customer-introductions"><strong>${decisions}</strong><span>Awaiting your decision</span></a>
-      <button class="text-button" data-action="account"><span aria-hidden="true">◉</span><span>Manage your account</span></button>
+      <button class="text-button" data-action="account"><span aria-hidden="true"></span><span>Manage your account</span></button>
     </nav>
     <section id="customer-services" class="customer-services"><div class="customer-section-heading"><div><p class="eyebrow">SUPPORT FOR YOUR EVERYDAY</p><h2>Explore our services</h2></div><p>Start with what your household needs.</p></div>
-    <div class="customer-service-grid">${services.map((service,index) => `<article class="customer-service-card service-tone-${index}"><h3>${escape(service.name)}</h3><p>${escape(service.summary)}</p><div class="customer-card-actions"><button class="text-button" data-action="request-service" data-category="${escape(service.name)}">Request support ↗</button><a href="/services/${service.id}">Details</a></div></article>`).join('')}</div></section>
-    <details class="customer-request panel" id="customer-request"><summary><span>Tell us what you need</span><span class="muted">Create a support request</span></summary><p class="muted">Our team currently coordinates introductions. Subscription prices: To be declared. Booking and subscription checkout are not open yet.</p>${form('requirements',fields,'Submit request','Request submitted.')}</details>
+    <div class="customer-service-grid">${services.map((service,index) => `<article class="customer-service-card service-tone-${index}"><h3>${escape(service.name)}</h3><p>${escape(service.summary)}</p><div class="customer-card-actions"><button class="text-button" data-action="request-service" data-category="${escape(service.name)}">Request support </button><a href="/services/${service.id}">Details</a></div></article>`).join('')}</div></section>
+    <details class="customer-request panel" id="customer-request"><summary><span>Tell us what you need</span><span class="muted">Create a support request</span></summary><p class="muted">Our team currently coordinates introductions. Booking and subscription checkout are not open yet.</p>${form('requirements',fields,'Submit request','Request submitted.')}</details>
     <section id="customer-activity"><div class="customer-section-heading"><div><p class="eyebrow">KEEP EVERYTHING IN ONE PLACE</p><h2>Your support activity</h2></div><p>Track requests and choose your next step.</p></div><div class="customer-activity-grid">` +
     panel('Your requests', data.requirements.map(item => row(requirement(item) +
       (['connected','cancelled'].includes(item.status) ? '' : action('Cancel request','requirements/cancel',item.id))
@@ -142,7 +154,7 @@ function family(data) {
       (item.status === 'accepted' ? `<p>Your professional accepted the introduction. Would you like GharSahyogi to help you connect?</p>
         <div class="actions">${action('Continue','family/respond',item.id,'data-status="accepted"')}
         ${action('Decline','family/respond',item.id,'data-status="declined"')}</div>` : '')
-    )).join('') || `<div class="customer-empty"><span aria-hidden="true">♡</span><h3>A little support starts here</h3><p>When the team finds a potential match, you’ll see the introduction here and can decide whether to continue.</p></div>`) + '</div></div></section>';
+    )).join('') || `<div class="customer-empty"><span aria-hidden="true"></span><h3>A little support starts here</h3><p>When the team finds a potential match, you’ll see the introduction here and can decide whether to continue.</p></div>`) + '</div></div></section>';
 }
 function professional(data) {
   const p = data.profile ?? {};
@@ -218,7 +230,7 @@ async function refresh() {
   const session = await api('session');
   ({user,categories} = session);
   nav.innerHTML = user ? '<button class="secondary" data-action="dashboard">Dashboard</button><button class="text-button" data-action="account">Account</button><button class="text-button" data-action="logout">Sign out</button>' :
-    '<a href="/#services">Services</a><a href="/#how-it-works">How it works</a><a href="/#subscriptions">Plans</a><button class="secondary" data-action="login">Sign in</button><button data-action="family">Get started</button>';
+    '<a href="/services">Services</a><a href="/how-it-works">How it works</a><button class="secondary" data-action="login">Sign in</button><button data-action="family">Get started</button>';
   if(user?.role === 'admin') nav.insertAdjacentHTML('afterbegin','<button class="text-button" data-action="founding-admin">Founding 100</button>');
 }
 async function dashboard() {
@@ -281,11 +293,11 @@ function familyNavigation(active) {
   content.append(...section.childNodes);
   section.innerHTML = `<aside class="customer-sidebar">
     <nav aria-label="Family workspace">
-      ${navItem('dashboard', '⌂', 'Dashboard')}
+      ${navItem('dashboard', '', 'Dashboard')}
       ${navItem('directory', '⌕', 'Find help')}
       <button data-action="family-requests"><span aria-hidden="true">▤</span> <span>My requests</span></button>
       <a href="/founding-100#step=3"><span aria-hidden="true">☆</span> <span>My Founding card</span></a>
-      ${navItem('account', '◉', 'My account')}
+      ${navItem('account', '', 'My account')}
     </nav>
   </aside>`;
   section.append(content);
@@ -319,7 +331,7 @@ async function directory(reset = true) {
       ${field('Locality or PIN code','locality','','search','maxlength="100" placeholder="Search your area"')}
       <button>Find staff</button></form><p class="muted">Profiles have completed internal review. This is not identity or background verification.</p>
       <p role="status" data-directory-count></p><div class="directory-grid" data-directory-results></div>
-      <div class="actions directory-pagination"><button class="secondary" data-action="directory-prev" hidden>← Previous</button><button class="secondary" data-action="directory-next" hidden>Next →</button></div>`);
+      <div class="actions directory-pagination"><button class="secondary" data-action="directory-prev" hidden> Previous</button><button class="secondary" data-action="directory-next" hidden>Next </button></div>`);
     familyNavigation('directory');
   }
   const results = main.querySelector('[data-directory-results]');
@@ -335,7 +347,7 @@ async function directory(reset = true) {
     results.innerHTML = data.professionals.map(p => `<article class="panel directory-card"><div class="directory-person"><span class="directory-avatar" aria-hidden="true">${escape(p.name.trim().slice(0,1).toLocaleUpperCase('en-IN'))}</span><div><h2>${escape(p.name)}</h2><p>${escape(p.category)} · ${escape(p.locality)}</p></div></div>
       <p><strong>${p.experience} years</strong> of experience</p><p>${escape(p.skills)}</p>
       <details><summary>Profile details</summary><h3>Availability shared by professional</h3><p>${escape(p.availability)}</p><p class="muted">Schedule and service arrangements need confirmation. No payment is collected here.</p></details>
-      <button class="secondary" data-action="directory-request" data-category="${escape(p.category)}" data-locality="${escape(p.locality)}">Request support in this area ↗</button></article>`).join('') || `<div class="panel directory-empty"><h2>Let’s find another way to help</h2><p>Try a nearby locality or another service. You can also share your requirements with the team.</p><button data-action="family">Create a support request</button></div>`;
+      <button class="secondary" data-action="directory-request" data-category="${escape(p.category)}" data-locality="${escape(p.locality)}">Request support in this area </button></article>`).join('') || `<div class="panel directory-empty"><h2>Let’s find another way to help</h2><p>Try a nearby locality or another service. You can also share your requirements with the team.</p><button data-action="family">Create a support request</button></div>`;
     main.querySelector('[data-action="directory-prev"]').hidden = directoryOffset === 0;
     main.querySelector('[data-action="directory-next"]').hidden = !data.hasMore;
   } catch (error) {
@@ -453,12 +465,14 @@ document.addEventListener('submit', async event => {
     if (['login','register','account/name'].includes(form.dataset.api)) await refresh();
     if (['login','register'].includes(form.dataset.api) && user.role==='family' && sessionStorage.getItem('foundingReturn')) { const back=sessionStorage.getItem('foundingReturn');sessionStorage.removeItem('foundingReturn'); if(back.startsWith('/founding-100')) {location.assign(back);return;} }
     if (form.dataset.api.startsWith('account/')) accountSettings();
-    else await dashboard();
+    else { document.querySelector('#auth-dialog')?.close(); await dashboard(); }
     notify(form.dataset.message);
   } catch (failure) { error.textContent = failure.message; error.hidden = false; }
   finally { submit.disabled = false; }
 });
 try {
+  const initialSearch = main.querySelector('[data-service-search]');
+  if (initialSearch) initialSearch.value = new URLSearchParams(location.search).get('q') || '';
   filterServices();
   routeService();
   await refresh();
@@ -466,3 +480,15 @@ try {
   routeService();
   if (user && !location.hash && location.pathname === '/') await dashboard();
 } catch (error) { notify(error.message); }
+
+const citySelect = document.querySelector('#city');
+const localityInput = document.querySelector('#locality');
+try {
+  citySelect.value = sessionStorage.getItem('catalogueCity') || '';
+  localityInput.value = sessionStorage.getItem('catalogueLocality') || '';
+  citySelect.addEventListener('change', () => {
+    sessionStorage.setItem('catalogueCity', citySelect.value);
+    notify('Location saved for browsing. Staffed availability is not confirmed.');
+  });
+  localityInput.addEventListener('change', () => sessionStorage.setItem('catalogueLocality', localityInput.value));
+} catch { /* Browsing remains available when session storage is disabled. */ }

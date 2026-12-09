@@ -70,3 +70,5 @@ Core introduction prototype plus the first shared API foundation. Public launch 
 Initial implementation preserves the plain JavaScript frontend. Added real public service and information routes, shared visual tokens, neutral homepage photography placeholder, canonical/Open Graph metadata, sitemap and robots responses. Removed the homepage pricing placeholder.
 
 Acceptance remains pending. Reference audit, city selector, complete component library, login modal, consent coverage, structured data, screenshots at 360/1440, Lighthouse and axe checks must be completed before M2. Information pages explicitly identify unresolved policy/support details.
+
+M1 follow-up implements location preferences, header search, Lucide category icons, native authentication dialog, category rail, responsive summary panel, information strips, city footer and privacy consent in shared forms. Public QA covers seven routes at 360px and 1440px with zero axe violations after remediation. Full acceptance still requires reference comparison and the remaining limitations documented in docs/M1_AUDIT.md.

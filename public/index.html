@@ -9,10 +9,10 @@
 <link rel="stylesheet" href="/design-system.css">
 <script src="/app.js" type="module"></script>
 </head>
-<body>
+<body itemscope itemtype="https://schema.org/Organization"><a class="skip-link" href="#main">Skip to content</a>
 <header class="site-header">
-  <a class="brand" href="/" aria-label="GharSahyogi home"><img class="brand-logo" src="/logo.png" alt="GharSahyogi" width="190" height="86"></a>
-  <nav aria-label="Main navigation" id="nav"><a href="/services">Explore services</a><button class="secondary" data-action="login">Sign in</button></nav>
+  <a class="brand" itemprop="url" href="/" aria-label="GharSahyogi home"><img class="brand-logo" src="/logo.webp" itemprop="name" alt="GharSahyogi" width="190" height="86"></a>
+  <div class="location-control"><label for="city">Your city</label><select id="city"><option value="">Choose city</option><option>Delhi NCR</option><option>Mumbai</option><option>Bengaluru</option><option>Hyderabad</option><option>Chennai</option><option>Kolkata</option><option>Pune</option></select><label for="locality">Locality</label><input id="locality" maxlength="100" placeholder="Your locality"></div><form action="/services" class="header-search" role="search"><label for="header-search">Find a service</label><input id="header-search" name="q" type="search" placeholder="Cooking, childcare, elderly care"></form><nav aria-label="Main navigation" id="nav"><a href="/services">Explore services</a><button class="secondary" data-action="login">Sign in</button></nav>
 </header>
 <main id="main">
   <section class="home-hero">
@@ -21,14 +21,14 @@
       <h1>Care and cooking for your home</h1>
       <p class="home-lead">Tell us what your family needs. We’ll help you find childcare, a home cook or everyday support for an older adult.</p>
       <nav class="hero-services" aria-label="Find help by service">
-        <a href="/services/babysitting">Babysitting </a>
-        <a href="/services/nanny">Nanny services </a>
-        <a href="/services/cooking">Cooking </a>
-        <a href="/services/elderly-care">Elderly care </a>
+        <a href="/services/babysitting"><img src="/icons/baby.svg" width="24" height="24" alt=""> Babysitting </a>
+        <a href="/services/nanny"><img src="/icons/users.svg" width="24" height="24" alt=""> Nanny services </a>
+        <a href="/services/cooking"><img src="/icons/cooking-pot.svg" width="24" height="24" alt=""> Cooking </a>
+        <a href="/services/elderly-care"><img src="/icons/heart-handshake.svg" width="24" height="24" alt=""> Elderly care </a>
       </nav>
-      <p class="home-tagline">One Family. Every Essential Need. One Platform.</p>
+      <p class="muted">Catalogue available nationwide. Local service depends on staffing and schedules.</p>
     </div>
-    <div class="home-hero-photo photo-placeholder" aria-label="Photography coming soon"></div>
+    <div role="img" class="home-hero-photo photo-placeholder" aria-label="Photography coming soon"></div>
   </section>
   <section class="services" id="services">
     <div class="section-heading"><div><h2>Our services</h2><p>Find support that fits your household and routine.</p></div></div>
@@ -45,7 +45,7 @@
     <div class="how-intro"><h2>How it works</h2><p>From telling us what you need to deciding who to connect with.</p></div>
     <ol class="steps"><li><span aria-hidden="true">1</span><div><h3>Explore your service</h3><p>Review the support offered, then share your locality, schedule and needs.</p></div></li><li><span aria-hidden="true">2</span><div><h3>We look for a local fit</h3><p>Our team reviews available profiles and your preferences.</p></div></li><li><span aria-hidden="true">3</span><div><h3>Choose whether to connect</h3><p>An introduction moves forward only after both the family and professional agree.</p></div></li></ol>
   </section>
-</main>
-<footer><a class="brand footer-brand" href="/" aria-label="GharSahyogi home"><img class="brand-logo" src="/logo.png" alt="GharSahyogi" width="190" height="86" loading="lazy"></a><span><nav aria-label="Footer"><a href="/services">Services</a> <a href="/how-it-works">How it works</a> <button class="text-button" data-action="professional">Work with us</button><a href="/help">Help</a> <a href="/privacy">Privacy</a> <a href="/terms">Terms</a></nav></span><span>Service availability is confirmed by our team.</span></footer>
+<section class="trust-strip" aria-label="Service information"><div><h2>Four focused services</h2><p>Childcare, cooking and non-medical elderly care.</p></div><div><h2>Consent to publish</h2><p>Professionals choose whether their reviewed profile appears.</p></div><div><h2>Clear service scope</h2><p>Review included duties before sharing your needs.</p></div></section><section class="join-strip"><h2>Work with GharSahyogi</h2><p>Share your experience, skills and availability.</p><a class="service-link" href="/join">Join as a professional</a></section><section class="app-strip"><h2>GharSahyogi on your phone</h2><p>Use this website on mobile. Android and iOS apps are in development.</p></section></main>
+<footer><a class="brand footer-brand" href="/" aria-label="GharSahyogi home"><img class="brand-logo" src="/logo.webp" itemprop="name" alt="GharSahyogi" width="190" height="86" loading="lazy"></a><span><nav aria-label="Footer"><a href="/services">Services</a> <a href="/how-it-works">How it works</a> <button class="text-button" data-action="professional">Work with us</button><a href="/help">Help</a> <a href="/privacy">Privacy</a> <a href="/terms">Terms</a></nav></span><section><h2>Browse by city</h2><p>Delhi NCR · Mumbai · Bengaluru · Hyderabad · Chennai · Kolkata · Pune</p><p>Catalogue locations only. Staffed coverage is pending.</p></section><span>Service availability is confirmed by our team.</span></footer>
 <p id="notice" role="status" hidden></p>
 </body></html>

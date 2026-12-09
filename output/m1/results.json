@@ -1,0 +1,86 @@
+[
+  {
+    "width": 360,
+    "path": "/",
+    "overflow": false,
+    "violations": []
+  },
+  {
+    "width": 360,
+    "path": "/services/cooking",
+    "overflow": false,
+    "violations": []
+  },
+  {
+    "width": 360,
+    "path": "/help",
+    "overflow": false,
+    "violations": []
+  },
+  {
+    "width": 360,
+    "path": "/join",
+    "overflow": false,
+    "violations": []
+  },
+  {
+    "width": 360,
+    "path": "/privacy",
+    "overflow": false,
+    "violations": []
+  },
+  {
+    "width": 360,
+    "path": "/terms",
+    "overflow": false,
+    "violations": []
+  },
+  {
+    "width": 360,
+    "path": "/how-it-works",
+    "overflow": false,
+    "violations": []
+  },
+  {
+    "width": 1440,
+    "path": "/",
+    "overflow": false,
+    "violations": []
+  },
+  {
+    "width": 1440,
+    "path": "/services/cooking",
+    "overflow": false,
+    "violations": []
+  },
+  {
+    "width": 1440,
+    "path": "/help",
+    "overflow": false,
+    "violations": []
+  },
+  {
+    "width": 1440,
+    "path": "/join",
+    "overflow": false,
+    "violations": []
+  },
+  {
+    "width": 1440,
+    "path": "/privacy",
+    "overflow": false,
+    "violations": []
+  },
+  {
+    "width": 1440,
+    "path": "/terms",
+    "overflow": false,
+    "violations": []
+  },
+  {
+    "width": 1440,
+    "path": "/how-it-works",
+    "overflow": false,
+    "violations": []
+  }
+]

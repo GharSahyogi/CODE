@@ -15,3 +15,5 @@
 
 GitHub currently reports no push permission. Local implementation and tests remain possible.
 Reference audit and all M1 acceptance checks remain pending. M2–M5 may begin only after preceding milestone acceptance.
+
+M1 login uses the working email/password API in a native dialog. OTP delivery requires a selected provider in M4. City examples are browsing preferences, not staffed availability. App download links remain unavailable until real store releases exist.
