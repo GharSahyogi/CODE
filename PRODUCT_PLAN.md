@@ -64,3 +64,9 @@ Use React Native with Expo and TypeScript as the proposed shared mobile stack. K
 Founding 100 pre-launch campaign: five responsive QR pages, proposed-benefit labels, illustrative card, stable capped invitation batch, admin scan tracking and printable QR export. See FOUNDING_100.md. The production batch is prepared automatically; an administrator downloads the private household QR sheets. Activation, real coupons and launch notifications are separate launch-time work.
 
 Core introduction prototype plus the first shared API foundation. Public launch and mobile applications are not yet complete. Ship focused increments to GitHub; treat Railway auto-deploys as testing releases until release readiness is completed.
+
+## M1 public site rebuild — in progress
+
+Initial implementation preserves the plain JavaScript frontend. Added real public service and information routes, shared visual tokens, neutral homepage photography placeholder, canonical/Open Graph metadata, sitemap and robots responses. Removed the homepage pricing placeholder.
+
+Acceptance remains pending. Reference audit, city selector, complete component library, login modal, consent coverage, structured data, screenshots at 360/1440, Lighthouse and axe checks must be completed before M2. Information pages explicitly identify unresolved policy/support details.

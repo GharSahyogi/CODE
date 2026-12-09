@@ -1,3 +1,4 @@
+import { publicPage, publicPaths } from './public-pages.mjs';
 import { createServer } from 'node:http';
 import { DatabaseSync } from 'node:sqlite';
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
@@ -71,6 +72,7 @@ if (adminEmail && !get("SELECT id FROM users WHERE role='admin'")) {
     adminEmail, await passwordHash(process.env.ADMIN_PASSWORD));
 }
 const assets = new Map([
+  ['/design-system.css', ['design-system.css','text/css; charset=utf-8']],
   ['/', ['index.html','text/html; charset=utf-8']],
   ['/app.js', ['app.js','text/javascript; charset=utf-8']],
   ['/style.css', ['style.css','text/css; charset=utf-8']],
@@ -364,6 +366,21 @@ export async function handleRequest(req, res) {
       if (req.headers['sec-fetch-site'] === 'cross-site') fail(403, 'Cross-site requests are unavailable.');
       res.end(JSON.stringify(await api(req,res,path)));
     } else {
+      if (req.method === 'GET' && path === '/robots.txt') {
+        res.setHeader('Content-Type', 'text/plain');
+        res.end('User-agent: *\nAllow: /\nSitemap: https://gharsahyogi.in/sitemap.xml\n');
+        return;
+      }
+      if (req.method === 'GET' && path === '/sitemap.xml') {
+        res.setHeader('Content-Type', 'application/xml');
+        res.end('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + publicPaths.map(route => '<url><loc>https://gharsahyogi.in' + route + '</loc></url>').join('') + '</urlset>');
+        return;
+      }
+      if (req.method === 'GET' && publicPaths.includes(path)) {
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.end(publicPage(path, readFileSync(new URL('./public/index.html', import.meta.url), 'utf8')));
+        return;
+      }
       const asset = req.method === 'GET' && assets.get(path);
       if (!asset) fail(404, 'Page unavailable.');
       res.setHeader('Content-Type',asset[1]);

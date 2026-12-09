@@ -1,0 +1,64 @@
+/* Shared public-site tokens and accessible controls. */
+:root {
+  --font-family: Arial, sans-serif;
+  --text-sm: 14px;
+  --text-base: 16px;
+  --text-lg: 20px;
+  --text-xl: 28px;
+  --text-display: 40px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-4: 24px;
+  --space-5: 32px;
+  --space-6: 48px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --shadow-1: 0 2px 8px #183c2910;
+  --shadow-2: 0 8px 24px #183c2920;
+  --green: #28543d;
+  --orange: #db8a59;
+  --muted: #52635a;
+  --line: #dce3de;
+  font-family: var(--font-family);
+  background: white;
+}
+body {background: white; font-family: var(--font-family); font-size: var(--text-base)}
+h1,h2,h3 {font-family: var(--font-family); font-style: normal; letter-spacing: -.02em}
+h1 {font-size: var(--text-display)}
+h2 {font-size: var(--text-xl)}
+h3 {font-size: var(--text-lg)}
+button,input,select,textarea {border-radius: var(--radius-sm); min-height: 44px}
+button:hover {transform: none}
+.site-header {position: sticky; top: 0; z-index: 10; background: white; padding: 16px max(24px, calc((100vw - 1200px)/2)); min-height: 80px}
+.home-hero {max-width: 1200px; margin: 32px auto; gap: 32px; background: white; padding: 0 24px; align-items: stretch}
+.home-hero-inner {padding: 24px 0}
+.home-hero h1 {font-size: var(--text-display); max-width: 16ch; font-weight: 700}
+.home-lead {font-size: var(--text-base); color: var(--muted); max-width: 44ch}
+.photo-placeholder {background: #edf0ed; min-height: 320px; border-radius: var(--radius-lg)}
+.hero-services {display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 24px}
+.hero-services a {padding: 16px; border: 1px solid var(--line); border-radius: var(--radius-sm); font-size: var(--text-base); text-decoration: none}
+.hero-services a:hover {background: #f1f6f2}
+.services,.how-section {max-width: 1200px; padding: 32px 24px; margin: auto}
+.service-grid {gap: 16px}
+.service-grid article {padding: 24px; border: 1px solid var(--line); border-radius: var(--radius-md); box-shadow: none}
+.service-grid h3 {font-size: var(--text-lg)}
+.service-link {display: inline-block; padding: 12px 16px; background: var(--green); color: white; border-radius: var(--radius-sm); text-decoration: none}
+.service-next {position: sticky; top: 112px; align-self: start}
+footer {background: #f5f7f5; padding: 32px 24px; gap: 24px; flex-wrap: wrap}
+footer nav {display: flex; flex-wrap: wrap; gap: 16px}
+:focus-visible {outline: 3px solid #a65120; outline-offset: 3px}
+@media(max-width: 700px) {
+  .site-header {padding: 12px 16px; gap: 8px}
+  .site-header .brand-logo {width: 108px}
+  .site-header nav {gap: 8px}
+  .site-header nav a {margin: 0; font-size: var(--text-sm)}
+  .home-hero {grid-template-columns: 1fr; margin: 16px auto; padding: 0 16px; gap: 16px}
+  .home-hero h1 {font-size: var(--text-xl)}
+  .photo-placeholder {min-height: 160px}
+  .services,.how-section {padding: 24px 16px}
+  .service-grid {grid-template-columns: 1fr}
+  .service-next {position: static}
+}
+@media(prefers-reduced-motion: reduce) {* {scroll-behavior: auto!important; transition: none!important}}

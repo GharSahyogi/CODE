@@ -6,45 +6,46 @@
 <meta name="description" content="Find household and family support near you with GharSahyogi.">
 <title>GharSahyogi | Help for home and family</title>
 <link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/design-system.css">
 <script src="/app.js" type="module"></script>
 </head>
 <body>
 <header class="site-header">
   <a class="brand" href="/" aria-label="GharSahyogi home"><img class="brand-logo" src="/logo.png" alt="GharSahyogi" width="190" height="86"></a>
-  <nav aria-label="Main navigation" id="nav"><a href="#services">Explore services</a><button class="secondary" data-action="login">Sign in <span aria-hidden="true">↗</span></button></nav>
+  <nav aria-label="Main navigation" id="nav"><a href="/services">Explore services</a><button class="secondary" data-action="login">Sign in</button></nav>
 </header>
 <main id="main">
   <section class="home-hero">
     <div class="home-hero-inner">
-      <p class="eyebrow">HOUSEHOLD HELP &amp; FAMILY CARE</p>
-      <h1>Find the right help <em>for your home.</em></h1>
+
+      <h1>Care and cooking for your home</h1>
       <p class="home-lead">Tell us what your family needs. We’ll help you find childcare, a home cook or everyday support for an older adult.</p>
       <nav class="hero-services" aria-label="Find help by service">
-        <a href="#service/babysitting">Babysitting <span aria-hidden="true">↗</span></a>
-        <a href="#service/nanny">Nanny services <span aria-hidden="true">↗</span></a>
-        <a href="#service/cooking">Cooking <span aria-hidden="true">↗</span></a>
-        <a href="#service/elderly-care">Elderly care <span aria-hidden="true">↗</span></a>
+        <a href="/services/babysitting">Babysitting </a>
+        <a href="/services/nanny">Nanny services </a>
+        <a href="/services/cooking">Cooking </a>
+        <a href="/services/elderly-care">Elderly care </a>
       </nav>
       <p class="home-tagline">One Family. Every Essential Need. One Platform.</p>
     </div>
-    <img class="home-hero-photo" src="/marketplace/home.jpg" alt="A household professional at work" fetchpriority="high">
+    <div class="home-hero-photo photo-placeholder" aria-label="Photography coming soon"></div>
   </section>
   <section class="services" id="services">
     <div class="section-heading"><div><h2>Our services</h2><p>Find support that fits your household and routine.</p></div></div>
     <div class="service-search"><label for="service-search">Find the support you need</label><input id="service-search" type="search" data-service-search placeholder="Try cooking, childcare or companionship" autocomplete="off"><p class="muted" data-service-count role="status">4 services to explore</p></div>
     <div class="service-grid">
-      <article><span class="service-icon icon-child" aria-hidden="true">✳</span><p class="card-index">01 / LITTLE ONES</p><h3>Babysitting</h3><p>Occasional or time-bounded child supervision and care.</p><button class="text-button" data-action="family" data-category="Babysitting">Explore babysitting <span aria-hidden="true">↗</span></button></article>
-      <article><span class="service-icon icon-nanny" aria-hidden="true">⌂</span><p class="card-index">02 / GROWING FAMILIES</p><h3>Nanny services</h3><p>Structured, recurring childcare around your family’s routine.</p><button class="text-button" data-action="family" data-category="Nanny services">Explore nanny services <span aria-hidden="true">↗</span></button></article>
-      <article><span class="service-icon icon-cook" aria-hidden="true">✳</span><p class="card-index">03 / AROUND THE TABLE</p><h3>Cooking</h3><p>Meal preparation shaped around your household and schedule.</p><button class="text-button" data-action="family" data-category="Cooking">Explore cooking <span aria-hidden="true">↗</span></button></article>
-      <article><span class="service-icon icon-elder" aria-hidden="true">♡</span><p class="card-index">04 / WITH CARE</p><h3>Elderly care</h3><p>Non-medical help and companionship for older adults.</p><button class="text-button" data-action="family" data-category="Elderly care">Explore elderly care <span aria-hidden="true">↗</span></button></article>
+      <article><h3>Babysitting</h3><p>Occasional or time-bounded child supervision and care.</p><button class="text-button" data-action="family" data-category="Babysitting">Explore babysitting </button></article>
+      <article><h3>Nanny services</h3><p>Structured, recurring childcare around your family’s routine.</p><button class="text-button" data-action="family" data-category="Nanny services">Explore nanny services </button></article>
+      <article><h3>Cooking</h3><p>Meal preparation shaped around your household and schedule.</p><button class="text-button" data-action="family" data-category="Cooking">Explore cooking </button></article>
+      <article><h3>Elderly care</h3><p>Non-medical help and companionship for older adults.</p><button class="text-button" data-action="family" data-category="Elderly care">Explore elderly care </button></article>
     </div>
   </section>
-  <section class="pilot-note" id="subscriptions"><div><h2>Subscription plans</h2><p>Prices: <strong>To be declared</strong></p><p>Plan details and pricing will be shared before subscriptions open.</p></div></section>
+
   <section class="how-section" id="how-it-works">
     <div class="how-intro"><h2>How it works</h2><p>From telling us what you need to deciding who to connect with.</p></div>
     <ol class="steps"><li><span aria-hidden="true">1</span><div><h3>Explore your service</h3><p>Review the support offered, then share your locality, schedule and needs.</p></div></li><li><span aria-hidden="true">2</span><div><h3>We look for a local fit</h3><p>Our team reviews available profiles and your preferences.</p></div></li><li><span aria-hidden="true">3</span><div><h3>Choose whether to connect</h3><p>An introduction moves forward only after both the family and professional agree.</p></div></li></ol>
   </section>
 </main>
-<footer><a class="brand footer-brand" href="/" aria-label="GharSahyogi home"><img class="brand-logo" src="/logo.png" alt="GharSahyogi" width="190" height="86" loading="lazy"></a><span><nav aria-label="Footer"><a href="/#services">Services</a> <a href="/#how-it-works">How it works</a> <button class="text-button" data-action="professional">Work with us</button></nav></span><span>Service availability is confirmed by our team.</span></footer>
+<footer><a class="brand footer-brand" href="/" aria-label="GharSahyogi home"><img class="brand-logo" src="/logo.png" alt="GharSahyogi" width="190" height="86" loading="lazy"></a><span><nav aria-label="Footer"><a href="/services">Services</a> <a href="/how-it-works">How it works</a> <button class="text-button" data-action="professional">Work with us</button><a href="/help">Help</a> <a href="/privacy">Privacy</a> <a href="/terms">Terms</a></nav></span><span>Service availability is confirmed by our team.</span></footer>
 <p id="notice" role="status" hidden></p>
 </body></html>

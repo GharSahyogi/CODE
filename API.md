@@ -46,3 +46,7 @@ Changes are recorded in the audit log without password or token contents. Passwo
 Admin-only POST endpoints: `admin/founding/create` creates a stable batch capped at 100; `admin/founding/list` lists private campaign records and links; `admin/founding/export` additionally includes each QR as SVG; `admin/founding/update` accepts `{id,reference,enabled}` for anonymous household references and reversible invitation disabling. Contacts and communication consents remain in the survey system; none are collected by the anonymous QR pages.
 
 Real founding enrollment: family-authenticated `POST /api/v1/founding/claim` takes `{mobile,locality,token?}` and atomically claims one enabled slot. Indian mobile numbers must contain 10 digits and are stored as unverified. Optional token selects its invitation; without one, the next free slot is used. Returns `{membership,name}` with GS-001 through GS-100. Repeat claims by the same account are idempotent. `POST /api/v1/founding/membership` returns only the signed-in family's saved membership. Benefits remain proposed and coupons are not issued.
+
+## Public website routes
+
+Public service links now use `/services/<id>`. Existing hash service links remain supported. `/services`, `/how-it-works`, `/join`, `/help`, `/privacy` and `/terms` return HTML. `/sitemap.xml` and `/robots.txt` support discovery. JSON API contracts are unchanged.

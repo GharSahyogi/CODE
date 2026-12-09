@@ -44,10 +44,11 @@ function filterServices() {
   const matches = services.filter(service => `${service.name} ${service.summary} ${service.keywords}`.toLocaleLowerCase('en-IN').includes(query));
   grid.innerHTML = matches.map(service => `<article class="service-card">
     <h3>${escape(service.name)}</h3><p>${escape(service.summary)}</p>
-    <a class="service-link" href="#service/${service.id}">View service <span aria-hidden="true">↗</span></a></article>`).join('');
+    <a class="service-link" href="/services/${service.id}">View service </a></article>`).join('');
   main.querySelector('[data-service-count]').textContent = matches.length ? `${matches.length} services to explore` : 'No services match. Try cooking, nanny, babysitting or elderly care.';
 }
 function routeService() {
+  if (location.pathname.startsWith('/services/')) return serviceDetails(location.pathname.split('/')[2]);
   if (location.hash.startsWith('#service/')) serviceDetails(location.hash.slice(9));
 }
 window.addEventListener('hashchange', () => {
@@ -125,12 +126,12 @@ function family(data) {
   return `<div class="customer-welcome"><p>HELLO, ${escape(user.name.toLocaleUpperCase('en-IN'))}</p><span>Your space for everyday support</span></div>
     <section class="customer-banner"><div><h2>Find help for your home</h2><p>Browse available profiles by service and locality, or send your requirements to our team.</p><button data-action="directory">Browse staff →</button></div></section>
     <nav class="customer-shortcuts" aria-label="Your support overview">
-      <a href="#customer-activity"><strong>${activeRequests}</strong><span>Active requests</span><span aria-hidden="true">↗</span></a>
-      <a href="#customer-introductions"><strong>${decisions}</strong><span>Awaiting your decision</span><span aria-hidden="true">↗</span></a>
-      <button class="text-button" data-action="account"><span aria-hidden="true">◉</span><span>Manage your account</span><span aria-hidden="true">↗</span></button>
+      <a href="#customer-activity"><strong>${activeRequests}</strong><span>Active requests</span></a>
+      <a href="#customer-introductions"><strong>${decisions}</strong><span>Awaiting your decision</span></a>
+      <button class="text-button" data-action="account"><span aria-hidden="true">◉</span><span>Manage your account</span></button>
     </nav>
     <section id="customer-services" class="customer-services"><div class="customer-section-heading"><div><p class="eyebrow">SUPPORT FOR YOUR EVERYDAY</p><h2>Explore our services</h2></div><p>Start with what your household needs.</p></div>
-    <div class="customer-service-grid">${services.map((service,index) => `<article class="customer-service-card service-tone-${index}"><h3>${escape(service.name)}</h3><p>${escape(service.summary)}</p><div class="customer-card-actions"><button class="text-button" data-action="request-service" data-category="${escape(service.name)}">Request support ↗</button><a href="#service/${service.id}">Details</a></div></article>`).join('')}</div></section>
+    <div class="customer-service-grid">${services.map((service,index) => `<article class="customer-service-card service-tone-${index}"><h3>${escape(service.name)}</h3><p>${escape(service.summary)}</p><div class="customer-card-actions"><button class="text-button" data-action="request-service" data-category="${escape(service.name)}">Request support ↗</button><a href="/services/${service.id}">Details</a></div></article>`).join('')}</div></section>
     <details class="customer-request panel" id="customer-request"><summary><span>Tell us what you need</span><span class="muted">Create a support request</span></summary><p class="muted">Our team currently coordinates introductions. Subscription prices: To be declared. Booking and subscription checkout are not open yet.</p>${form('requirements',fields,'Submit request','Request submitted.')}</details>
     <section id="customer-activity"><div class="customer-section-heading"><div><p class="eyebrow">KEEP EVERYTHING IN ONE PLACE</p><h2>Your support activity</h2></div><p>Track requests and choose your next step.</p></div><div class="customer-activity-grid">` +
     panel('Your requests', data.requirements.map(item => row(requirement(item) +
@@ -463,5 +464,5 @@ try {
   await refresh();
   if(location.hash==='#founding-signin' && !user) auth(null);
   routeService();
-  if (user && !location.hash) await dashboard();
+  if (user && !location.hash && location.pathname === '/') await dashboard();
 } catch (error) { notify(error.message); }
