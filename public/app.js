@@ -429,13 +429,6 @@ document.addEventListener('click', async event => {
   finally { button.disabled = false; }
 });
 document.addEventListener('submit', async event => {
-  if (event.target.matches('[data-service-finder]')) {
-    event.preventDefault();
-    const service = new FormData(event.target).get('service');
-    if (service) location.hash = 'service/' + service;
-    else location.hash = 'services';
-    return;
-  }
   if (event.target.matches('[data-directory-form]')) {
     event.preventDefault();
     const submit = event.target.querySelector('button');

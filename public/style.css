@@ -49,10 +49,6 @@ h1, h2, h3 { font-family: system-ui, sans-serif; letter-spacing: -.035em; }
 .home-hero-photo { width: 100%; height: 100%; min-height: 0; object-fit: cover; object-position: center; }
 .home-lead { max-width: 49ch; line-height: 1.6; }
 .home-tagline { font-size: .82rem; color: #456056; }
-.home-finder { background: white; padding: .85rem 1rem; border: 1px solid #e3e5dd; border-radius: 14px; margin: 1.5rem 0 1rem; max-width: 34rem; }
-.home-finder label { margin: 0 0 .35rem; font-size: .8rem; }
-.home-finder div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .6rem; }
-.home-finder select, .home-finder button { margin: 0; min-height: 44px; }
 .section-heading h2, .how-intro h2 { margin: 0; }
 .section-heading p, .how-intro p { margin-top: .5rem; }
 .service-grid .service-card { border: 1px solid #dce8e1; border-radius: 16px; box-shadow: none; padding: 1.25rem; }
@@ -92,18 +88,9 @@ footer nav a, footer nav .text-button { color: inherit; }
 .home-hero { background: #f4eee5; }
 .home-hero-inner { padding-block: clamp(2.25rem, 4vw, 4.5rem); }
 .home-hero-photo { object-position: 75% 34%; }
-.service-photo {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 5 / 3;
-  object-fit: cover;
-  border-radius: 10px;
-}
+
 .service-grid .service-card { padding: .75rem 1rem 1rem; }
-.service-grid .service-photo { margin-bottom: .9rem; }
 .service-card h3 { margin: .15rem 0; }
-.customer-service-card .service-photo { margin-bottom: .75rem; }
 .customer-workspace .directory-filters { margin-top: 1.5rem; }
 .customer-workspace .directory-grid,
 .customer-workspace .dashboard-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -174,3 +161,16 @@ footer nav a, footer nav .text-button { color: inherit; }
   .operations-sidebar { padding: .35rem; }
   .operations-content .request-filters { grid-template-columns: 1fr; }
 }
+
+.home-hero h1 { font-size: clamp(2.25rem, 3.9vw, 3.85rem); line-height: 1.06; max-width: 16ch; text-wrap: balance; }
+.home-hero-inner { padding-inline: max(1.25rem, 5vw); }
+.hero-services { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .5rem; margin: 1.3rem 0; max-width: 28rem; }
+.hero-services a {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: .4rem; min-height: 44px; padding: .55rem .75rem;
+  border: 1px solid #d6dfd5; border-radius: 8px;
+  background: #fffcf7; color: #124a36; font-size: .89rem;
+  font-weight: 650; text-decoration: none;
+}
+.hero-services a:hover { background: #e9f2ea; border-color: #649277; }
+.hero-services a span { color: #486e5a; }
