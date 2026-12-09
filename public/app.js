@@ -76,7 +76,7 @@ function field(label,name,value='',type='text',extra='') {
 function category(value) {
   return `<label>Service<select name="category" required>${categories.map(item =>
     `<option ${item === value ? 'selected' : ''}>${escape(item)}</option>`).join('')}</select>
-    <small>Babysitting is occasional or time-bounded; nanny services are regular childcare. Elderly care in this demo is non-medical.</small></label>`;
+    <small>Babysitting is occasional or time-bounded; nanny services are regular childcare. Elderly care covers non-medical support and companionship.</small></label>`;
 }
 function form(path, fields, label, message) {
   return `<form data-api="${path}" data-message="${message}">${fields}<p class="error" role="alert" hidden></p><button>${label}</button></form>`;
@@ -222,7 +222,7 @@ async function dashboard() {
   const data = await api('dashboard');
   const render = {family,professional,admin}[user.role];
   workspace(user.role === 'admin' ? 'Pilot administration' : user.role === 'family' ? 'Your home, supported.' : 'Welcome, ' + user.name,
-    `${user.role === 'admin' ? '<p class="muted">Profile approval records internal review only. Identity and background checks are not performed in this demo.</p>' : ''}
+    `${user.role === 'admin' ? '<p class="muted">Profile approval records internal review only. Internal approval does not certify identity or background verification.</p>' : ''}
     <div class="${user.role === 'family' ? 'customer-dashboard' : 'dashboard-grid'}">${render(data)}</div>`);
   if (user.role === 'family') {
     const section = main.querySelector('.workspace');

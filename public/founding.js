@@ -54,7 +54,7 @@ async function initialize() {
     if(accountRole==='family'){const account=await api('founding/membership',{});membership=account.membership;familyName=account.name;}
     ready=true; render();
   } catch {
-    main.innerHTML='<section class="screen-copy"><p class="overline">LET’S GET YOU BACK ON TRACK</p><h1>We couldn’t open this invitation.</h1><p>Check that you scanned the complete QR code. If it still doesn’t open, contact the team that gave you the invitation.</p><button class="continue" data-retry>Try again</button><p><a href="/founding-100">View the campaign preview</a></p></section>';
+    main.innerHTML='<section class="screen-copy"><p class="overline">LET’S GET YOU BACK ON TRACK</p><h1>We couldn’t open this invitation.</h1><p>Check that you scanned the complete QR code. If it still doesn’t open, contact the team that gave you the invitation.</p><button class="continue" data-retry>Try again</button><p><a href="/founding-100">Explore the Founding 100</a></p></section>';
   }
 }
 main.addEventListener('click',event=>{
