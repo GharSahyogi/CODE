@@ -42,7 +42,7 @@ function filterServices() {
   const query = input.value.trim().toLocaleLowerCase('en-IN');
   const grid = main.querySelector('.service-grid');
   const matches = services.filter(service => `${service.name} ${service.summary} ${service.keywords}`.toLocaleLowerCase('en-IN').includes(query));
-  grid.innerHTML = matches.map(service => `<article><span class="service-icon" aria-hidden="true">${service.icon}</span>
+  grid.innerHTML = matches.map(service => `<article class="service-card service-card-${service.id}"><span class="service-icon" aria-hidden="true">${service.icon}</span>
     <h3>${escape(service.name)}</h3><p>${escape(service.summary)}</p>
     <a class="service-link" href="#service/${service.id}">View service <span aria-hidden="true">↗</span></a></article>`).join('');
   main.querySelector('[data-service-count]').textContent = matches.length ? `${matches.length} services to explore` : 'No services match. Try cooking, nanny, babysitting or elderly care.';
@@ -52,7 +52,10 @@ function routeService() {
 }
 window.addEventListener('hashchange', () => {
   if (location.hash.startsWith('#service/')) routeService();
-  else if (location.hash === '#services' || !location.hash) showHome();
+  else if (['#services', '#how-it-works', '#subscriptions'].includes(location.hash) || !location.hash) {
+    if (!main.querySelector('.home-hero')) showHome();
+    if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  }
 });
 const escape = value => String(value ?? '').replace(/[&<>"']/g, character => ({
   '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
@@ -120,8 +123,7 @@ function family(data) {
   const activeRequests = data.requirements.filter(item => !['cancelled','connected','declined'].includes(item.status)).length;
   const decisions = data.enquiries.filter(item => item.status === 'accepted').length;
   return `<div class="customer-welcome"><p>HELLO, ${escape(user.name.toLocaleUpperCase('en-IN'))}</p><span>Your space for everyday support</span></div>
-    <section class="customer-banner"><div><p class="eyebrow">A LITTLE HELP. A BETTER EVERYDAY.</p><h2>What can we help<br>you with today?</h2><p>From family care to meals at home, find the support that fits your routine.</p><a class="primary-link" href="#customer-services">Explore services ↗</a></div>
-    <div class="customer-banner-note"><span aria-hidden="true">⌂</span><strong>Made around<br>your home.</strong><p>Your needs. Your routine.</p></div></section>
+    <section class="customer-banner"><div><h2>Find help for your home</h2><p>Browse available profiles by service and locality, or send your requirements to our team.</p><button data-action="directory">Browse staff →</button></div></section>
     <nav class="customer-shortcuts" aria-label="Your support overview">
       <a href="#customer-activity"><strong>${activeRequests}</strong><span>Active requests</span><span aria-hidden="true">↗</span></a>
       <a href="#customer-introductions"><strong>${decisions}</strong><span>Awaiting your decision</span><span aria-hidden="true">↗</span></a>
@@ -215,13 +217,13 @@ async function refresh() {
   const session = await api('session');
   ({user,categories} = session);
   nav.innerHTML = user ? '<button class="secondary" data-action="dashboard">Dashboard</button><button class="text-button" data-action="account">Account</button><button class="text-button" data-action="logout">Sign out</button>' :
-    '<a href="/#services">Services</a><button class="secondary" data-action="login">Sign in</button>';
+    '<a href="/#services">Services</a><a href="/#how-it-works">How it works</a><a href="/#subscriptions">Plans</a><button class="secondary" data-action="login">Sign in</button><button data-action="family">Get started</button>';
   if(user?.role === 'admin') nav.insertAdjacentHTML('afterbegin','<button class="text-button" data-action="founding-admin">Founding 100</button>');
 }
 async function dashboard() {
   const data = await api('dashboard');
   const render = {family,professional,admin}[user.role];
-  workspace(user.role === 'admin' ? 'Pilot administration' : user.role === 'family' ? 'Your home, supported.' : 'Welcome, ' + user.name,
+  workspace(user.role === 'admin' ? 'Operations dashboard' : user.role === 'family' ? 'Family dashboard' : 'Welcome, ' + user.name,
     `${user.role === 'admin' ? '<p class="muted">Profile approval records internal review only. Internal approval does not certify identity or background verification.</p>' : ''}
     <div class="${user.role === 'family' ? 'customer-dashboard' : 'dashboard-grid'}">${render(data)}</div>`);
   if (user.role === 'family') {
@@ -369,6 +371,13 @@ document.addEventListener('click', async event => {
   finally { button.disabled = false; }
 });
 document.addEventListener('submit', async event => {
+  if (event.target.matches('[data-service-finder]')) {
+    event.preventDefault();
+    const service = new FormData(event.target).get('service');
+    if (service) location.hash = 'service/' + service;
+    else location.hash = 'services';
+    return;
+  }
   if (event.target.matches('[data-directory-form]')) {
     event.preventDefault();
     const submit = event.target.querySelector('button');

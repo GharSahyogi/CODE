@@ -31,3 +31,60 @@ h1,h2,h3{letter-spacing:-.035em}h1{font-weight:700}.hero h1{font-size:clamp(2.6r
 @media(max-width:760px){.customer-workspace{display:block;padding:1.2rem}.customer-sidebar{position:static;min-height:0;border:0;padding:0;margin-bottom:1.5rem}.sidebar-caption,.sidebar-note{display:none}.customer-sidebar nav{display:flex;gap:.4rem;overflow-x:auto;padding-bottom:.5rem}.customer-sidebar nav>a,.customer-sidebar nav>button{white-space:nowrap;font-size:.76rem;flex-shrink:0;padding:.7rem}.customer-mode .site-header{position:static}.customer-shortcuts{grid-template-columns:1fr}.customer-activity-grid{grid-template-columns:1fr}.customer-banner{padding:1.5rem}.customer-banner h2{font-size:2.2rem}.customer-welcome{font-size:.75rem}.customer-section-heading h2{font-size:1.35rem}}
 .directory-filters{grid-template-columns:1fr 1.4fr auto;align-items:end;gap:1rem}.directory-filters label{font-size:.85rem}.directory-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}.directory-card{display:flex;flex-direction:column;gap:.8rem;margin:0}.directory-person{display:flex;align-items:center;gap:1rem}.directory-person h2{font-size:1.2rem}.directory-person p,.directory-card>p{font-size:.88rem;margin:.3rem 0;color:var(--muted)}.directory-avatar{display:grid;place-items:center;flex-shrink:0;width:58px;height:58px;border-radius:18px;background:var(--sage);color:var(--green);font-size:1.7rem;font-weight:700}.directory-card details{border-top:1px solid var(--line);padding-top:.8rem;font-size:.87rem}.directory-card summary{cursor:pointer;font-weight:650;color:var(--green)}.directory-card details h3{font-size:.9rem;margin-top:1rem}.directory-card>button{margin-top:auto;font-size:.85rem}.directory-pagination{margin-top:1.5rem}.directory-empty{grid-column:1/-1;text-align:center;padding:2rem}.directory-empty h2{font-size:1.4rem}
 @media(max-width:700px){.directory-filters,.directory-grid{grid-template-columns:1fr}.directory-filters button{width:100%}}
+
+/* Shared visual language for the marketplace and account screens. */
+body { background: #f8faf8; color: #172c26; }
+h1, h2, h3 { font-family: system-ui, sans-serif; letter-spacing: -.035em; }
+.site-header { background: #fff; border-bottom: 1px solid #e0e9e3; }
+.site-header .brand-logo { width: 132px; height: auto; }
+.site-header nav { flex-wrap: wrap; }
+.home-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  background: #f6efe3;
+}
+.home-hero-inner { padding: clamp(2rem, 6vw, 6rem) clamp(1.25rem, 6vw, 6rem); align-self: center; }
+.home-hero h1 { font-size: clamp(2.55rem, 5vw, 5.25rem); line-height: 1; margin: .65rem 0 1rem; max-width: 12ch; }
+.home-hero h1 em { color: #07543d; font-style: normal; }
+.home-hero-photo { width: 100%; height: 100%; min-height: 0; object-fit: cover; object-position: center; }
+.home-lead { max-width: 49ch; line-height: 1.6; }
+.home-tagline { font-size: .82rem; color: #456056; }
+.home-finder { background: white; padding: .85rem 1rem; border: 1px solid #e3e5dd; border-radius: 14px; margin: 1.5rem 0 1rem; max-width: 34rem; }
+.home-finder label { margin: 0 0 .35rem; font-size: .8rem; }
+.home-finder div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .6rem; }
+.home-finder select, .home-finder button { margin: 0; min-height: 44px; }
+.section-heading h2, .how-intro h2 { margin: 0; }
+.section-heading p, .how-intro p { margin-top: .5rem; }
+.service-grid .service-card { border: 1px solid #dce8e1; border-radius: 16px; box-shadow: none; padding: 1.25rem; }
+.service-grid .service-card-babysitting { background: #fcf1ed; }
+.service-grid .service-card-nanny { background: #f1edf9; }
+.service-grid .service-card-cooking { background: #faf3e1; }
+.service-grid .service-card-elderly-care { background: #e8f3ed; }
+.how-section { display: block; background: #eaf4ee; border-radius: 20px; }
+.how-section .steps { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 1rem; margin-top: 1.35rem; }
+.how-section .steps li { background: white; border: 1px solid #dce8e1; border-radius: 14px; padding: 1rem; }
+.customer-banner { display: block; background: #e2f1e7; color: #133e2d; border: 1px solid #d5e7db; box-shadow: none; }
+.customer-banner h2, .customer-banner p { color: inherit; }
+.customer-sidebar nav { gap: .35rem; }
+.panel, .directory-card, .customer-service-card { background: white; border-color: #dce8e1; }
+.workspace.auth > .panel { border-radius: 16px; }
+footer nav { display: flex; flex-wrap: wrap; align-items: center; gap: .85rem; }
+footer nav a, footer nav .text-button { color: inherit; }
+#services, #subscriptions, #how-it-works { scroll-margin-top: 6.5rem; }
+@media (max-width: 720px) {
+  .home-hero { grid-template-columns: 1fr; }
+  .home-hero-photo { height: clamp(170px, 51vw, 320px); }
+  .home-hero h1 { max-width: 16ch; }
+  .site-header nav { gap: .4rem; justify-content: flex-end; }
+  .site-header nav a { display: none; }
+  .site-header .brand-logo { width: 100px; }
+  .how-section .steps { grid-template-columns: 1fr; }
+}
+.customer-banner p:not(.eyebrow) { color: #365b49; }
+.service-grid .service-card { min-height: 220px; }
+.service-card .service-link { margin-top: auto; }
+@media (max-width: 380px) {
+  .site-header { gap: .5rem; padding-inline: .8rem; }
+  .site-header nav button { padding-inline: .65rem; font-size: .83rem; }
+  .service-grid { grid-template-columns: 1fr; }
+}
