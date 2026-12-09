@@ -13,6 +13,8 @@ The Railway deployment is a testing environment. The goal is a real subscription
 
 ## Revised build order for the subscription product
 
+Design direction: use the supplied reference screens for compact navigation, a customer sidebar, service discovery, staff profiles and a guided booking journey. Apply the official green/orange brand with readable typography and responsive layouts. The customer dashboard now prioritizes services, has real request/decision counts, and opens the request form after service selection. Staff browsing, subscription checkout, messaging and booking management remain separate implementation work; reference-screen reviews, verification badges, guarantees and prices are not real product data.
+
 1. Discovery: searchable service catalogue and shareable service detail pages are implemented. Next: city/locality selection and staff profiles. Show actual availability and explicit empty states.
 2. Subscription configuration: service scope, hours, frequency, duration, inclusions, transparent pricing and cancellation/replacement rules. Commercial rules are pending founder answers.
 3. Staff operations: employee onboarding, publishable profile consent, skills, service areas, shifts, leave and replacement assignments. Internal review must remain distinct from completed identity/background verification.

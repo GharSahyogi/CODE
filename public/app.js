@@ -31,6 +31,7 @@ function serviceDetails(id) {
     <p class="muted">No payment is collected here.</p></aside></div>`);
 }
 function showHome() {
+  document.body.classList.remove('customer-mode');
   main.innerHTML = landing;
   filterServices();
 }
@@ -64,6 +65,7 @@ function notify(message) {
   timer = setTimeout(() => { notice.hidden = true; }, 4500);
 }
 function workspace(title, content, isAuth = false) {
+  document.body.classList.remove('customer-mode');
   main.innerHTML = `<section class="workspace ${isAuth ? 'auth' : ''}"><h1 tabindex="-1">${escape(title)}</h1>${content}</section>`;
   main.querySelector('h1').focus();
 }
@@ -114,16 +116,29 @@ function family(data) {
     field('Days, hours and frequency','schedule','','text','required maxlength="180" placeholder="For example, weekdays 3–7 pm, ongoing"') +
     field('Budget in ₹','budget','','number','required min="0" max="1000000"') +
     '<label>Duties or preferences<textarea name="details" maxlength="1200" placeholder="Share the tasks and service details that matter to you."></textarea><small>For cooking, include meal count or cuisine; for care, describe non-medical duties. Don’t include names, home addresses or medical details.</small></label>';
-  return panel('Request support', form('requirements',fields,'Submit request','Request submitted.')) +
+  const activeRequests = data.requirements.filter(item => !['cancelled','connected','declined'].includes(item.status)).length;
+  const decisions = data.enquiries.filter(item => item.status === 'accepted').length;
+  return `<div class="customer-welcome"><p>HELLO, ${escape(user.name.toLocaleUpperCase('en-IN'))}</p><span>Your space for everyday support</span></div>
+    <section class="customer-banner"><div><p class="eyebrow">A LITTLE HELP. A BETTER EVERYDAY.</p><h2>What can we help<br>you with today?</h2><p>From family care to meals at home, find the support that fits your routine.</p><a class="primary-link" href="#customer-services">Explore services ↗</a></div>
+    <div class="customer-banner-note"><span aria-hidden="true">⌂</span><strong>Made around<br>your home.</strong><p>Your needs. Your routine.</p></div></section>
+    <nav class="customer-shortcuts" aria-label="Your support overview">
+      <a href="#customer-activity"><strong>${activeRequests}</strong><span>Active requests</span><span aria-hidden="true">↗</span></a>
+      <a href="#customer-introductions"><strong>${decisions}</strong><span>Awaiting your decision</span><span aria-hidden="true">↗</span></a>
+      <button class="text-button" data-action="account"><span aria-hidden="true">◉</span><span>Manage your account</span><span aria-hidden="true">↗</span></button>
+    </nav>
+    <section id="customer-services" class="customer-services"><div class="customer-section-heading"><div><p class="eyebrow">SUPPORT FOR YOUR EVERYDAY</p><h2>Explore our services</h2></div><p>Start with what your household needs.</p></div>
+    <div class="customer-service-grid">${services.map((service,index) => `<article class="customer-service-card service-tone-${index}"><span class="service-icon" aria-hidden="true">${service.icon}</span><h3>${escape(service.name)}</h3><p>${escape(service.summary)}</p><div class="customer-card-actions"><button class="text-button" data-action="request-service" data-category="${escape(service.name)}">Request support ↗</button><a href="#service/${service.id}">Details</a></div></article>`).join('')}</div></section>
+    <details class="customer-request panel" id="customer-request"><summary><span>Tell us what you need</span><span class="muted">Create a support request</span></summary><p class="muted">Our team currently coordinates introductions. Direct booking and subscriptions are being developed.</p>${form('requirements',fields,'Submit request','Request submitted.')}</details>
+    <section id="customer-activity"><div class="customer-section-heading"><div><p class="eyebrow">KEEP EVERYTHING IN ONE PLACE</p><h2>Your support activity</h2></div><p>Track requests and choose your next step.</p></div><div class="customer-activity-grid">` +
     panel('Your requests', data.requirements.map(item => row(requirement(item) +
       (['connected','cancelled'].includes(item.status) ? '' : action('Cancel request','requirements/cancel',item.id))
     )).join('') || empty('Your requests will appear here.')) +
-    panel('Introductions',data.enquiries.map(item => row(enquiry(item) +
+    `<div id="customer-introductions">` + panel('Introductions',data.enquiries.map(item => row(enquiry(item) +
       (['accepted','family_accepted','connected'].includes(item.status) ? `<p>${escape(item.professional_name)}</p>` : '') +
       (item.status === 'accepted' ? `<p>Your professional accepted the introduction. Would you like GharSahyogi to help you connect?</p>
         <div class="actions">${action('Continue','family/respond',item.id,'data-status="accepted"')}
         ${action('Decline','family/respond',item.id,'data-status="declined"')}</div>` : '')
-    )).join('') || empty('Introductions will appear here when the team finds a potential match.'));
+    )).join('') || `<div class="customer-empty"><span aria-hidden="true">♡</span><h3>A little support starts here</h3><p>When the team finds a potential match, you’ll see the introduction here and can decide whether to continue.</p></div>`) + '</div></div></section>';
 }
 function professional(data) {
   const p = data.profile ?? {};
@@ -203,9 +218,21 @@ async function refresh() {
 async function dashboard() {
   const data = await api('dashboard');
   const render = {family,professional,admin}[user.role];
-  workspace(user.role === 'admin' ? 'Pilot administration' : 'Welcome, ' + user.name,
+  workspace(user.role === 'admin' ? 'Pilot administration' : user.role === 'family' ? 'Your home, supported.' : 'Welcome, ' + user.name,
     `${user.role === 'admin' ? '<p class="muted">Profile approval records internal review only. Identity and background checks are not performed in this demo.</p>' : ''}
-    <div class="dashboard-grid">${render(data)}</div>`);
+    <div class="${user.role === 'family' ? 'customer-dashboard' : 'dashboard-grid'}">${render(data)}</div>`);
+  if (user.role === 'family') {
+    const section = main.querySelector('.workspace');
+    section.classList.add('customer-workspace');
+    section.innerHTML = `<aside class="customer-sidebar"><p class="sidebar-caption">YOUR WORKSPACE</p>
+      <nav aria-label="Customer workspace"><button class="sidebar-current" data-action="dashboard">⌂ <span>Overview</span></button>
+      <a href="#customer-services">⌕ <span>Find support</span></a><a href="#customer-activity">▤ <span>My requests</span></a>
+      <a href="#customer-introductions">♡ <span>Introductions</span></a><button data-action="account">◉ <span>My account</span></button></nav>
+      <div class="sidebar-note"><span class="eyebrow">GHARSAHYOGI</span><h2>Har ghar ka<br>bharosa.</h2><p>Support that fits the way you live.</p><a href="#customer-services">Explore services ↗</a></div></aside>
+      <div class="customer-content">${section.innerHTML}</div>`;
+    document.body.classList.add('customer-mode');
+    section.querySelector('h1').focus();
+  }
   filterAdminRequests();
 }
 function accountSettings() {
@@ -263,11 +290,24 @@ document.addEventListener('click', async event => {
       await refresh();
       showHome();
       notify('Signed out.');
+    } else if (intent === 'request-service' && user?.role === 'family') {
+      preferredCategory = selected;
+      const request = main.querySelector('#customer-request');
+      request.open = true;
+      request.querySelector('select[name="category"]').value = selected;
+      request.scrollIntoView({behavior:'smooth',block:'start'});
+      request.querySelector('select').focus({preventScroll:true});
     } else if (intent === 'account' && user) {
       accountSettings();
     } else if (intent === 'dashboard' || user) {
       preferredCategory = selected || preferredCategory;
       await dashboard();
+      if (selected && user.role === 'family') {
+        const request = main.querySelector('#customer-request');
+        request.open = true;
+        request.scrollIntoView({behavior:'smooth',block:'start'});
+        request.querySelector('select').focus({preventScroll:true});
+      }
     } else {
       preferredCategory = selected || preferredCategory;
       auth(intent === 'login' ? null : intent);
