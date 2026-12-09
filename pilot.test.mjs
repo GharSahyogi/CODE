@@ -30,6 +30,13 @@ test('family, professional and administrator complete an introduction with isola
   const professional = await signUp('professional','professional');
   const service = {category:'Cooking',locality:'Test locality'};
   assert.match((await exchange('/')).body, /One Family\. Every Essential Need\. One Platform\./);
+  const catalogue = await exchange('/api/v1/catalog');
+  assert.equal(catalogue.status,200);
+  const catalogueServices = JSON.parse(catalogue.body).services;
+  assert.equal(catalogueServices.length,4);
+  assert.equal(new Set(catalogueServices.map(service => service.id)).size,4);
+  assert.ok(catalogueServices.every(service => service.includes.length && service.excludes.length));
+  assert.ok(catalogueServices.every(service => !('salary' in service) && !('email' in service)));
   await request('dashboard',undefined,undefined,401);
   await request('requirements',{...service,schedule:'Weekday evenings',budget:4000},family.cookie);
   await request('profile',{...service,experience:3,skills:'Meal preparation',availability:'Weekday evenings',

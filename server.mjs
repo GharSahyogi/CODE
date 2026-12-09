@@ -4,6 +4,7 @@ import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
+import { services } from './public/services.js';
 
 const databasePath = process.env.DB_PATH || 'data/pilot.sqlite';
 if (databasePath !== ':memory:') mkdirSync(dirname(databasePath), { recursive: true });
@@ -40,7 +41,7 @@ db.exec(`
     subject INTEGER NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
   );
 `);
-const categories = ['Babysitting', 'Nanny services', 'Cooking', 'Elderly care'];
+const categories = services.map(service => service.name);
 const get = (sql, ...args) => db.prepare(sql).get(...args);
 const all = (sql, ...args) => db.prepare(sql).all(...args);
 const run = (sql, ...args) => db.prepare(sql).run(...args);
@@ -68,6 +69,7 @@ const assets = new Map([
   ['/app.js', ['app.js','text/javascript; charset=utf-8']],
   ['/style.css', ['style.css','text/css; charset=utf-8']],
   ['/logo.png', ['logo.png','image/png']],
+  ['/services.js', ['services.js','text/javascript; charset=utf-8']],
   ['/api-client.js', ['api-client.js','text/javascript; charset=utf-8']],
 ]);
 const active = new Set(['submitted', 'declined']);
@@ -134,6 +136,7 @@ async function api(req, res, path) {
   const session = token && digest(token);
   const user = session && get(`SELECT u.id,u.name,u.email,u.role FROM users u
     JOIN sessions s ON s.user_id=u.id WHERE s.token=? AND s.expires>?`, session, Date.now());
+  if (req.method === 'GET' && path === '/api/catalog') return {services};
   if (req.method === 'GET' && path === '/api/session') return { user: user || null, categories };
   if (req.method === 'GET' && path === '/api/dashboard') {
     if (!user) fail(401, 'Sign in to view your dashboard.');

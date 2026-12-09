@@ -1,4 +1,5 @@
 import { createApiClient } from './api-client.js';
+import { services } from './services.js';
 const api = createApiClient();
 const main = document.querySelector('#main');
 const nav = document.querySelector('#nav');
@@ -13,6 +14,44 @@ let user;
 let categories = ['Babysitting', 'Nanny services', 'Cooking', 'Elderly care'];
 let preferredCategory = '';
 let timer;
+function serviceDetails(id) {
+  const service = services.find(item => item.id === id);
+  if (!service) return showHome();
+  preferredCategory = service.name;
+  workspace(service.name, `<button class="text-button" data-action="home">← All services</button>
+    <p class="service-lead">${escape(service.description)}</p>
+    <div class="service-detail-grid"><div>
+    ${panel('What support can include',`<ul class="scope-list">${service.includes.map(text => `<li>${escape(text)}</li>`).join('')}</ul>`)}
+    ${panel('Outside this service',`<ul class="scope-list">${service.excludes.map(text => `<li>${escape(text)}</li>`).join('')}</ul>`)}
+    ${panel('Before you get started',`<p>${escape(service.prepare)}</p>`)}
+    </div><aside class="panel service-next"><p class="eyebrow">PLAN YOUR SUPPORT</p><h2>A routine that works for you</h2>
+    <p>Choose the days, hours and duties your household needs.</p>
+    <p class="muted">Subscription plans and direct booking are being developed. Currently you can submit a request for a team-coordinated introduction. Availability is not guaranteed.</p>
+    <button data-action="family" data-category="${escape(service.name)}">${user?.role === 'family' ? 'Create a request' : user ? 'Open your dashboard' : 'Get started'}</button>
+    <p class="muted">No payment is collected here.</p></aside></div>`);
+}
+function showHome() {
+  main.innerHTML = landing;
+  filterServices();
+}
+function filterServices() {
+  const input = main.querySelector('[data-service-search]');
+  if (!input) return;
+  const query = input.value.trim().toLocaleLowerCase('en-IN');
+  const grid = main.querySelector('.service-grid');
+  const matches = services.filter(service => `${service.name} ${service.summary} ${service.keywords}`.toLocaleLowerCase('en-IN').includes(query));
+  grid.innerHTML = matches.map(service => `<article><span class="service-icon" aria-hidden="true">${service.icon}</span>
+    <h3>${escape(service.name)}</h3><p>${escape(service.summary)}</p>
+    <a class="service-link" href="#service/${service.id}">View service <span aria-hidden="true">↗</span></a></article>`).join('');
+  main.querySelector('[data-service-count]').textContent = matches.length ? `${matches.length} services to explore` : 'No services match. Try cooking, nanny, babysitting or elderly care.';
+}
+function routeService() {
+  if (location.hash.startsWith('#service/')) serviceDetails(location.hash.slice(9));
+}
+window.addEventListener('hashchange', () => {
+  if (location.hash.startsWith('#service/')) routeService();
+  else if (location.hash === '#services' || !location.hash) showHome();
+});
 const escape = value => String(value ?? '').replace(/[&<>"']/g, character => ({
   '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
 })[character]);
@@ -200,6 +239,7 @@ function filterAdminRequests() {
   main.querySelector('[data-request-empty]').hidden = visible !== 0 || cards.length === 0;
 }
 document.addEventListener('input', event => {
+  if (event.target.matches('[data-service-search]')) filterServices();
   if (event.target.matches('[data-request-search]')) filterAdminRequests();
 });
 document.addEventListener('change', event => {
@@ -211,14 +251,17 @@ document.addEventListener('click', async event => {
   button.disabled = true;
   try {
     const {action: intent, category: selected, api: path, id,status,approved} = button.dataset;
-    if (path) {
+    if (intent === 'home') {
+      location.hash = 'services';
+      showHome();
+    } else if (path) {
       await api(path,{id,status,approved:approved === 'true'});
       await dashboard();
       notify('Saved.');
     } else if (intent === 'logout') {
       await api('logout',{});
       await refresh();
-      main.innerHTML = landing;
+      showHome();
       notify('Signed out.');
     } else if (intent === 'account' && user) {
       accountSettings();
@@ -252,6 +295,9 @@ document.addEventListener('submit', async event => {
   finally { submit.disabled = false; }
 });
 try {
+  filterServices();
+  routeService();
   await refresh();
+  routeService();
   if (user && !location.hash) await dashboard();
 } catch (error) { notify(error.message); }

@@ -4,6 +4,8 @@ All existing workflow endpoints are available under `/api/v1/`; `/api/` remains 
 
 The website uses `public/api-client.js` with same-origin cookies. Native clients can reuse `createApiClient({baseUrl, getToken})`, with an HTTPS base URL and a secure-storage token reader. Browser cross-site access is not enabled.
 
+`GET /api/v1/catalog` is public and returns `{services}` with stable IDs, names, descriptions, scope, exclusions and preparation guidance. It contains no staff records, pricing or availability promises. Website detail links use `/#service/<id>` and can be shared directly.
+
 ## Native sessions
 
 - `POST /api/v1/mobile/login`: `{email,password}`.

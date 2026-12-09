@@ -13,7 +13,7 @@ The Railway deployment is a testing environment. The goal is a real subscription
 
 ## Revised build order for the subscription product
 
-1. Discovery: city/locality selection, searchable service catalogue, service details and staff profiles. Show actual availability and explicit empty states.
+1. Discovery: searchable service catalogue and shareable service detail pages are implemented. Next: city/locality selection and staff profiles. Show actual availability and explicit empty states.
 2. Subscription configuration: service scope, hours, frequency, duration, inclusions, transparent pricing and cancellation/replacement rules. Commercial rules are pending founder answers.
 3. Staff operations: employee onboarding, publishable profile consent, skills, service areas, shifts, leave and replacement assignments. Internal review must remain distinct from completed identity/background verification.
 4. Booking engine: subscription entitlement checks, available slots, atomic reservations, overlap prevention, confirmation, rescheduling and cancellation.
