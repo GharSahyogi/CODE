@@ -230,7 +230,7 @@ async function dashboard() {
     section.innerHTML = `<aside class="customer-sidebar"><p class="sidebar-caption">YOUR WORKSPACE</p>
       <nav aria-label="Customer workspace"><button class="sidebar-current" data-action="dashboard">⌂ <span>Overview</span></button>
       <button data-action="directory">⌕ <span>Browse staff</span></button><a href="#customer-activity">▤ <span>My requests</span></a>
-      <a href="#customer-introductions">♡ <span>Introductions</span></a><a href="/founding-100#step=3">☆ <span>Founding membership</span></a><button data-action="account">◉ <span>My account</span></button></nav>
+      <a href="#customer-introductions">♡ <span>Introductions</span></a><a href="/founding-100#step=3">☆ <span>My Founding card</span></a><button data-action="account">◉ <span>My account</span></button></nav>
       <div class="sidebar-note"><span class="eyebrow">GHARSAHYOGI</span><h2>Har ghar ka<br>bharosa.</h2><p>Support that fits the way you live.</p><a href="#customer-services">Explore services ↗</a></div></aside>
       <div class="customer-content">${section.innerHTML}</div>`;
     document.body.classList.add('customer-mode');

@@ -75,10 +75,12 @@ test('family, professional and administrator complete an introduction with isola
   const complete = (await request('dashboard',undefined,family.cookie)).result;
   assert.equal(complete.requirements[0].status,'connected');
   assert.equal(complete.enquiries[0].professional_name,'professional');
-  const enrollment = (await request('v1/founding/claim',{mobile:'9000011111',locality:'Test locality'},family.cookie)).result;
+  const invitations = (await request('admin/founding/list',{},admin.cookie)).result.invitations;
+  const tokenFor = index => new URLSearchParams(new URL(invitations[index].url).hash.slice(1)).get('invite');
+  const enrollment = (await request('v1/founding/claim',{token:tokenFor(0),mobile:'9000011111',locality:'Test locality'},family.cookie)).result;
   assert.equal(enrollment.membership.member_id,'GS-001');
   assert.equal((await request('v1/founding/membership',{},otherFamily.cookie)).result.membership,null);
-  await request('v1/founding/claim',{mobile:'9000011111',locality:'Test locality'},otherFamily.cookie,409);
+  await request('v1/founding/claim',{token:tokenFor(1),mobile:'9000011111',locality:'Test locality'},otherFamily.cookie,409);
   await request('v1/founding/claim',{mobile:'9000011112',locality:'Test locality'},professional.cookie,403);
   await request('logout',{},family.cookie);
   await request('dashboard',undefined,family.cookie,401);

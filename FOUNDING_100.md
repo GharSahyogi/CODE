@@ -2,21 +2,21 @@
 
 ## Live customer flow
 
-Open https://gharsahyogi.in/founding-100. The five pages introduce the community, explain proposed benefits, enroll the family and display its card, explain launch-time steps, and say thank you. The page uses the official brand, supplied family imagery, responsive layouts and reduced-motion support.
+Scan the QR on a printed invitation. The five pages introduce the community, explain proposed benefits, enroll the family and display its card, explain launch-time steps, and say thank you. The page uses the official brand, supplied family imagery, responsive layouts and reduced-motion support.
 
-Browsing requires no account or payment. To enroll, create or sign in to a family account from the Membership page. The website returns to the campaign after signup/login. Enter a 10-digit Indian mobile number and locality. The server assigns a real member ID from **GS-001 to GS-100**, saves it to the account and displays the personalized card. The SVG download contains the saved ID and display name. The customer dashboard's Founding membership link reopens the card.
+Browsing requires a valid invitation link. No account or payment is needed to browse. To enroll, create or sign in to a family account from the Membership page. The website returns to the campaign after signup/login. Enter a 10-digit Indian mobile number and locality. The server assigns a real member ID from **GS-001 to GS-100**, saves it to the account and displays the personalized card. The SVG download contains the saved ID and display name. The customer dashboard's Founding membership link reopens the card.
 
 An account can enroll only once; retries return its existing ID. A mobile number already used for enrollment cannot be used by a different account. Mobile and email ownership are not yet verified, so these checks do not establish unique household identity. Staff should reconcile memberships with survey records.
 
 ## IDs, capacity and invitations
 
-The server prepares a stable batch of 100 random 256-bit invitation links on startup. Existing links survive restart and redeploy on the persistent database. An invitation claims its assigned slot; enrollment without an invitation takes the next enabled, unclaimed slot. A transaction prevents double allocation, and further enrollment is rejected when all enabled slots are claimed.
+The server prepares a stable batch of 100 random 256-bit invitation links on startup. Existing links survive restart and redeploy on the persistent database. An invitation claims its assigned slot; enrollment requires a valid invitation. A transaction prevents double allocation, and further enrollment is rejected when all enabled slots are claimed.
 
 ## Administrator workflow
 
 Sign in as administrator and open **Founding 100**. The page shows enrolled and opened counts, member IDs, mobile numbers/localities, anonymous survey references and invitation state. References should contain survey IDs rather than contact data.
 
-Download the printable QR sheets, open the HTML file and print or save as PDF at 100% scale. Each invitation has a unique QR with a four-module white quiet zone and Q error correction. Private sheets must stay with the team. The public QR files in `output/founding` point to the general campaign and do not identify a surveyed household.
+Download the printable QR sheets, open the HTML file and print or save as PDF at 100% scale. Each invitation has a unique QR with a four-module white quiet zone and Q error correction. Private sheets must stay with the team. Print only the private invitation export. Older generic QR files point to the invitation gate and cannot grant access.
 
 Test final printed codes on multiple phones before distribution. The test batch's 100 QR codes were independently decoded against their printed URLs. Open counts include reloads and are not unique-person counts.
 

@@ -32,13 +32,13 @@ export function foundingCampaign(db, transaction) {
       const owned = () => get('SELECT member_id,activation_status,locality FROM founding_invitations WHERE family_id=?',user.id) || null;
       if (path.endsWith('/membership')) return {membership:owned(),name:user.name};
       if (owned()) return {membership:owned(),name:user.name};
-      if (body.token !== undefined && (typeof body.token !== 'string' || !/^[a-f0-9]{64}$/.test(body.token))) fail(400,'Invalid invitation link.');
+      if (typeof body.token !== 'string' || !/^[a-f0-9]{64}$/.test(body.token)) fail(400,'Scan your Founding 100 invitation QR code to enroll.');
       if (typeof body.mobile !== 'string' || !/^[6-9][0-9]{9}$/.test(body.mobile) || typeof body.locality !== 'string' || !body.locality.trim() || body.locality.length>100) fail(400,'Enter a valid 10-digit Indian mobile number and locality.');
       transaction(() => {
         if (owned()) return;
         if (get('SELECT id FROM founding_invitations WHERE mobile=? AND family_id IS NOT NULL',body.mobile)) fail(409,'This mobile number is already associated with a founding membership. Sign in to the original family account.');
-        const invite = body.token ? get('SELECT id,family_id FROM founding_invitations WHERE token=? AND enabled=1',body.token) : get('SELECT id FROM founding_invitations WHERE family_id IS NULL AND enabled=1 ORDER BY id LIMIT 1');
-        if (!invite || invite.family_id) fail(409,'This invitation is unavailable, or all 100 memberships have been claimed.');
+        const invite = get('SELECT id,family_id FROM founding_invitations WHERE token=? AND enabled=1',body.token);
+        if (!invite || invite.family_id) fail(409,'This invitation is unavailable or has already been claimed.');
         const memberId='GS-'+String(invite.id).padStart(3,'0');
         run("UPDATE founding_invitations SET family_id=?,mobile=?,locality=?,member_id=?,activation_status='enrolled' WHERE id=? AND family_id IS NULL",user.id,body.mobile,body.locality.trim(),memberId,invite.id);
         run('INSERT INTO audit(actor,action,subject) VALUES (?,?,?)',user.id,'founding_family_enrolled',invite.id);
