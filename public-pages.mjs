@@ -20,7 +20,7 @@ export function publicPage(path, template) {
   let body = service ? servicePage(service) : serviceDirectory('h1');
   if (information[path]) {
     const [heading, text] = information[path];
-    body = `<article class="workspace editorial-page"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">${heading}</span></nav><h1>${heading}</h1><div class="editorial-prose">${text}</div></article>`;
+    body = `<article class="workspace editorial-page"><div class="page-hero"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">${heading}</span></nav><h1>${heading}</h1></div><div class="editorial-prose">${text}</div></article>`;
   }
   return html.replace(/<main id="main">[\s\S]*?<\/main>/, `<main id="main">${body}</main>`);
 }

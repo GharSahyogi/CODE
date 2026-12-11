@@ -169,7 +169,7 @@ async function refresh() {
   ({user,categories} = await api('session'));
   nav.innerHTML = user
     ? `<span class="role-chip">${escape(user.name)} · ${escape(user.role)}</span><button class="btn btn-secondary" data-action="dashboard">Dashboard</button><button class="btn btn-ghost" data-action="account">Account</button><button class="btn btn-ghost" data-action="logout">Sign out</button>`
-    : main.querySelector('.care-home') ? homeNavigation : '<a href="/services">Services</a><a href="/how-it-works">How it works</a><a href="/join">Work with us</a><button class="btn btn-secondary" data-action="login">Sign in</button>';
+    : homeNavigation;
   if (user?.role === 'admin') nav.insertAdjacentHTML('afterbegin','<button class="btn btn-ghost" data-action="founding-admin">Founding 100</button>');
 }
 
