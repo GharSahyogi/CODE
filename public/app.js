@@ -38,9 +38,33 @@ notice.querySelector('button').onclick = () => {
   notice.hidden = true;
 };
 
+const serviceIsland = document.querySelector('.service-island');
+
+function updateServiceIsland() {
+  const legacyService = location.hash.startsWith('#service/') ? location.hash.slice(9) : '';
+  const activePath = legacyService ? serviceUrl(legacyService) : location.pathname;
+  const show = Boolean(main.querySelector('.home-hero, [data-service-grid], .service-next'));
+  serviceIsland.hidden = !show;
+  document.body.classList.toggle('has-service-island', show);
+  for (const link of serviceIsland.querySelectorAll('a')) {
+    const selected = link.pathname === activePath || (activePath === '/' && link.pathname === '/services');
+    if (selected) link.setAttribute('aria-current', activePath === '/' ? 'true' : 'page');
+    else link.removeAttribute('aria-current');
+  }
+}
+
+function updateRequestArea() {
+  const area = localityPreference();
+  for (const label of main.querySelectorAll('[data-request-area]')) {
+    label.textContent = area ? 'Request area: ' + area : 'Choose your request area';
+  }
+}
+
 function render(content, focus = true) {
   document.body.classList.remove('customer-mode','operations-mode');
   main.innerHTML = content;
+  updateServiceIsland();
+  updateRequestArea();
   if (!focus) return;
   const heading = main.querySelector('h1');
   if (heading) {
@@ -275,6 +299,10 @@ document.addEventListener('click', async event => {
     input.focus();
     return;
   }
+  if (event.target.closest('[data-request-area]')) {
+    document.querySelector('#choose-location').click();
+    return;
+  }
   const button = event.target.closest('button[data-action],button[data-api]');
   if (!button) return;
   if (button.dataset.confirm && !window.confirm(button.dataset.confirm)) return;
@@ -379,7 +407,13 @@ function hashView() {
   return false;
 }
 window.addEventListener('hashchange',hashView);
-setupLocation(() => {
+const promptForLocation = setupLocation(() => {
+  updateRequestArea();
+  const directoryForm = main.querySelector('[data-directory-form]');
+  if (directoryForm) {
+    directoryForm.elements.locality.value = localityPreference();
+    void applyDirectoryFilters(directoryForm);
+  }
   const field = main.querySelector('#customer-request [name="locality"]');
   if (field && field.value === field.defaultValue) field.defaultValue = field.value = requestArea();
 });
@@ -397,8 +431,11 @@ for (const id of ['toggle-menu','toggle-search']) {
 }
 search.value = new URLSearchParams(location.search).get('q') || '';
 filterCatalogue();
+updateServiceIsland();
+updateRequestArea();
 try {
   await refresh();
   if (location.hash) hashView();
   else if (user && location.pathname === '/') await dashboard();
+  else if (location.pathname === '/' || location.pathname.startsWith('/services')) promptForLocation();
 } catch (error) { notify(error.message,'error'); }

@@ -41,7 +41,7 @@ export function setupLocation(onSave) {
 
   function updateLabel() {
     const value = localityPreference();
-    trigger.querySelector('span').textContent = value || 'Locality';
+    trigger.querySelector('span').textContent = value || 'Set location';
     trigger.title = value || 'Choose locality or PIN code';
   }
 
@@ -57,14 +57,18 @@ export function setupLocation(onSave) {
   }
 
   updateLabel();
-  trigger.onclick = () => {
+  function open() {
     input.value = preference(localityKey);
     updateCity(preference(cityKey));
     status.textContent = '';
     dialog.showModal();
-    input.focus();
-  };
-  dialog.addEventListener('close', () => { revision++; });
+    input.focus({preventScroll:true});
+  }
+  trigger.onclick = open;
+  dialog.addEventListener('close', () => {
+    revision++;
+    sessionStorage.setItem('locationPromptSeen', '1');
+  });
   for (const button of cities) {
     button.onclick = () => {
       revision++;
@@ -115,5 +119,8 @@ export function setupLocation(onSave) {
         ? 'Location permission was denied. Enter a locality or PIN code instead.'
         : 'We couldn’t detect your location. Try again or enter it manually.';
     }, {timeout:8000, enableHighAccuracy:false});
+  };
+  return () => {
+    if (!localityPreference() && !sessionStorage.getItem('locationPromptSeen') && !dialog.open) open();
   };
 }

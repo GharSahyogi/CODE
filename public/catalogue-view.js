@@ -41,7 +41,7 @@ export function servicePage(service) {
         <section><h2>Outside this service</h2><ul>${service.excludes.map(duty => `<li>${escape(duty)}</li>`).join('')}</ul></section>
         <section><h2>Before you get started</h2><p>${escape(service.prepare)}</p></section>
       </div>
-      <aside class="service-next"><h2>Request an introduction</h2><p>Tell us your locality, schedule and duties. Our team confirms availability, and both sides decide whether to connect.</p>
+      <aside class="service-next"><h2>Request an introduction</h2><button class="btn btn-secondary request-area" type="button" data-request-area>Choose your request area</button><p>Tell us your locality, schedule and duties. Our team confirms availability, and both sides decide whether to connect.</p>
         <button class="btn btn-primary" type="button" data-action="family" data-category="${escape(service.name)}">Request ${escape(service.name.toLowerCase())}</button>
       </aside>
     </div>
