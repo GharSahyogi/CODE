@@ -1,102 +1,76 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Explore babysitting, nanny services, cooking and elderly care with GharSahyogi.">
-<title>GharSahyogi | Help for home and family</title>
-<link rel="icon" href="/logo.webp" type="image/webp">
-<link rel="stylesheet" href="/style.css">
-<script src="/app.js" type="module"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore babysitting, nanny services, cooking and non-medical elderly care with GharSahyogi.">
+  <title>GharSahyogi | Help for home and family</title>
+  <link rel="icon" href="/brand-mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" type="module"></script>
 </head>
-<body itemscope itemtype="https://schema.org/Organization"><a class="skip-link" href="#main">Skip to content</a>
-<svg class="brand-definitions" width="0" height="0" aria-hidden="true">
-  <defs>
-    <filter id="remove-logo-matte" color-interpolation-filters="sRGB">
-      <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 -2 0 1.7"/>
-    </filter>
-    <image id="brand-artwork" href="/logo.webp" width="150" height="150" filter="url(#remove-logo-matte)"/>
-  <symbol id="i-baby" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4c-2 2 1 4 2 2M9 14c1.5 2 4.5 2 6 0M9 11h.01M15 11h.01"/></symbol>
-    <symbol id="i-nanny" viewBox="0 0 24 24"><circle cx="9" cy="7" r="3"/><path d="M3 20v-3a6 6 0 0 1 12 0v3m2-16a3 3 0 0 1 0 6m1 3a5 5 0 0 1 3 4v3"/></symbol>
-    <symbol id="i-cook" viewBox="0 0 24 24"><path d="M4 10h16v7a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3zm-2 0h20M5 7l14-3m-9 2-.5-2 4-1 1 2"/></symbol>
-    <symbol id="i-elder" viewBox="0 0 24 24"><path d="M20.6 5.4a5 5 0 0 0-7.1 0L12 7l-1.5-1.6a5 5 0 0 0-7.1 7.1L12 21l8.6-8.5a5 5 0 0 0 0-7.1Z"/><path d="m7 13 2 2 4-4 3 2"/></symbol>
-    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
-    <symbol id="i-scope" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M8 9h8m-8 4h8m-8 4h5"/></symbol>
-    <symbol id="i-payment" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></symbol>
-
-
-
-  </defs>
-</svg>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
 <header class="site-header">
   <div class="shell header-row">
-    <a class="brand wordmark" itemprop="url" href="/" aria-label="GharSahyogi home">
-      <svg width="136" height="36" viewBox="0 0 136 36" aria-hidden="true">
-        <svg width="38" height="36" viewBox="53 41 44 40"><use href="#brand-artwork"/></svg>
-        <svg x="43" y="8" width="93" height="20" viewBox="21 82.25 108 19.75"><use href="#brand-artwork"/></svg>
-      </svg>
-    </a>
-    <button type="button" class="location-pill" id="choose-location"><img src="/icons/map-pin.svg" alt="" width="20" height="20"><span>Set your locality or PIN</span></button>
-    <button type="button" class="icon-control search-toggle" id="toggle-search" aria-label="Search services" aria-expanded="false" aria-controls="header-search-form"><img src="/icons/search.svg" alt="" width="20" height="20"></button>
+    <a class="wordmark" href="/"><img src="/brand-mark.svg" width="34" height="34" alt="">GharSahyogi</a>
+    <button type="button" class="btn btn-ghost location-pill" id="choose-location"><img src="/icons/map-pin.svg" alt="" width="18" height="18"><span>Locality</span></button>
+    <button type="button" class="btn btn-ghost icon-control search-toggle" id="toggle-search" aria-label="Search services" aria-expanded="false" aria-controls="header-search-form"><img src="/icons/search.svg" alt="" width="20" height="20"></button>
     <form action="/services" class="header-search" role="search" id="header-search-form">
-      <img src="/icons/search.svg" alt="" width="20" height="20"><input id="header-search" name="q" type="search" aria-label="Search services" placeholder="Search for babysitting, cooking…" aria-controls="service-suggestions" autocomplete="off">
+      <img src="/icons/search.svg" alt="" width="18" height="18">
+      <input id="header-search" name="q" type="search" aria-label="Search services" placeholder="Search services" aria-controls="service-suggestions" autocomplete="off">
       <ul id="service-suggestions" class="suggestions" aria-label="Matching services" hidden></ul>
       <span class="visually-hidden" id="search-status" role="status"></span>
     </form>
-    <button type="button" class="icon-control menu-toggle" id="toggle-menu" aria-label="Menu" aria-expanded="false" aria-controls="nav"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
-    <nav aria-label="Main navigation" id="nav"><a href="/#services">Services</a><a href="/#how-it-works">How it works</a><a href="/#subscriptions">Plans</a><button class="text-button" data-action="professional">Work with us</button><button class="secondary" data-action="login">Sign in</button><button data-action="family">Get started</button></nav>
+    <button type="button" class="btn btn-ghost icon-control menu-toggle" id="toggle-menu" aria-label="Menu" aria-expanded="false" aria-controls="nav"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <nav aria-label="Main navigation" id="nav"><a href="/services">Services</a><a href="/how-it-works">How it works</a><button class="btn btn-secondary" data-action="login">Sign in</button></nav>
   </div>
 </header>
 <dialog id="location-dialog" aria-labelledby="location-title">
-  <div class="location-heading"><h2 id="location-title">Select city</h2><form method="dialog"><button class="icon-control" aria-label="Close location picker"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></form></div>
-  <button type="button" class="secondary" id="detect-location"><img src="/icons/map-pin.svg" alt="" width="20" height="20"> Use current location</button>
-  <p id="location-status" role="status"></p>
-  <div id="city-list" class="city-list"><button type="button">Delhi NCR</button><button type="button">Mumbai</button><button type="button">Bengaluru</button><button type="button">Hyderabad</button><button type="button">Chennai</button><button type="button">Kolkata</button><button type="button">Pune</button></div>
-  <label for="locality">Find your locality</label><input id="locality" type="text" maxlength="100" placeholder="Enter locality or PIN code" autocomplete="address-level3">
-  <button type="button" id="save-location">Use this location</button>
+  <div class="location-heading"><h2 id="location-title">Your locality</h2><form method="dialog"><button class="btn btn-ghost" aria-label="Close location picker">Close</button></form></div>
+  <form id="location-form">
+    <label for="locality">Locality or PIN code<input id="locality" maxlength="100" placeholder="Example: Sector 56 or 122011" autocomplete="address-level3"></label>
+    <div class="actions"><button class="btn btn-primary" id="save-location">Save location</button><button type="button" class="btn btn-ghost" id="clear-location">Clear location</button></div>
+  </form>
+  <div class="location-options">
+    <button type="button" class="btn btn-secondary" id="detect-location"><img src="/icons/map-pin.svg" alt="" width="18" height="18">Use current location</button>
+    <p id="location-status" role="status"></p>
+    <p class="muted">Or choose a city</p>
+    <div id="city-list" class="city-list"><button type="button" class="btn btn-ghost">Delhi NCR</button><button type="button" class="btn btn-ghost">Mumbai</button><button type="button" class="btn btn-ghost">Bengaluru</button><button type="button" class="btn btn-ghost">Hyderabad</button><button type="button" class="btn btn-ghost">Chennai</button><button type="button" class="btn btn-ghost">Kolkata</button><button type="button" class="btn btn-ghost">Pune</button></div>
+  </div>
 </dialog>
 <main id="main">
-  <section class="home-hero home-band"><div class="shell hero-content">
-    <div class="hero-copy">
-
-      <h1>Care and cooking at home</h1>
-      <p class="lede">Choose a service to see what it includes and request help in your area.</p>
-      <div class="hero-selector"><nav class="hero-services" aria-label="Find help by service"><a href="/services/babysitting"><span class="tile-icon baby"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-baby"/></svg></span><span><strong>Babysitting</strong><small>Time-bounded care</small></span></a>
-<a href="/services/nanny"><span class="tile-icon nanny"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-nanny"/></svg></span><span><strong>Nanny services</strong><small>Daily routines</small></span></a>
-<a href="/services/cooking"><span class="tile-icon cook"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cook"/></svg></span><span><strong>Cooking</strong><small>Home-cooked meals</small></span></a>
-<a href="/services/elderly-care"><span class="tile-icon elder"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-elder"/></svg></span><span><strong>Elderly care</strong><small>Non-medical companionship</small></span></a></nav></div>
-      <p class="tagline">One Family. Every Essential Need. One Platform.</p>
+  <section class="home-hero">
+    <div class="shell editorial-hero">
+      <div class="hero-copy">
+        <h1>Care and cooking for your home</h1>
+        <p>Choose a service to see what’s included and request help in your area.</p>
+        <nav class="hero-service-picker" aria-label="Find help by service">
+          <a href="/services/babysitting"><strong>Babysitting</strong><small>Occasional childcare</small></a>
+          <a href="/services/nanny"><strong>Nanny services</strong><small>Regular childcare</small></a>
+          <a href="/services/cooking"><strong>Cooking</strong><small>Meal preparation at home</small></a>
+          <a href="/services/elderly-care"><strong>Elderly care</strong><small>Non-medical support</small></a>
+        </nav>
+      </div>
+      <figure><img src="/founding-welcome.webp" width="1440" height="810" fetchpriority="high" alt="Family together at home"></figure>
     </div>
-    <img class="home-family-photo" src="/founding-welcome.webp" alt="A family spending time together at home" fetchpriority="high">
-  </div></section>
-  <section class="services" id="services"><div class="shell">
-    <h2>Compare services</h2>
-    <div class="filter-chips" role="group" aria-label="Filter by service type">
-      <button type="button" data-service-filter="all" aria-pressed="true">All services</button><button type="button" data-service-filter="childcare" aria-pressed="false">Childcare</button><button type="button" data-service-filter="meals" aria-pressed="false">Meals</button><button type="button" data-service-filter="seniors" aria-pressed="false">Senior support</button>
+  </section>
+  <!-- service-directory -->
+  <section class="introduction-band" id="how-it-works">
+    <div class="shell introduction-layout">
+      <h2>How introductions work</h2>
+      <div>
+        <p>Share your needs and locality. Our team considers professionals whose service and area match. Both sides decide whether to connect.</p>
+        <p>Profile review is internal. It does not verify identity or run background checks. Our team confirms availability, and we collect no payment when you request an introduction.</p>
+        <a href="/how-it-works">Read the introduction process</a>
+      </div>
     </div>
-    <div class="service-grid" data-service-grid><article class="service-card" data-service="babysitting"><div class="service-art baby"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-baby"/></svg><span>Childcare</span></div><div class="service-copy"><h3>Babysitting</h3><p>Childcare for the hours you need.</p><ul data-includes></ul><div class="card-actions"><a href="/services/babysitting">Service details</a><button class="secondary" data-action="family" data-category="Babysitting" aria-label="Request support for Babysitting">Request support</button></div></div></article>
-<article class="service-card" data-service="nanny"><div class="service-art nanny"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-nanny"/></svg><span>Childcare</span></div><div class="service-copy"><h3>Nanny services</h3><p>Regular childcare around your routine.</p><ul data-includes></ul><div class="card-actions"><a href="/services/nanny">Service details</a><button class="secondary" data-action="family" data-category="Nanny services" aria-label="Request support for Nanny services">Request support</button></div></div></article>
-<article class="service-card" data-service="cooking"><div class="service-art cook"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cook"/></svg><span>Meals</span></div><div class="service-copy"><h3>Cooking</h3><p>Everyday meals made to suit you.</p><ul data-includes></ul><div class="card-actions"><a href="/services/cooking">Service details</a><button class="secondary" data-action="family" data-category="Cooking" aria-label="Request support for Cooking">Request support</button></div></div></article>
-<article class="service-card" data-service="elderly-care"><div class="service-art elder"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-elder"/></svg><span>Senior support</span></div><div class="service-copy"><h3>Elderly care</h3><p>Companionship and practical everyday help.</p><ul data-includes></ul><div class="card-actions"><a href="/services/elderly-care">Service details</a><button class="secondary" data-action="family" data-category="Elderly care" aria-label="Request support for Elderly care">Request support</button></div></div></article></div>
-    <p class="empty-state" role="status" data-no-services hidden>No services match your search.</p>
-  </div></section>
-  <section class="home-band tinted" id="how-it-works"><div class="shell"><h2>How it works</h2>
-    <ol class="three-columns steps-clean">
-      <li><span aria-hidden="true">01</span><h3>Choose a service</h3><p>Explore the support and what it includes.</p></li>
-      <li><span aria-hidden="true">02</span><h3>Share your needs</h3><p>Tell us your locality, schedule and the duties you need help with.</p></li>
-      <li><span aria-hidden="true">03</span><h3>Decide together</h3><p>Our team coordinates an introduction when both sides agree.</p></li>
-    </ol>
-  </div></section>
-  <section class="home-band" id="subscriptions"><div class="shell audience-grid">
-    <article class="audience-family"><h2>Future subscription plans</h2><p data-plan-price>Subscription pricing will be announced.</p><p>Share your needs to start a team-coordinated introduction.</p><button data-action="family" data-open-request>Request family support</button></article>
-    <article class="audience-pro"><h2>Work with GharSahyogi</h2><p>Babysitters, nannies, home cooks and non-medical caregivers can share their skills and availability with our team.</p><button data-action="professional">Create a professional profile</button></article>
-  </div></section>
+  </section>
 </main>
-<footer class="site-footer home-band tinted"><div class="shell footer-grid">
-  <div><a class="brand wordmark" href="/" aria-label="GharSahyogi home"><svg width="112" height="61" viewBox="20 42 110 60" aria-hidden="true"><use href="#brand-artwork"/></svg></a><p>One Family. Every Essential Need. One Platform.</p></div>
-  <div><h3>Services</h3><ul><li><a href="/services/babysitting">Babysitting</a></li><li><a href="/services/nanny">Nanny services</a></li><li><a href="/services/cooking">Cooking</a></li><li><a href="/services/elderly-care">Elderly care</a></li></ul></div>
-  <div><h3>Families and professionals</h3><ul><li><a href="/#how-it-works">How it works</a></li><li><a href="/join">Work with us</a></li><li><a href="/help">Help</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/terms">Terms</a></li></ul></div>
-  <div><h3>Pilot and transparency</h3><p>Our team confirms availability. Internal review is not identity or background verification.</p></div>
+<footer class="site-footer"><div class="shell footer-grid">
+  <div><a class="wordmark" href="/"><img src="/brand-mark.svg" width="34" height="34" alt="">GharSahyogi</a><p>One Family. Every Essential Need. One Platform.</p></div>
+  <nav aria-label="Footer"><a href="/services">Services</a><a href="/join">Work with us</a><a href="/help">Help</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>
 </div></footer>
-<p id="notice" role="status" hidden></p>
-</body></html>
+<div id="notice" hidden><span data-notice-icon aria-hidden="true"></span><p role="status"></p><button type="button" class="btn btn-ghost" aria-label="Dismiss message">Dismiss</button></div>
+</body>
+</html>
