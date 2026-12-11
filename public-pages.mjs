@@ -1,3 +1,4 @@
+import { homepage } from './homepage.mjs';
 import {services} from './public/services.js';
 import { serviceDirectory, servicePage } from './public/catalogue-view.js';
 
@@ -15,7 +16,7 @@ export function publicPage(path, template) {
   const title = service?.name || information[path]?.[0] || 'Care and cooking for your home';
   let html = template.replace(/<title>.*?<\/title>/, `<title>${title} | GharSahyogi</title>`);
   html = html.replace('</head>', `<meta property="og:title" content="${title} | GharSahyogi"><meta property="og:type" content="website"><meta property="og:url" content="https://gharsahyogi.in${path}"><link rel="canonical" href="https://gharsahyogi.in${path}"></head>`);
-  if (path === '/') return html.replace('<!-- service-directory -->', serviceDirectory());
+  if (path === '/') return html.replace('<!-- homepage -->', homepage());
   let body = service ? servicePage(service) : serviceDirectory('h1');
   if (information[path]) {
     const [heading, text] = information[path];

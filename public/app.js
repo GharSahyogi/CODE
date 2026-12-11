@@ -1,3 +1,4 @@
+import { setupHomepage, homeNavigation } from './homepage.js';
 import { createApiClient } from './api-client.js';
 import { services } from './services.js';
 import { foundingAdmin } from './founding-admin.js';
@@ -11,6 +12,7 @@ const api = createApiClient();
 const main = document.querySelector('#main');
 const nav = document.querySelector('#nav');
 const landing = main.innerHTML;
+setupHomepage(main, nav);
 const search = document.querySelector('#header-search');
 const suggestions = document.querySelector('#service-suggestions');
 const searchStatus = document.querySelector('#search-status');
@@ -43,7 +45,7 @@ const serviceIsland = document.querySelector('.service-island');
 function updateServiceIsland() {
   const legacyService = location.hash.startsWith('#service/') ? location.hash.slice(9) : '';
   const activePath = legacyService ? serviceUrl(legacyService) : location.pathname;
-  const show = Boolean(main.querySelector('.home-hero, [data-service-grid], .service-next'));
+  const show = Boolean(main.querySelector('.care-home, [data-service-grid], .service-next'));
   serviceIsland.hidden = !show;
   document.body.classList.toggle('has-service-island', show);
   for (const link of serviceIsland.querySelectorAll('a')) {
@@ -167,7 +169,7 @@ async function refresh() {
   ({user,categories} = await api('session'));
   nav.innerHTML = user
     ? `<span class="role-chip">${escape(user.name)} · ${escape(user.role)}</span><button class="btn btn-secondary" data-action="dashboard">Dashboard</button><button class="btn btn-ghost" data-action="account">Account</button><button class="btn btn-ghost" data-action="logout">Sign out</button>`
-    : '<a href="/services">Services</a><a href="/how-it-works">How it works</a><a href="/join">Work with us</a><button class="btn btn-secondary" data-action="login">Sign in</button>';
+    : main.querySelector('.care-home') ? homeNavigation : '<a href="/services">Services</a><a href="/how-it-works">How it works</a><a href="/join">Work with us</a><button class="btn btn-secondary" data-action="login">Sign in</button>';
   if (user?.role === 'admin') nav.insertAdjacentHTML('afterbegin','<button class="btn btn-ghost" data-action="founding-admin">Founding 100</button>');
 }
 
@@ -399,7 +401,7 @@ function hashView() {
     return true;
   }
   if (location.hash === '#founding-signin' && !user) { auth(null); return true; }
-  if (['#services','#how-it-works',''].includes(location.hash) && location.pathname === '/') {
+  if (['#services','#how-it-works','#testimonials',''].includes(location.hash) && location.pathname === '/') {
     render(landing,false);
     filterCatalogue();
     if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();

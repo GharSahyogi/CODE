@@ -87,6 +87,11 @@ const assets = new Map([
   ['/icons/search.svg', ['icons/search.svg','image/svg+xml']],
   ['/icons/smartphone.svg', ['icons/smartphone.svg','image/svg+xml']],
 
+  ...['team','childcare','cooking','companionship','face0','face1','face2','face3'].map(name => [`/care/${name}.webp`, [`care/${name}.webp`, 'image/webp']]),
+  ['/care/jakarta.ttf', ['care/jakarta.ttf','font/ttf']],
+  ['/care/flower.svg', ['care/flower.svg','image/svg+xml']],
+  ['/homepage.css', ['homepage.css','text/css; charset=utf-8']],
+  ['/homepage.js', ['homepage.js','text/javascript; charset=utf-8']],
   ['/design-system.css', ['design-system.css','text/css; charset=utf-8']],
   ['/', ['index.html','text/html; charset=utf-8']],
   ['/app.js', ['app.js','text/javascript; charset=utf-8']],
