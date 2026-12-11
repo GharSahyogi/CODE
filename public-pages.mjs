@@ -16,7 +16,7 @@ export function publicPage(path, template) {
   html = html.replace('</head>', `<meta property="og:title" content="${title} | GharSahyogi"><meta property="og:type" content="website"><meta property="og:url" content="https://gharsahyogi.in${path}"><link rel="canonical" href="https://gharsahyogi.in${path}"></head>`);
   if (path === '/services') {
     const catalogue = template.match(/<section class="services"[\s\S]*?<\/section>/)[0];
-    html = html.replace(/<main id="main">[\s\S]*?<\/main>/, `<main id="main">${catalogue.replace('<h2>Our services</h2>', '<h1>Our services</h1>')}</main>`);
+    html = html.replace(/<main id="main">[\s\S]*?<\/main>/, `<main id="main">${catalogue.replace('<h2>Compare services</h2>', '<h1>Our services</h1>')}</main>`);
   }
   if (service) {
     html = html.replace(/<main id="main">[\s\S]*?<\/main>/, `<main id="main"><section class="workspace"><h1>${service.name}</h1><p>${service.description}</p><h2>Included duties</h2><ul>${service.includes.map(duty => `<li>${duty}</li>`).join('')}</ul><a href="/services">All services</a></section></main>`);
