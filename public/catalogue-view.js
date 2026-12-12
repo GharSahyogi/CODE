@@ -45,7 +45,7 @@ export function serviceDirectory(heading = 'h2') {
       <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">Services</span></nav>
       <h1>Our services</h1>
       <p class="service-lead">Compare childcare, home cooking and non-medical elder care.</p>
-      <form action="/services" class="catalogue-search-bar" role="search" data-catalogue-search>
+      <form action="/services" class="catalogue-search-bar" role="search" aria-label="Service catalogue" data-catalogue-search>
         <img src="/icons/search.svg" width="18" height="18" alt="">
         <input type="search" name="q" aria-label="Filter services" placeholder="Filter services (e.g. cooking, nanny)">
         <button class="btn btn-primary" type="submit">Filter</button>

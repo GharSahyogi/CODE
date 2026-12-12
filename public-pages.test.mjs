@@ -28,3 +28,31 @@ test('service deep links and catalogue search have distinct initial documents', 
   assert.match(catalogue, /data-catalogue-search/);
   assert.doesNotMatch(catalogue, /class="home-hero"/);
 });
+
+test('structured data follows each public route without speculative pricing', () => {
+  for (const path of publicPaths) {
+    const html = publicPage(path, template);
+    const data = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1]);
+    assert.equal(data.url, 'https://gharsahyogi.in' + path);
+    assert.ok(data.description);
+    if (path === '/') assert.equal(data.publisher.name, 'GharSahyogi');
+    if (path === '/services') assert.equal(data.itemListElement.length, 4);
+    if (path.startsWith('/services/')) {
+      assert.equal(data['@type'], 'Service');
+      assert.equal(data.provider.name, 'GharSahyogi');
+      assert.equal(data.offers, undefined);
+    }
+  }
+});
+
+test('registration, care requests and professional profiles show required consent and privacy links', async () => {
+  const {form} = await import('./public/components.js');
+  const {requestView} = await import('./public/family-view.js');
+  const {professionalView} = await import('./public/operations-view.js');
+  const profile = professionalView({enquiries:[]}, ['Cooking']);
+  for (const html of [form('register','','Register',''),requestView('Cooking',['Cooking'],'Delhi'),profile]) {
+    assert.match(html, /type="checkbox"[^>]*required/);
+    assert.match(html, /href="\/privacy"/);
+  }
+  assert.doesNotMatch(profile, /name="directoryConsent"[^>]*(checked|required)/);
+});

@@ -1,3 +1,4 @@
+import { gzipSync } from 'node:zlib';
 import { publicPage, publicPaths } from './public-pages.mjs';
 import { createServer } from 'node:http';
 import { DatabaseSync } from 'node:sqlite';
@@ -5,12 +6,13 @@ import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { services } from './public/services.js';
+import { services, normalizeLocality } from './public/services.js';
 import { foundingCampaign } from './founding.mjs';
 
 const databasePath = process.env.DB_PATH || 'data/pilot.sqlite';
 if (databasePath !== ':memory:') mkdirSync(dirname(databasePath), { recursive: true });
 const db = new DatabaseSync(databasePath);
+db.function('normalize_locality', { deterministic: true }, normalizeLocality);
 db.exec(`
   PRAGMA foreign_keys = ON;
   PRAGMA journal_mode = WAL;
@@ -106,6 +108,7 @@ const assets = new Map([
   ['/style.css', ['style.css','text/css; charset=utf-8']],
   ['/logo.png', ['logo.png','image/png']],
   ['/marketplace/home.jpg', ['marketplace/home.jpg','image/jpeg']],
+  ['/metadata.js', ['metadata.js','text/javascript; charset=utf-8']],
   ['/services.js', ['services.js','text/javascript; charset=utf-8']],
   ['/founding-100', ['founding.html','text/html; charset=utf-8']],
   ['/founding.js', ['founding.js','text/javascript; charset=utf-8']],
@@ -134,10 +137,6 @@ function integer(body, name, max) {
 function category(body) {
   if (!categories.includes(body.category)) fail(400, 'Choose a service category.');
   return body.category;
-}
-function sameLocality(first, second) {
-  const normalize = value => value.trim().replace(/\s+/g, ' ').toLocaleLowerCase('en-IN');
-  return normalize(first) === normalize(second);
 }
 function validEmail(email) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email); }
 async function jsonBody(req) {
@@ -217,10 +216,10 @@ async function api(req, res, path) {
     requireRole(user, 'family');
     const service = field(body,'category',80,true);
     if (service && !categories.includes(service)) fail(400, 'Choose a service category.');
-    const locality = field(body,'locality',100,true).replace(/\s+/g,' ').toLocaleLowerCase('en-IN');
+    const locality = normalizeLocality(field(body,'locality',100,true));
     const offset = integer(body,'offset',1000000);
     const conditions = `p.approved=1 AND p.visible=1 AND p.directory_consent_at IS NOT NULL
-      AND (?='' OR p.category=?) AND (?='' OR instr(lower(p.locality),?)>0)`;
+      AND (?='' OR p.category=?) AND (?='' OR normalize_locality(p.locality)=?)`;
     const params = [service,service,locality,locality];
     const total = get(`SELECT count(*) AS total FROM professionals p WHERE ${conditions}`, ...params).total;
     const professionals = all(`SELECT p.user_id AS id,u.name,p.category,p.locality,p.experience,p.skills,p.availability
@@ -375,7 +374,7 @@ async function api(req, res, path) {
       const profile = get('SELECT * FROM professionals WHERE user_id=?', integer(body,'professional',Number.MAX_SAFE_INTEGER));
       if (!requirement || !active.has(requirement.status)) fail(409, 'This request cannot receive a new introduction.');
       if (!profile?.approved || !profile.visible || profile.category !== requirement.category ||
-          !sameLocality(profile.locality, requirement.locality)) {
+          normalizeLocality(profile.locality) !== normalizeLocality(requirement.locality)) {
         fail(409, 'Choose an approved, available profile in the same service and locality.');
       }
       const result = run('INSERT INTO enquiries(requirement_id,professional_id) VALUES (?,?)', id, profile.user_id);
@@ -422,6 +421,24 @@ async function api(req, res, path) {
   } else fail(404, 'Action unavailable.');
   return { ok: true };
 }
+// Only public, static content is eligible for compression and reuse.
+const compressedAssets = new Map();
+function sendPublic(req, res, content, key) {
+  res.setHeader('Vary', 'Accept-Encoding');
+  const gzip = (req.headers['accept-encoding'] || '').split(',').some(entry => {
+    const [encoding, quality] = entry.trim().split(';');
+    return encoding.trim() === 'gzip' && (!quality || Number(quality.split('=')[1]) > 0);
+  });
+  if (!gzip) return res.end(content());
+  let bytes = compressedAssets.get(key);
+  if (!bytes) {
+    bytes = gzipSync(content());
+    compressedAssets.set(key, bytes);
+  }
+  res.setHeader('Content-Encoding','gzip');
+  res.end(bytes);
+}
+
 export async function handleRequest(req, res) {
   res.setHeader('X-Content-Type-Options','nosniff');
   res.setHeader('Referrer-Policy','no-referrer');
@@ -454,13 +471,15 @@ export async function handleRequest(req, res) {
       }
       if (req.method === 'GET' && publicPaths.includes(path)) {
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
-        res.end(publicPage(path, readFileSync(new URL('./public/index.html', import.meta.url), 'utf8')));
+        sendPublic(req, res, () => publicPage(path, readFileSync(new URL('./public/index.html', import.meta.url), 'utf8')), path);
         return;
       }
       const asset = req.method === 'GET' && assets.get(path);
       if (!asset) fail(404, 'Page unavailable.');
       res.setHeader('Content-Type',asset[1]);
-      res.end(readFileSync(new URL('./public/' + asset[0], import.meta.url)));
+      const readAsset = () => readFileSync(new URL('./public/' + asset[0], import.meta.url));
+      if (/^(text\/|image\/svg|font\/ttf)/.test(asset[1])) sendPublic(req, res, readAsset, path);
+      else res.end(readAsset());
     }
   } catch (error) {
     res.statusCode = error.status || 500;

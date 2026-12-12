@@ -61,16 +61,10 @@ Use React Native with Expo and TypeScript as the proposed shared mobile stack. K
 
 ## Current milestone
 
-Founding 100 pre-launch campaign: five responsive QR pages, proposed-benefit labels, illustrative card, stable capped invitation batch, admin scan tracking and printable QR export. See FOUNDING_100.md. The production batch is prepared automatically; an administrator downloads the private household QR sheets. Activation, real coupons and launch notifications are separate launch-time work.
+Founding 100 pre-launch campaign: five responsive QR pages, proposed-benefit labels, personalized membership card, stable capped invitation batch, admin scan tracking and printable QR export. See FOUNDING_100.md. The production batch is prepared automatically; an administrator downloads the private household QR sheets. Enrollment uses a matching one-time invitation code. Admins can rotate codes or release slots. Benefit activation, discount redemption and launch notifications remain pending.
 
 Core introduction prototype plus the first shared API foundation. Public launch and mobile applications are not yet complete. Ship focused increments to GitHub; treat Railway auto-deploys as testing releases until release readiness is completed.
 
-## M1 public site rebuild — in progress
+## M1 public site rebuild — engineering checks passed
 
-Initial implementation preserves the plain JavaScript frontend. Added real public service and information routes, shared visual tokens, neutral homepage photography placeholder, canonical/Open Graph metadata, sitemap and robots responses. Removed the homepage pricing placeholder.
-
-Acceptance remains pending. Reference audit, city selector, complete component library, login modal, consent coverage, structured data, screenshots at 360/1440, Lighthouse and axe checks must be completed before M2. Information pages explicitly identify unresolved policy/support details.
-
-M1 follow-up implements location preferences, header search, Lucide category icons, native authentication dialog, category rail, responsive summary panel, information strips, city footer and privacy consent in shared forms. Public QA covers seven routes at 360px and 1440px with zero axe violations after remediation. Full acceptance still requires reference comparison and the remaining limitations documented in docs/M1_AUDIT.md.
-
-M1 acceptance evidence is now available in output/m1: four reference comparisons, responsive screenshots, axe results and mobile Lighthouse reports. The public catalogue and service pages have distinct server-rendered content, mobile service actions stay available, and the directory provides loading, error and retry states. See the final acceptance run in docs/M1_AUDIT.md. Commercial configuration, OTP delivery and production release remain later milestones.
+See [M1 acceptance evidence](docs/M1_AUDIT.md) for the current browser, accessibility, performance and workflow results. Founder sign-off remains open before M2. Commercial availability, OTP delivery and public release remain separate decisions.

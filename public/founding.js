@@ -67,7 +67,7 @@ function authPanel() {
     </div>
     <h2>${isRegister ? 'Register your family on GharSahyogi' : 'Sign in to your family account'}</h2>
     <p class="muted">${isRegister
-      ? 'Have the code from your printed invitation handy. Your number is confirmed when you register.'
+      ? 'Have the code from your printed invitation handy. Registration reserves the membership ID printed on your card.'
       : 'Sign in with your GharSahyogi family account to enter your single-use invitation coupon and lock your Founding 100 spot.'}</p>
     <form id="founding-auth-form" data-mode="${authTab}">
       ${isRegister ? '<label>Family / Your full name<input name="name" type="text" required maxlength="80" autocomplete="name" placeholder="Example: Ananya Sharma"></label>' : ''}

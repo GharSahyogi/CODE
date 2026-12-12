@@ -12,42 +12,28 @@ Node test runner and qrcode runtime dependency.
 
 Urban Company home redirected to Delhi NCR during the initial browser review. The observed city page uses a compact logo/location/search/profile header, bordered category grid beside promotional media, a trust-information block, horizontally grouped service cards, and a dense company/customer/professional/social footer. Phone authentication opened a dedicated route with country prefix, phone input, disabled Continue control and policy links. No OTP was requested.
 
-The visual target uses a constrained desktop grid, 16–24px internal card spacing, clear heading/body hierarchy, rounded rectangular controls, neutral surfaces and persistent service-selection context. Exact reference spacing and type measurements remain unverified. Mobile and package/cart reference captures remain blocked by a certificate error in the scripted browser. No bypass was attempted.
+The visual target uses a constrained desktop grid, 16–24px internal card spacing, clear heading/body hierarchy, rounded rectangular controls, neutral surfaces and persistent service-selection context.
 
-## Gap list
+## Engineering acceptance · 12 December 2026
 
-- Header lacked location selection.
-- Search was confined to the home service section.
-- Service links used hash routing.
-- Home used editorial copy and decorative glyphs.
-- Photography provenance required a neutral placeholder.
-- Pricing placeholders appeared publicly.
-- Multiple CSS layers used inconsistent scales.
-- Service detail lacked category navigation.
-- Authentication replaced the page rather than opening a dialog.
-- Footer lacked legal and help routes.
-- Page metadata was generic.
-- No sitemap or robots response existed.
-- Forms lacked consistent privacy notice and consent.
-- No automated responsive accessibility evidence existed.
-- OTP delivery, staffed locations and approved commercial data remain unavailable.
+The public discovery and introduction experience passes the M1 engineering checks. Founder acceptance is pending. This record does not approve commercial launch.
 
-## Implemented checks
+The original four viewport comparisons in `output/m1/comparison-*.webp` show the reference city page and package selection alongside the original site. They are historical. GharSahyogi exposes service scope and requests. It has no paid cart. Third-party checkout was never exercised.
 
-See the QA output for screenshots, axe findings and Lighthouse reports. Existing introduction and Founding 100 tests remain required. Location selection stores browsing preference in session storage and makes no availability claim. Email/password remains the functional authentication method until M4 OTP delivery exists.
+| Area | Evidence |
+| --- | --- |
+| Public discovery | Home, catalogue, four service pages, how it works, join, help, privacy and terms have canonical URLs and page-specific JSON-LD. The Founding 100 invitation gate is tested separately. |
+| Navigation | Filtered catalogue, empty search, service switch, canonical URL and back navigation tested without a page reload. |
+| Location and sign-in | First visit prompt, Escape, city and locality selection, sign-in dialog and required family registration checkbox tested in Chrome. Location is a browsing preference. |
+| Controls | Shared badges, panels, actions, empty state, request form and professional editor rendered together at both widths. Registration, request and profile forms have required consent and privacy links. Directory listing is opt-in. These are UI checks, not an audit of stored consent history. |
+| Accessibility | Chrome at 360 and 1440 CSS pixels, 12 routes each. No axe violations or page-level horizontal overflow in the tested default views. |
+| Performance | Local mobile Lighthouse scored 93 on home and 100 on cooking. Largest contentful paint was 3.23 s and 1.73 s respectively. These are single lab samples. |
+| Data flows | Nine Node tests passed, including family and professional introductions, directory visibility and Founding 100 enrollment, capacity and code rotation. |
 
-## Acceptance limitations
+## Repeat the checks
 
-M1 cannot be declared fully accepted while reference mobile/package/cart comparisons remain unverified. Phone-first OTP is deferred to the configured delivery integration. Legal/support ownership is pending. The component styles are a foundation, not a complete independently exercised component gallery. Existing campaign and workspace visual styles still require a full token consolidation and consent review. No production release or push is implied by local commits.
+Use Node 24 or later with Chrome installed. Run `npm ci`, `npm test`, `npm run check:m1` and `npm run check:performance`. Browser checks use a temporary local server and in-memory database. The current JSON summaries and generated home, cooking and component screenshots go to `output/m1/current/`. Screenshots stay local. CI runs Node tests on 24 and 26 and browser checks on 24. Earlier files directly under `output/m1/` reflect the previous design.
 
-## Measured results
+## Remaining decisions
 
-Mobile Lighthouse performance measured 100 on home and cooking service. Axe returned zero violations across home, cooking, help, join, privacy, terms and how-it-works at 360px and 1440px. Screenshots and JSON reports are saved in output/m1. Login dialog opening and Escape dismissal passed at both widths. Five Node tests pass. These checks do not establish every existing user journey or physical-device accessibility.
-
-## Final acceptance run
-
-The environment-provided CA certificates restored certificate-validated access to the reference. The four comparison sheets in `output/m1` pair actual browser captures of both sites at the same viewport. The city home presents location and search before category selection and service rails. The category page groups packages by service type with scope, detail and selection controls. GharSahyogi presents four catalogue categories, included/excluded duties and a request action until real plans exist. The reference exposes an empty cart. Authenticated third-party checkout was not exercised.
-
-Mobile browser journeys exercised catalogue navigation, filtering, empty results, keyboard sign-in tabs, modal registration, consent, family request submission, directory loading, server error, retry, empty directory and sign-out. Node integration tests exercise multi-role introductions and Founding 100 claims. Source catalogue icon fields remain available for legacy API consumers. The website uses Lucide SVGs and text labels.
-
-Latest mobile Lighthouse performance: home 100 and cooking 99. Seven routes at 360px and 1440px passed axe with zero findings and fit the viewport. Production OTP delivery and app-store releases belong to M4 and M5. Email is the active sign-in method until an OTP provider is configured.
+Founder review covers the visual result and ownership of images, policies and support. Automated Chrome checks do not establish physical-device or screen-reader usability. Profile review is internal. Staff coverage, verification, commercial plans and production release remain separate. Email and password are active. OTP and store delivery are deferred to M4 and M5.

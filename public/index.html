@@ -6,6 +6,7 @@
   <meta name="description" content="Explore babysitting, nanny services, cooking and non-medical elderly care with GharSahyogi.">
   <title>GharSahyogi | Help for home and family</title>
   <link rel="icon" href="/favicon.png" type="image/png" sizes="96x96">
+  <link rel="stylesheet" href="/design-system.css">
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/homepage.css">
   <script src="/app.js" type="module"></script>
@@ -17,7 +18,7 @@
     <a class="wordmark" href="/"><img src="/brand-mark.svg" width="34" height="34" alt="">GharSahyogi</a>
     <button type="button" class="btn btn-ghost location-pill" id="choose-location"><img src="/icons/map-pin.svg" alt="" width="18" height="18"><span>Set location</span></button>
     <button type="button" class="btn btn-ghost icon-control search-toggle" id="toggle-search" aria-label="Search services" aria-expanded="false" aria-controls="header-search-form"><img src="/icons/search.svg" alt="" width="20" height="20"></button>
-    <form action="/services" class="header-search" role="search" id="header-search-form">
+    <form action="/services" class="header-search" role="search" aria-label="Site" id="header-search-form">
       <img src="/icons/search.svg" alt="" width="18" height="18">
       <input id="header-search" name="q" type="search" aria-label="Search services" placeholder="Search services" aria-controls="service-suggestions" autocomplete="off">
       <ul id="service-suggestions" class="suggestions" aria-label="Matching services" hidden></ul>

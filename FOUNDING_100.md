@@ -4,7 +4,7 @@
 
 Scan the QR on a printed invitation. The five pages introduce the community, explain proposed benefits, enroll the family and display its card, explain launch-time steps, and say thank you. The page uses the official brand, supplied family imagery, responsive layouts and reduced-motion support.
 
-Browsing requires a valid invitation link. No account or payment is needed to browse. To enroll, create or sign in to a family account from the Membership page. The website returns to the campaign after signup/login. Enter a 10-digit Indian mobile number and locality. The server assigns a real member ID from **GS-001 to GS-100**, saves it to the account and displays the personalized card. The SVG download contains the saved ID and display name. The customer dashboard's Founding membership link reopens the card.
+Browsing requires a valid invitation link. No account or payment is needed to browse. To enroll, create or sign in to a family account from the Membership page. The website returns to the campaign after signup/login. Enter the single-use code printed with your QR, a 10-digit Indian mobile number and your locality. The server assigns a real member ID from **GS-001 to GS-100**, saves it to the account and displays the personalized card. The SVG download contains the saved ID and display name. The customer dashboard's Founding membership link reopens the card.
 
 An account can enroll only once; retries return its existing ID. A mobile number already used for enrollment cannot be used by a different account. Mobile and email ownership are not yet verified, so these checks do not establish unique household identity. Staff should reconcile memberships with survey records.
 
@@ -15,6 +15,8 @@ The server prepares a stable batch of 100 random 256-bit invitation links on sta
 ## Administrator workflow
 
 Sign in as administrator and open **Founding 100**. The page shows enrolled and opened counts, member IDs, mobile numbers/localities, anonymous survey references and invitation state. References should contain survey IDs rather than contact data.
+
+Use **Reset coupon** to replace a lost code. The old code stops working and an enrolled family keeps its membership. Use **Release** only when you intend to remove the family from its slot. It clears the enrollment details and issues a new code. The QR link stays the same. After either operation, replace outdated printed copies before distribution.
 
 Download the printable QR sheets, open the HTML file and print or save as PDF at 100% scale. Each invitation has a unique QR with a four-module white quiet zone and Q error correction. Private sheets must stay with the team. Print only the private invitation export. Older generic QR files point to the invitation gate and cannot grant access.
 
@@ -28,6 +30,6 @@ Invitation URLs contain random tokens, not contact details or survey references.
 
 ## Benefits and launch-time work
 
-Membership enrollment is real and free. The lifetime 20% discount and other privileges remain **proposed**, as requested. Cards are not payment credentials or active coupons. No payment, coupon redemption, marketing message or call is triggered by enrollment.
+Membership enrollment is real and free. The lifetime 20% discount and other privileges remain **proposed**, as requested. Cards are not payment credentials or active coupons. No payment, discount redemption, marketing message or call is triggered by enrollment.
 
 Mobile verification, account recovery, communication-consent collection/delivery providers and booking/payment integrations remain launch-time work. Benefits require approved economics, eligibility, dates, hamper budget and support/replacement processes before activation.

@@ -3,3 +3,5 @@ data/
 .DS_Store
 node_modules/
 output/founding-private/
+
+output/m1/current/*.png

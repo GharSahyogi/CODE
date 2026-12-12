@@ -10,10 +10,4 @@
 
 # Current audit status
 
-Repository cloned locally. Existing three Node test cases pass after installing dependencies with a workspace-local npm cache.
-Urban Company homepage redirected to Delhi NCR. Public city page, category grid, service rails, footer and phone authentication entry inspected. Authentication is a dedicated route in this observed session. No credentials entered. Mobile, package and checkout inspection remain pending.
-No implementation milestone has started. GitHub connector reports pull permission and no push permission.
-
-## Initial M1 increment
-
-The public route and token foundation was implemented before completing the reference audit. This is a deviation from the requested audit-first sequence. Reference parity is unverified and M1 acceptance remains open. Legal/support text is explicitly provisional and must be finalized before release.
+See [M1 acceptance evidence](M1_AUDIT.md) and [open decisions](OPEN_DECISIONS.md). Current illustrative assets require owner review before launch.

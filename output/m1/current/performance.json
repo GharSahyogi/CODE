@@ -1,0 +1,12 @@
+[
+  {
+    "path": "/",
+    "performance": 0.93,
+    "lcpMs": 3228.4309000000003
+  },
+  {
+    "path": "/services/cooking",
+    "performance": 1,
+    "lcpMs": 1726.1505
+  }
+]

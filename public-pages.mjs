@@ -1,3 +1,5 @@
+import { metadata } from './public/metadata.js';
+import { escape } from './public/components.js';
 import { homepage } from './homepage.mjs';
 import { services } from './public/services.js';
 import { serviceDirectory, servicePage } from './public/catalogue-view.js';
@@ -13,9 +15,13 @@ export const publicPaths = ['/', '/services', ...services.map(s => '/services/' 
 export function publicPage(path, template) {
   if (!publicPaths.includes(path)) return null;
   const service = services.find(s => path === '/services/' + s.id);
-  const title = service?.name || information[path]?.[0] || 'Care and cooking for your home';
-  let html = template.replace(/<title>.*?<\/title>/, `<title>${title} | GharSahyogi</title>`);
-  html = html.replace('</head>', `<meta property="og:title" content="${title} | GharSahyogi"><meta property="og:type" content="website"><meta property="og:url" content="https://gharsahyogi.in${path}"><link rel="canonical" href="https://gharsahyogi.in${path}"></head>`);
+  const {title, description, url, structured} = metadata(path, information[path]);
+  let html = template.replace(/<title>.*?<\/title>/, `<title>${escape(title)}</title>`)
+    .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${escape(description)}">`)
+    .replace('</head>', `<meta property="og:title" content="${escape(title)}">
+  <meta property="og:type" content="website"><meta property="og:url" content="${url}">
+  <link rel="canonical" href="${url}">
+  <script type="application/ld+json">${JSON.stringify(structured).replaceAll('<', '\\u003c')}</script></head>`);
   if (path === '/') return html.replace('<!-- homepage -->', homepage());
   let body = service ? servicePage(service) : serviceDirectory('h1');
   if (information[path]) {

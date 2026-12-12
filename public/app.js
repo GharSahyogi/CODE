@@ -1,3 +1,4 @@
+import { metadata } from './metadata.js';
 import { setupHomepage, homeNavigation } from './homepage.js';
 import { createApiClient } from './api-client.js';
 import { services } from './services.js';
@@ -12,7 +13,6 @@ const api = createApiClient();
 const main = document.querySelector('#main');
 const nav = document.querySelector('#nav');
 const landing = main.innerHTML;
-const initialTitle = document.title;
 setupHomepage(main, nav);
 const search = document.querySelector('#header-search');
 const suggestions = document.querySelector('#service-suggestions');
@@ -62,7 +62,13 @@ function renderServiceDestination(focusHeading) {
   search.value = new URLSearchParams(location.search).get('q') || '';
   closeSuggestions();
   render(service ? servicePage(service) : catalogue ? serviceDirectory('h1') : landing, false);
-  document.title = service ? service.name + ' | GharSahyogi' : catalogue ? 'Our services | GharSahyogi' : initialTitle;
+  const {title, description, url, structured} = metadata(location.pathname);
+  document.title = title;
+  document.querySelector('meta[name="description"]').content = description;
+  document.querySelector('meta[property="og:title"]').content = title;
+  document.querySelector('meta[property="og:url"]').content = url;
+  document.querySelector('link[rel="canonical"]').href = url;
+  document.querySelector('script[type="application/ld+json"]').textContent = JSON.stringify(structured);
   const catalogueInput = main.querySelector('[data-catalogue-search] input');
   if (catalogueInput) catalogueInput.value = search.value;
   filterCatalogue();
@@ -291,7 +297,7 @@ async function profilePhoto(file) {
 async function directory(reset = true) {
   if (reset) {
     directoryOffset = 0;
-    directoryQuery = {category:'',locality:localityPreference()};
+    directoryQuery = {category:'',locality:requestArea()};
     workspace('Browse professionals',`<form data-directory-form class="directory-search-panel">
       <fieldset class="directory-service-chips"><legend>Choose a service</legend>
         ${['', ...services.map(service => service.name)].map(name => `<label>
@@ -302,7 +308,7 @@ async function directory(reset = true) {
         ${field('Locality or PIN code','locality',directoryQuery.locality,'search','maxlength="100"')}
         <button class="btn btn-primary">Find professionals</button><button type="button" class="btn btn-ghost" data-action="directory-clear">Clear filters</button>
       </div>
-      <p class="muted">Profiles are shared with consent and reviewed by our team. Identity and background checks are separate.</p>
+      <p class="muted">Enter the full area as listed on the profile or clear the location to see all areas. Profiles are shared with consent and reviewed by our team. Identity and background checks are separate.</p>
       </form>
       <p role="status" data-directory-count></p><div class="directory-grid" data-directory-results></div>
       <div class="actions directory-pagination"><button class="btn btn-secondary" data-action="directory-prev" hidden>Previous</button><button class="btn btn-secondary" data-action="directory-next" hidden>Next</button></div>`);
@@ -538,7 +544,7 @@ const promptForLocation = setupLocation(() => {
   updateRequestArea();
   const directoryForm = main.querySelector('[data-directory-form]');
   if (directoryForm) {
-    directoryForm.elements.locality.value = localityPreference();
+    directoryForm.elements.locality.value = requestArea();
     void applyDirectoryFilters(directoryForm);
   }
   const field = main.querySelector('#customer-request [name="locality"]');

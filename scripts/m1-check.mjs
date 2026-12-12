@@ -1,0 +1,113 @@
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { chromium } from 'playwright';
+import axe from 'axe-core';
+import { badge, panel, row, action, empty, statuses } from '../public/components.js';
+import { requestView } from '../public/family-view.js';
+import { professionalView } from '../public/operations-view.js';
+import { services } from '../public/services.js';
+import { publicPaths } from '../public-pages.mjs';
+
+Object.assign(process.env, { GHARS_TEST:'1', DB_PATH:':memory:', ADMIN_EMAIL:'', COOKIE_SECURE:'0' });
+const {handleRequest} = await import('../server.mjs');
+const server = createServer(handleRequest);
+await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+const base = 'http://127.0.0.1:' + server.address().port;
+const out = 'output/m1/current';
+await mkdir(out, {recursive:true});
+const results = [];
+const errors = [];
+let browser;
+try {
+  if (process.argv.includes('--performance')) {
+    const {default:lighthouse} = await import('lighthouse');
+    const {launch} = await import('chrome-launcher');
+    const chrome = await launch({chromeFlags:['--headless','--disable-gpu']});
+    try {
+      for (const path of ['/', '/services/cooking']) {
+        const {lhr} = await lighthouse(base + path, {port:chrome.port, onlyCategories:['performance']});
+        assert.ok(!lhr.runtimeError, lhr.runtimeError?.message);
+        results.push({path, performance:lhr.categories.performance.score, lcpMs:lhr.audits['largest-contentful-paint'].numericValue});
+      }
+      console.log(results);
+      await writeFile(out + '/performance.json', JSON.stringify(results,null,2));
+    } finally { await chrome.kill(); }
+  } else {
+    browser = await chromium.launch({channel:'chrome'});
+    for (const width of [360,1440]) {
+      const page = await browser.newPage({viewport:{width,height:960}});
+      page.setDefaultTimeout(6000);
+      page.on('pageerror', e => errors.push(e.message));
+      page.on('response', r => { if (r.status() >= 400) errors.push(r.url()); });
+      await page.addInitScript(() => sessionStorage.setItem('locationPromptSeen','1'));
+      await page.addInitScript({content:axe.source});
+      for (const path of [...publicPaths,'/founding-100']) {
+        assert.equal((await page.goto(base + path)).status(),200);
+        await page.locator('main h1').first().waitFor();
+        await page.evaluate(() => document.fonts.ready);
+        assert.equal(await page.locator('main h1').count(),1,path);
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),path);
+        const violations = await page.evaluate(async () => (await window.axe.run()).violations.map(v => ({
+          id:v.id, targets:v.nodes.map(n => n.target)
+        })));
+        results.push({width,path,violations});
+        if (violations.length) console.log(width,path,JSON.stringify(violations).slice(0,450));
+        if (path === '/' || path === '/services/cooking') {
+          await page.screenshot({path:out + '/' + (path === '/' ? 'home' : 'cooking') + '-' + width + '.png', fullPage:true});
+        }
+      }
+      await page.goto(base + '/services?q=cook');
+      assert.equal(await page.locator('.catalogue-grid article:visible').count(),1);
+      await page.locator('[data-catalogue-search] input').fill('not-a-service');
+      await page.getByText('No services match your search.').waitFor();
+      await page.evaluate(() => window.sameDocument = true);
+      await page.click('.service-island a[href="/services/cooking"]');
+      await page.waitForSelector('#care-guidelines');
+      assert.equal(await page.evaluate(() => document.querySelector('link[rel=canonical]').href),'https://gharsahyogi.in/services/cooking');
+      await page.goBack();
+      await page.waitForSelector('.catalogue-grid');
+      assert.ok(await page.evaluate(() => window.sameDocument));
+      await page.click('#choose-location');
+      await page.click('#city-list button:first-child');
+      await page.fill('#locality','Sector 56');
+      await page.click('#save-location');
+      assert.equal(await page.textContent('#choose-location span'),'Sector 56');
+      if (await page.isVisible('#toggle-menu')) await page.click('#toggle-menu');
+      await page.click('#nav [data-action="login"]');
+      await page.click('[data-auth-mode="family"]');
+      assert.ok(await page.locator('#auth-dialog input[type=checkbox]').evaluate(el => el.validity.valueMissing));
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('#auth-dialog',{state:'hidden'});
+      // Render shared controls in isolation, without a production demo route.
+      const categories = services.map(s => s.name);
+      const gallery = [
+        panel('Request states', Object.keys(statuses).map(s => row(badge(s))).join('')),
+        panel('Introductions', empty('No pending introductions.') + action('Review','review',1)),
+        panel('Request care',requestView('Cooking',categories,'Sector 56')),
+        professionalView({enquiries:[]},categories)
+      ].join('');
+      await page.evaluate(html => {
+        document.querySelector('main').innerHTML = '<section class="workspace"><h1>Shared controls</h1>' + html + '</section>';
+      },gallery);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      assert.equal(await page.locator('main input[type=checkbox]:required').count(),2);
+      await page.screenshot({path:out + '/controls-' + width + '.png',fullPage:true});
+      await page.close();
+      const firstVisit = await browser.newPage({viewport:{width,height:960}});
+      await firstVisit.goto(base);
+      await firstVisit.waitForSelector('#location-dialog[open]',{timeout:6000});
+      await firstVisit.keyboard.press('Escape');
+      await firstVisit.waitForSelector('#location-dialog',{state:'hidden',timeout:6000});
+      await firstVisit.close();
+    }
+    await writeFile(out + '/results.json',JSON.stringify(results,null,2));
+    assert.deepEqual(errors,[]);
+    assert.ok(results.every(r => !r.violations.length),'Review axe findings in '+out);
+    console.log(results.length + ' route/viewport checks passed');
+  }
+} finally {
+  await browser?.close();
+  server.closeAllConnections();
+  server.close();
+}

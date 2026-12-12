@@ -1,3 +1,4 @@
+import { normalizeLocality } from './services.js';
 import { escape, money, badge, row, panel, empty, field, category, form, action } from './components.js';
 
 function enquiry(item) {
@@ -44,7 +45,6 @@ const requestFilters = [
 ];
 const profileFilters = [['all', 'All'], ['pending', 'Pending review'], ['reviewed', 'Reviewed'], ['paused', 'Paused']];
 const introFilters = [['ready', 'Ready to connect'], ['all', 'All']];
-const normalize = locality => locality.trim().replace(/\s+/g, ' ').toLocaleLowerCase('en-IN');
 
 function chips(group, choices, active = 'all') {
   return `<div class="filter-chips" role="group" aria-label="${group} status">${choices.map(([value, label]) =>
@@ -53,7 +53,7 @@ function chips(group, choices, active = 'all') {
 
 function matching(item, professionals) {
   const sameService = professionals.filter(p => p.category === item.category);
-  const sameArea = sameService.filter(p => normalize(p.locality) === normalize(item.locality));
+  const sameArea = sameService.filter(p => normalizeLocality(p.locality) === normalizeLocality(item.locality));
   const matches = sameArea.filter(p => p.approved && p.visible);
   if (matches.length) return form('admin/introduce',
     `<input type="hidden" name="id" value="${item.id}"><label>Matching professional<select name="professional" required>${matches.map(p =>

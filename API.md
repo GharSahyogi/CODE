@@ -23,7 +23,7 @@ Mobile token support is a foundation, not a complete mobile identity system. Con
 
 ## Staff directory
 
-`POST /api/v1/directory/search` requires a family session. Body: `{category:"",locality:"",offset:0}`. Empty category/locality means no filter; locality is a case-insensitive substring. Returns `{professionals,total,offset,hasMore}` with up to 12 profiles in a stable ID order. Invalid categories or offsets are rejected.
+`POST /api/v1/directory/search` requires a family session. Body: `{category:"",locality:"",offset:0}`. Empty category/locality means no filter; locality must match the complete profile area after trimming, collapsing whitespace and ignoring case. Use the same area string when requesting an introduction. Returns `{professionals,total,offset,hasMore}` with up to 12 profiles in a stable ID order. Invalid categories or offsets are rejected.
 
 Only internally reviewed, visible profiles with explicit directory consent appear. Returned fields are limited to ID, name, service category, locality, experience, skills and stated availability. Contact details, charges, consent timestamps and account credentials are excluded. Profiles are not available booking slots or confirmed employees.
 
@@ -45,7 +45,11 @@ Changes are recorded in the audit log without password or token contents. Passwo
 
 Admin-only POST endpoints: `admin/founding/create` creates a stable batch capped at 100; `admin/founding/list` lists private campaign records and links; `admin/founding/export` additionally includes each QR as SVG; `admin/founding/update` accepts `{id,reference,enabled}` for anonymous household references and reversible invitation disabling. Contacts and communication consents remain in the survey system; none are collected by the anonymous QR pages.
 
-Real founding enrollment: family-authenticated `POST /api/v1/founding/claim` takes `{mobile,locality,token?}` and atomically claims one enabled slot. Indian mobile numbers must contain 10 digits and are stored as unverified. Optional token selects its invitation; without one, the next free slot is used. Returns `{membership,name}` with GS-001 through GS-100. Repeat claims by the same account are idempotent. `POST /api/v1/founding/membership` returns only the signed-in family's saved membership. Benefits remain proposed and coupons are not issued.
+A signed-in family posts `{mobile,locality,token,coupon}` to `/api/v1/founding/claim`. For first enrollment, the invitation must be enabled and unclaimed. The printed single-use code must match that invitation. The mobile number must be ten digits starting with 6–9 and remains unverified. The server returns `{membership,name}` with the reserved ID from GS-001 through GS-100. Repeat claims by the same account return its existing membership. Use `POST /api/v1/founding/membership` to retrieve it.
+
+New families can post the same fields plus `{name,email,password,role:"family"}` to `/api/v1/founding/register` to create their account and enroll in a single transaction.
+
+Admin operations under `/api/v1/admin/founding/` accept POST requests. Use `summary` for campaign counts and enrollment records. Both `reset-coupon` and `release` accept `{id}` and rotate the invitation code. Only `release` removes the membership and frees the reserved slot. Invitation codes do not grant a payment discount.
 
 ## Public website routes
 

@@ -25,3 +25,5 @@ export const services = [
     prepare:'Describe the non-medical tasks, hours and languages needed. Agree emergency contacts before service begins.',
     keywords:'senior companionship older adults elder care'}
 ];
+
+export const normalizeLocality = locality => locality.trim().replace(/\s+/g, ' ').toLocaleLowerCase('en-IN');
