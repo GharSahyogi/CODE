@@ -1013,3 +1013,11 @@ dialog::backdrop { background: rgb(20 21 20 / 45%); backdrop-filter: blur(4px); 
 .check-group { display: flex; flex-wrap: wrap; gap: 0 16px; }
 .check-group .check { min-height: 36px; }
 @media (max-width: 560px) { .area-fields { grid-template-columns: 1fr; } }
+
+.benefit-manager > summary { font-size: 18px; font-weight: 700; }
+.benefit-manager summary { cursor: pointer; padding: 12px 0; }
+.benefit-manager > p { margin: 8px 0; max-width: 74ch; }
+.benefit-edit { border-top: 1px solid var(--line); }
+.benefit-edit summary { font-weight: 600; overflow-wrap: anywhere; }
+.benefit-edit summary span { margin-left: 12px; color: var(--muted); font-size: 13px; }
+.benefit-edit form { display: grid; gap: 14px; max-width: 640px; padding: 6px 0 20px; }

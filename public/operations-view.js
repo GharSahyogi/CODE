@@ -91,6 +91,7 @@ const descriptions = {
   founding_coupon_reset: 'Founding 100 coupon code reset',
   founding_slot_released: 'Founding 100 slot released',
   founding_invitation_updated: 'Founding 100 invitation updated',
+  founding_benefit_saved: 'Founding 100 benefit saved',
   founding_batch_created: 'Founding 100 batch prepared'
 };
 

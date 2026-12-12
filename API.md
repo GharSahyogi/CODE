@@ -41,7 +41,7 @@ Changes are recorded in the audit log without password or token contents. Passwo
 
 ## Founding 100
 
-`POST /api/v1/founding/visit` accepts `{token}` anonymously and returns only invitation recognition and the proposed-benefits/preview status. It records an open without activating membership. Invalid and disabled tokens return the same 404 response.
+`POST /api/v1/founding/visit` accepts `{token}` anonymously and returns invitation recognition, preview status and published benefits. It records an open without activating membership. Invalid and disabled tokens return the same 404 response.
 
 Admin-only POST endpoints: `admin/founding/create` creates a stable batch capped at 100; `admin/founding/list` lists private campaign records and links; `admin/founding/export` additionally includes each QR as SVG; `admin/founding/update` accepts `{id,reference,enabled}` for anonymous household references and reversible invitation disabling. Contacts and communication consents remain in the survey system; none are collected by the anonymous QR pages.
 
@@ -57,6 +57,12 @@ Public service links now use `/services/<id>`. Existing hash service links remai
 
 Service pages include scope in the initial HTML. The catalogue accepts a `q` website query parameter for client-side filtering. Existing JSON catalogue icon fields are preserved for legacy clients.
 
+## Founding benefits
+
+Valid visits, successful claims and enrolled membership lookups return `benefits` with title, description and status. The aggregate `benefitsStatus` is `mixed` if proposals remain, otherwise `confirmed`. Hidden rows are omitted.
+
+Administrators can POST `{}` to `/api/v1/admin/founding/benefits` to list editable benefits. POST `{title,description,status}` to `/api/v1/admin/founding/benefits/save` to create one. Include numeric `id` and `revision` to update. Stale updates return 409. Allowed statuses are `confirmed`, `proposed` and `hidden`. Publishing never changes invitation codes or payments.
+
 ## M2 request duration and rate periods
 
 - `POST /api/v1/requirements` accepts `budget_unit` alongside the existing rupee budget and optional `duration_minutes` for one visit. Use an integer or digit string from 1 to 1440. Omit the duration or submit an empty string to leave it unspecified. The schedule still describes days and times.
@@ -71,7 +77,7 @@ Service pages include scope in the initial HTML. The catalogue accepts a `q` web
 - Availability uses `days` (`mon` to `sun`) and `periods` (`morning` 6 am–12 pm, `afternoon` 12–5 pm, `evening` 5–9 pm, `night` 9 pm–6 am). Send both or neither. Two sides overlap when they share at least one day and one time of day. Unstated availability never excludes a match. Free-text `schedule` and `availability` remain as notes.
 - `POST /api/v1/requirements` accepts `city`, `locality`, `days` and `periods`. Without `city`, a recognised city is split out of `locality`.
 - `POST /api/v1/profile` accepts `city`, `localities` (array or comma-separated string, 1–10), `days` and `periods`. Older clients may still send one `locality` string. The `locality` field returned for a profile is the served localities joined with commas.
-- `GET /api/v1/localities/<city>` requires a session and returns `{localities}` served by reviewed, open profiles in that city, for consistent spelling.
+- `POST /api/v1/localities` with `{city}` requires a session and returns `{localities}` served by reviewed, open profiles in that city, for consistent spelling.
 - Dashboards return `city`, `days` and `periods` on requests and introductions, and `localities` on profiles.
 - `POST /api/v1/admin/introduce` requires the same service, a matching area and overlapping availability.
 - Migration: on first start, existing requests and profiles whose area text names a known city, suburb or PIN prefix (for example `Sector 56, Gurugram`) get that city and their remaining localities. Others stay unstructured and keep the old text matching. Availability stays unstated until the owner edits the record.

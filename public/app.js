@@ -369,7 +369,7 @@ async function suggestLocalities(formElement) {
   const city = formElement?.elements.city?.value;
   if (!list || !user) return;
   if (!city) { list.replaceChildren(); return; }
-  if (!localityOptions.has(city)) localityOptions.set(city, api('localities/' + city).then(data => data.localities, () => []));
+  if (!localityOptions.has(city)) localityOptions.set(city, api('localities',{city}).then(data => data.localities, () => []));
   const names = await localityOptions.get(city);
   if (formElement.elements.city.value !== city) return;
   list.replaceChildren(...names.map(name => Object.assign(document.createElement('option'), {value:name})));

@@ -3,7 +3,8 @@ import { Readable } from 'node:stream';
 import { test } from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
 import { inferArea, localityKey, areaMatches, availabilityOverlaps, maskFrom, weekdays, availabilityText } from './public/areas.js';
-import { migrateAreas, withAreas, profileArea, requestArea } from './areas.mjs';
+import { withAreas, profileArea, requestArea } from './src/areas.mjs';
+import { migrate, migrations } from './src/migrations.mjs';
 
 test('legacy area text is split into a city and localities', () => {
   assert.deepEqual(inferArea('Sector 56, Gurugram'), {city:'delhi-ncr', localities:['Sector 56','Gurugram']});
@@ -58,14 +59,15 @@ test('request and profile input is validated and normalised', () => {
 
 test('existing records migrate to structured areas once and unknown areas stay as text', () => {
   const db = new DatabaseSync(':memory:');
-  db.exec(`CREATE TABLE users(id INTEGER PRIMARY KEY);
-    CREATE TABLE professionals(user_id INTEGER PRIMARY KEY, locality TEXT NOT NULL, approved INTEGER, visible INTEGER);
-    CREATE TABLE requirements(id INTEGER PRIMARY KEY, locality TEXT NOT NULL);
-    INSERT INTO users VALUES (1),(2);
-    INSERT INTO professionals VALUES (1,'Sector 56, Gurugram',1,1),(2,'Somewhere quiet',1,1);
-    INSERT INTO requirements VALUES (10,'sector 56 , gurugram'),(11,'Mumbai'),(12,'Somewhere quiet');`);
-  migrateAreas(db);
-  migrateAreas(db);
+  migrate(db, migrations.slice(0, 3)); // the schema before this change
+  db.exec(`INSERT INTO users(id,email,name,password,role) VALUES (1,'a@x.test','A','x','professional'),(2,'b@x.test','B','x','professional'),(3,'c@x.test','C','x','family');
+    INSERT INTO professionals(user_id,category,locality,experience,skills,availability,charges,consent_at,visible,approved)
+      VALUES (1,'Cooking','Sector 56, Gurugram',1,'s','a',1,'t',1,1),(2,'Cooking','Somewhere quiet',1,'s','a',1,'t',1,1);
+    INSERT INTO requirements(id,family_id,category,locality,schedule,budget,details)
+      VALUES (10,3,'Cooking','sector 56 , gurugram','s',1,''),(11,3,'Cooking','Mumbai','s',1,''),(12,3,'Cooking','Somewhere quiet','s',1,'');`);
+  migrate(db);
+  migrate(db);
+  assert.equal(db.prepare('PRAGMA user_version').get().user_version, migrations.length);
   const profiles = withAreas(db, db.prepare('SELECT * FROM professionals ORDER BY user_id').all());
   assert.equal(profiles[0].city, 'delhi-ncr');
   assert.deepEqual(profiles[0].localities, ['Sector 56','Gurugram']);
@@ -119,9 +121,9 @@ test('directory search and introductions use structured areas and availability',
   assert.equal((await search({city:'pune',locality:'Baner',days:['sun'],periods:['evening']})).total, 0);
   assert.ok(!('avail_days' in (await search({city:'pune'})).professionals[0]));
   await request('directory/search',{city:'nowhere',offset:0},family.cookie,400);
-  assert.deepEqual((await request('localities/pune',undefined,family.cookie)).result.localities, ['Aundh','Baner']);
-  await request('localities/pune',undefined,undefined,401);
-  await request('localities/atlantis',undefined,family.cookie,400);
+  assert.deepEqual((await request('localities',{city:'pune'},family.cookie)).result.localities, ['Aundh','Baner']);
+  await request('localities',{city:'pune'},undefined,401);
+  await request('localities',{city:'atlantis'},family.cookie,400);
 
   const care = {category:'Cooking',city:'pune',locality:'BANER',days:['mon'],periods:['evening'],schedule:'Mondays',budget:300,budget_unit:'visit'};
   await request('requirements',care,family.cookie);

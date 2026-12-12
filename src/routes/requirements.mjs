@@ -1,0 +1,33 @@
+import { fail } from '../http.mjs';
+import { requireRole } from '../auth.mjs';
+import { category, field, integer, rateUnit, visitDuration } from '../validation.mjs';
+import { requestArea } from '../areas.mjs';
+
+export function requirementRoutes({ run, audit, transaction }) {
+  return {
+    'POST /api/requirements': ({ body, user }) => {
+      requireRole(user, 'family');
+      const area = requestArea(body);
+      transaction(() => {
+        const result = run(`INSERT INTO requirements(family_id,category,city,locality,avail_days,avail_periods,schedule,budget,details,budget_unit,duration_minutes)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+          user.id, category(body), area.city, area.locality, area.avail_days, area.avail_periods, field(body,'schedule',180),
+          integer(body,'budget',1000000), field(body,'details',1200,true),
+          rateUnit(body,'budget_unit'), visitDuration(body));
+        audit(user.id,'requirement_submitted',result.lastInsertRowid);
+      });
+    },
+
+    'POST /api/requirements/cancel': ({ body, user }) => {
+      requireRole(user, 'family');
+      const id = integer(body,'id',Number.MAX_SAFE_INTEGER);
+      transaction(() => {
+        if (!run("UPDATE requirements SET status='cancelled' WHERE id=? AND family_id=? AND status NOT IN ('connected','cancelled')", id, user.id).changes) {
+          fail(409, 'This request cannot be cancelled.');
+        }
+        run("UPDATE enquiries SET status='cancelled' WHERE requirement_id=? AND status IN ('requested','accepted','family_accepted')", id);
+        audit(user.id,'requirement_cancelled',id);
+      });
+    }
+  };
+}

@@ -1,45 +1,34 @@
 // Structured cities, served localities and weekly availability for profiles and family requests.
-// Kept apart from server.mjs so route and migration modules can adopt it unchanged.
+// Used by migration 4 (src/migrations.mjs) and the requirements, professionals, directory,
+// dashboard and introductions route modules.
 import {
   cities, weekdays, dayParts, maxServedLocalities, localityKey, inferArea,
   maskFrom, namesFrom, areaMatches, availabilityOverlaps
-} from './public/areas.js';
+} from '../public/areas.js';
+import { fail as httpFail } from './http.mjs';
 
-const columns = [
-  ['requirements', 'city', 'TEXT'], ['requirements', 'avail_days', 'INTEGER'], ['requirements', 'avail_periods', 'INTEGER'],
-  ['professionals', 'city', 'TEXT'], ['professionals', 'avail_days', 'INTEGER'], ['professionals', 'avail_periods', 'INTEGER']
-];
-
-export function migrateAreas(db) {
+export function createAreaSchema(db) {
   db.exec(`CREATE TABLE IF NOT EXISTS professional_localities (
     professional_id INTEGER NOT NULL REFERENCES professionals(user_id) ON DELETE CASCADE,
     locality_key TEXT NOT NULL, name TEXT NOT NULL,
     PRIMARY KEY (professional_id, locality_key)
   )`);
-  const added = [];
-  for (const [table, column, type] of columns) {
-    if (!db.prepare(`PRAGMA table_info(${table})`).all().some(item => item.name === column)) {
-      db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
-      added.push(table + '.' + column);
-    }
+}
+
+// Existing area text that names a known city, suburb or PIN prefix gets that city and its remaining
+// localities. Areas that can't be recognised stay unstructured and keep matching on their text, exactly
+// as before. Availability stays unstated. Runs inside the migration's transaction.
+export function backfillAreas(db) {
+  for (const row of db.prepare('SELECT id, locality FROM requirements WHERE city IS NULL').all()) {
+    const {city, localities} = inferArea(row.locality);
+    if (city) db.prepare('UPDATE requirements SET city=?, locality=? WHERE id=?').run(city, localities.join(', '), row.id);
   }
-  // One-time backfill when the city columns first appear. Areas whose city can't be recognised stay
-  // unstructured and keep matching on their text, exactly as before. Availability stays unstated.
-  if (!added.includes('requirements.city')) return;
-  db.exec('BEGIN IMMEDIATE');
-  try {
-    for (const row of db.prepare('SELECT id, locality FROM requirements').all()) {
-      const {city, localities} = inferArea(row.locality);
-      if (city) db.prepare('UPDATE requirements SET city=?, locality=? WHERE id=?').run(city, localities.join(', '), row.id);
-    }
-    for (const row of db.prepare('SELECT user_id, locality FROM professionals').all()) {
-      const {city, localities} = inferArea(row.locality);
-      if (!city) continue;
-      db.prepare('UPDATE professionals SET city=? WHERE user_id=?').run(city, row.user_id);
-      saveLocalities(db, row.user_id, localities.slice(0, maxServedLocalities));
-    }
-    db.exec('COMMIT');
-  } catch (error) { db.exec('ROLLBACK'); throw error; }
+  for (const row of db.prepare('SELECT user_id, locality FROM professionals WHERE city IS NULL').all()) {
+    const {city, localities} = inferArea(row.locality);
+    if (!city) continue;
+    db.prepare('UPDATE professionals SET city=? WHERE user_id=?').run(city, row.user_id);
+    saveLocalities(db, row.user_id, localities.slice(0, maxServedLocalities));
+  }
 }
 
 function saveLocalities(db, professionalId, names) {
@@ -50,7 +39,7 @@ function saveLocalities(db, professionalId, names) {
   }
 }
 
-function fail(message) { throw Object.assign(new Error(message), { status: 400 }); }
+const fail = message => httpFail(400, message);
 
 function city(body) {
   if (body.city === undefined || body.city === '') return '';
