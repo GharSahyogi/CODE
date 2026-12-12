@@ -19,3 +19,5 @@ jobs:
       - run: npm test
       - if: matrix.node == 24
         run: npm run check:m1
+      - if: matrix.node == 24
+        run: node scripts/check-benefits.mjs

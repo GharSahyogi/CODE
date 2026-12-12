@@ -2,7 +2,7 @@
 
 ## Live customer flow
 
-Scan the QR on a printed invitation. The five pages introduce the community, explain proposed benefits, enroll the family and display its card, explain launch-time steps, and say thank you. The page uses the official brand, supplied family imagery, responsive layouts and reduced-motion support.
+Scan the QR on a printed invitation. The four steps cover the invitation, enrollment and card, member benefits and launch updates. The page uses the official brand, supplied family imagery, responsive layouts and reduced-motion support.
 
 Browsing requires a valid invitation link. No account or payment is needed to browse. To enroll, create or sign in to a family account from the Membership page. The website returns to the campaign after signup/login. Enter the single-use code printed with your QR, a 10-digit Indian mobile number and your locality. The server assigns a real member ID from **GS-001 to GS-100**, saves it to the account and displays the personalized card. The SVG download contains the saved ID and display name. The customer dashboard's Founding membership link reopens the card.
 
@@ -30,6 +30,10 @@ Invitation URLs contain random tokens, not contact details or survey references.
 
 ## Benefits and launch-time work
 
-Membership enrollment is real and free. The lifetime 20% discount and other privileges remain **proposed**, as requested. Cards are not payment credentials or active coupons. No payment, discount redemption, marketing message or call is triggered by enrollment.
+Membership enrollment is real and free. The numbered card and lifetime membership are included for all members. Seven-day early access, priority matching, replacement assistance subject to availability, the post-launch hamper and future member offers start as confirmed. The proposed 20% lifetime subscription discount awaits survey and financial review.
+
+In **Founding 100 → Manage member benefits**, edit an existing item or add a new one. Hidden items are private to admins. Proposed items appear under Pending approval. Confirmed items require a confirmation prompt. To approve a proposal, update the text with approved terms before changing its status. Changes apply to every family on the next page load. Returning families can use the Founding 100 membership link in their dashboard.
+
+Publishing updates the displayed terms only. Staff coordinate fulfillment separately. Cards are not payment credentials or active coupons. No payment, discount redemption, marketing message or call is triggered by enrollment.
 
 Mobile verification, account recovery, communication-consent collection/delivery providers and booking/payment integrations remain launch-time work. Benefits require approved economics, eligibility, dates, hamper budget and support/replacement processes before activation.

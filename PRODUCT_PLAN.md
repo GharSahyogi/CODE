@@ -31,7 +31,8 @@ The existing introduction workflow is prototype functionality. Direct booking an
 - Existing: accounts and roles, professional profiles, family requirements, internal review, manual introductions, consent from both parties, activity history and admin request filters.
 - Added: `/api/v1` routes and a shared JavaScript API client. Legacy `/api` routes remain compatible.
 - Added: native client login/registration with revocable, expiring bearer sessions. Web sessions remain HttpOnly cookies.
-- Next: separate route/domain/database modules, explicit schema migrations and API contracts; paginate admin datasets before growing beyond pilot volumes.
+- Added: route modules under `src/routes/`, a separate database module and ordered schema migrations tracked in `PRAGMA user_version`.
+- Next: API contracts; paginate admin datasets before growing beyond pilot volumes.
 
 ## 2. Launch account and operational workflows — in progress
 
@@ -62,7 +63,7 @@ Use React Native with Expo and TypeScript as the proposed shared mobile stack. K
 
 ## Current milestone
 
-Founding 100 pre-launch campaign: five responsive QR pages, proposed-benefit labels, personalized membership card, stable capped invitation batch, admin scan tracking and printable QR export. See FOUNDING_100.md. The production batch is prepared automatically; an administrator downloads the private household QR sheets. Enrollment uses a matching one-time invitation code. Admins can rotate codes or release slots. Benefit activation, discount redemption and launch notifications remain pending.
+Founding 100 pre-launch campaign: four responsive invitation steps, administrator-managed benefits with confirmed and proposed sections, personalized membership card, stable capped invitation batch, admin scan tracking and printable QR export. See FOUNDING_100.md. The production batch is prepared automatically; an administrator downloads the private household QR sheets. Enrollment uses a matching one-time invitation code. Admins can rotate codes or release slots. Benefit activation, discount redemption and launch notifications remain pending.
 
 Core introduction prototype plus the first shared API foundation. Public launch and mobile applications are not yet complete. Ship focused increments to GitHub; treat Railway auto-deploys as testing releases until release readiness is completed.
 

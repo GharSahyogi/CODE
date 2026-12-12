@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
-import { DatabaseSync } from 'node:sqlite';
 import { Readable } from 'node:stream';
 import { test } from 'node:test';
-import { accountRecovery, codeMinutes, maxAttempts } from './account-recovery.mjs';
-import { createDelivery } from './delivery.mjs';
+import { recoveryRoutes, codeMinutes, maxAttempts } from './src/routes/recovery.mjs';
+import { createDelivery } from './src/delivery.mjs';
+import { openDatabase } from './src/db.mjs';
 
 const password = 'Local-pilot-password-123';
 Object.assign(process.env, {GHARS_TEST:'1', DB_PATH:':memory:', COOKIE_SECURE:'0', ADMIN_EMAIL:'', DELIVERY_PROVIDER:'stub'});
@@ -83,30 +82,23 @@ test('signed-in users verify their email with a code', async () => {
 });
 
 test('codes expire, lock after repeated wrong guesses and are stored only as hashes', async () => {
-  const db = new DatabaseSync(':memory:');
-  db.exec(`CREATE TABLE users (id INTEGER PRIMARY KEY, email TEXT NOT NULL UNIQUE, password TEXT NOT NULL);
-    CREATE TABLE sessions (token TEXT PRIMARY KEY, user_id INTEGER NOT NULL, expires INTEGER NOT NULL);
-    CREATE TABLE audit (actor INTEGER, action TEXT, subject INTEGER);
-    INSERT INTO users VALUES (1,'one@example.test','old');`);
-  const get = (sql, ...args) => db.prepare(sql).get(...args);
-  const run = (sql, ...args) => db.prepare(sql).run(...args);
-  const transaction = fn => { db.exec('BEGIN'); try { const r = fn(); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; } };
-  const fail = (status, message) => { throw Object.assign(new Error(message), {status}); };
+  const database = openDatabase(':memory:');
+  const {db, get, run} = database;
+  run("INSERT INTO users(email,name,password,role) VALUES ('one@example.test','One','old','family')");
   const stub = createDelivery({provider:'stub', log:() => {}});
   let clock = 1_000_000;
-  const recovery = accountRecovery({db, get, run, transaction, fail, delivery:stub, limit:() => {}, now:() => clock,
-    audit:(actor, action, subject) => run('INSERT INTO audit VALUES (?,?,?)', actor, action, subject),
-    passwordHash:async value => 'hashed:' + value, digest:value => createHash('sha256').update(value).digest('hex')});
-  const reset = code => recovery.handle('/api/password/reset', {email:'one@example.test', code, newPassword:'Long-enough-password'}, {req:{}});
+  const routes = recoveryRoutes({...database, delivery:stub, limit:() => {}, now:() => clock});
+  const forgot = () => routes['POST /api/password/forgot']({body:{email:'one@example.test'}, req:{}});
+  const reset = code => routes['POST /api/password/reset']({body:{email:'one@example.test', code, newPassword:'Long-enough-password'}, req:{}});
 
-  await recovery.handle('/api/password/forgot', {email:'one@example.test'}, {req:{}});
+  await forgot();
   const {code} = stub.outbox.at(-1);
   assert.ok(!JSON.stringify(db.prepare('SELECT * FROM verification_codes').all()).includes(code));
   clock += codeMinutes * 60_000;
   await assert.rejects(reset(code), {status:400});
 
   clock += 60_000;
-  await recovery.handle('/api/password/forgot', {email:'one@example.test'}, {req:{}});
+  await forgot();
   const fresh = stub.outbox.at(-1).code;
   const wrong = fresh === '999999' ? '999998' : '999999';
   for (let guess = 0; guess < maxAttempts; guess++) await assert.rejects(reset(wrong), {status:400});
@@ -114,9 +106,9 @@ test('codes expire, lock after repeated wrong guesses and are stored only as has
   assert.equal(get('SELECT password FROM users').password, 'old');
 
   clock += 60_000;
-  await recovery.handle('/api/password/forgot', {email:'one@example.test'}, {req:{}});
+  await forgot();
   await reset(stub.outbox.at(-1).code);
-  assert.equal(get('SELECT password FROM users').password, 'hashed:Long-enough-password');
+  assert.notEqual(get('SELECT password FROM users').password, 'old');
   assert.deepEqual(db.prepare('SELECT action FROM audit').all().map(row => row.action).slice(-1), ['password_reset_completed']);
 });
 

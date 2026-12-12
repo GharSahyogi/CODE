@@ -5,18 +5,17 @@ const api = createApiClient();
 const main = document.querySelector('#campaign');
 const invitation = new URLSearchParams(location.hash.slice(1)).get('invite');
 const titles = ['Welcome', 'Register & Claim', 'Privileges', 'Next steps'];
-const benefits = [
-  ['Lifetime 20% discount', 'Proposed savings on eligible bookings through your account-linked coupon. Eligibility and final terms are pending.'],
-  ['Complimentary lifetime membership', 'Numbered Founding 100 identity from GS-001 to GS-100, with a physical membership card delivered to your home.'],
-  ['Exclusive early access', 'Access home care, babysitting, nanny, and cooking support seven days before public launch in your area.'],
-  ['Welcome gift hamper', 'A curated welcome hamper after launch, subject to eligibility and delivery arrangements.'],
-  ['Sahyogi Smart Match', 'Priority assistance matching professionals around your household schedule, languages, and routines.'],
-  ['Sahyogi Care Continuity', 'Priority replacement assistance when your usual professional is unavailable.'],
-  ['Priority booking and support', 'Preferred access to available time slots and dedicated family support channels.'],
-  ['Family Circle Rewards', 'Proposed rewards for eligible household referrals once terms are finalized.'],
-  ['Direct team updates', 'Launch and verification updates only through the channels you explicitly consent to.'],
-  ['One family, one membership', 'Covers babysitting, nanny services, home cooking, and non-medical elderly care.']
-];
+let invitationBenefits = [];
+function benefitsScreen() {
+  const items = member?.benefits || invitationBenefits;
+  return ['confirmed','proposed'].map(status => {
+    const group = items.filter(item => item.status === status);
+    if (!group.length) return '';
+    return `<section class="benefit-group"><h2>${status === 'confirmed' ? 'Confirmed benefits' : 'Pending approval'}</h2>
+      ${status === 'proposed' ? '<p>These proposals may change after the household survey and are not active.</p>' : ''}
+      <ul class="benefits">${group.map(item => `<li><h3>${escape(item.title)}</h3><p>${escape(item.description)}</p></li>`).join('')}</ul></section>`;
+  }).join('');
+}
 
 const cardStageLabels = {
   not_scheduled: 'Physical card queued for preparation',
@@ -106,7 +105,7 @@ function membershipScreen() {
           <div class="card-top-row"><span>GHARSAHYOGI FOUNDING 100</span><span class="card-chip">Verified Member</span></div>
           <h2>${escape(member.name)}</h2>
           <div class="member-id-code">${escape(m.member_id)}</div>
-          <small>${escape(m.locality)} · Physical card assigned · Benefits remain proposed</small>
+          <small>${escape(m.locality)} · Physical card assigned</small>
         </article>
       </div>
     </div>`;
@@ -161,7 +160,7 @@ function welcomeScreen() {
       <p>Your household has been invited to join our first 100 families. Register with the code on your invitation to confirm your place. We’ll prepare a physical card with your personal membership number.</p>
       <div class="actions">
         <button type="button" class="btn btn-primary" data-step="2">Register your family</button>
-        <button type="button" class="btn btn-secondary" data-step="3">See proposed benefits</button>
+        <button type="button" class="btn btn-secondary" data-step="3">See member benefits</button>
       </div>
     </div>
     <div class="exclusive-visual">
@@ -176,7 +175,7 @@ function render() {
   if (!ready) return;
   if (!invited) {
     if (member?.membership) {
-      main.innerHTML = `<section class="campaign-screen">${membershipScreen()}</section>`;
+      main.innerHTML = `<section class="campaign-screen">${membershipScreen()}${benefitsScreen()}</section>`;
     } else {
       main.innerHTML = `<section class="campaign-screen">
         <div class="exclusive-hero">
@@ -195,8 +194,7 @@ function render() {
     const screens = [
       welcomeScreen(),
       membershipScreen(),
-      `<div><span class="exclusive-badge">Founding 100 Privileges</span><h1>Proposed Founding 100 benefits</h1><p class="muted">All privileges are proposed exclusively for GS-001 to GS-100 households and remain subject to final terms before launch.</p></div>
-        <ul class="benefits">${benefits.map(([title, text]) => `<li><h2>${title}</h2><p>${text}</p></li>`).join('')}</ul>`,
+      `<h1>Founding 100 benefits</h1>${benefitsScreen()}`,
       `<div class="exclusive-panel mint-panel">
         <span class="exclusive-badge">What happens next</span>
         <h1>Physical card delivery & launch updates</h1>
@@ -210,7 +208,7 @@ function render() {
       <nav class="journey-actions" aria-label="Invitation navigation">
         ${current > 1 ? `<button type="button" class="btn btn-secondary" data-step="${current - 1}">Back</button>` : '<span></span>'}
         ${current > 1 && current < titles.length
-          ? `<button type="button" class="btn btn-primary" data-step="${current + 1}">${['Register & claim your spot', 'See proposed privileges', 'See launch & card steps'][current - 1]}</button>`
+          ? `<button type="button" class="btn btn-primary" data-step="${current + 1}">${['Register & claim your spot', 'See member benefits', 'See launch & card steps'][current - 1]}</button>`
           : current === titles.length ? '<a class="btn btn-primary" href="/">Return to GharSahyogi</a>' : ''}
       </nav>`;
   }
@@ -227,6 +225,7 @@ async function initialize() {
     if (invitation) {
       const result = await api('founding/visit', { token: invitation });
       invited = result.invited;
+      invitationBenefits = result.benefits;
     }
     ({ user: account } = await api('session'));
     if (account?.role === 'family') member = await api('founding/membership', {});
@@ -250,7 +249,7 @@ function downloadCard() {
     <text x="72" y="290" fill="#ffffff" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="52" font-weight="700">${escape(name)}</text>
     <text x="72" y="405" fill="#fafbba" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="72" font-weight="700">${escape(id)}</text>
     <text x="72" y="505" fill="#c8cfcb" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="24">${escape(locality)}</text>
-    <text x="72" y="560" fill="#9ea7a2" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="21">Physical membership card assigned · Privileges remain proposed</text>
+    <text x="72" y="560" fill="#9ea7a2" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="21">Physical membership card assigned · Lifetime founding member</text>
   </svg>`;
   const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
   const link = document.createElement('a');

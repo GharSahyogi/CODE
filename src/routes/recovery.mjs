@@ -1,25 +1,16 @@
 // Password recovery and email ownership checks with short-lived, single-use codes.
-// Self-contained so it can move with the route modules: it owns its table and
-// migration and receives shared helpers from the server.
+// The verification_codes table and users.email_verified_at come from src/migrations.mjs.
 import { randomInt, timingSafeEqual } from 'node:crypto';
-import { message } from './delivery.mjs';
+import { message } from '../delivery.mjs';
+import { fail, limitAuth } from '../http.mjs';
+import { passwordHash, digest } from '../auth.mjs';
 
 export const codeMinutes = 15;
 export const maxAttempts = 5;
 export const resendSeconds = 60;
 const invalidCode = 'That code is incorrect or has expired. Request a new code.';
 
-export function accountRecovery({db, get, run, transaction, audit, passwordHash, digest, fail, limit, delivery, now = Date.now}) {
-  db.exec(`CREATE TABLE IF NOT EXISTS verification_codes (
-    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    purpose TEXT NOT NULL CHECK(purpose IN ('password_reset','email_verification')),
-    code_hash TEXT NOT NULL, expires INTEGER NOT NULL, sent_at INTEGER NOT NULL,
-    attempts INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (user_id, purpose)
-  )`);
-  // Existing accounts stay unverified until their owner proves the address.
-  if (!db.prepare('PRAGMA table_info(users)').all().some(column => column.name === 'email_verified_at')) {
-    db.exec('ALTER TABLE users ADD COLUMN email_verified_at TEXT');
-  }
+export function recoveryRoutes({get, run, transaction, audit, delivery, limit = limitAuth, now = Date.now}) {
   const hashCode = (purpose, userId, code) => digest(`${purpose}:${userId}:${code}`);
 
   // Returns false while a recent code is still within the resend cooldown.
@@ -72,9 +63,9 @@ export function accountRecovery({db, get, run, transaction, audit, passwordHash,
     return email;
   };
 
-  const routes = {
+  return {
     // Same response whether or not the account exists, to avoid revealing accounts.
-    async '/api/password/forgot'(body, {req}) {
+    'POST /api/password/forgot': async ({body, req}) => {
       limit(req);
       const account = get('SELECT id,email FROM users WHERE email=?', readEmail(body));
       if (account) {
@@ -83,7 +74,7 @@ export function accountRecovery({db, get, run, transaction, audit, passwordHash,
       }
       return {ok:true};
     },
-    async '/api/password/reset'(body, {req}) {
+    'POST /api/password/reset': async ({body, req}) => {
       limit(req);
       const email = readEmail(body);
       const code = readCode(body);
@@ -102,7 +93,7 @@ export function accountRecovery({db, get, run, transaction, audit, passwordHash,
       if (!reset) fail(400, invalidCode);
       return {ok:true};
     },
-    async '/api/account/email/send-code'(body, {user}) {
+    'POST /api/account/email/send-code': async ({user}) => {
       if (!user) fail(401, 'Sign in to verify your email.');
       if (get('SELECT email_verified_at FROM users WHERE id=?', user.id).email_verified_at) fail(409, 'Your email is already verified.');
       try {
@@ -114,7 +105,7 @@ export function accountRecovery({db, get, run, transaction, audit, passwordHash,
       }
       return {ok:true};
     },
-    async '/api/account/email/verify'(body, {user, req}) {
+    'POST /api/account/email/verify': async ({body, user, req}) => {
       if (!user) fail(401, 'Sign in to verify your email.');
       limit(req);
       const code = readCode(body);
@@ -127,9 +118,5 @@ export function accountRecovery({db, get, run, transaction, audit, passwordHash,
       if (!verified) fail(400, invalidCode);
       return {ok:true};
     }
-  };
-  return {
-    handles: path => Object.hasOwn(routes, path),
-    handle: (path, body, context) => routes[path](body, context)
   };
 }

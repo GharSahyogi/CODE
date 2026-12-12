@@ -10,7 +10,7 @@ The product scope excludes maid and housekeeping services. Elderly care in this 
 
 Use Node.js 24 or newer. The app uses the built-in Node.js SQLite module and the `qrcode` package for campaign QR artwork. Run `npm ci` to install dependencies before starting.
 
-The [Founding 100 campaign guide](FOUNDING_100.md) covers the five-screen pre-launch journey, admin invitation tools and printable QR sheets.
+The [Founding 100 campaign guide](FOUNDING_100.md) covers the four-step invitation journey, member benefits, admin invitation tools and printable QR sheets.
 
 1. Copy `.env.example` to `.env`.
 
@@ -28,6 +28,15 @@ The [Founding 100 campaign guide](FOUNDING_100.md) covers the five-screen pre-la
 4. Open [http://127.0.0.1:3000](http://127.0.0.1:3000).
 
 The local database defaults to `data/pilot.sqlite`. Keep `.env` and the database out of source control. Use synthetic records while developing.
+
+## Code layout
+
+- `server.mjs` opens the database, builds the API and starts the HTTP server.
+- `src/db.mjs` opens SQLite and applies pending migrations from `src/migrations.mjs`. The applied version is stored in `PRAGMA user_version`. Add a schema change as a new entry at the end of that list. Never edit or reorder a migration that has shipped.
+- `src/api.mjs` authenticates the request and dispatches to the route modules in `src/routes/`. Each module returns `{ 'METHOD /api/path': handler }`, and `/api/v1/*` maps to the same handlers.
+- `src/static.mjs` serves public pages and assets. `src/validation.mjs`, `src/auth.mjs` and `src/http.mjs` hold shared helpers.
+- `src/delivery.mjs` sends one-time codes for password recovery and email verification (`src/routes/recovery.mjs`). `DELIVERY_PROVIDER` selects the adapter. Only `stub` exists until a provider is chosen.
+- `founding.mjs` keeps the Founding 100 campaign, including its own table, separate from the core routes.
 
 ## Deploy a demo on Railway
 

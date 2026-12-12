@@ -5,7 +5,7 @@
 - Cancellation, replacement, refunds and entitlement rules.
 - Identity/background verification criteria and actual completed checks.
 - Staff salary and payroll rules.
-- Email (and later SMS) provider for verification and password-reset codes, payment provider and production credentials. Code delivery is stubbed in delivery.mjs until then.
+- Email (and later SMS) provider for verification and password-reset codes, payment provider and production credentials. Code delivery is stubbed in src/delivery.mjs until then.
 - Privacy and terms approval, retention periods and support ownership.
 - Managed PostgreSQL, staging/production hosting and monitoring ownership.
 - Licensed/original photographs.

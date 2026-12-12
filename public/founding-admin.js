@@ -171,6 +171,51 @@ function downloadCsv(invitations) {
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
+const statusLabels = {confirmed:'Confirmed', proposed:'Proposed', hidden:'Hidden'};
+function benefitEditor(item = {}) {
+  return `<details class="benefit-edit">
+    <summary>${escape(item.title || 'Add a benefit')}<span>${statusLabels[item.status] || 'New'}</span></summary>
+    <form data-benefit-form data-id="${item.id || ''}" data-revision="${item.revision || ''}">
+      <label>Benefit name<input name="title" required maxlength="80" value="${escape(item.title)}"></label>
+      <label>What families will see<textarea name="description" required maxlength="400">${escape(item.description)}</textarea></label>
+      <label>Visibility<select name="status">${Object.entries(statusLabels).map(([value,label]) =>
+        `<option value="${value}" ${(item.status || 'hidden') === value ? 'selected' : ''}>${label}</option>`).join('')}</select></label>
+      <div class="actions"><button class="btn btn-primary" type="submit">Save benefit</button>
+      <span role="alert"></span></div>
+    </form>
+  </details>`;
+}
+
+async function setupBenefits(root) {
+  const list = root.querySelector('[data-benefit-list]');
+  const notice = root.querySelector('[role=status]');
+  root.addEventListener('submit', async event => {
+    event.preventDefault();
+    const form = event.target;
+    const body = Object.fromEntries(new FormData(form));
+    if (form.dataset.id) Object.assign(body, {id:Number(form.dataset.id),revision:Number(form.dataset.revision)});
+    const error = form.querySelector('[role=alert]');
+    error.textContent = notice.textContent = '';
+    if (body.status === 'confirmed' && !window.confirm('Publish this as a confirmed benefit for all Founding 100 families?')) return;
+    for (const control of form.elements) control.disabled = true;
+    try {
+      const {benefit} = await api('admin/founding/benefits/save',body);
+      const editor = form.closest('details');
+      editor.insertAdjacentHTML('beforebegin',benefitEditor(benefit));
+      const updated = editor.previousElementSibling;
+      if (body.id) editor.remove();
+      else { form.reset(); editor.open = false; }
+      updated.querySelector('summary').focus();
+      notice.textContent = benefit.title + ' saved as ' + statusLabels[benefit.status].toLowerCase() + '.';
+    } catch (failure) { error.textContent = failure.message; }
+    finally { for (const control of form.elements) control.disabled = false; }
+  });
+  try {
+    const {benefits} = await api('admin/founding/benefits',{});
+    list.innerHTML = benefits.map(benefitEditor).join('') + benefitEditor();
+  } catch (error) { list.textContent = error.message; }
+}
+
 export async function foundingAdmin(workspace) {
   queue = { query: '', filter: 'all', page: 0, invitations: [], origin: '', revision: 0 };
   workspace('Founding 100 invitations', `
@@ -182,6 +227,12 @@ export async function foundingAdmin(workspace) {
       <button class="btn btn-ghost" data-action="dashboard">Back to operations overview</button>
     </div>
     <p class="muted" data-founding-origin></p><p role="status" data-founding-notice></p>
+    <details class="panel benefit-manager" data-benefit-manager>
+      <summary>Manage member benefits</summary>
+      <p>Lifetime membership and the numbered card are included for every family. Changes below apply to all invitation and member pages on their next visit.</p>
+      <p class="muted">Proposed benefits appear as pending approval. Hidden benefits stay private. Publishing terms does not activate billing or apply discounts.</p>
+      <p role="status"></p><div data-benefit-list>Loading benefits…</div>
+    </details>
     <div class="invitation-metrics" data-founding-metrics></div>
     <div class="panel">
       <div class="invitation-toolbar">
@@ -196,7 +247,7 @@ export async function foundingAdmin(workspace) {
         <button class="btn btn-secondary" data-founding-page="1" disabled>Next</button>
       </div>
     </div>`);
-  await reload();
+  await Promise.all([reload(), setupBenefits(document.querySelector('[data-benefit-manager]'))]);
 }
 
 document.addEventListener('input', event => {
