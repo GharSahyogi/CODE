@@ -12,6 +12,8 @@ test('migrations build the schema on a new database and are idempotent', () => {
   assert.equal(version(db), migrations.length);
   assert.ok(columns(db, 'professionals').includes('directory_consent_at'));
   assert.ok(columns(db, 'requirements').includes('duration_minutes'));
+  assert.ok(columns(db, 'users').includes('email_verified_at'));
+  assert.ok(columns(db, 'verification_codes').includes('code_hash'));
   const schema = db.prepare('SELECT sql FROM sqlite_master ORDER BY name').all();
   migrate(db);
   assert.deepEqual(db.prepare('SELECT sql FROM sqlite_master ORDER BY name').all(), schema);
@@ -34,7 +36,7 @@ test('migrations adopt a database created before versioning without losing data'
 test('a failed migration rolls back and a newer database is refused', () => {
   const db = new DatabaseSync(':memory:');
   const broken = [...migrations, { name: 'broken', up(db) { db.exec('CREATE TABLE extra(id INTEGER)'); db.exec('NOT SQL'); } }];
-  assert.throws(() => migrate(db, broken), /Migration 4 \(broken\) failed/);
+  assert.throws(() => migrate(db, broken), new RegExp(`Migration ${migrations.length + 1} \\(broken\\) failed`));
   assert.equal(version(db), migrations.length);
   assert.ok(!columns(db, 'extra').length);
   db.exec(`PRAGMA user_version = ${migrations.length + 1}`);

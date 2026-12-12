@@ -185,8 +185,11 @@ function auth(role, existingDialog) {
       `<button type="button" class="btn btn-secondary" data-auth-mode="${mode || ''}" aria-pressed="${mode === role}">${label}</button>`).join('')}</div>
     <h1 id="auth-title">${title}</h1>
     ${form(register ? 'register' : 'login',fields,register ? 'Create account' : 'Sign in',register ? 'Account created.' : 'Signed in.')}
+    ${register ? '' : '<button type="button" class="btn btn-ghost" data-forgot-password>Forgot password?</button>'}
   </div>`;
   dialog.querySelector('.modal-close').onclick = () => dialog.close();
+  const forgot = dialog.querySelector('[data-forgot-password]');
+  if (forgot) forgot.onclick = () => recoverPassword(dialog,dialog.querySelector('[name="email"]').value);
   for (const button of dialog.querySelectorAll('[data-auth-mode]')) {
     button.onclick = () => auth(button.dataset.authMode || null,dialog);
   }
@@ -204,6 +207,31 @@ function auth(role, existingDialog) {
     dialog.showModal();
     dialog.querySelector(register ? '[name="name"]' : '[name="email"]').focus();
   }
+}
+
+// Two steps in the sign-in dialog: request a code by email, then enter it with a new password.
+function recoverPassword(dialog, email = '', codeSent = false) {
+  const emailField = field('Email','email',email,'email','required maxlength="254" autocomplete="email"');
+  dialog.innerHTML = `<div class="auth-main">
+    <button type="button" class="btn btn-ghost modal-close">Close</button>
+    <h1 id="auth-title">Reset your password</h1>
+    ${codeSent
+      ? `<p>If an account exists for ${escape(email)}, we sent a 6-digit code. It expires in 15 minutes.</p>` +
+        form('password/reset',`<input type="hidden" name="email" value="${escape(email)}">` +
+          field('6-digit code','code','','text','required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code"') +
+          field('New password','newPassword','','password','required minlength="12" maxlength="128" autocomplete="new-password"') +
+          '<small>Use 12–128 characters. Resetting your password signs you out everywhere.</small>',
+          'Reset password','Password reset. Sign in with your new password.') +
+        '<button type="button" class="btn btn-ghost" data-recover-again>Send a new code</button>'
+      : '<p>Enter your account email and we will send you a code to reset your password.</p>' +
+        form('password/forgot',emailField,'Send code','Check your email for a code.')}
+    <button type="button" class="btn btn-ghost" data-back-to-sign-in>Back to sign in</button>
+  </div>`;
+  dialog.querySelector('.modal-close').onclick = () => dialog.close();
+  dialog.querySelector('[data-back-to-sign-in]').onclick = () => auth(null,dialog);
+  const again = dialog.querySelector('[data-recover-again]');
+  if (again) again.onclick = () => recoverPassword(dialog,email);
+  dialog.querySelector(codeSent ? '[name="code"]' : '[name="email"]').focus();
 }
 
 async function refresh() {
@@ -260,6 +288,12 @@ async function accountSettings() {
       field('New password','newPassword','','password','required minlength="12" maxlength="128" autocomplete="new-password"') +
       '<small>Use 12–128 characters. Changing your password signs out your other sessions.</small>',
       'Change password','Password changed. Other sessions were signed out.'))}
+    ${panel('Email verification',account.email_verified
+      ? `<p>${escape(account.email)} is verified.</p>`
+      : `<p>Confirm that ${escape(account.email)} is yours. We will send a 6-digit code that expires in 15 minutes.</p>` +
+        form('account/email/send-code','','Send code','Code sent. Check your email.') +
+        form('account/email/verify',field('6-digit code','code','','text','required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code"'),
+          'Verify email','Email verified.'))}
     ${panel('Other sessions','<p>Sign out on your other browsers and devices. This session stays signed in.</p>' +
       form('account/revoke-sessions','','Sign out other sessions','Other sessions signed out.'))}
   </div>`;
@@ -492,8 +526,15 @@ document.addEventListener('submit',async event => {
       else if (removePhoto) body.photo = '';
     }
     await api(path,body);
+    if (path.startsWith('password/')) {
+      const dialog = document.querySelector('#auth-dialog');
+      if (path === 'password/forgot') recoverPassword(dialog,body.email,true);
+      else auth(null,dialog);
+      notify(element.dataset.message,'success');
+      return;
+    }
     const signedIn = ['login','register'].includes(path);
-    if (signedIn || ['account/name','account/profile'].includes(path)) await refresh();
+    if (signedIn || ['account/name','account/profile','account/email/verify'].includes(path)) await refresh();
     if (signedIn && user.role === 'family') {
       const back = sessionStorage.getItem('foundingReturn');
       sessionStorage.removeItem('foundingReturn');

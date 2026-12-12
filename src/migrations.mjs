@@ -66,6 +66,20 @@ export const migrations = [
       addColumnIfMissing(db, 'requirements', 'duration_minutes', 'INTEGER');
       addColumnIfMissing(db, 'professionals', 'charges_unit', 'TEXT');
     }
+  },
+  {
+    // One active code per account and purpose (src/routes/recovery.mjs). Existing
+    // accounts stay unverified until their owner proves the address.
+    name: 'verification codes and email verification',
+    up(db) {
+      db.exec(`CREATE TABLE IF NOT EXISTS verification_codes (
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        purpose TEXT NOT NULL CHECK(purpose IN ('password_reset','email_verification')),
+        code_hash TEXT NOT NULL, expires INTEGER NOT NULL, sent_at INTEGER NOT NULL,
+        attempts INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (user_id, purpose)
+      )`);
+      addColumnIfMissing(db, 'users', 'email_verified_at', 'TEXT');
+    }
   }
 ];
 

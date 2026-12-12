@@ -15,7 +15,7 @@ export function authenticate(req, { get }) {
   if (authorization && !/^Bearer [a-f0-9]{64}$/.test(authorization)) fail(401, 'Invalid session token.');
   const token = authorization ? authorization.slice(7) : req.headers.cookie?.match(/(?:^|;\s*)gs_session=([a-f0-9]{64})(?:;|$)/)?.[1];
   const session = token && digest(token);
-  const user = session && get(`SELECT u.id,u.name,u.email,u.role FROM users u
+  const user = session && get(`SELECT u.id,u.name,u.email,u.role,u.email_verified_at IS NOT NULL AS email_verified FROM users u
     JOIN sessions s ON s.user_id=u.id WHERE s.token=? AND s.expires>?`, session, Date.now());
   return { session, user };
 }
