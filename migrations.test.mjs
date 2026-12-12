@@ -42,3 +42,25 @@ test('a failed migration rolls back and a newer database is refused', () => {
   db.exec(`PRAGMA user_version = ${migrations.length + 1}`);
   assert.throws(() => migrate(db), /newer than this release supports/);
 });
+
+test('the Founding 100 migration adopts tables the campaign created at startup', () => {
+  const db = new DatabaseSync(':memory:');
+  const index = migrations.findIndex(m => m.name === 'founding 100 campaign tables');
+  migrate(db, migrations.slice(0, index));
+  // An early release created the table without the later columns.
+  db.exec(`CREATE TABLE founding_invitations (
+    id INTEGER PRIMARY KEY CHECK(id BETWEEN 1 AND 100), token TEXT NOT NULL UNIQUE,
+    household_reference TEXT NOT NULL DEFAULT '', enabled INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, first_scan_at TEXT, last_scan_at TEXT,
+    scan_count INTEGER NOT NULL DEFAULT 0, activation_status TEXT NOT NULL DEFAULT 'not_started',
+    member_id TEXT, coupon TEXT, hamper_status TEXT NOT NULL DEFAULT 'not_scheduled');
+    ALTER TABLE founding_invitations ADD COLUMN family_id INTEGER;
+    INSERT INTO founding_invitations(id, token, family_id, household_reference) VALUES (7, 'abc', 3, 'Tower B');`);
+  migrate(db);
+  assert.equal(version(db), migrations.length);
+  const row = db.prepare('SELECT * FROM founding_invitations').get();
+  assert.equal(row.household_reference, 'Tower B');
+  assert.equal(row.family_id, 3);
+  assert.ok('enrolled_at' in row && 'invite_coupon' in row);
+  assert.ok(db.prepare("SELECT 1 FROM sqlite_master WHERE name IN ('founding_family','founding_invite_coupon','founding_benefits')").all().length === 3);
+});

@@ -14,11 +14,7 @@ const defaults = [
 ];
 
 export function foundingBenefits(db, transaction, fail) {
-  db.exec(`CREATE TABLE IF NOT EXISTS founding_benefits (
-    id INTEGER PRIMARY KEY, title TEXT NOT NULL, description TEXT NOT NULL,
-    status TEXT NOT NULL CHECK(status IN ('confirmed','proposed','hidden')),
-    revision INTEGER NOT NULL DEFAULT 1
-  )`);
+  // The founding_benefits table comes from src/migrations.mjs.
   const seed = db.prepare('INSERT OR IGNORE INTO founding_benefits(id,title,description,status) VALUES (?,?,?,?)');
   transaction(() => { for (const row of defaults) seed.run(...row); });
 

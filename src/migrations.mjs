@@ -119,6 +119,32 @@ export const migrations = [
       );
       CREATE INDEX IF NOT EXISTS notifications_user ON notifications(user_id, id);`);
     }
+  },
+  {
+    // The Founding 100 campaign used to create and alter its own tables at
+    // startup (founding.mjs, founding-benefits.mjs). This reproduces that schema
+    // and is safe on databases where those tables and columns already exist.
+    name: 'founding 100 campaign tables',
+    up(db) {
+      db.exec(`CREATE TABLE IF NOT EXISTS founding_invitations (
+        id INTEGER PRIMARY KEY CHECK(id BETWEEN 1 AND 100), token TEXT NOT NULL UNIQUE,
+        household_reference TEXT NOT NULL DEFAULT '', enabled INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, first_scan_at TEXT, last_scan_at TEXT,
+        scan_count INTEGER NOT NULL DEFAULT 0, activation_status TEXT NOT NULL DEFAULT 'not_started',
+        member_id TEXT, coupon TEXT, hamper_status TEXT NOT NULL DEFAULT 'not_scheduled'
+      )`);
+      for (const [column, type] of [['family_id','INTEGER'], ['mobile','TEXT'], ['locality','TEXT'], ['invite_coupon','TEXT'],
+        ['coupon_used_at','TEXT'], ['coupon_reset_at','TEXT'], ['enrolled_at','TEXT']]) {
+        addColumnIfMissing(db, 'founding_invitations', column, type);
+      }
+      db.exec(`CREATE UNIQUE INDEX IF NOT EXISTS founding_family ON founding_invitations(family_id) WHERE family_id IS NOT NULL;
+        CREATE UNIQUE INDEX IF NOT EXISTS founding_invite_coupon ON founding_invitations(invite_coupon) WHERE invite_coupon IS NOT NULL;
+        CREATE TABLE IF NOT EXISTS founding_benefits (
+          id INTEGER PRIMARY KEY, title TEXT NOT NULL, description TEXT NOT NULL,
+          status TEXT NOT NULL CHECK(status IN ('confirmed','proposed','hidden')),
+          revision INTEGER NOT NULL DEFAULT 1
+        );`);
+    }
   }
 ];
 
