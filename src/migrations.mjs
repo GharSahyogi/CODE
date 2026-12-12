@@ -1,0 +1,89 @@
+// Ordered schema migrations. The database records the last applied migration in
+// PRAGMA user_version. Append new migrations to the end and never edit or reorder
+// one that has shipped. Migrations 1-3 reproduce the schema that earlier releases
+// created at startup, so they are written to be safe on databases created before
+// this file existed (user_version 0, tables and some columns already present).
+
+function addColumnIfMissing(db, table, column, type) {
+  if (!db.prepare(`PRAGMA table_info(${table})`).all().some(item => item.name === column)) {
+    db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
+  }
+}
+
+export const migrations = [
+  {
+    name: 'core pilot tables',
+    up(db) {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS users (
+          id INTEGER PRIMARY KEY, email TEXT NOT NULL UNIQUE, name TEXT NOT NULL,
+          password TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('family','professional','admin'))
+        );
+        CREATE TABLE IF NOT EXISTS family_profiles (
+          user_id INTEGER PRIMARY KEY REFERENCES users(id),
+          birthday TEXT NOT NULL DEFAULT '',
+          language TEXT NOT NULL DEFAULT '',
+          favorite_service TEXT NOT NULL DEFAULT '',
+          photo TEXT NOT NULL DEFAULT ''
+        );
+        CREATE TABLE IF NOT EXISTS sessions (
+          token TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), expires INTEGER NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS professionals (
+          user_id INTEGER PRIMARY KEY REFERENCES users(id), category TEXT NOT NULL, locality TEXT NOT NULL,
+          experience INTEGER NOT NULL, skills TEXT NOT NULL, availability TEXT NOT NULL, charges INTEGER NOT NULL,
+          consent_at TEXT NOT NULL, visible INTEGER NOT NULL, approved INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE TABLE IF NOT EXISTS requirements (
+          id INTEGER PRIMARY KEY, family_id INTEGER NOT NULL REFERENCES users(id), category TEXT NOT NULL,
+          locality TEXT NOT NULL, schedule TEXT NOT NULL, budget INTEGER NOT NULL, details TEXT NOT NULL,
+          status TEXT NOT NULL DEFAULT 'submitted', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE TABLE IF NOT EXISTS enquiries (
+          id INTEGER PRIMARY KEY, requirement_id INTEGER NOT NULL REFERENCES requirements(id),
+          professional_id INTEGER NOT NULL REFERENCES professionals(user_id), status TEXT NOT NULL DEFAULT 'requested'
+        );
+        DROP INDEX IF EXISTS active_enquiry;
+        CREATE UNIQUE INDEX active_enquiry ON enquiries(requirement_id)
+          WHERE status IN ('requested','accepted','family_accepted','connected');
+        CREATE TABLE IF NOT EXISTS audit (
+          id INTEGER PRIMARY KEY, actor INTEGER NOT NULL REFERENCES users(id), action TEXT NOT NULL,
+          subject INTEGER NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+      `);
+    }
+  },
+  {
+    // Existing profiles remain private until their owner explicitly opts in.
+    name: 'professional directory consent',
+    up(db) { addColumnIfMissing(db, 'professionals', 'directory_consent_at', 'TEXT'); }
+  },
+  {
+    // Leave legacy amounts unqualified until the owner supplies a period.
+    name: 'rate periods and visit duration',
+    up(db) {
+      addColumnIfMissing(db, 'requirements', 'budget_unit', 'TEXT');
+      addColumnIfMissing(db, 'requirements', 'duration_minutes', 'INTEGER');
+      addColumnIfMissing(db, 'professionals', 'charges_unit', 'TEXT');
+    }
+  }
+];
+
+export function migrate(db, list = migrations) {
+  const current = db.prepare('PRAGMA user_version').get().user_version;
+  if (current > list.length) {
+    throw new Error(`Database schema version ${current} is newer than this release supports (${list.length}).`);
+  }
+  for (let version = current + 1; version <= list.length; version++) {
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      list[version - 1].up(db);
+      db.exec(`PRAGMA user_version = ${version}`);
+      db.exec('COMMIT');
+    } catch (error) {
+      db.exec('ROLLBACK');
+      throw new Error(`Migration ${version} (${list[version - 1].name}) failed: ${error.message}`, { cause: error });
+    }
+  }
+  return list.length;
+}

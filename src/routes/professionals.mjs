@@ -1,0 +1,33 @@
+import { fail } from '../http.mjs';
+import { requireRole } from '../auth.mjs';
+import { category, field, integer, rateUnit } from '../validation.mjs';
+
+export function professionalRoutes({ run, audit, transaction }) {
+  return {
+    'POST /api/profile': ({ body, user }) => {
+      requireRole(user, 'professional');
+      if (body.consent !== true) fail(400, 'Consent is required to save your profile.');
+      transaction(() => {
+        run(`INSERT INTO professionals(user_id,category,locality,experience,skills,availability,charges,charges_unit,consent_at,visible,approved,directory_consent_at) VALUES (?,?,?,?,?,?,?,?,?,?,0,?)
+          ON CONFLICT(user_id) DO UPDATE SET category=excluded.category,locality=excluded.locality,
+          experience=excluded.experience,skills=excluded.skills,availability=excluded.availability,
+          charges=excluded.charges,charges_unit=excluded.charges_unit,consent_at=excluded.consent_at,visible=excluded.visible,approved=0,
+          directory_consent_at=excluded.directory_consent_at`,
+          user.id, category(body), field(body,'locality',100), integer(body,'experience',80),
+          field(body,'skills',450), field(body,'availability',180), integer(body,'charges',1000000), rateUnit(body,'charges_unit'),
+          new Date().toISOString(), body.visible === true ? 1 : 0,
+          body.directoryConsent === true ? new Date().toISOString() : null);
+        audit(user.id,'professional_profile_saved',user.id);
+      });
+    },
+
+    'POST /api/admin/review': ({ body, user }) => {
+      requireRole(user, 'admin');
+      const id = integer(body,'id',Number.MAX_SAFE_INTEGER);
+      transaction(() => {
+        if (!run('UPDATE professionals SET approved=? WHERE user_id=?', body.approved === true ? 1 : 0, id).changes) fail(404, 'Profile unavailable.');
+        audit(user.id, body.approved === true ? 'profile_approved' : 'profile_unapproved', id);
+      });
+    }
+  };
+}
