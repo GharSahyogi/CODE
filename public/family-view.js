@@ -93,12 +93,25 @@ export function familyOverview(data) {
     <div class="entry-header"><h2 id="family-services">Explore services</h2>
       <button class="btn btn-secondary" data-action="directory">Browse professionals</button></div>
     <div class="family-services">${services.map(service => `<article class="family-service">
-      <span class="family-service-icon">${serviceIcon(service.id)}</span>
+      <div class="family-service-top">
+        <span class="family-service-icon">${serviceIcon(service.id)}</span>
+        <button type="button" class="btn btn-ghost family-service-info" data-service-info aria-haspopup="dialog" aria-label="About ${escape(service.name)}">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg>
+        </button>
+      </div>
       <h3>${escape(service.name)}</h3><p>${escape(service.summary)}</p>
       <div class="family-service-actions">
         <button type="button" class="btn btn-primary" data-action="request-service" data-category="${escape(service.name)}" aria-label="Request ${escape(service.name)}">Request care</button>
-        <a href="${serviceUrl(service.id)}" aria-label="About ${escape(service.name)}">Details</a>
       </div>
+      <dialog class="family-scope-dialog" aria-labelledby="family-scope-${service.id}">
+        <div class="entry-header"><h2 id="family-scope-${service.id}">${escape(service.name)}</h2>
+          <form method="dialog"><button class="btn btn-secondary" autofocus>Close</button></form></div>
+        <p>${escape(service.description)}</p>
+        <h3>What’s included</h3>
+        <ul>${service.includes.map(item => `<li>${escape(item)}</li>`).join('')}</ul>
+        <h3>Outside this service</h3>
+        <ul>${service.excludes.map(item => `<li>${escape(item)}</li>`).join('')}</ul>
+      </dialog>
     </article>`).join('')}</div>
   </section>
   <section class="family-section"><h2>Plan care that fits your routine</h2>
@@ -137,6 +150,9 @@ export function familyNavigation(root, active) {
       .map(([intent,label]) => `<button type="button" class="btn btn-ghost" data-action="${intent}" ${intent === active ? 'aria-current="page"' : ''}>${label}</button>`).join('')}
   </nav></aside>`;
   section.append(content);
+  for (const button of content.querySelectorAll('[data-service-info]')) {
+    button.addEventListener('click', () => button.closest('.family-service').querySelector('dialog').showModal());
+  }
   document.body.classList.add('customer-mode');
   content.querySelector('h1').focus();
 }

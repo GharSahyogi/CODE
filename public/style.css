@@ -929,3 +929,28 @@ dialog::backdrop { background: rgb(20 21 20 / 45%); backdrop-filter: blur(4px); 
 @media (max-width: 699px) {
   .account-layout { grid-template-columns: 1fr; }
 }
+
+.family-service-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.family-service-info {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.family-service-info:hover,
+.family-service-info:focus-visible {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.family-scope-dialog .entry-header { margin-bottom: 12px; }
+.family-scope-dialog h3 { margin-top: 18px; }
+.family-scope-dialog ul { margin: 8px 0 0; padding-left: 20px; }
