@@ -27,3 +27,5 @@ export const services = [
 ];
 
 export const normalizeLocality = locality => locality.trim().replace(/\s+/g, ' ').toLocaleLowerCase('en-IN');
+
+export const rateUnits = ['hour', 'visit', 'day', 'week', 'month'];

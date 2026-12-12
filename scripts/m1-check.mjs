@@ -92,6 +92,12 @@ try {
       },gallery);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       assert.equal(await page.locator('main input[type=checkbox]:required').count(),2);
+      for (const name of ['budget_unit','charges_unit']) {
+        const unit = page.locator('select[name="' + name + '"]');
+        assert.ok(await unit.evaluate(el => el.validity.valueMissing));
+        await unit.selectOption('visit');
+      }
+      await page.fill('input[name="duration_minutes"]','90');
       await page.screenshot({path:out + '/controls-' + width + '.png',fullPage:true});
       await page.close();
       const firstVisit = await browser.newPage({viewport:{width,height:960}});

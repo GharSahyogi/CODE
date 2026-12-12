@@ -999,3 +999,11 @@ dialog::backdrop { background: rgb(20 21 20 / 45%); backdrop-filter: blur(4px); 
 
 .invitation-toolbar-actions { margin-bottom: 14px; }
 [data-founding-list] { display: grid; gap: 12px; }
+
+.rate-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 12px;
+  align-items: end;
+}
+.rate-fields label { min-width: 0; }

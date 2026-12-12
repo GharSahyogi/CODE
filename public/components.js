@@ -1,3 +1,5 @@
+import { rateUnits } from './services.js';
+
 export const escape = value => String(value ?? '').replace(/[&<>"']/g, character => ({
   '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
 })[character]);
@@ -38,4 +40,26 @@ export function form(path, fields, label, message) {
 
 export function action(label, path, id, extras = '', variant = 'secondary') {
   return `<button type="button" class="btn btn-${variant}" data-api="${path}" data-id="${id}" ${extras}>${label}</button>`;
+}
+
+export function rateFields(amountName, amount = '', unit = '') {
+  const family = amountName === 'budget';
+  return `<div class="rate-fields">
+    ${field(family ? 'Your budget (₹)' : 'Your rate (₹)', amountName, amount, 'number', 'required min="0" max="1000000"')}
+    <label>${family ? 'Budget period' : 'Rate period'}<select name="${amountName}_unit" required>
+      <option value="">Choose a period</option>
+      ${rateUnits.map(value => `<option value="${value}" ${unit === value ? 'selected' : ''}>Per ${value}</option>`).join('')}
+    </select></label>
+  </div>`;
+}
+
+export function rate(amount, unit) {
+  return money(amount) + (rateUnits.includes(unit) ? ' per ' + unit : ' (period unspecified)');
+}
+
+export function scheduleText(request) {
+  const minutes = request.duration_minutes;
+  if (!minutes) return escape(request.schedule);
+  const duration = [minutes >= 60 && Math.floor(minutes / 60) + ' hr', minutes % 60 && minutes % 60 + ' min'];
+  return escape(request.schedule) + ' · ' + duration.filter(Boolean).join(' ') + ' per visit';
 }

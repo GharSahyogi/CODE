@@ -56,3 +56,10 @@ Admin operations under `/api/v1/admin/founding/` accept POST requests. Use `summ
 Public service links now use `/services/<id>`. Existing hash service links remain supported. `/services`, `/how-it-works`, `/join`, `/help`, `/privacy` and `/terms` return HTML. `/sitemap.xml` and `/robots.txt` support discovery. JSON API contracts are unchanged.
 
 Service pages include scope in the initial HTML. The catalogue accepts a `q` website query parameter for client-side filtering. Existing JSON catalogue icon fields are preserved for legacy clients.
+
+## M2 request duration and rate periods
+
+- `POST /api/v1/requirements` accepts `budget_unit` alongside the existing rupee budget and optional `duration_minutes` for one visit. Use an integer or digit string from 1 to 1440. Omit the duration or submit an empty string to leave it unspecified. The schedule still describes days and times.
+- `POST /api/v1/profile` accepts `charges_unit` alongside the professional's rupee rate. Profile saves replace the rate and its period together.
+- Both unit fields accept `hour`, `visit`, `day`, `week` or `month`. The web forms require a choice. Older clients may omit units and receive null for unspecified values on the dashboard. Invalid values return HTTP 400.
+- Requests and introductions show the family's period and duration. Professional rates remain private to the professional and administrators. These values express preferences only and do not reserve a slot or authorize payment.

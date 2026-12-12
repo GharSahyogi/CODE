@@ -1,8 +1,8 @@
 import { normalizeLocality } from './services.js';
-import { escape, money, badge, row, panel, empty, field, category, form, action } from './components.js';
+import { escape, rate, rateFields, scheduleText, badge, row, panel, empty, field, category, form, action } from './components.js';
 
 function enquiry(item) {
-  return `<h3>${escape(item.category)}</h3>${badge(item.status)}<p>${escape(item.locality)} · ${escape(item.schedule)}</p>`;
+  return `<h3>${escape(item.category)}</h3>${badge(item.status)}<p>${escape(item.locality)} · ${scheduleText(item)}</p>`;
 }
 
 export function professionalView(data, categories) {
@@ -12,7 +12,7 @@ export function professionalView(data, categories) {
     field('Years of experience', 'experience', p.experience, 'number', 'required min="0" max="80"') +
     field('Skills, duties and languages offered', 'skills', p.skills, 'text', 'required maxlength="450"') +
     field('Days and times available', 'availability', p.availability, 'text', 'required maxlength="180"') +
-    field('Expected charges in ₹', 'charges', p.charges, 'number', 'required min="0" max="1000000"') +
+    rateFields('charges', p.charges, p.charges_unit) +
     `<fieldset><legend>Visibility and consent</legend>
       <label class="check"><input type="checkbox" name="visible" ${p.visible || !data.profile ? 'checked' : ''}> Consider my profile for introductions</label>
       <label class="check"><input type="checkbox" name="directoryConsent" ${p.directory_consent_at ? 'checked' : ''}> Share my reviewed profile with signed-in families in the staff directory.</label>
@@ -22,7 +22,7 @@ export function professionalView(data, categories) {
   const incoming = [...data.enquiries].sort((a, b) => Number(b.status === 'requested') - Number(a.status === 'requested'));
   return `<div class="professional-workspace">
     ${panel('Incoming introduction requests', incoming.map(item => row(enquiry(item) +
-      `<p>Family budget: ${money(item.budget)}</p>` +
+      `<p>Family budget: ${rate(item.budget, item.budget_unit)}</p>` +
       (item.status === 'requested' ? `<div class="actions">${action('Accept', 'enquiries/respond', item.id, 'data-status="accepted"', 'primary')}
         ${action('Decline', 'enquiries/respond', item.id, 'data-status="declined" data-confirm="Decline this introduction?"', 'danger')}</div>` : '')
     )).join('') || empty('No introductions have been sent to you.'))}
@@ -57,7 +57,7 @@ function matching(item, professionals) {
   const matches = sameArea.filter(p => p.approved && p.visible);
   if (matches.length) return form('admin/introduce',
     `<input type="hidden" name="id" value="${item.id}"><label>Matching professional<select name="professional" required>${matches.map(p =>
-      `<option value="${p.user_id}">${escape(p.name)} · ${escape(p.availability)} · ${money(p.charges)}</option>`).join('')}</select></label>`,
+      `<option value="${p.user_id}">${escape(p.name)} · ${escape(p.availability)} · ${rate(p.charges, p.charges_unit)}</option>`).join('')}</select></label>`,
     'Request introduction', 'Introduction requested.');
   const pending = sameArea.filter(p => p.visible && !p.approved).length;
   const paused = sameArea.filter(p => !p.visible).length;
@@ -130,7 +130,7 @@ export function operationsView(data, state) {
   ];
   const requests = data.requirements.map(item => row(
     `<div class="entry-header"><h3>${escape(item.category)}</h3>${badge(item.status)}</div>
-    <p>${escape(item.locality)} · ${escape(item.schedule)} · ${money(item.budget)} budget</p>
+    <p>${escape(item.locality)} · ${scheduleText(item)} · ${rate(item.budget, item.budget_unit)} budget</p>
     <p>${escape(item.family_name)} · ${escape(item.family_email)}</p>
     ${item.details ? `<p>${escape(item.details)}</p>` : ''}
     ${['submitted', 'declined'].includes(item.status) ? matching(item, data.professionals) : ''}`,
@@ -139,7 +139,7 @@ export function operationsView(data, state) {
   const profiles = data.professionals.map(p => row(
     `<div class="entry-header"><h3>${escape(p.name)}</h3>${badge(p.approved ? 'Internal review complete' : 'Pending internal review')}</div>
     <p>${escape(p.category)} · ${escape(p.locality)} · ${p.experience} years · ${p.visible ? 'Open to introductions' : 'Paused'}</p>
-    <p>${escape(p.skills)} · ${escape(p.availability)} · ${money(p.charges)}</p>
+    <p>${escape(p.skills)} · ${escape(p.availability)} · ${rate(p.charges, p.charges_unit)}</p>
     ${action(p.approved ? 'Reopen internal review' : 'Mark internal review complete', 'admin/review', p.user_id, `data-approved="${!p.approved}"`)}`,
     `data-queue-item="Professionals" data-state="${p.approved ? 'reviewed' : 'pending'}" data-paused="${!p.visible}" data-search="${escape([p.name, p.email, p.category, p.locality, p.skills].join(' '))}"`
   )).join('');

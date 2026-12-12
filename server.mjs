@@ -6,7 +6,7 @@ import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { services, normalizeLocality } from './public/services.js';
+import { services, normalizeLocality, rateUnits } from './public/services.js';
 import { foundingCampaign } from './founding.mjs';
 
 const databasePath = process.env.DB_PATH || 'data/pilot.sqlite';
@@ -55,6 +55,16 @@ db.exec(`
 // Existing profiles remain private until their owner explicitly opts in.
 if (!db.prepare('PRAGMA table_info(professionals)').all().some(column => column.name === 'directory_consent_at')) {
   db.exec('ALTER TABLE professionals ADD COLUMN directory_consent_at TEXT');
+}
+// Leave legacy amounts unqualified until the owner supplies a period.
+for (const [table, column, type] of [
+  ['requirements', 'budget_unit', 'TEXT'],
+  ['requirements', 'duration_minutes', 'INTEGER'],
+  ['professionals', 'charges_unit', 'TEXT']
+]) {
+  if (!db.prepare(`PRAGMA table_info(${table})`).all().some(item => item.name === column)) {
+    db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
+  }
 }
 const categories = services.map(service => service.name);
 const get = (sql, ...args) => db.prepare(sql).get(...args);
@@ -134,6 +144,17 @@ function integer(body, name, max) {
   if (!Number.isSafeInteger(value) || value < 0 || value > max) fail(400, 'Check the ' + name + ' field.');
   return value;
 }
+function rateUnit(body, key) {
+  if (!(key in body)) return null;
+  if (!rateUnits.includes(body[key])) fail(400, 'Choose a valid rate period.');
+  return body[key];
+}
+function visitDuration({duration_minutes: value}) {
+  if (value === undefined || value === '') return null;
+  if (!['number','string'].includes(typeof value) || !/^\d{1,4}$/.test(String(value)) ||
+      Number(value) < 1 || Number(value) > 1440) fail(400, 'Enter a visit length between 1 and 1440 minutes.');
+  return Number(value);
+}
 function category(body) {
   if (!categories.includes(body.category)) fail(400, 'Choose a service category.');
   return body.category;
@@ -189,7 +210,7 @@ async function api(req, res, path) {
   if (req.method === 'GET' && path === '/api/dashboard') {
     if (!user) fail(401, 'Sign in to view your dashboard.');
     const requirements = `SELECT r.*, u.name AS family_name FROM requirements r JOIN users u ON u.id=r.family_id`;
-    const enquiries = `SELECT e.*,r.category,r.locality,r.schedule,r.budget,u.name AS professional_name
+    const enquiries = `SELECT e.*,r.category,r.locality,r.schedule,r.budget,r.budget_unit,r.duration_minutes,u.name AS professional_name
       FROM enquiries e JOIN requirements r ON r.id=e.requirement_id JOIN users u ON u.id=e.professional_id`;
     if (user.role === 'family') return {
       requirements: all(requirements + ' WHERE r.family_id=? ORDER BY r.id DESC', user.id),
@@ -339,22 +360,23 @@ async function api(req, res, path) {
   if (path === '/api/requirements') {
     requireRole(user, 'family');
     transaction(() => {
-      const result = run('INSERT INTO requirements(family_id,category,locality,schedule,budget,details) VALUES (?,?,?,?,?,?)',
+      const result = run('INSERT INTO requirements(family_id,category,locality,schedule,budget,details,budget_unit,duration_minutes) VALUES (?,?,?,?,?,?,?,?)',
         user.id, category(body), field(body,'locality',100), field(body,'schedule',180),
-        integer(body,'budget',1000000), field(body,'details',1200,true));
+        integer(body,'budget',1000000), field(body,'details',1200,true),
+        rateUnit(body,'budget_unit'), visitDuration(body));
       audit(user.id,'requirement_submitted',result.lastInsertRowid);
     });
   } else if (path === '/api/profile') {
     requireRole(user, 'professional');
     if (body.consent !== true) fail(400, 'Consent is required to save your profile.');
     transaction(() => {
-      run(`INSERT INTO professionals(user_id,category,locality,experience,skills,availability,charges,consent_at,visible,approved,directory_consent_at) VALUES (?,?,?,?,?,?,?,?,?,0,?)
+      run(`INSERT INTO professionals(user_id,category,locality,experience,skills,availability,charges,charges_unit,consent_at,visible,approved,directory_consent_at) VALUES (?,?,?,?,?,?,?,?,?,?,0,?)
         ON CONFLICT(user_id) DO UPDATE SET category=excluded.category,locality=excluded.locality,
         experience=excluded.experience,skills=excluded.skills,availability=excluded.availability,
-        charges=excluded.charges,consent_at=excluded.consent_at,visible=excluded.visible,approved=0,
+        charges=excluded.charges,charges_unit=excluded.charges_unit,consent_at=excluded.consent_at,visible=excluded.visible,approved=0,
         directory_consent_at=excluded.directory_consent_at`,
         user.id, category(body), field(body,'locality',100), integer(body,'experience',80),
-        field(body,'skills',450), field(body,'availability',180), integer(body,'charges',1000000),
+        field(body,'skills',450), field(body,'availability',180), integer(body,'charges',1000000), rateUnit(body,'charges_unit'),
         new Date().toISOString(), body.visible === true ? 1 : 0,
         body.directoryConsent === true ? new Date().toISOString() : null);
       audit(user.id,'professional_profile_saved',user.id);

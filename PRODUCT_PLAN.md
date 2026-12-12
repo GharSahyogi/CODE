@@ -33,12 +33,13 @@ The existing introduction workflow is prototype functionality. Direct booking an
 - Added: native client login/registration with revocable, expiring bearer sessions. Web sessions remain HttpOnly cookies.
 - Next: separate route/domain/database modules, explicit schema migrations and API contracts; paginate admin datasets before growing beyond pilot volumes.
 
-## 2. Launch account and operational workflows — next
+## 2. Launch account and operational workflows — in progress
 
 - Verify contact ownership and implement password recovery with short-lived, single-use tokens through a selected delivery provider.
 - Added account name settings, current-password-verified password changes and revocation of other web/mobile sessions. Remaining: device session listing, account deletion and data retention controls.
 - Define and implement professional verification, safeguarding, incident reporting and support handling with the operations team.
-- Add structured cities/localities, service durations, charge units and availability. Current locality text and unqualified charges are insufficient for booking.
+- Added budget and rate periods plus optional visit duration throughout the introduction workflow. Legacy values remain unspecified. No commercial prices are assumed.
+- Next: structured cities, localities and availability. Calendar reservations and recurring schedules still require a booking model.
 - Add a booking lifecycle, cancellation rules and service completion records after introductions. Agree pricing and refund rules before integrating payments.
 - Add persistent notifications, followed by email/SMS and mobile push delivery with retries.
 
@@ -67,4 +68,4 @@ Core introduction prototype plus the first shared API foundation. Public launch 
 
 ## M1 public site rebuild — engineering checks passed
 
-See [M1 acceptance evidence](docs/M1_AUDIT.md) for the current browser, accessibility, performance and workflow results. Founder sign-off remains open before M2. Commercial availability, OTP delivery and public release remain separate decisions.
+See [M1 acceptance evidence](docs/M1_AUDIT.md) for the current browser, accessibility, performance and workflow results. M2 engineering started at the founder’s request. Formal launch approval remains separate. Commercial availability, OTP delivery and public release remain separate decisions.

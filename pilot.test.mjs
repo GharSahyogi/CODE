@@ -38,11 +38,21 @@ test('family, professional and administrator complete an introduction with isola
   assert.ok(catalogueServices.every(service => service.includes.length && service.excludes.length));
   assert.ok(catalogueServices.every(service => !('salary' in service) && !('email' in service)));
   await request('dashboard',undefined,undefined,401);
-  await request('requirements',{...service,schedule:'Weekday evenings',budget:4000},family.cookie);
+  const care = {...service,schedule:'Weekday evenings',budget:4000,budget_unit:'month',duration_minutes:'90'};
+  await request('requirements',{...care,budget_unit:'year'},family.cookie,400);
+  for (const duration_minutes of [0,1441,1.5,true]) {
+    await request('requirements',{...care,duration_minutes},family.cookie,400);
+  }
+  await request('v1/requirements',care,family.cookie);
   const profile = {...service,locality:"Test    Locality",experience:3,skills:'Meal preparation',availability:'Weekday evenings',
-    charges:4000,consent:true,visible:true};
+    charges:4000,charges_unit:'month',consent:true,visible:true};
+  await request('profile',{...profile,charges_unit:'invalid'},professional.cookie,400);
   await request('profile',profile,professional.cookie);
   const initial = (await request('dashboard',undefined,admin.cookie)).result;
+  assert.equal(initial.requirements.length,1);
+  assert.equal(initial.requirements[0].duration_minutes,90);
+  assert.equal(initial.requirements[0].budget_unit,'month');
+  assert.equal(initial.professionals[0].charges_unit,'month');
   const id = initial.requirements[0].id;
   const professionalId = initial.professionals[0].user_id;
   await request('admin/review',{id:professionalId,approved:true},family.cookie,403);
@@ -68,6 +78,8 @@ test('family, professional and administrator complete an introduction with isola
   await request('admin/introduce',{id,professional:professionalId},admin.cookie,409);
   const enquiry = (await request('dashboard',undefined,professional.cookie)).result.enquiries[0];
   assert.equal(enquiry.status,'requested');
+  assert.equal(enquiry.budget_unit,'month');
+  assert.equal(enquiry.duration_minutes,90);
   await request('enquiries/respond',{id:enquiry.id,status:'accepted'},professional.cookie);
   await request('admin/connect',{id:enquiry.id},admin.cookie,409);
   await request('family/respond',{id:enquiry.id,status:'accepted'},otherFamily.cookie,409);
@@ -76,6 +88,11 @@ test('family, professional and administrator complete an introduction with isola
   await request('admin/connect',{id:enquiry.id},admin.cookie);
   const complete = (await request('dashboard',undefined,family.cookie)).result;
   assert.equal(complete.requirements[0].status,'connected');
+  assert.equal(complete.requirements[0].duration_minutes,90);
+  await request('requirements',{...service,schedule:'Saturday',budget:500},otherFamily.cookie);
+  const legacy = (await request('dashboard',undefined,otherFamily.cookie)).result.requirements[0];
+  assert.equal(legacy.budget_unit,null);
+  assert.equal(legacy.duration_minutes,null);
   assert.equal(complete.enquiries[0].professional_name,'professional');
   const invitations = (await request('admin/founding/list',{},admin.cookie)).result.invitations;
   const tokenFor = index => new URLSearchParams(new URL(invitations[index].url).hash.slice(1)).get('invite');

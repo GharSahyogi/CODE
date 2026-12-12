@@ -56,3 +56,11 @@ test('registration, care requests and professional profiles show required consen
   }
   assert.doesNotMatch(profile, /name="directoryConsent"[^>]*(checked|required)/);
 });
+
+test('request summaries distinguish visit lengths and unqualified legacy amounts', async () => {
+  const {rate,scheduleText} = await import('./public/components.js');
+  assert.match(rate(450,'hour'),/450 per hour/);
+  assert.match(rate(450,null),/period unspecified/);
+  assert.equal(scheduleText({schedule:'Monday',duration_minutes:90}),'Monday · 1 hr 30 min per visit');
+  assert.equal(scheduleText({schedule:'Morning'}),'Morning');
+});

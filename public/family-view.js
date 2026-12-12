@@ -1,6 +1,6 @@
 import { serviceIcon, serviceUrl } from './catalogue-view.js';
 import { services } from './services.js';
-import { escape, money, badge, category, field, form, action } from './components.js';
+import { escape, rate, rateFields, scheduleText, badge, category, field, form, action } from './components.js';
 import { requestArea } from './location.js';
 
 function progress(status) {
@@ -27,7 +27,7 @@ function requestCard(request, introductions) {
   return `<article class="request-entry">
     <div class="entry-header"><h3>${escape(request.category)}</h3>${badge(request.status)}</div>
     ${nextSteps[request.status] ? `<p class="family-next-step">${nextSteps[request.status]}</p>` : ''}
-    <p>${escape(request.locality)} · ${escape(request.schedule)} · ${money(request.budget)} budget</p>
+    <p>${escape(request.locality)} · ${scheduleText(request)} · ${rate(request.budget, request.budget_unit)} budget</p>
     ${request.details ? `<p>${escape(request.details)}</p>` : ''}
     ${progress(request.status)}
     ${attached.map(item => {
@@ -131,8 +131,9 @@ export function requestView(service, categories, locality = requestArea()) {
     field('Days, hours and frequency','schedule','','text','required maxlength="180" placeholder="Example: Weekdays, 3–7 pm"') +
     `<div class="schedule-chips" aria-label="Add a schedule suggestion">${presets.map(schedule =>
       `<button class="btn btn-secondary" type="button" data-schedule="${schedule}">${schedule}</button>`).join('')}</div>` +
-    field('Budget in ₹','budget','','number','required min="0" max="1000000"') +
-    '<label>Duties or preferences<textarea name="details" maxlength="1200"></textarea><small>Say if the budget is per visit or per month. For care, describe non-medical duties. Leave out names, home addresses and medical details.</small></label>';
+    field('Minutes per visit (optional)','duration_minutes','','number','min="1" max="1440" step="1" placeholder="Example: 90"') +
+    rateFields('budget') +
+    '<label>Duties or preferences<textarea name="details" maxlength="1200"></textarea><small>For care, describe non-medical duties. Leave out names, home addresses and medical details.</small></label>';
   return `<div class="request-editor" id="customer-request">
     <p class="pilot-note">Our team reviews your request before arranging an introduction. No payment is collected.</p>
     ${form('requirements',fields,'Submit request','Request submitted.')}
