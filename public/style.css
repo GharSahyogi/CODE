@@ -1007,3 +1007,9 @@ dialog::backdrop { background: rgb(20 21 20 / 45%); backdrop-filter: blur(4px); 
   align-items: end;
 }
 .rate-fields label { min-width: 0; }
+
+.area-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 12px; align-items: start; }
+.area-fields > small { grid-column: 1 / -1; }
+.check-group { display: flex; flex-wrap: wrap; gap: 0 16px; }
+.check-group .check { min-height: 36px; }
+@media (max-width: 560px) { .area-fields { grid-template-columns: 1fr; } }

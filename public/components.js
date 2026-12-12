@@ -1,4 +1,5 @@
 import { rateUnits } from './services.js';
+import { cities, weekdays, dayParts, areaText, availabilityText } from './areas.js';
 
 export const escape = value => String(value ?? '').replace(/[&<>"']/g, character => ({
   '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
@@ -62,4 +63,46 @@ export function scheduleText(request) {
   if (!minutes) return escape(request.schedule);
   const duration = [minutes >= 60 && Math.floor(minutes / 60) + ' hr', minutes % 60 && minutes % 60 + ' min'];
   return escape(request.schedule) + ' · ' + duration.filter(Boolean).join(' ') + ' per visit';
+}
+
+export const area = item => escape(areaText(item));
+export const availability = item => escape(availabilityText(item));
+
+let listCount = 0;
+export function areaFields({city = '', locality = ''} = {}, {multiple = false, required = true} = {}) {
+  const list = 'locality-options-' + ++listCount;
+  return `<div class="area-fields">
+    <label>City<select name="city" data-city-select ${required ? 'required' : ''}>
+      <option value="">${required ? 'Choose a city' : 'All cities'}</option>
+      ${cities.map(item => `<option value="${item.id}" ${item.id === city ? 'selected' : ''}>${escape(item.name)}</option>`).join('')}
+    </select></label>
+    ${multiple
+      ? field('Localities or PIN codes you serve', 'localities', locality, 'text',
+        `${required ? 'required' : ''} maxlength="1100" list="${list}" placeholder="Example: Baner, Aundh, 411045"`) +
+        '<small>Separate up to 10 localities with commas. Families are matched to the localities you list.</small>'
+      : field('Locality or PIN code', 'locality', locality, multiple ? 'text' : 'search',
+        `${required ? 'required' : ''} maxlength="100" list="${list}" autocomplete="address-level3"`)}
+    <datalist id="${list}" data-locality-options></datalist>
+  </div>`;
+}
+
+export function availabilityFields({days = [], periods = []} = {}, legend = 'When is help needed?',
+  hint = 'Introductions need an overlap with the professional’s availability.') {
+  const boxes = (name, choices, chosen) => choices.map(([value, label]) =>
+    `<label class="check"><input type="checkbox" name="${name}" value="${value}" data-multi ${chosen.includes(value) ? 'checked' : ''}> ${escape(label)}</label>`).join('');
+  return `<fieldset class="availability-fields"><legend>${legend}</legend>
+    <div class="check-group" role="group" aria-label="Days">${boxes('days', weekdays, days)}</div>
+    <div class="check-group" role="group" aria-label="Times of day">${boxes('periods', dayParts, periods)}</div>
+    <small>Choose at least one day and one time of day. ${hint}</small>
+  </fieldset>`;
+}
+
+// FormData with checkbox groups (data-multi) as arrays and single checkboxes as booleans.
+export function formBody(element) {
+  const data = new FormData(element);
+  const body = Object.fromEntries(data);
+  for (const input of element.querySelectorAll('input[type="checkbox"][name]')) {
+    body[input.name] = input.hasAttribute('data-multi') ? data.getAll(input.name) : input.checked;
+  }
+  return body;
 }

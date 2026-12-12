@@ -15,7 +15,7 @@ The Railway deployment is a testing environment. The goal is a real subscription
 
 Design direction: use the supplied reference screens for compact navigation, a customer sidebar, service discovery, staff profiles and a guided booking journey. Apply the official green/orange brand with readable typography and responsive layouts. The customer dashboard now prioritizes services, has real request/decision counts, and opens the request form after service selection. Staff browsing, subscription checkout, messaging and booking management remain separate implementation work; reference-screen reviews, verification badges, guarantees and prices are not real product data.
 
-1. Discovery: searchable service catalogue and shareable service detail pages are implemented. Family-only staff directory now supports service/locality filters, pagination and explicit staff publishing consent. Only visible, internally reviewed, opted-in profiles appear. Next: structured cities/localities, employee staffing and actual bookable schedules.
+1. Discovery: searchable service catalogue and shareable service detail pages are implemented. Family-only staff directory now supports service/locality filters, pagination and explicit staff publishing consent. Only visible, internally reviewed, opted-in profiles appear. Structured cities and localities are in place. Next: employee staffing and actual bookable schedules.
 2. Subscription configuration: service scope, hours, frequency, duration, inclusions, transparent pricing and cancellation/replacement rules. Commercial rules are pending founder answers.
 3. Staff operations: employee onboarding, publishable profile consent, skills, service areas, shifts, leave and replacement assignments. Internal review must remain distinct from completed identity/background verification.
 4. Booking engine: subscription entitlement checks, available slots, atomic reservations, overlap prevention, confirmation, rescheduling and cancellation.
@@ -39,7 +39,7 @@ The existing introduction workflow is prototype functionality. Direct booking an
 - Added account name settings, current-password-verified password changes and revocation of other web/mobile sessions. Remaining: device session listing, account deletion and data retention controls.
 - Define and implement professional verification, safeguarding, incident reporting and support handling with the operations team.
 - Added budget and rate periods plus optional visit duration throughout the introduction workflow. Legacy values remain unspecified. No commercial prices are assumed.
-- Next: structured cities, localities and availability. Calendar reservations and recurring schedules still require a booking model.
+- Added structured cities, served localities and weekly day/time-of-day availability for profiles and requests, with migration of existing area text and matching on city, locality and overlapping availability. Launch cities remain an open decision. Calendar reservations and recurring schedules still require a booking model.
 - Add a booking lifecycle, cancellation rules and service completion records after introductions. Agree pricing and refund rules before integrating payments.
 - Add persistent notifications, followed by email/SMS and mobile push delivery with retries.
 

@@ -23,9 +23,9 @@ Mobile token support is a foundation, not a complete mobile identity system. Con
 
 ## Staff directory
 
-`POST /api/v1/directory/search` requires a family session. Body: `{category:"",locality:"",offset:0}`. Empty category/locality means no filter; locality must match the complete profile area after trimming, collapsing whitespace and ignoring case. Use the same area string when requesting an introduction. Returns `{professionals,total,offset,hasMore}` with up to 12 profiles in a stable ID order. Invalid categories or offsets are rejected.
+`POST /api/v1/directory/search` requires a family session. Body: `{category:"",city:"",locality:"",days:[],periods:[],offset:0}`; every filter is optional. `city` is a city ID (see below). With a city alone, every profile in that city matches; with a locality too, only profiles that list it among their served localities match. Older clients may send one area string in `locality` (for example `"Baner, Pune"`); a recognised city is split out of it. Profiles whose city is still unknown match on their area text as before. Returns `{professionals,total,offset,hasMore}` with up to 12 profiles in a stable ID order. Invalid categories or offsets are rejected.
 
-Only internally reviewed, visible profiles with explicit directory consent appear. Returned fields are limited to ID, name, service category, locality, experience, skills and stated availability. Contact details, charges, consent timestamps and account credentials are excluded. Profiles are not available booking slots or confirmed employees.
+Only internally reviewed, visible profiles with explicit directory consent appear. Returned fields are limited to ID, name, service category, city, locality (served localities joined), localities, experience, skills, stated availability text, days and periods. Contact details, charges, consent timestamps and account credentials are excluded. Profiles are not available booking slots or confirmed employees.
 
 `POST /api/v1/profile` accepts `directoryConsent:true` to opt in; omission or false withdraws it. Existing profiles default to no directory consent. Saving a profile requires renewed internal review before listing.
 
@@ -63,3 +63,15 @@ Service pages include scope in the initial HTML. The catalogue accepts a `q` web
 - `POST /api/v1/profile` accepts `charges_unit` alongside the professional's rupee rate. Profile saves replace the rate and its period together.
 - Both unit fields accept `hour`, `visit`, `day`, `week` or `month`. The web forms require a choice. Older clients may omit units and receive null for unspecified values on the dashboard. Invalid values return HTTP 400.
 - Requests and introductions show the family's period and duration. Professional rates remain private to the professional and administrators. These values express preferences only and do not reserve a slot or authorize payment.
+
+## M2 cities, localities and availability
+
+- City IDs: `delhi-ncr`, `mumbai`, `bengaluru`, `hyderabad`, `chennai`, `kolkata`, `pune` (shared list in `public/areas.js`). The list is a matching vocabulary, not a statement of staffed coverage.
+- Localities compare by key: case, spacing and punctuation are ignored (`Sector-56` equals `sector 56`); there are no partial matches. PIN codes are localities too.
+- Availability uses `days` (`mon` to `sun`) and `periods` (`morning` 6 am–12 pm, `afternoon` 12–5 pm, `evening` 5–9 pm, `night` 9 pm–6 am). Send both or neither. Two sides overlap when they share at least one day and one time of day. Unstated availability never excludes a match. Free-text `schedule` and `availability` remain as notes.
+- `POST /api/v1/requirements` accepts `city`, `locality`, `days` and `periods`. Without `city`, a recognised city is split out of `locality`.
+- `POST /api/v1/profile` accepts `city`, `localities` (array or comma-separated string, 1–10), `days` and `periods`. Older clients may still send one `locality` string. The `locality` field returned for a profile is the served localities joined with commas.
+- `GET /api/v1/localities/<city>` requires a session and returns `{localities}` served by reviewed, open profiles in that city, for consistent spelling.
+- Dashboards return `city`, `days` and `periods` on requests and introductions, and `localities` on profiles.
+- `POST /api/v1/admin/introduce` requires the same service, a matching area and overlapping availability.
+- Migration: on first start, existing requests and profiles whose area text names a known city, suburb or PIN prefix (for example `Sector 56, Gurugram`) get that city and their remaining localities. Others stay unstructured and keep the old text matching. Availability stays unstated until the owner edits the record.
