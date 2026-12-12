@@ -1,3 +1,4 @@
+import { serviceIcon, serviceUrl } from './catalogue-view.js';
 import { services } from './services.js';
 import { escape, money, badge, category, field, form, action } from './components.js';
 import { requestArea } from './location.js';
@@ -6,7 +7,7 @@ function progress(status) {
   const current = {submitted:0, requested:1, accepted:2, family_accepted:2, connected:3}[status];
   if (current === undefined) return '';
   return `<ol class="progress" aria-label="Request progress">
-    ${['Submitted','Intro requested','Pro accepted','Connected'].map((label, index) =>
+    ${['Submitted','Introduction requested','Professional accepted','Connected'].map((label, index) =>
       `<li class="${index <= current ? 'complete' : ''}" ${index === current ? 'aria-current="step"' : ''}>${label}</li>`).join('')}
   </ol>`;
 }
@@ -33,22 +34,37 @@ function requestCard(request, introductions) {
   </article>`;
 }
 
-export function familyOverview(data, user) {
-  const open = data.requirements.filter(item => !['connected','cancelled','declined'].includes(item.status)).length;
-  const decisions = data.enquiries.filter(item => item.status === 'accepted').length;
-  return `<div class="overview-intro">
-    <p>Welcome, <strong>${escape(user.name)}</strong>.${requestArea() ? ` <span class="muted">Saved area: ${escape(requestArea())}</span>` : ''}</p>
-    <div class="actions"><button class="btn btn-primary" data-action="new-family-request">New support request</button><button class="btn btn-secondary" data-action="directory">Browse staff directory</button></div>
+export function familyOverview(data) {
+  const area = requestArea();
+  const waiting = new Set(data.enquiries.filter(item => item.status === 'accepted').map(item => item.requirement_id));
+  const recent = data.requirements.filter(item => !['connected', 'cancelled'].includes(item.status));
+  const decisions = recent.filter(item => waiting.has(item.id));
+  const active = recent.filter(item => !waiting.has(item.id));
+  const history = data.requirements.filter(item => ['connected', 'cancelled'].includes(item.status));
+  const cards = requests => requests.map(item => requestCard(item, data.enquiries)).join('');
+  return `<div class="family-welcome">
+    <p>Request help around your household’s schedule or check how an introduction is progressing.</p>
+    <button type="button" class="btn btn-secondary" data-request-area>${area ? escape(area) : 'Choose your request area'}</button>
   </div>
-  <section class="request-register" id="customer-activity">
-    <div class="entry-header"><h2>Requests and introductions</h2><p class="muted"><strong>${open}</strong> open · <strong>${decisions}</strong> awaiting your decision</p></div>
-    ${data.requirements.map(item => requestCard(item,data.enquiries)).join('') ||
-      '<p class="empty-state">You haven’t sent a request yet. Tell us the service, area and schedule you need.</p>'}
+  ${decisions.length ? `<section class="family-section" aria-labelledby="family-decisions"><h2 id="family-decisions">Introductions to review</h2>${cards(decisions)}</section>` : ''}
+  <section class="family-section" aria-labelledby="family-services">
+    <div class="entry-header"><h2 id="family-services">What can we help with?</h2>
+      <button class="btn btn-secondary" data-action="directory">Browse professionals</button></div>
+    <div class="family-services">${services.map(service => `<article class="family-service">
+      <span class="family-service-icon">${serviceIcon(service.id)}</span>
+      <h3>${escape(service.name)}</h3><p>${escape(service.summary)}</p>
+      <div class="family-service-actions">
+        <button type="button" class="btn btn-primary" data-action="request-service" data-category="${escape(service.name)}" aria-label="Request ${escape(service.name)}">Request care</button>
+        <a href="${serviceUrl(service.id)}" aria-label="About ${escape(service.name)}">Details</a>
+      </div>
+    </article>`).join('')}</div>
   </section>
-  <section class="family-launch"><h2>Request a service</h2><div class="actions">
-    ${services.map(service => `<button type="button" class="btn btn-secondary" data-action="request-service" data-category="${escape(service.name)}">${escape(service.name)}</button>`).join('')}
-  </div></section>
-  <p class="founding-entry"><a href="/founding-100#step=3">Founding 100 membership</a></p>`;
+  <section class="family-section request-register" id="customer-activity" aria-labelledby="family-requests">
+    <h2 id="family-requests">Your requests</h2>
+    ${cards(active) || (decisions.length ? '<p class="empty-state">Your active introductions are listed above.</p>' : '<p class="empty-state">You have no open requests. Choose a service above to get started.</p>')}
+    ${history.length ? `<details class="family-history"><summary>Request history (${history.length})</summary>${cards(history)}</details>` : ''}
+  </section>
+  <div class="family-resources"><a href="/help">Help with your requests</a><a href="/founding-100#step=2">Founding 100 membership</a></div>`;
 }
 
 export function requestView(service, categories, locality = requestArea()) {
@@ -72,8 +88,8 @@ export function familyNavigation(root, active) {
   content.className = 'customer-content';
   content.append(...section.childNodes);
   section.classList.add('customer-workspace');
-  section.innerHTML = `<aside class="customer-sidebar"><nav aria-label="Family workspace">
-    ${[['dashboard','Overview'],['new-family-request','New request'],['directory','Staff directory'],['account','Account']]
+  section.innerHTML = `<aside class="family-nav"><nav aria-label="Your GharSahyogi account">
+    ${[['dashboard','My care'],['new-family-request','New request'],['directory','Professionals'],['account','Account']]
       .map(([intent,label]) => `<button type="button" class="btn btn-ghost" data-action="${intent}" ${intent === active ? 'aria-current="page"' : ''}>${label}</button>`).join('')}
   </nav></aside>`;
   section.append(content);

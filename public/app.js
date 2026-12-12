@@ -184,7 +184,7 @@ async function dashboard() {
   } else if (user.role === 'professional') {
     workspace('Professional dashboard',professionalView(data,categories));
   } else {
-    workspace('Family overview',familyOverview(data,user));
+    workspace(`Welcome, ${user.name}`, familyOverview(data));
     familyNavigation(main,'dashboard');
   }
 }
@@ -212,10 +212,10 @@ async function directory(reset = true) {
   if (reset) {
     directoryOffset = 0;
     directoryQuery = {category:'',locality:localityPreference()};
-    workspace('Staff directory',`<p class="directory-note">These professionals chose to share their internally reviewed profiles. Internal review does not verify identity or run background checks.</p>
+    workspace('Browse professionals',`<p class="directory-note">These professionals chose to share their internally reviewed profiles. Internal review does not verify identity or run background checks.</p>
       <form data-directory-form class="directory-filters"><div><label for="directory-service">Service</label><select id="directory-service" name="category"><option value="">All services</option>${services.map(service => `<option>${escape(service.name)}</option>`).join('')}</select></div>
       ${field('Locality or PIN code','locality',directoryQuery.locality,'search','maxlength="100"')}
-      <button class="btn btn-primary">Find staff</button><button type="button" class="btn btn-ghost" data-action="directory-clear">Clear filters</button></form>
+      <button class="btn btn-primary">Find professionals</button><button type="button" class="btn btn-ghost" data-action="directory-clear">Clear filters</button></form>
       <p role="status" data-directory-count></p><div class="directory-grid" data-directory-results></div>
       <div class="actions directory-pagination"><button class="btn btn-secondary" data-action="directory-prev" hidden>Previous</button><button class="btn btn-secondary" data-action="directory-next" hidden>Next</button></div>`);
     familyNavigation(main,'directory');
