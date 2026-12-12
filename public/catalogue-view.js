@@ -30,20 +30,76 @@ export function serviceDirectory(heading = 'h2') {
   </section>`;
 }
 
+const careGuidelines = {
+  babysitting: [
+    ['Parent or guardian handover', 'Agree who may drop off or collect the child, the expected return time, and who to contact if plans change.'],
+    ['Daily routines', 'Share meal, rest and supervision instructions directly with the babysitter after you agree to connect.'],
+    ['Outings and transport', 'Agree any pickup, transport or outings separately before the visit.']
+  ],
+  nanny: [
+    ['Recurring schedule', 'Agree the days, hours, breaks and notice for changes before recurring care starts.'],
+    ['Childcare duties', 'Discuss meals, school routines and supervision. Agree any duties beyond childcare separately.'],
+    ['Family handover', 'Choose the parent or guardian who will share instructions and receive updates.']
+  ],
+  cooking: [
+    ['Ingredients and kitchen access', 'Confirm who supplies groceries and which equipment and kitchen areas the cook can use.'],
+    ['Dietary preferences and allergies', 'Discuss ingredients and cross-contact concerns directly before work begins. Agree what the kitchen and cook can support.'],
+    ['Meals and cleanup', 'Agree portions, meal times and cleanup of the immediate preparation area.']
+  ],
+  'elderly-care': [
+    ['Non-medical support', 'Agree the everyday tasks and limits before a visit. Nursing, medication administration and emergency response are outside this service.'],
+    ['Consent and family contact', 'Involve the older adult in agreeing the routine and designate a family member for updates.'],
+    ['Changes to the routine', 'Share preferences and agree who the professional should contact if the routine changes.']
+  ]
+};
+
 export function servicePage(service) {
-  return `<section class="workspace editorial-page">
-    <div class="page-hero"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="/services">Services</a><span aria-hidden="true">/</span><span aria-current="page">${escape(service.name)}</span></nav>
-    <span class="detail-icon">${serviceIcon(service.id)}</span><h1>${escape(service.name)}</h1>
-    <p class="service-lead">${escape(service.description)}</p>
-    <div class="highlight-chips"><span>Team-reviewed profiles</span><span>Mutual consent</span><span>₹0 request fee</span></div></div><div class="service-detail-grid">
-      <div class="scope-comparison">
-        <section><h2>What support can include</h2><ul>${service.includes.map(duty => `<li>${escape(duty)}</li>`).join('')}</ul></section>
-        <section><h2>Outside this service</h2><ul>${service.excludes.map(duty => `<li>${escape(duty)}</li>`).join('')}</ul></section>
-        <section><h2>Before you get started</h2><p>${escape(service.prepare)}</p></section>
-      </div>
-      <aside class="service-next"><h2>Request an introduction</h2><button class="btn btn-secondary request-area" type="button" data-request-area>Choose your request area</button><p>Tell us your locality, schedule and duties. Our team confirms availability, and both sides decide whether to connect.</p>
-        <button class="btn btn-primary" type="button" data-action="family" data-category="${escape(service.name)}">Request ${escape(service.name.toLowerCase())}</button>
-      </aside>
-    </div><nav class="related-services" aria-label="Explore other care services">${services.filter(item => item.id !== service.id).map(item => `<a class="btn btn-secondary" href="${serviceUrl(item.id)}">${escape(item.name)}</a>`).join('')}</nav>
-  </section>`;
+  return `<section class="subpage-hero care-detail-hero">
+    <div class="shell">
+      <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/services">Services</a><span aria-hidden="true">/</span><span aria-current="page">${escape(service.name)}</span></nav>
+      <div class="service-hero-head"><span class="offer-icon" data-service-icon="${service.id}">${serviceIcon(service.id)}</span><h1>${escape(service.name)}</h1></div>
+      <p class="service-lead">${escape(service.description)}</p>
+      <nav class="hero-badges" aria-label="On this page">
+        <a class="hero-badge-chip" href="#care-scope">Service scope</a>
+        <a class="hero-badge-chip" href="#care-guidelines">Care guidelines</a>
+        <a class="hero-badge-chip" href="#care-trust">How introductions work</a>
+        <a class="hero-badge-chip" href="#care-request">Request care</a>
+      </nav>
+    </div>
+  </section>
+  <div class="shell service-detail-body service-detail-grid">
+    <div class="care-detail-content">
+      <section id="care-scope" aria-labelledby="care-scope-title">
+        <h2 id="care-scope-title">Service scope</h2>
+        <div class="care-scope-grid">
+          <article class="scope-card is-included"><h3>What support can include</h3><ul>${service.includes.map(duty => `<li>${escape(duty)}</li>`).join('')}</ul></article>
+          <article class="scope-card is-excluded"><h3>Outside this service</h3><ul>${service.excludes.map(duty => `<li>${escape(duty)}</li>`).join('')}</ul></article>
+        </div>
+      </section>
+      <section id="care-guidelines" aria-labelledby="care-guidelines-title">
+        <h2 id="care-guidelines-title">${escape(service.name)} guidelines</h2>
+        <p class="muted">${escape(service.prepare)}</p>
+        <div class="care-guideline-list">
+          ${careGuidelines[service.id].map(([title,copy]) => `<details><summary>${title}</summary><p>${copy}</p></details>`).join('')}
+        </div>
+      </section>
+      <section id="care-trust" class="care-trust-panel" aria-labelledby="care-trust-title">
+        <h2 id="care-trust-title">What you can expect from us</h2>
+        <dl>
+          <div><dt>Team review</dt><dd>We review professional profiles internally. That review does not verify identity or include background checks.</dd></div>
+          <div><dt>Your choice to connect</dt><dd>Our team reviews your needs and checks availability. An introduction moves forward after both sides agree.</dd></div>
+          <div><dt>Request fees and cancellation</dt><dd>Submitting a request is free. You can cancel it in Activity before you’re connected. Paid bookings and subscriptions are not open yet.</dd></div>
+          <div><dt>Privacy</dt><dd>Share your locality, schedule and duties in the request. Keep exact addresses and sensitive details for a later conversation through an agreed channel.</dd></div>
+        </dl>
+        <nav aria-label="More about GharSahyogi"><a href="/how-it-works">How it works</a><a href="/privacy">Privacy</a><a href="/terms">Service terms</a><a href="/help">Help</a></nav>
+      </section>
+    </div>
+    <aside id="care-request" class="service-next care-request-card">
+      <h2>Request an introduction</h2>
+      <p>Tell us where and when you need help and which duties matter to you.</p>
+      <button class="btn btn-secondary request-area" type="button" data-request-area>Choose your request area</button>
+      <button class="btn btn-primary" type="button" data-action="family" data-category="${escape(service.name)}">Request ${escape(service.name.toLowerCase())}</button>
+      <small>No payment is collected when you request an introduction.</small>
+    </aside>
+  </div>`;
 }

@@ -954,3 +954,33 @@ dialog::backdrop { background: rgb(20 21 20 / 45%); backdrop-filter: blur(4px); 
 .family-scope-dialog .entry-header { margin-bottom: 12px; }
 .family-scope-dialog h3 { margin-top: 18px; }
 .family-scope-dialog ul { margin: 8px 0 0; padding-left: 20px; }
+
+.care-detail-hero .hero-badges a {
+  color: var(--ink);
+  text-decoration: none;
+  min-height: 44px;
+}
+.care-detail-hero .hero-badges a:hover { text-decoration: underline; }
+.care-detail-content { display: grid; gap: clamp(32px, 5vw, 56px); min-width: 0; }
+.care-detail-content section { scroll-margin-top: 16px; }
+.care-detail-content h2 { margin-bottom: 14px; font-size: clamp(23px, 2.5vw, 30px); }
+.care-scope-grid { display: grid; gap: 12px; }
+.care-guideline-list { display: grid; gap: 8px; margin-top: 16px; }
+.care-guideline-list details {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+.care-guideline-list summary { cursor: pointer; padding: 14px 18px; font-weight: 650; }
+.care-guideline-list details p { padding: 0 18px 16px; color: var(--muted); }
+.care-trust-panel { padding: clamp(20px,4vw,32px); border-radius: var(--radius-card); background: var(--linen); }
+.care-trust-panel dl { display: grid; gap: 16px; }
+.care-trust-panel dt { font-weight: 700; }
+.care-trust-panel dd { margin: 4px 0 0; color: var(--muted); }
+.care-trust-panel nav { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 18px; }
+.care-trust-panel nav a { display: inline-flex; min-height: 44px; align-items: center; }
+
+@media (min-width: 900px) {
+  .care-request-card { position: sticky; top: calc(var(--header) + 24px); }
+  .care-scope-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
