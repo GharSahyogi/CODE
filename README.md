@@ -10,7 +10,7 @@ The product scope excludes maid and housekeeping services. Elderly care in this 
 
 Use Node.js 24 or newer. The app uses the built-in Node.js SQLite module and the `qrcode` package for campaign QR artwork. Run `npm ci` to install dependencies before starting.
 
-The [Founding 100 campaign guide](FOUNDING_100.md) covers the five-screen pre-launch journey, admin invitation tools and printable QR sheets.
+The [Founding 100 campaign guide](FOUNDING_100.md) covers the four-step invitation journey, member benefits, admin invitation tools and printable QR sheets.
 
 1. Copy `.env.example` to `.env`.
 

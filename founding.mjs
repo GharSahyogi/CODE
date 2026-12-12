@@ -1,3 +1,4 @@
+import { foundingBenefits } from './founding-benefits.mjs';
 import { randomBytes } from 'node:crypto';
 import QRCode from 'qrcode';
 
@@ -67,6 +68,7 @@ export function foundingCampaign(db, transaction) {
   }
   const link = token => origin.origin + '/founding-100#invite=' + token;
   transaction(prepareBatch);
+  const benefits = foundingBenefits(db, transaction, fail);
 
   function claim(body, user, membershipOnly = false) {
     if (!user) fail(401, 'Sign in to claim your membership.');
@@ -76,8 +78,8 @@ export function foundingCampaign(db, transaction) {
        FROM founding_invitations WHERE family_id=?`,
       user.id
     ) || null;
-    if (membershipOnly) return { membership: owned(), name: user.name };
-    if (owned()) return { membership: owned(), name: user.name };
+    const membership = owned();
+    if (membershipOnly || membership) return {membership, name:user.name, ...(membership ? benefits.published() : {})};
 
     const rawToken = typeof body.token === 'string' ? body.token.trim() : '';
     const rawCoupon = typeof body.coupon === 'string' ? body.coupon.trim().toUpperCase() : '';
@@ -130,7 +132,7 @@ export function foundingCampaign(db, transaction) {
       fail(409, 'This invitation is unavailable or has already been claimed.');
     }
     run('INSERT INTO audit(actor, action, subject) VALUES (?, ?, ?)', user.id, 'founding_family_enrolled', invite.id);
-    return { membership: owned(), name: user.name };
+    return { membership: owned(), name: user.name, ...benefits.published() };
   }
 
   async function handle(path, body, user) {
@@ -151,11 +153,14 @@ export function foundingCampaign(db, transaction) {
         invite.id
       );
       // Never expose survey references, contacts, activation credentials or other households.
-      return { invited: true, benefitsStatus: 'proposed', membershipStatus: 'preview' };
+      return { invited: true, ...benefits.published(), membershipStatus: 'preview' };
     }
 
     if (!user) fail(401, 'Sign in to manage invitations.');
     if (user.role !== 'admin') fail(403, 'This action is unavailable for your account.');
+
+    if (path === '/api/admin/founding/benefits') return {benefits: benefits.list()};
+    if (path === '/api/admin/founding/benefits/save') return benefits.save(body, user.id);
 
     if (path === '/api/admin/founding/create') {
       transaction(() => {
@@ -264,7 +269,7 @@ export function foundingCampaign(db, transaction) {
           ? { qrSvg: await QRCode.toString(link(token), { type: 'svg', errorCorrectionLevel: 'Q', margin: 4, width: 300 }) }
           : {})
       })));
-      return { invitations, benefitsStatus: 'proposed', origin: origin.origin };
+      return { invitations, ...benefits.published(), origin: origin.origin };
     }
 
     fail(404, 'Campaign action unavailable.');

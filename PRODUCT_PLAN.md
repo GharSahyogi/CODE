@@ -62,7 +62,7 @@ Use React Native with Expo and TypeScript as the proposed shared mobile stack. K
 
 ## Current milestone
 
-Founding 100 pre-launch campaign: five responsive QR pages, proposed-benefit labels, personalized membership card, stable capped invitation batch, admin scan tracking and printable QR export. See FOUNDING_100.md. The production batch is prepared automatically; an administrator downloads the private household QR sheets. Enrollment uses a matching one-time invitation code. Admins can rotate codes or release slots. Benefit activation, discount redemption and launch notifications remain pending.
+Founding 100 pre-launch campaign: four responsive invitation steps, administrator-managed benefits with confirmed and proposed sections, personalized membership card, stable capped invitation batch, admin scan tracking and printable QR export. See FOUNDING_100.md. The production batch is prepared automatically; an administrator downloads the private household QR sheets. Enrollment uses a matching one-time invitation code. Admins can rotate codes or release slots. Benefit activation, discount redemption and launch notifications remain pending.
 
 Core introduction prototype plus the first shared API foundation. Public launch and mobile applications are not yet complete. Ship focused increments to GitHub; treat Railway auto-deploys as testing releases until release readiness is completed.
 

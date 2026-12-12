@@ -24,7 +24,9 @@ test('Founding 100 invitations are capped, private, stable and never activate on
   const token=new URL(links[0]).hash.slice(8);
   await campaign('/api/admin/founding/update',{id:1,reference:'SURVEY-001',enabled:true},admin);
   const visit=await campaign('/api/founding/visit',{token},null);
-  assert.deepEqual(visit,{invited:true,benefitsStatus:'proposed',membershipStatus:'preview'});
+  const {benefits, ...preview} = visit;
+  assert.deepEqual(preview,{invited:true,benefitsStatus:'mixed',membershipStatus:'preview'});
+  assert.equal(benefits.find(b=>b.title.includes('20%')).status,'proposed');
   assert.ok(!JSON.stringify(visit).includes('SURVEY-001'));
   const scanned=(await campaign('/api/admin/founding/list',{},admin)).invitations[0];
   assert.equal(scanned.scan_count,1);assert.ok(scanned.first_scan_at);
@@ -96,5 +98,42 @@ test('single-use coupon codes block fake claims and admin can reset or release a
   const released=await campaign('/api/admin/founding/release',{id:1},admin);
   const reclaimed=await campaign('/api/founding/claim',{token:token1,coupon:released.invite_coupon,mobile:'9223456789',locality:'Sector 2'},{id:12,role:'family',name:'Second Family'});
   assert.equal(reclaimed.membership.member_id,'GS-001');
+  db.close();
+});
+
+test('only admins publish benefits and edits persist independently of enrollment', async () => {
+  const db = new DatabaseSync(':memory:');
+  db.exec("CREATE TABLE audit(actor INTEGER,action TEXT,subject INTEGER); CREATE TABLE users(id INTEGER PRIMARY KEY,name TEXT,email TEXT); INSERT INTO users VALUES (2,'Family','family@example.test')");
+  const tx = fn => {
+    db.exec('BEGIN IMMEDIATE');
+    try { const value = fn(); db.exec('COMMIT'); return value; }
+    catch (error) { db.exec('ROLLBACK'); throw error; }
+  };
+  const api = foundingCampaign(db,tx);
+  const admin = {role:'admin',id:1};
+  const family = {role:'family',id:2,name:'Family'};
+  const path = '/api/admin/founding/benefits';
+  const save = path + '/save';
+  await assert.rejects(api(path,{},null),{status:401});
+  await assert.rejects(api(save,{},family),{status:403});
+  const {benefits} = await api(path,{},admin);
+  const discount = benefits.find(item=>item.title.includes('20%'));
+  await assert.rejects(api(save,{...discount,status:'active'},admin),{status:400});
+  await assert.rejects(api(save,{...discount,title:'  '},admin),{status:400});
+  await api(save,{...discount,status:'hidden'},admin);
+  await assert.rejects(api(save,discount,admin),{status:409});
+  await api(save,{title:'Member event',description:'For families',status:'confirmed'},admin);
+  const reopened = foundingCampaign(db,tx);
+  const {token,invite_coupon:coupon} = db.prepare('SELECT * FROM founding_invitations WHERE id=1').get();
+  const visit = await reopened('/api/founding/visit',{token},null);
+  assert.ok(!JSON.stringify(visit).includes('20%'));
+  assert.ok(visit.benefits.some(item=>item.title==='Member event'));
+  assert.equal(visit.benefitsStatus,'confirmed');
+  const result = await reopened('/api/founding/claim',{token,coupon,mobile:'9000011111',locality:'Gurugram'},family);
+  assert.equal(result.membership.member_id,'GS-001');
+  assert.deepEqual(result.benefits,visit.benefits);
+  const saved = await reopened('/api/founding/membership',{},family);
+  assert.deepEqual(saved.benefits,visit.benefits);
+  assert.equal(db.prepare("SELECT count(*) AS n FROM audit WHERE action='founding_benefit_saved'").get().n,2);
   db.close();
 });

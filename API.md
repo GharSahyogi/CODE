@@ -41,7 +41,7 @@ Changes are recorded in the audit log without password or token contents. Passwo
 
 ## Founding 100
 
-`POST /api/v1/founding/visit` accepts `{token}` anonymously and returns only invitation recognition and the proposed-benefits/preview status. It records an open without activating membership. Invalid and disabled tokens return the same 404 response.
+`POST /api/v1/founding/visit` accepts `{token}` anonymously and returns invitation recognition, preview status and published benefits. It records an open without activating membership. Invalid and disabled tokens return the same 404 response.
 
 Admin-only POST endpoints: `admin/founding/create` creates a stable batch capped at 100; `admin/founding/list` lists private campaign records and links; `admin/founding/export` additionally includes each QR as SVG; `admin/founding/update` accepts `{id,reference,enabled}` for anonymous household references and reversible invitation disabling. Contacts and communication consents remain in the survey system; none are collected by the anonymous QR pages.
 
@@ -56,6 +56,12 @@ Admin operations under `/api/v1/admin/founding/` accept POST requests. Use `summ
 Public service links now use `/services/<id>`. Existing hash service links remain supported. `/services`, `/how-it-works`, `/join`, `/help`, `/privacy` and `/terms` return HTML. `/sitemap.xml` and `/robots.txt` support discovery. JSON API contracts are unchanged.
 
 Service pages include scope in the initial HTML. The catalogue accepts a `q` website query parameter for client-side filtering. Existing JSON catalogue icon fields are preserved for legacy clients.
+
+## Founding benefits
+
+Valid visits, successful claims and enrolled membership lookups return `benefits` with title, description and status. The aggregate `benefitsStatus` is `mixed` if proposals remain, otherwise `confirmed`. Hidden rows are omitted.
+
+Administrators can POST `{}` to `/api/v1/admin/founding/benefits` to list editable benefits. POST `{title,description,status}` to `/api/v1/admin/founding/benefits/save` to create one. Include numeric `id` and `revision` to update. Stale updates return 409. Allowed statuses are `confirmed`, `proposed` and `hidden`. Publishing never changes invitation codes or payments.
 
 ## M2 request duration and rate periods
 
