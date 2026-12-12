@@ -5,7 +5,7 @@ import { foundingAdmin } from './founding-admin.js';
 import { escape, field, form, panel } from './components.js';
 import { findServices, serviceIcon, servicePage, serviceUrl } from './catalogue-view.js';
 import { localityPreference, requestArea, setupLocation } from './location.js';
-import { familyNavigation, familyOverview, requestView } from './family-view.js';
+import { familyActivity, familyNavigation, familyOverview, requestView } from './family-view.js';
 import { foundingFeed, operationsView, professionalView, updateOperations } from './operations-view.js';
 
 const api = createApiClient();
@@ -173,7 +173,7 @@ async function refresh() {
   if (user?.role === 'admin') nav.insertAdjacentHTML('afterbegin','<button class="btn btn-ghost" data-action="founding-admin">Founding 100</button>');
 }
 
-async function dashboard() {
+async function dashboard(view = 'dashboard') {
   const account = user;
   const data = await api('dashboard');
   if (user !== account) return;
@@ -184,14 +184,15 @@ async function dashboard() {
   } else if (user.role === 'professional') {
     workspace('Professional dashboard',professionalView(data,categories));
   } else {
-    workspace(`Welcome, ${user.name}`, familyOverview(data));
-    familyNavigation(main,'dashboard');
+    const activity = view === 'family-activity';
+    workspace(activity ? 'Your requests' : `Welcome, ${user.name}`, activity ? familyActivity(data) : familyOverview(data));
+    familyNavigation(main, view);
   }
 }
 
 function openRequest(category = '', locality = requestArea()) {
   workspace('New support request',requestView(category,categories,locality));
-  familyNavigation(main,'new-family-request');
+  familyNavigation(main,'dashboard');
 }
 
 function accountSettings() {
@@ -212,10 +213,18 @@ async function directory(reset = true) {
   if (reset) {
     directoryOffset = 0;
     directoryQuery = {category:'',locality:localityPreference()};
-    workspace('Browse professionals',`<p class="directory-note">These professionals chose to share their internally reviewed profiles. Internal review does not verify identity or run background checks.</p>
-      <form data-directory-form class="directory-filters"><div><label for="directory-service">Service</label><select id="directory-service" name="category"><option value="">All services</option>${services.map(service => `<option>${escape(service.name)}</option>`).join('')}</select></div>
-      ${field('Locality or PIN code','locality',directoryQuery.locality,'search','maxlength="100"')}
-      <button class="btn btn-primary">Find professionals</button><button type="button" class="btn btn-ghost" data-action="directory-clear">Clear filters</button></form>
+    workspace('Browse professionals',`<form data-directory-form class="directory-search-panel">
+      <fieldset class="directory-service-chips"><legend>Choose a service</legend>
+        ${['', ...services.map(service => service.name)].map(name => `<label>
+          <input type="radio" name="category" value="${escape(name)}" ${name ? '' : 'checked'}>
+          <span>${escape(name || 'All services')}</span></label>`).join('')}
+      </fieldset>
+      <div class="directory-filters">
+        ${field('Locality or PIN code','locality',directoryQuery.locality,'search','maxlength="100"')}
+        <button class="btn btn-primary">Find professionals</button><button type="button" class="btn btn-ghost" data-action="directory-clear">Clear filters</button>
+      </div>
+      <p class="muted">Profiles are shared with consent and reviewed by our team. Identity and background checks are separate.</p>
+      </form>
       <p role="status" data-directory-count></p><div class="directory-grid" data-directory-results></div>
       <div class="actions directory-pagination"><button class="btn btn-secondary" data-action="directory-prev" hidden>Previous</button><button class="btn btn-secondary" data-action="directory-next" hidden>Next</button></div>`);
     familyNavigation(main,'directory');
@@ -238,7 +247,8 @@ async function directory(reset = true) {
       <h2>${escape(p.name)}</h2><p>${escape(p.category)} · ${escape(p.locality)} · ${p.experience} years of experience</p>
       <p>${escape(p.skills)}</p><p><strong>Availability shared by professional:</strong> ${escape(p.availability)}</p>
       <button class="btn btn-secondary" data-action="directory-request" data-category="${escape(p.category)}" data-locality="${escape(p.locality)}">Request support in this area</button>
-      </article>`).join('') || '<p class="empty-state">Try another locality or service, or send a request so our team knows what you need.</p>';
+      </article>`).join('') || `<div class="directory-empty"><p>Try another area or send a request so our team can help you look.</p>
+      <button class="btn btn-secondary" data-action="directory-request" data-category="${escape(directoryQuery.category)}" data-locality="${escape(directoryQuery.locality)}">Request care</button></div>`;
     previous.hidden = directoryOffset === 0;
     next.hidden = !data.hasMore;
   } catch (error) {
@@ -338,7 +348,7 @@ document.addEventListener('click', async event => {
       (intent === 'family' && (category || button.hasAttribute('data-open-request')));
     if (path) {
       await api(path,{id,status,approved:approved === 'true'});
-      await dashboard();
+      await dashboard(main.querySelector('.family-activity') ? 'family-activity' : 'dashboard');
       notify(path === 'requirements/cancel' ? 'Request cancelled.' : 'Decision saved.','success');
     } else if (intent === 'logout') {
       await api('logout',{});
@@ -349,6 +359,7 @@ document.addEventListener('click', async event => {
     else if (wantsRequest && user) notify('Sign in with a family account to request support.','info');
     else if (intent === 'professional' && user && user.role !== 'professional') notify('Sign out to create a professional account.','info');
     else if (intent === 'account' && user) accountSettings();
+    else if (intent === 'family-activity' && user?.role === 'family') await dashboard('family-activity');
     else if (intent === 'directory' && user?.role === 'family') await directory();
     else if (intent === 'directory-clear') {
       const filters = main.querySelector('[data-directory-form]');
@@ -362,7 +373,7 @@ document.addEventListener('click', async event => {
       const results = main.querySelector('[data-directory-count]');
       results.tabIndex = -1;
       results.focus();
-    } else if (user) await dashboard();
+    } else if (user) await dashboard(main.querySelector('.family-activity') ? 'family-activity' : 'dashboard');
     else {
       afterAuth = wantsRequest ? {category,locality} : undefined;
       auth(intent === 'login' ? null : intent === 'professional' ? 'professional' : 'family');
@@ -401,7 +412,7 @@ document.addEventListener('submit',async event => {
       const request = signedIn && user.role === 'family' ? afterAuth : undefined;
       document.querySelector('#auth-dialog')?.close();
       if (request) openRequest(request.category,request.locality);
-      else await dashboard();
+      else await dashboard(path === 'requirements' ? 'family-activity' : 'dashboard');
     }
     notify(element.dataset.message,'success');
   } catch (failure) {
