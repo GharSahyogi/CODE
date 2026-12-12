@@ -1,17 +1,18 @@
-import { normalizeLocality } from './services.js';
-import { escape, rate, rateFields, scheduleText, badge, row, panel, empty, field, category, form, action } from './components.js';
+import { areaMatches, areaText, availabilityOverlaps } from './areas.js';
+import { escape, rate, rateFields, scheduleText, badge, row, panel, empty, field, category, form, action, area, availability, areaFields, availabilityFields } from './components.js';
 
 function enquiry(item) {
-  return `<h3>${escape(item.category)}</h3>${badge(item.status)}<p>${escape(item.locality)} · ${scheduleText(item)}</p>`;
+  return `<h3>${escape(item.category)}</h3>${badge(item.status)}<p>${area(item)} · ${scheduleText(item)}</p>${availability(item) ? `<p>Requested times: ${availability(item)}</p>` : ''}`;
 }
 
 export function professionalView(data, categories) {
   const p = data.profile ?? {};
   const fields = category(p.category, categories) +
-    field('Locality or PIN code', 'locality', p.locality, 'text', 'required maxlength="100"') +
+    areaFields({city:p.city, locality:p.localities?.length ? p.localities.join(', ') : p.locality ?? ''}, {multiple:true}) +
     field('Years of experience', 'experience', p.experience, 'number', 'required min="0" max="80"') +
     field('Skills, duties and languages offered', 'skills', p.skills, 'text', 'required maxlength="450"') +
-    field('Days and times available', 'availability', p.availability, 'text', 'required maxlength="180"') +
+    availabilityFields(p, 'When are you available?', 'Families are only introduced when their requested times overlap.') +
+    field('Availability notes', 'availability', p.availability, 'text', 'required maxlength="180" placeholder="Example: Weekdays from 5 pm, alternate Saturdays"') +
     rateFields('charges', p.charges, p.charges_unit) +
     `<fieldset><legend>Visibility and consent</legend>
       <label class="check"><input type="checkbox" name="visible" ${p.visible || !data.profile ? 'checked' : ''}> Consider my profile for introductions</label>
@@ -53,16 +54,18 @@ function chips(group, choices, active = 'all') {
 
 function matching(item, professionals) {
   const sameService = professionals.filter(p => p.category === item.category);
-  const sameArea = sameService.filter(p => normalizeLocality(p.locality) === normalizeLocality(item.locality));
-  const matches = sameArea.filter(p => p.approved && p.visible);
+  const sameArea = sameService.filter(p => areaMatches(p, item));
+  const matches = sameArea.filter(p => p.approved && p.visible && availabilityOverlaps(p, item));
+  const busy = sameArea.filter(p => p.approved && p.visible && !matches.includes(p)).length;
   if (matches.length) return form('admin/introduce',
     `<input type="hidden" name="id" value="${item.id}"><label>Matching professional<select name="professional" required>${matches.map(p =>
-      `<option value="${p.user_id}">${escape(p.name)} · ${escape(p.availability)} · ${rate(p.charges, p.charges_unit)}</option>`).join('')}</select></label>`,
+      `<option value="${p.user_id}">${escape(p.name)} · ${availability(p) || escape(p.availability)} · ${rate(p.charges, p.charges_unit)}</option>`).join('')}</select></label>`,
     'Request introduction', 'Introduction requested.');
   const pending = sameArea.filter(p => p.visible && !p.approved).length;
   const paused = sameArea.filter(p => !p.visible).length;
-  const others = [...new Set(sameService.filter(p => p.approved && p.visible && !sameArea.includes(p)).map(p => p.locality))];
-  return `<div class="pilot-note"><p>No reviewed, open profiles match this service and exact locality.</p>
+  const others = [...new Set(sameService.filter(p => p.approved && p.visible && !sameArea.includes(p)).map(p => areaText(p)))];
+  return `<div class="pilot-note"><p>No reviewed, open profiles match this service, city, locality and requested times.</p>
+    ${busy ? `<p>${busy} same-area profiles are reviewed but not available at the requested times.</p>` : ''}
     ${pending ? `<p>${pending} same-area profiles awaiting review.</p><button class="btn btn-secondary" data-operations-section="Professionals" data-operation-filter="pending">Review profiles</button>` : ''}
     ${paused ? `<p>${paused} same-area profiles paused.</p>` : ''}
     ${others.length ? `<p>Other localities with reviewed profiles: ${others.map(escape).join(', ')}. Check how the family entered its locality.</p>` : ''}
@@ -130,18 +133,19 @@ export function operationsView(data, state) {
   ];
   const requests = data.requirements.map(item => row(
     `<div class="entry-header"><h3>${escape(item.category)}</h3>${badge(item.status)}</div>
-    <p>${escape(item.locality)} · ${scheduleText(item)} · ${rate(item.budget, item.budget_unit)} budget</p>
+    <p>${area(item)} · ${scheduleText(item)} · ${rate(item.budget, item.budget_unit)} budget</p>
+    ${availability(item) ? `<p>Requested times: ${availability(item)}</p>` : ''}
     <p>${escape(item.family_name)} · ${escape(item.family_email)}</p>
     ${item.details ? `<p>${escape(item.details)}</p>` : ''}
     ${['submitted', 'declined'].includes(item.status) ? matching(item, data.professionals) : ''}`,
-    `data-queue-item="Requests" data-state="${escape(item.status)}" data-search="${escape([item.category, item.locality, item.family_name, item.family_email, item.schedule, item.details].join(' '))}"`
+    `data-queue-item="Requests" data-state="${escape(item.status)}" data-search="${escape([item.category, areaText(item), item.family_name, item.family_email, item.schedule, item.details].join(' '))}"`
   )).join('');
   const profiles = data.professionals.map(p => row(
     `<div class="entry-header"><h3>${escape(p.name)}</h3>${badge(p.approved ? 'Internal review complete' : 'Pending internal review')}</div>
-    <p>${escape(p.category)} · ${escape(p.locality)} · ${p.experience} years · ${p.visible ? 'Open to introductions' : 'Paused'}</p>
-    <p>${escape(p.skills)} · ${escape(p.availability)} · ${rate(p.charges, p.charges_unit)}</p>
+    <p>${escape(p.category)} · ${area({...p, locality:p.localities.join(', ') || p.locality})} · ${p.experience} years · ${p.visible ? 'Open to introductions' : 'Paused'}</p>
+    <p>${escape(p.skills)} · ${availability(p) ? availability(p) + ' · ' : ''}${escape(p.availability)} · ${rate(p.charges, p.charges_unit)}</p>
     ${action(p.approved ? 'Reopen internal review' : 'Mark internal review complete', 'admin/review', p.user_id, `data-approved="${!p.approved}"`)}`,
-    `data-queue-item="Professionals" data-state="${p.approved ? 'reviewed' : 'pending'}" data-paused="${!p.visible}" data-search="${escape([p.name, p.email, p.category, p.locality, p.skills].join(' '))}"`
+    `data-queue-item="Professionals" data-state="${p.approved ? 'reviewed' : 'pending'}" data-paused="${!p.visible}" data-search="${escape([p.name, p.email, p.category, areaText(p), p.skills].join(' '))}"`
   )).join('');
   const introductions = [...data.enquiries].sort((a, b) => Number(b.status === 'family_accepted') - Number(a.status === 'family_accepted'))
     .map(item => row(enquiry(item) + `<p>${escape(item.professional_name)}</p>` +

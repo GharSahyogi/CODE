@@ -8,6 +8,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { services, normalizeLocality, rateUnits } from './public/services.js';
 import { foundingCampaign } from './founding.mjs';
+import * as areas from './areas.mjs';
 
 const databasePath = process.env.DB_PATH || 'data/pilot.sqlite';
 if (databasePath !== ':memory:') mkdirSync(dirname(databasePath), { recursive: true });
@@ -66,6 +67,7 @@ for (const [table, column, type] of [
     db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
   }
 }
+areas.migrateAreas(db);
 const categories = services.map(service => service.name);
 const get = (sql, ...args) => db.prepare(sql).get(...args);
 const all = (sql, ...args) => db.prepare(sql).all(...args);
@@ -96,6 +98,7 @@ const assets = new Map([
   ['/components.js', ['components.js','text/javascript; charset=utf-8']],
   ['/catalogue-view.js', ['catalogue-view.js','text/javascript; charset=utf-8']],
   ['/location.js', ['location.js','text/javascript; charset=utf-8']],
+  ['/areas.js', ['areas.js','text/javascript; charset=utf-8']],
   ['/family-view.js', ['family-view.js','text/javascript; charset=utf-8']],
   ['/operations-view.js', ['operations-view.js','text/javascript; charset=utf-8']],
   ['/logo.webp', ['logo.webp','image/webp']],
@@ -207,22 +210,27 @@ async function api(req, res, path) {
     requireRole(user, 'family');
     return { profile: get('SELECT birthday, language, favorite_service, photo FROM family_profiles WHERE user_id=?', user.id) || {} };
   }
+  if (req.method === 'GET' && path.startsWith('/api/localities/')) {
+    if (!user) fail(401, 'Sign in to continue.');
+    return { localities: areas.knownLocalities(db, path.slice(16)) };
+  }
   if (req.method === 'GET' && path === '/api/dashboard') {
     if (!user) fail(401, 'Sign in to view your dashboard.');
     const requirements = `SELECT r.*, u.name AS family_name FROM requirements r JOIN users u ON u.id=r.family_id`;
-    const enquiries = `SELECT e.*,r.category,r.locality,r.schedule,r.budget,r.budget_unit,r.duration_minutes,u.name AS professional_name
+    const enquiries = `SELECT e.*,r.category,r.city,r.locality,r.avail_days,r.avail_periods,r.schedule,r.budget,r.budget_unit,r.duration_minutes,u.name AS professional_name
       FROM enquiries e JOIN requirements r ON r.id=e.requirement_id JOIN users u ON u.id=e.professional_id`;
+    const decorate = rows => rows.map(row => ({...row, ...areas.decoded(row)}));
     if (user.role === 'family') return {
-      requirements: all(requirements + ' WHERE r.family_id=? ORDER BY r.id DESC', user.id),
+      requirements: decorate(all(requirements + ' WHERE r.family_id=? ORDER BY r.id DESC', user.id)),
       enquiries: all(enquiries + ' WHERE r.family_id=? ORDER BY e.id DESC', user.id)
     };
     if (user.role === 'professional') return {
-      profile: get('SELECT * FROM professionals WHERE user_id=?', user.id) || null,
+      profile: areas.withAreas(db, all('SELECT * FROM professionals WHERE user_id=?', user.id))[0] || null,
       enquiries: all(enquiries + " WHERE e.professional_id=? AND e.status NOT IN ('cancelled') ORDER BY e.id DESC", user.id)
     };
     return {
-      requirements: all(requirements.replace('u.name AS family_name','u.name AS family_name, u.email AS family_email') + ' ORDER BY r.id DESC'),
-      professionals: all('SELECT p.*,u.name,u.email FROM professionals p JOIN users u ON u.id=p.user_id ORDER BY p.user_id DESC'),
+      requirements: decorate(all(requirements.replace('u.name AS family_name','u.name AS family_name, u.email AS family_email') + ' ORDER BY r.id DESC')),
+      professionals: areas.withAreas(db, all('SELECT p.*,u.name,u.email FROM professionals p JOIN users u ON u.id=p.user_id ORDER BY p.user_id DESC')),
       enquiries: all(enquiries + ' ORDER BY e.id DESC'),
       activity: all(`SELECT a.action,a.subject,a.created_at,u.name AS actor_name
         FROM audit a JOIN users u ON u.id=a.actor ORDER BY a.id DESC LIMIT 50`),
@@ -237,16 +245,15 @@ async function api(req, res, path) {
     requireRole(user, 'family');
     const service = field(body,'category',80,true);
     if (service && !categories.includes(service)) fail(400, 'Choose a service category.');
-    const locality = normalizeLocality(field(body,'locality',100,true));
+    const wanted = areas.searchFilter(body);
     const offset = integer(body,'offset',1000000);
-    const conditions = `p.approved=1 AND p.visible=1 AND p.directory_consent_at IS NOT NULL
-      AND (?='' OR p.category=?) AND (?='' OR normalize_locality(p.locality)=?)`;
-    const params = [service,service,locality,locality];
-    const total = get(`SELECT count(*) AS total FROM professionals p WHERE ${conditions}`, ...params).total;
-    const professionals = all(`SELECT p.user_id AS id,u.name,p.category,p.locality,p.experience,p.skills,p.availability
-      FROM professionals p JOIN users u ON u.id=p.user_id WHERE ${conditions}
-      ORDER BY p.user_id DESC LIMIT 12 OFFSET ?`, ...params,offset);
-    return {professionals,total,offset,hasMore:offset + professionals.length < total};
+    // Area and availability rules live in areas.mjs; pilot volumes allow filtering after the SQL query.
+    const matches = areas.withAreas(db, all(`SELECT p.user_id AS id,u.name,p.category,p.city,p.locality,p.experience,p.skills,
+      p.availability,p.avail_days,p.avail_periods FROM professionals p JOIN users u ON u.id=p.user_id
+      WHERE p.approved=1 AND p.visible=1 AND p.directory_consent_at IS NOT NULL AND (?='' OR p.category=?)
+      ORDER BY p.user_id DESC`, service, service), 'id').filter(profile => areas.profileMatches(profile, wanted));
+    const professionals = matches.slice(offset, offset + 12).map(({avail_days, avail_periods, ...profile}) => profile);
+    return {professionals,total:matches.length,offset,hasMore:offset + professionals.length < matches.length};
   }
   if (path === '/api/account/profile') {
     requireRole(user, 'family');
@@ -359,9 +366,11 @@ async function api(req, res, path) {
   }
   if (path === '/api/requirements') {
     requireRole(user, 'family');
+    const area = areas.requestArea(body);
     transaction(() => {
-      const result = run('INSERT INTO requirements(family_id,category,locality,schedule,budget,details,budget_unit,duration_minutes) VALUES (?,?,?,?,?,?,?,?)',
-        user.id, category(body), field(body,'locality',100), field(body,'schedule',180),
+      const result = run(`INSERT INTO requirements(family_id,category,city,locality,avail_days,avail_periods,schedule,budget,details,budget_unit,duration_minutes)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+        user.id, category(body), area.city, area.locality, area.avail_days, area.avail_periods, field(body,'schedule',180),
         integer(body,'budget',1000000), field(body,'details',1200,true),
         rateUnit(body,'budget_unit'), visitDuration(body));
       audit(user.id,'requirement_submitted',result.lastInsertRowid);
@@ -369,16 +378,18 @@ async function api(req, res, path) {
   } else if (path === '/api/profile') {
     requireRole(user, 'professional');
     if (body.consent !== true) fail(400, 'Consent is required to save your profile.');
+    const area = areas.profileArea(body);
     transaction(() => {
       run(`INSERT INTO professionals(user_id,category,locality,experience,skills,availability,charges,charges_unit,consent_at,visible,approved,directory_consent_at) VALUES (?,?,?,?,?,?,?,?,?,?,0,?)
         ON CONFLICT(user_id) DO UPDATE SET category=excluded.category,locality=excluded.locality,
         experience=excluded.experience,skills=excluded.skills,availability=excluded.availability,
         charges=excluded.charges,charges_unit=excluded.charges_unit,consent_at=excluded.consent_at,visible=excluded.visible,approved=0,
         directory_consent_at=excluded.directory_consent_at`,
-        user.id, category(body), field(body,'locality',100), integer(body,'experience',80),
+        user.id, category(body), area.locality, integer(body,'experience',80),
         field(body,'skills',450), field(body,'availability',180), integer(body,'charges',1000000), rateUnit(body,'charges_unit'),
         new Date().toISOString(), body.visible === true ? 1 : 0,
         body.directoryConsent === true ? new Date().toISOString() : null);
+      areas.storeProfileArea(db, user.id, area);
       audit(user.id,'professional_profile_saved',user.id);
     });
   } else if (path === '/api/admin/review') {
@@ -393,11 +404,11 @@ async function api(req, res, path) {
     const id = integer(body,'id',Number.MAX_SAFE_INTEGER);
     transaction(() => {
       const requirement = get('SELECT * FROM requirements WHERE id=?', id);
-      const profile = get('SELECT * FROM professionals WHERE user_id=?', integer(body,'professional',Number.MAX_SAFE_INTEGER));
+      const profile = areas.withAreas(db, all('SELECT * FROM professionals WHERE user_id=?', integer(body,'professional',Number.MAX_SAFE_INTEGER)))[0];
       if (!requirement || !active.has(requirement.status)) fail(409, 'This request cannot receive a new introduction.');
       if (!profile?.approved || !profile.visible || profile.category !== requirement.category ||
-          normalizeLocality(profile.locality) !== normalizeLocality(requirement.locality)) {
-        fail(409, 'Choose an approved, available profile in the same service and locality.');
+          !areas.profileMatches(profile, requirement)) {
+        fail(409, 'Choose an approved, available profile in the same service and locality, with overlapping availability.');
       }
       const result = run('INSERT INTO enquiries(requirement_id,professional_id) VALUES (?,?)', id, profile.user_id);
       run("UPDATE requirements SET status='requested' WHERE id=?", id);

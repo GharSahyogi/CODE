@@ -3,9 +3,9 @@ import { setupHomepage, homeNavigation } from './homepage.js';
 import { createApiClient } from './api-client.js';
 import { services } from './services.js';
 import { foundingAdmin } from './founding-admin.js';
-import { escape, field, form, panel } from './components.js';
+import { escape, field, form, panel, area, areaFields, formBody } from './components.js';
 import { findServices, serviceDirectory, serviceIcon, servicePage, serviceUrl } from './catalogue-view.js';
-import { localityPreference, requestArea, setupLocation } from './location.js';
+import { localityPreference, preferredArea, setupLocation } from './location.js';
 import { familyActivity, familyNavigation, familyOverview, requestView } from './family-view.js';
 import { foundingFeed, operationsView, professionalView, updateOperations } from './operations-view.js';
 
@@ -25,7 +25,8 @@ let toastTimer;
 let afterAuth;
 let directoryOffset = 0;
 let directoryRevision = 0;
-let directoryQuery = {category:'',locality:''};
+let directoryQuery = {category:'',city:'',locality:''};
+const localityOptions = new Map();
 
 function notify(message, type = 'info') {
   clearTimeout(toastTimer);
@@ -231,8 +232,8 @@ async function dashboard(view = 'dashboard') {
   }
 }
 
-function openRequest(category = '', locality = requestArea()) {
-  workspace('New support request',requestView(category,categories,locality));
+function openRequest(category = '', place) {
+  workspace('New support request',requestView(category,categories,place?.city || place?.locality ? place : preferredArea()));
   familyNavigation(main,'dashboard');
 }
 
@@ -297,7 +298,7 @@ async function profilePhoto(file) {
 async function directory(reset = true) {
   if (reset) {
     directoryOffset = 0;
-    directoryQuery = {category:'',locality:requestArea()};
+    directoryQuery = {category:'',...preferredArea()};
     workspace('Browse professionals',`<form data-directory-form class="directory-search-panel">
       <fieldset class="directory-service-chips"><legend>Choose a service</legend>
         ${['', ...services.map(service => service.name)].map(name => `<label>
@@ -305,10 +306,10 @@ async function directory(reset = true) {
           <span>${escape(name || 'All services')}</span></label>`).join('')}
       </fieldset>
       <div class="directory-filters">
-        ${field('Locality or PIN code','locality',directoryQuery.locality,'search','maxlength="100"')}
+        ${areaFields(directoryQuery,{required:false})}
         <button class="btn btn-primary">Find professionals</button><button type="button" class="btn btn-ghost" data-action="directory-clear">Clear filters</button>
       </div>
-      <p class="muted">Enter the full area as listed on the profile or clear the location to see all areas. Profiles are shared with consent and reviewed by our team. Identity and background checks are separate.</p>
+      <p class="muted">Choose a city to see everyone there, or add a locality to see professionals who serve it. Profiles are shared with consent and reviewed by our team. Identity and background checks are separate.</p>
       </form>
       <p role="status" data-directory-count></p><div class="directory-grid" data-directory-results></div>
       <div class="actions directory-pagination"><button class="btn btn-secondary" data-action="directory-prev" hidden>Previous</button><button class="btn btn-secondary" data-action="directory-next" hidden>Next</button></div>`);
@@ -329,11 +330,11 @@ async function directory(reset = true) {
     if (!results.isConnected || revision !== directoryRevision) return;
     count.textContent = data.total ? `Showing ${directoryOffset + 1}–${directoryOffset + data.professionals.length} of ${data.total} profiles` : 'No profiles match these filters.';
     results.innerHTML = data.professionals.map(p => `<article class="directory-card">
-      <h2>${escape(p.name)}</h2><p>${escape(p.category)} · ${escape(p.locality)} · ${p.experience} years of experience</p>
+      <h2>${escape(p.name)}</h2><p>${escape(p.category)} · ${area({...p,locality:p.localities.join(', ') || p.locality})} · ${p.experience} years of experience</p>
       <p>${escape(p.skills)}</p><p><strong>Availability shared by professional:</strong> ${escape(p.availability)}</p>
-      <button class="btn btn-secondary" data-action="directory-request" data-category="${escape(p.category)}" data-locality="${escape(p.locality)}">Request support in this area</button>
+      <button class="btn btn-secondary" data-action="directory-request" data-category="${escape(p.category)}" data-city="${escape(p.city || '')}" data-locality="${escape(directoryQuery.locality || (p.city ? p.localities[0] : p.locality) || '')}">Request support in this area</button>
       </article>`).join('') || `<div class="directory-empty"><p>Try another area or send a request so our team can help you look.</p>
-      <button class="btn btn-secondary" data-action="directory-request" data-category="${escape(directoryQuery.category)}" data-locality="${escape(directoryQuery.locality)}">Request care</button></div>`;
+      <button class="btn btn-secondary" data-action="directory-request" data-category="${escape(directoryQuery.category)}" data-city="${escape(directoryQuery.city)}" data-locality="${escape(directoryQuery.locality)}">Request care</button></div>`;
     previous.hidden = directoryOffset === 0;
     next.hidden = !data.hasMore;
   } catch (error) {
@@ -346,7 +347,7 @@ async function directory(reset = true) {
   }
 }
 function applyDirectoryFilters(formElement) {
-  directoryQuery = Object.fromEntries(new FormData(formElement));
+  directoryQuery = formBody(formElement);
   directoryOffset = 0;
   return directory(false);
 }
@@ -362,8 +363,23 @@ document.addEventListener('input', event => {
   operations.search[group] = event.target.value;
   updateOperations(main,operations);
 });
+// Suggest localities already served in the chosen city so families and professionals spell them alike.
+async function suggestLocalities(formElement) {
+  const list = formElement?.querySelector('[data-locality-options]');
+  const city = formElement?.elements.city?.value;
+  if (!list || !user) return;
+  if (!city) { list.replaceChildren(); return; }
+  if (!localityOptions.has(city)) localityOptions.set(city, api('localities/' + city).then(data => data.localities, () => []));
+  const names = await localityOptions.get(city);
+  if (formElement.elements.city.value !== city) return;
+  list.replaceChildren(...names.map(name => Object.assign(document.createElement('option'), {value:name})));
+}
+document.addEventListener('focusin', event => {
+  if (event.target.matches('[name="locality"], [name="localities"]')) void suggestLocalities(event.target.form);
+});
 document.addEventListener('change', event => {
-  if (event.target.matches('[data-directory-form] [name="category"]')) void applyDirectoryFilters(event.target.form);
+  if (event.target.matches('[data-directory-form] [name="category"], [data-directory-form] [name="city"]')) void applyDirectoryFilters(event.target.form);
+  if (event.target.matches('[data-city-select]')) void suggestLocalities(event.target.form);
 });
 document.addEventListener('click', async event => {
   const section = event.target.closest('[data-operations-section]');
@@ -428,7 +444,7 @@ document.addEventListener('click', async event => {
   }
   button.disabled = true;
   try {
-    const {action: intent, category, locality, api: path, id, status, approved} = button.dataset;
+    const {action: intent, category, city, locality, api: path, id, status, approved} = button.dataset;
     const wantsRequest = ['new-family-request','request-service','directory-request'].includes(intent) ||
       (intent === 'family' && (category || button.hasAttribute('data-open-request')));
     if (path) {
@@ -440,7 +456,7 @@ document.addEventListener('click', async event => {
       location.assign('/');
     } else if (intent === 'founding-admin' && user?.role === 'admin') await foundingAdmin(workspace);
     else if (intent === 'refresh-dashboard' && user?.role === 'admin') { await dashboard(); notify('Dashboard refreshed.','success'); }
-    else if (wantsRequest && user?.role === 'family') openRequest(category,locality);
+    else if (wantsRequest && user?.role === 'family') openRequest(category,{city,locality});
     else if (wantsRequest && user) notify('Sign in with a family account to request support.','info');
     else if (intent === 'professional' && user && user.role !== 'professional') notify('Sign out to create a professional account.','info');
     else if (intent === 'account' && user) await accountSettings();
@@ -449,6 +465,7 @@ document.addEventListener('click', async event => {
     else if (intent === 'directory-clear') {
       const filters = main.querySelector('[data-directory-form]');
       filters.elements.category.value = '';
+      filters.elements.city.value = '';
       filters.elements.locality.value = '';
       await applyDirectoryFilters(filters);
     } else if (intent === 'directory-retry') await directory(false);
@@ -460,7 +477,7 @@ document.addEventListener('click', async event => {
       results.focus();
     } else if (user) await dashboard(main.querySelector('.family-activity') ? 'family-activity' : 'dashboard');
     else {
-      afterAuth = wantsRequest ? {category,locality} : undefined;
+      afterAuth = wantsRequest ? {category,place:{city,locality}} : undefined;
       auth(intent === 'login' ? null : intent === 'professional' ? 'professional' : 'family');
     }
   } catch (error) { notify(error.message,'error'); }
@@ -478,8 +495,7 @@ document.addEventListener('submit',async event => {
   event.preventDefault();
   const submit = element.querySelector('button[type="submit"]');
   const error = element.querySelector('.error');
-  const body = Object.fromEntries(new FormData(element));
-  for (const input of element.querySelectorAll('input[type="checkbox"][name]')) body[input.name] = input.checked;
+  const body = formBody(element);
   submit.disabled = true;
   error.hidden = true;
   try {
@@ -503,7 +519,7 @@ document.addEventListener('submit',async event => {
     else {
       const request = signedIn && user.role === 'family' ? afterAuth : undefined;
       document.querySelector('#auth-dialog')?.close();
-      if (request) openRequest(request.category,request.locality);
+      if (request) openRequest(request.category,request.place);
       else if (signedIn && user.role === 'family') {
         if (location.pathname !== '/' || location.hash) {
           location.assign('/');
@@ -544,11 +560,15 @@ const promptForLocation = setupLocation(() => {
   updateRequestArea();
   const directoryForm = main.querySelector('[data-directory-form]');
   if (directoryForm) {
-    directoryForm.elements.locality.value = requestArea();
+    Object.assign(directoryForm.elements.city, {value:preferredArea().city});
+    directoryForm.elements.locality.value = preferredArea().locality;
     void applyDirectoryFilters(directoryForm);
   }
   const field = main.querySelector('#customer-request [name="locality"]');
-  if (field && field.value === field.defaultValue) field.defaultValue = field.value = requestArea();
+  if (field && field.value === field.defaultValue) {
+    field.defaultValue = field.value = preferredArea().locality;
+    field.form.elements.city.value = preferredArea().city;
+  }
 });
 for (const id of ['toggle-menu','toggle-search']) {
   const toggle = document.getElementById(id);

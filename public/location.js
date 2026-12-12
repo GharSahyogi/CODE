@@ -1,3 +1,5 @@
+import { cityFromText } from './areas.js';
+
 const cityKey = 'catalogueCity';
 const localityKey = 'catalogueLocality';
 
@@ -6,7 +8,7 @@ function preference(key) {
 }
 
 export const localityPreference = () => preference(localityKey) || preference(cityKey);
-export const requestArea = () => [preference(localityKey), preference(cityKey)].filter(Boolean).join(', ').slice(0, 100);
+export const preferredArea = () => ({city:cityFromText(preference(cityKey)), locality:preference(localityKey).slice(0, 100)});
 
 // These approximate city areas are used only to suggest a city after consent.
 const metros = [
