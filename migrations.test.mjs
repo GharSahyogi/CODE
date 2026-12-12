@@ -12,6 +12,8 @@ test('migrations build the schema on a new database and are idempotent', () => {
   assert.equal(version(db), migrations.length);
   assert.ok(columns(db, 'professionals').includes('directory_consent_at'));
   assert.ok(columns(db, 'requirements').includes('duration_minutes'));
+  assert.ok(columns(db, 'users').includes('email_verified_at'));
+  assert.ok(columns(db, 'verification_codes').includes('code_hash'));
   const schema = db.prepare('SELECT sql FROM sqlite_master ORDER BY name').all();
   migrate(db);
   assert.deepEqual(db.prepare('SELECT sql FROM sqlite_master ORDER BY name').all(), schema);

@@ -5,12 +5,15 @@ import { fail } from './src/http.mjs';
 import { createApi } from './src/api.mjs';
 import { servePublic } from './src/static.mjs';
 import { foundingCampaign } from './founding.mjs';
+import { createDelivery } from './src/delivery.mjs';
 
 // Opening the database applies pending schema migrations (src/migrations.mjs).
 const database = openDatabase(process.env.DB_PATH || 'data/pilot.sqlite');
 const founding = foundingCampaign(database.db, database.transaction);
 await bootstrapAdmin(database);
-const api = createApi({ ...database, founding });
+// Sends one-time codes. Tests read the stub adapter's outbox.
+export const delivery = createDelivery();
+const api = createApi({ ...database, founding, delivery });
 
 export async function handleRequest(req, res) {
   res.setHeader('X-Content-Type-Options','nosniff');
