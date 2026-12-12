@@ -42,7 +42,7 @@ The existing introduction workflow is prototype functionality. Direct booking an
 - Added budget and rate periods plus optional visit duration throughout the introduction workflow. Legacy values remain unspecified. No commercial prices are assumed.
 - Added structured cities, served localities and weekly day/time-of-day availability for profiles and requests, with migration of existing area text and matching on city, locality and overlapping availability. Launch cities remain an open decision. Calendar reservations and recurring schedules still require a booking model.
 - Add a booking lifecycle, cancellation rules and service completion records after introductions. Agree pricing and refund rules before integrating payments.
-- Add persistent notifications, followed by email/SMS and mobile push delivery with retries.
+- Added persistent in-app notifications for request, introduction, approval, cancellation and withdrawal events (Updates in the web navigation). Next: email/SMS and mobile push delivery with retries.
 
 ## 3. Android and iOS — after API/account foundation
 

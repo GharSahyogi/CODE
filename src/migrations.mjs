@@ -108,6 +108,17 @@ export const migrations = [
       addColumnIfMissing(db, 'sessions', 'client', 'TEXT');
       addColumnIfMissing(db, 'sessions', 'device', 'TEXT');
     }
+  },
+  {
+    // In-app notifications (src/notifications.mjs). Removed with their account.
+    name: 'notifications',
+    up(db) {
+      db.exec(`CREATE TABLE IF NOT EXISTS notifications (
+        id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        kind TEXT NOT NULL, subject INTEGER NOT NULL, created_at INTEGER NOT NULL, read_at INTEGER
+      );
+      CREATE INDEX IF NOT EXISTS notifications_user ON notifications(user_id, id);`);
+    }
   }
 ];
 

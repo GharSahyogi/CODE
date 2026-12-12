@@ -1,9 +1,11 @@
 import { fail } from '../http.mjs';
 import { requireRole } from '../auth.mjs';
+import { notifier } from '../notifications.mjs';
 import { category, field, integer, rateUnit } from '../validation.mjs';
 import { profileArea, storeProfileArea } from '../areas.mjs';
 
-export function professionalRoutes({ db, run, audit, transaction }) {
+export function professionalRoutes({ db, get, all, run, audit, transaction }) {
+  const notices = notifier({ get, all, run });
   return {
     'POST /api/profile': ({ body, user }) => {
       requireRole(user, 'professional');
@@ -28,8 +30,15 @@ export function professionalRoutes({ db, run, audit, transaction }) {
       requireRole(user, 'admin');
       const id = integer(body,'id',Number.MAX_SAFE_INTEGER);
       transaction(() => {
+        const was = get('SELECT approved FROM professionals WHERE user_id=?', id);
         if (!run('UPDATE professionals SET approved=? WHERE user_id=?', body.approved === true ? 1 : 0, id).changes) fail(404, 'Profile unavailable.');
+        if (body.approved === true && !was.approved) notices.notify(id, 'profile_approved', id);
         if (body.approved !== true) {
+          for (const { id: enquiry, family_id } of all(`SELECT e.id, r.family_id FROM enquiries e JOIN requirements r ON r.id=e.requirement_id
+            WHERE e.professional_id=? AND e.status IN ('accepted','family_accepted')`, id)) {
+            // Families only knew about introductions the professional had accepted.
+            notices.notify(family_id, 'introduction_withdrawn', enquiry);
+          }
           // Withdraw unfinished introductions so each family's request can be introduced again.
           run(`UPDATE requirements SET status='submitted' WHERE id IN (SELECT requirement_id FROM enquiries
             WHERE professional_id=? AND status IN ('requested','accepted','family_accepted'))`, id);

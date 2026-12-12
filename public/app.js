@@ -238,9 +238,30 @@ function recoverPassword(dialog, email = '', codeSent = false) {
 async function refresh() {
   ({user,categories} = await api('session'));
   nav.innerHTML = user
-    ? `<span class="role-chip">${escape(user.name)} · ${escape(user.role)}</span><button class="btn btn-secondary" data-action="dashboard">Dashboard</button><button class="btn btn-ghost" data-action="account">Account</button><button class="btn btn-ghost" data-action="logout">Sign out</button>`
+    ? `<span class="role-chip">${escape(user.name)} · ${escape(user.role)}</span><button class="btn btn-secondary" data-action="dashboard">Dashboard</button><button class="btn btn-ghost" data-action="notifications" data-notification-count>Updates</button><button class="btn btn-ghost" data-action="account">Account</button><button class="btn btn-ghost" data-action="logout">Sign out</button>`
     : homeNavigation;
   if (user?.role === 'admin') nav.insertAdjacentHTML('afterbegin','<button class="btn btn-ghost" data-action="founding-admin">Founding 100</button>');
+  if (user) api('notifications').then(({unread}) => showUnread(unread)).catch(() => {});
+}
+
+function showUnread(unread) {
+  const button = nav.querySelector('[data-notification-count]');
+  if (!button) return;
+  button.textContent = unread ? `Updates (${unread > 99 ? "99+" : unread})` : "Updates";
+  button.setAttribute("aria-label", unread ? `Updates, ${unread} unread` : "Updates");
+}
+
+const noticeTime = time => new Intl.DateTimeFormat('en-IN', {dateStyle:'medium', timeStyle:'short'}).format(time);
+async function notificationsView() {
+  const {notifications, unread} = await api('notifications');
+  showUnread(unread);
+  workspace('Updates', (unread ? `<form data-api="notifications/read" data-message="All updates marked as read.">
+      <p class="error" role="alert" hidden></p><button class="btn btn-secondary" type="submit">Mark all as read</button></form>` : '') +
+    (notifications.length ? panel('Recent updates', `<ul class="notification-list">${notifications.map(item => `<li class="row" ${item.read_at ? '' : 'data-unread'}>
+      <p>${item.read_at ? '' : '<span class="status" data-status="requested">New</span> '}${escape(item.message)}</p>
+      <p class="muted"><time datetime="${new Date(item.created_at).toISOString()}">${escape(noticeTime(item.created_at))}</time></p>
+      <button type="button" class="btn btn-ghost" data-action="dashboard">Open dashboard</button></li>`).join('')}</ul>`)
+      : '<p class="muted">You have no updates yet. News about your requests and introductions will appear here.</p>'));
 }
 
 async function dashboard(view = 'dashboard') {
@@ -510,6 +531,7 @@ document.addEventListener('click', async event => {
     else if (wantsRequest && user) notify('Sign in with a family account to request support.','info');
     else if (intent === 'professional' && user && user.role !== 'professional') notify('Sign out to create a professional account.','info');
     else if (intent === 'account' && user) await accountSettings();
+    else if (intent === 'notifications' && user) await notificationsView();
     else if (intent === 'family-activity' && user?.role === 'family') await dashboard('family-activity');
     else if (intent === 'directory' && user?.role === 'family') await directory();
     else if (intent === 'directory-clear') {
@@ -572,6 +594,7 @@ document.addEventListener('submit',async event => {
       sessionStorage.removeItem('foundingReturn');
       if (back?.startsWith('/founding-100#') || back === '/founding-100') { location.assign(back); return; }
     }
+    if (path === 'notifications/read') { await notificationsView(); notify(element.dataset.message,'success'); return; }
     if (path.startsWith('account/')) await accountSettings();
     else {
       const request = signedIn && user.role === 'family' ? afterAuth : undefined;
