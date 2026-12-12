@@ -319,6 +319,13 @@ async function accountSettings() {
           'Verify email','Email verified.'))}
     ${panel('Signed-in devices',deviceList(sessions) + (sessions.some(item => !item.current)
       ? form('account/revoke-sessions','','Sign out all other devices','Other sessions signed out.') : ''))}
+    ${account.role === 'admin' ? '' : panel('Delete account',
+      `<p>This signs you out everywhere and removes your sign-in, contact details${family ? ', profile and photo' : ' and profile details'}. 
+      Open ${family ? 'requests are cancelled' : 'introductions are withdrawn'}. Past requests and introductions stay in our records without your name. This cannot be undone.</p>` +
+      form('account/delete',
+        field('Your password','password','','password','required maxlength="128" autocomplete="current-password"') +
+        field('Type DELETE to confirm','confirm','','text','required pattern="DELETE" autocomplete="off"'),
+        'Delete my account','Your account was deleted.'))}
   </div>`;
   workspace(family ? 'Your profile' : 'Account settings', family
     ? `<div class="account-profile-banner"><div class="account-avatar">${photo}</div>
@@ -594,6 +601,7 @@ document.addEventListener('submit',async event => {
       sessionStorage.removeItem('foundingReturn');
       if (back?.startsWith('/founding-100#') || back === '/founding-100') { location.assign(back); return; }
     }
+    if (path === 'account/delete') { location.assign('/'); return; }
     if (path === 'notifications/read') { await notificationsView(); notify(element.dataset.message,'success'); return; }
     if (path.startsWith('account/')) await accountSettings();
     else {

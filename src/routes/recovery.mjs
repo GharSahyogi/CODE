@@ -83,7 +83,7 @@ export function recoveryRoutes({get, run, transaction, audit, delivery, limit = 
     // Same response whether or not the account exists, to avoid revealing accounts.
     'POST /api/password/forgot': async ({body, req}) => {
       limit(req);
-      const account = get('SELECT id,email FROM users WHERE email=?', readEmail(body));
+      const account = get('SELECT id,email FROM users WHERE email=? AND deleted_at IS NULL', readEmail(body));
       if (account) {
         // Do not reveal account existence through the provider's response time.
         void issue(account, 'password_reset').catch(error => console.error('Password reset delivery failed.', error.message));
