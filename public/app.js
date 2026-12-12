@@ -3,7 +3,7 @@ import { createApiClient } from './api-client.js';
 import { services } from './services.js';
 import { foundingAdmin } from './founding-admin.js';
 import { escape, field, form, panel } from './components.js';
-import { findServices, serviceIcon, servicePage, serviceUrl } from './catalogue-view.js';
+import { findServices, serviceDirectory, serviceIcon, servicePage, serviceUrl } from './catalogue-view.js';
 import { localityPreference, requestArea, setupLocation } from './location.js';
 import { familyActivity, familyNavigation, familyOverview, requestView } from './family-view.js';
 import { foundingFeed, operationsView, professionalView, updateOperations } from './operations-view.js';
@@ -12,6 +12,7 @@ const api = createApiClient();
 const main = document.querySelector('#main');
 const nav = document.querySelector('#nav');
 const landing = main.innerHTML;
+const initialTitle = document.title;
 setupHomepage(main, nav);
 const search = document.querySelector('#header-search');
 const suggestions = document.querySelector('#service-suggestions');
@@ -54,6 +55,40 @@ function updateServiceIsland() {
     else link.removeAttribute('aria-current');
   }
 }
+
+function renderServiceDestination(focusHeading) {
+  const service = services.find(item => serviceUrl(item.id) === location.pathname);
+  const catalogue = location.pathname === '/services';
+  search.value = new URLSearchParams(location.search).get('q') || '';
+  closeSuggestions();
+  render(service ? servicePage(service) : catalogue ? serviceDirectory('h1') : landing, false);
+  document.title = service ? service.name + ' | GharSahyogi' : catalogue ? 'Our services | GharSahyogi' : initialTitle;
+  const catalogueInput = main.querySelector('[data-catalogue-search] input');
+  if (catalogueInput) catalogueInput.value = search.value;
+  filterCatalogue();
+  if (!focusHeading) return;
+  window.scrollTo({top: 0, behavior: 'instant'});
+  const heading = main.querySelector('h1');
+  if (heading) {
+    heading.tabIndex = -1;
+    heading.focus({preventScroll: true});
+  }
+}
+
+serviceIsland.addEventListener('click', event => {
+  const link = event.target.closest('a[href]');
+  if (!link || event.defaultPrevented || event.button !== 0 ||
+      event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  if (link.href === location.href) return;
+  if (!history.state?.careNavigation) history.replaceState({...history.state, careNavigation: true}, '');
+  history.pushState({careNavigation: true}, '', link.pathname);
+  renderServiceDestination(true);
+});
+
+window.addEventListener('popstate', event => {
+  if (event.state?.careNavigation) renderServiceDestination(false);
+});
 
 function updateRequestArea() {
   const area = localityPreference();
