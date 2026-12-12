@@ -18,11 +18,25 @@ export async function jsonBody(req) {
   return value;
 }
 
+// Behind Railway's edge every connection comes from the proxy, so the socket
+// address is shared by all visitors. The edge sets X-Real-IP and replaces any
+// copy the caller sent, so it is trusted on Railway or when TRUST_PROXY=1.
+export function clientAddress(req, env = process.env) {
+  const socket = req.socket?.remoteAddress || 'unknown';
+  if (env.TRUST_PROXY !== '1' && !env.RAILWAY_ENVIRONMENT) return socket;
+  const real = req.headers?.['x-real-ip'];
+  if (typeof real === 'string' && /^[0-9a-fA-F:.]{2,45}$/.test(real.trim())) return real.trim();
+  // Otherwise use the hop the trusted proxy appended, never the caller's own entries.
+  const forwarded = req.headers?.['x-forwarded-for'];
+  const last = typeof forwarded === 'string' ? forwarded.split(',').at(-1).trim() : '';
+  return /^[0-9a-fA-F:.]{2,45}$/.test(last) ? last : socket;
+}
+
 const attempts = new Map();
 export function limitAuth(req) {
   const now = Date.now();
   for (const [address, attempt] of attempts) if (attempt.until <= now) attempts.delete(address);
-  const address = req.socket.remoteAddress;
+  const address = clientAddress(req);
   const attempt = attempts.get(address) ?? { count: 0, until: now + 60_000 };
   attempts.set(address, attempt);
   if (++attempt.count > 20) fail(429, 'Too many attempts. Try again in a minute.');
