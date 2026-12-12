@@ -5,7 +5,7 @@
 - Cancellation, replacement, refunds and entitlement rules.
 - Identity/background verification criteria and actual completed checks.
 - Staff salary and payroll rules.
-- SMS and payment providers remain open. Email verification and password reset use Kula Mail.
+- SMS and payment providers remain open. Email verification and password reset use Resend.
 - Privacy and terms approval, retention periods and support ownership.
 - Managed PostgreSQL, staging/production hosting and monitoring ownership.
 - Licensed/original photographs.

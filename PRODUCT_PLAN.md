@@ -36,7 +36,7 @@ The existing introduction workflow is prototype functionality. Direct booking an
 
 ## 2. Launch account and operational workflows — in progress
 
-- Email verification and password recovery use Kula Mail with 15-minute single-use codes and attempt limits. Phone verification remains pending.
+- Email verification and password recovery use Resend with 15-minute single-use codes and attempt limits. Phone verification remains pending.
 - Added account name settings, current-password-verified password changes and revocation of other web/mobile sessions. Remaining: device session listing, account deletion and data retention controls.
 - Define and implement professional verification, safeguarding, incident reporting and support handling with the operations team.
 - Added budget and rate periods plus optional visit duration throughout the introduction workflow. Legacy values remain unspecified. No commercial prices are assumed.

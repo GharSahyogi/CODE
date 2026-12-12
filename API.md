@@ -50,7 +50,7 @@ These endpoints need no session and use the authentication attempt limit:
 
 Codes expire after 15 minutes, work once, are stored only as hashes, and stop working after 5 wrong guesses. Requesting a new code replaces the previous one. Reset and verification codes are separate.
 
-Set KULA_API_KEY on the server to use Kula Mail for both code flows. DELIVERY_PROVIDER=kula requires the key at startup. The local stub is disabled on Railway, with secure cookies or in production. The reset request always returns the same acknowledgement, even if delivery fails.
+Set RESEND_API_KEY on the server to use Resend for both code flows. DELIVERY_PROVIDER=resend requires the key at startup. The local stub is disabled on Railway, with secure cookies or in production. The reset request always returns the same acknowledgement, even if delivery fails.
 
 ## Founding 100
 

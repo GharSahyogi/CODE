@@ -20,35 +20,35 @@ function stubAdapter({log = console.log, production = process.env.NODE_ENV === '
   };
 }
 
-function kulaAdapter({
-  apiKey = process.env.KULA_API_KEY?.trim(),
-  from = process.env.KULA_FROM?.trim() || 'GharSahyogi <no-reply@gharsahyogi.in>',
+function resendAdapter({
+  apiKey = process.env.RESEND_API_KEY?.trim(),
+  from = process.env.RESEND_FROM?.trim() || 'GharSahyogi <no-reply@gharsahyogi.in>',
   request = fetch
 } = {}) {
-  if (!apiKey) throw new Error('KULA_API_KEY is required for Kula delivery.');
+  if (!apiKey) throw new Error('RESEND_API_KEY is required for Resend delivery.');
   return {
-    name: 'kula',
+    name: 'resend',
     async send({to, purpose, code, minutes}) {
-      // Kula accepts display names. Account addresses must be single, bare mailboxes.
+      // Resend accepts display names. Account addresses must be single, bare mailboxes.
       if (!/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(to)) throw new Error('Invalid recipient.');
       const subject = purpose === 'password_reset'
         ? 'Reset your GharSahyogi password' : 'Verify your GharSahyogi email address';
-      const response = await request('https://api.kulamail.com/v1/emails', {
+      const response = await request('https://api.resend.com/emails', {
         method: 'POST',
         redirect: 'error',
         signal: AbortSignal.timeout(8000),
         headers: { Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
-        body: JSON.stringify({from, to, subject, text: message({purpose, code, minutes}),
-          track: {opens: false, clicks: false}})
-      }).catch(() => { throw new Error('Kula request failed.'); });
-      await response.body?.cancel();
-      if (!response.ok) throw new Error(`Kula rejected the email (HTTP ${response.status}).`);
+        body: JSON.stringify({from, to: [to], subject, text: message({purpose, code, minutes})})
+      }).catch(() => { throw new Error('Resend request failed.'); });
+      const receipt = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(`Resend rejected the email (HTTP ${response.status}).`);
+      if (typeof receipt?.id !== 'string' || !receipt.id) throw new Error('Resend did not confirm the send.');
     }
   };
 }
 
-const adapters = { stub: stubAdapter, kula: kulaAdapter };
-export function createDelivery({provider = process.env.DELIVERY_PROVIDER || (process.env.KULA_API_KEY ? 'kula' : 'stub'), ...options} = {}) {
+const adapters = { stub: stubAdapter, resend: resendAdapter };
+export function createDelivery({provider = process.env.DELIVERY_PROVIDER || (process.env.RESEND_API_KEY ? 'resend' : 'stub'), ...options} = {}) {
   const adapter = adapters[provider];
   if (!Object.hasOwn(adapters, provider)) throw new Error(`Unknown DELIVERY_PROVIDER "${provider}". Available: ${Object.keys(adapters).join(', ')}.`);
   return adapter(options);
