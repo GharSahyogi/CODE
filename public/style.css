@@ -887,3 +887,45 @@ dialog::backdrop { background: rgb(20 21 20 / 45%); backdrop-filter: blur(4px); 
 @media (max-width: 759px) {
   .family-home-grid, .family-guides { grid-template-columns: 1fr; }
 }
+
+.account-profile-banner {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 22px;
+  margin-block: 16px 20px;
+  border-radius: var(--radius-card);
+  background: var(--mesh-bg);
+  overflow-wrap: anywhere;
+}
+.account-avatar {
+  flex: 0 0 80px;
+  width: 80px;
+  height: 80px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  overflow: hidden;
+  background: white;
+  font-size: 28px;
+  font-weight: 700;
+}
+.account-avatar img { display: block; object-fit: cover; }
+.account-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+.account-security-details { margin-top: 20px; }
+.account-security-details summary {
+  cursor: pointer;
+  padding: 14px 18px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  font-weight: 650;
+}
+.account-security { margin-top: 16px; }
+@media (max-width: 699px) {
+  .account-layout { grid-template-columns: 1fr; }
+}

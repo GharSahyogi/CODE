@@ -195,9 +195,25 @@ function openRequest(category = '', locality = requestArea()) {
   familyNavigation(main,'dashboard');
 }
 
-function accountSettings() {
-  workspace('Account settings', `<p>${escape(user.email)}</p><div class="dashboard-grid">
-    ${panel('Your name',form('account/name',field('Name','name',user.name,'text','required maxlength="80" autocomplete="name"'),'Save name','Name updated.'))}
+async function accountSettings() {
+  const account = user;
+  const family = account.role === 'family';
+  const view = main.firstElementChild;
+  const { profile } = family ? await api('account/profile') : {profile: {}};
+  if (account !== user || view !== main.firstElementChild) return;
+  const photo = profile.photo
+    ? `<img src="data:image/jpeg;base64,${escape(profile.photo)}" width="80" height="80" alt="Your profile photo">`
+    : `<span aria-hidden="true">${escape([...account.name].slice(0,1).join('').toUpperCase())}</span>`;
+  const nameField = field('Name','name',account.name,'text','required maxlength="80" autocomplete="name"');
+  const profileForm = form('account/profile',
+    '<label>Profile photo<input name="photoFile" type="file" accept="image/jpeg,image/png,image/webp"></label>' +
+    (profile.photo ? '<label class="check"><input name="removePhoto" type="checkbox"> Remove current photo</label>' : '') +
+    nameField + field('Birthday (optional)','birthday',profile.birthday || '', 'date','min="1900-01-01" autocomplete="bday"') +
+    field('Preferred language (optional)','language',profile.language || '', 'text','maxlength="60"') +
+    `<label>Favorite service (optional)<select name="favorite_service"><option value="">Choose a service</option>
+      ${categories.map(item => `<option ${profile.favorite_service === item ? 'selected' : ''}>${escape(item)}</option>`).join('')}</select></label>`,
+    'Save profile','Profile saved.');
+  const security = `<div class="dashboard-grid account-security">
     ${panel('Change password',form('account/password',
       field('Current password','currentPassword','','password','required maxlength="128" autocomplete="current-password"') +
       field('New password','newPassword','','password','required minlength="12" maxlength="128" autocomplete="new-password"') +
@@ -205,8 +221,36 @@ function accountSettings() {
       'Change password','Password changed. Other sessions were signed out.'))}
     ${panel('Other sessions','<p>Sign out on your other browsers and devices. This session stays signed in.</p>' +
       form('account/revoke-sessions','','Sign out other sessions','Other sessions signed out.'))}
-  </div>`);
-  if (user.role === 'family') familyNavigation(main,'account');
+  </div>`;
+  workspace(family ? 'Your profile' : 'Account settings', family
+    ? `<div class="account-profile-banner"><div class="account-avatar">${photo}</div>
+      <div><h2>${escape(account.name)}</h2><p>${escape(account.email)}</p></div></div>
+      <div class="account-layout">${panel('Personal details','<p class="muted">Your photo, birthday and preferences are private to your account.</p>' + profileForm)}
+        ${panel('Your care area','<p>Set the area you use to browse professionals and request care.</p><button type="button" class="btn btn-secondary" data-request-area>Choose your request area</button>')}</div>
+      <details class="account-security-details"><summary>Sign-in and security</summary>${security}</details>`
+    : `<p>${escape(account.email)}</p>${panel('Your name',form('account/name',nameField,'Save name','Name updated.'))}${security}`);
+  if (family) familyNavigation(main,'account');
+}
+
+async function profilePhoto(file) {
+  if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 8 * 1024 * 1024) {
+    throw new Error('Choose a JPG, PNG or WebP photo under 8 MB.');
+  }
+  let image;
+  try { image = await createImageBitmap(file); }
+  catch { throw new Error('This photo could not be opened. Try another image.'); }
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 160;
+  const context = canvas.getContext('2d');
+  const side = Math.min(image.width, image.height);
+  context.fillStyle = '#fff';
+  context.fillRect(0,0,160,160);
+  context.drawImage(image,(image.width-side)/2,(image.height-side)/2,side,side,0,0,160,160);
+  image.close();
+  let photo = canvas.toDataURL('image/jpeg',0.75).split(',')[1];
+  if (photo.length > 13200) photo = canvas.toDataURL('image/jpeg',0.42).split(',')[1];
+  if (photo.length > 13200) throw new Error('Choose a less detailed photo.');
+  return photo;
 }
 
 async function directory(reset = true) {
@@ -358,7 +402,7 @@ document.addEventListener('click', async event => {
     else if (wantsRequest && user?.role === 'family') openRequest(category,locality);
     else if (wantsRequest && user) notify('Sign in with a family account to request support.','info');
     else if (intent === 'professional' && user && user.role !== 'professional') notify('Sign out to create a professional account.','info');
-    else if (intent === 'account' && user) accountSettings();
+    else if (intent === 'account' && user) await accountSettings();
     else if (intent === 'family-activity' && user?.role === 'family') await dashboard('family-activity');
     else if (intent === 'directory' && user?.role === 'family') await directory();
     else if (intent === 'directory-clear') {
@@ -399,15 +443,22 @@ document.addEventListener('submit',async event => {
   error.hidden = true;
   try {
     const path = element.dataset.api;
+    if (path === 'account/profile') {
+      const { photoFile, removePhoto } = body;
+      delete body.photoFile;
+      delete body.removePhoto;
+      if (photoFile?.size) body.photo = await profilePhoto(photoFile);
+      else if (removePhoto) body.photo = '';
+    }
     await api(path,body);
     const signedIn = ['login','register'].includes(path);
-    if (signedIn || path === 'account/name') await refresh();
+    if (signedIn || ['account/name','account/profile'].includes(path)) await refresh();
     if (signedIn && user.role === 'family') {
       const back = sessionStorage.getItem('foundingReturn');
       sessionStorage.removeItem('foundingReturn');
       if (back?.startsWith('/founding-100#') || back === '/founding-100') { location.assign(back); return; }
     }
-    if (path.startsWith('account/')) accountSettings();
+    if (path.startsWith('account/')) await accountSettings();
     else {
       const request = signedIn && user.role === 'family' ? afterAuth : undefined;
       document.querySelector('#auth-dialog')?.close();

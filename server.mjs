@@ -18,6 +18,13 @@ db.exec(`
     id INTEGER PRIMARY KEY, email TEXT NOT NULL UNIQUE, name TEXT NOT NULL,
     password TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('family','professional','admin'))
   );
+  CREATE TABLE IF NOT EXISTS family_profiles (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id),
+    birthday TEXT NOT NULL DEFAULT '',
+    language TEXT NOT NULL DEFAULT '',
+    favorite_service TEXT NOT NULL DEFAULT '',
+    photo TEXT NOT NULL DEFAULT ''
+  );
   CREATE TABLE IF NOT EXISTS sessions (
     token TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), expires INTEGER NOT NULL
   );
@@ -176,6 +183,10 @@ async function api(req, res, path) {
     JOIN sessions s ON s.user_id=u.id WHERE s.token=? AND s.expires>?`, session, Date.now());
   if (req.method === 'GET' && path === '/api/catalog') return {services};
   if (req.method === 'GET' && path === '/api/session') return { user: user || null, categories };
+  if (req.method === 'GET' && path === '/api/account/profile') {
+    requireRole(user, 'family');
+    return { profile: get('SELECT birthday, language, favorite_service, photo FROM family_profiles WHERE user_id=?', user.id) || {} };
+  }
   if (req.method === 'GET' && path === '/api/dashboard') {
     if (!user) fail(401, 'Sign in to view your dashboard.');
     const requirements = `SELECT r.*, u.name AS family_name FROM requirements r JOIN users u ON u.id=r.family_id`;
@@ -216,6 +227,40 @@ async function api(req, res, path) {
       FROM professionals p JOIN users u ON u.id=p.user_id WHERE ${conditions}
       ORDER BY p.user_id DESC LIMIT 12 OFFSET ?`, ...params,offset);
     return {professionals,total,offset,hasMore:offset + professionals.length < total};
+  }
+  if (path === '/api/account/profile') {
+    requireRole(user, 'family');
+    const name = field(body, 'name', 80);
+    const birthday = field(body, 'birthday', 10, true);
+    const language = field(body, 'language', 60, true);
+    const favorite = field(body, 'favorite_service', 80, true);
+    if (birthday) {
+      const date = new Date(birthday + 'T00:00:00Z');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(birthday) || !Number.isFinite(date.getTime()) ||
+          date.toISOString().slice(0,10) !== birthday || birthday < '1900-01-01' || date > new Date()) {
+        fail(400, 'Enter a valid birthday.');
+      }
+    }
+    if (favorite && !categories.includes(favorite)) fail(400, 'Choose a listed service.');
+    const photo = body.photo;
+    if (photo !== undefined && photo !== '') {
+      if (typeof photo !== 'string' || photo.length > 13200 || !/^[A-Za-z0-9+/]+={0,2}$/.test(photo)) {
+        fail(400, 'Choose a supported profile photo.');
+      }
+      const bytes = Buffer.from(photo, 'base64');
+      if (bytes.length < 4 || bytes.readUInt16BE(0) !== 0xffd8 || bytes.readUInt16BE(bytes.length - 2) !== 0xffd9) {
+        fail(400, 'Choose a supported profile photo.');
+      }
+    }
+    transaction(() => {
+      run('UPDATE users SET name=? WHERE id=?', name, user.id);
+      run(`INSERT INTO family_profiles(user_id,birthday,language,favorite_service,photo) VALUES (?,?,?,?,coalesce(?, ''))
+        ON CONFLICT(user_id) DO UPDATE SET birthday=excluded.birthday, language=excluded.language,
+        favorite_service=excluded.favorite_service, photo=coalesce(?,family_profiles.photo)`,
+        user.id, birthday, language, favorite, photo ?? null, photo ?? null);
+      audit(user.id, 'account_profile_updated', user.id);
+    });
+    return { ok: true };
   }
   if (['/api/account/name','/api/account/password','/api/account/revoke-sessions'].includes(path)) {
     if (!user) fail(401, 'Sign in to manage your account.');
@@ -380,7 +425,7 @@ async function api(req, res, path) {
 export async function handleRequest(req, res) {
   res.setHeader('X-Content-Type-Options','nosniff');
   res.setHeader('Referrer-Policy','no-referrer');
-  res.setHeader('Content-Security-Policy',"default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
+  res.setHeader('Content-Security-Policy',"default-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
   try {
     const path = new URL(req.url, 'http://localhost').pathname;
     if (req.method === 'GET' && path === '/healthz') {
