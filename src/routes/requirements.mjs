@@ -1,14 +1,17 @@
 import { fail } from '../http.mjs';
 import { requireRole } from '../auth.mjs';
 import { category, field, integer, rateUnit, visitDuration } from '../validation.mjs';
+import { requestArea } from '../areas.mjs';
 
 export function requirementRoutes({ run, audit, transaction }) {
   return {
     'POST /api/requirements': ({ body, user }) => {
       requireRole(user, 'family');
+      const area = requestArea(body);
       transaction(() => {
-        const result = run('INSERT INTO requirements(family_id,category,locality,schedule,budget,details,budget_unit,duration_minutes) VALUES (?,?,?,?,?,?,?,?)',
-          user.id, category(body), field(body,'locality',100), field(body,'schedule',180),
+        const result = run(`INSERT INTO requirements(family_id,category,city,locality,avail_days,avail_periods,schedule,budget,details,budget_unit,duration_minutes)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+          user.id, category(body), area.city, area.locality, area.avail_days, area.avail_periods, field(body,'schedule',180),
           integer(body,'budget',1000000), field(body,'details',1200,true),
           rateUnit(body,'budget_unit'), visitDuration(body));
         audit(user.id,'requirement_submitted',result.lastInsertRowid);

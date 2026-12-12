@@ -1,13 +1,13 @@
 // Introduction workflow: admin introduces -> professional accepts/declines ->
 // family accepts/declines -> admin connects.
-import { normalizeLocality } from '../../public/services.js';
+import { profileMatches, withAreas } from '../areas.mjs';
 import { fail } from '../http.mjs';
 import { requireRole } from '../auth.mjs';
 import { integer } from '../validation.mjs';
 
 const active = new Set(['submitted', 'declined']);
 
-export function introductionRoutes({ get, run, audit, transaction }) {
+export function introductionRoutes({ db, get, all, run, audit, transaction }) {
   function advance({ body, user }, connecting) {
     requireRole(user, connecting ? 'admin' : 'professional');
     const id = integer(body,'id',Number.MAX_SAFE_INTEGER);
@@ -29,11 +29,11 @@ export function introductionRoutes({ get, run, audit, transaction }) {
       const id = integer(body,'id',Number.MAX_SAFE_INTEGER);
       transaction(() => {
         const requirement = get('SELECT * FROM requirements WHERE id=?', id);
-        const profile = get('SELECT * FROM professionals WHERE user_id=?', integer(body,'professional',Number.MAX_SAFE_INTEGER));
+        const profile = withAreas(db, all('SELECT * FROM professionals WHERE user_id=?', integer(body,'professional',Number.MAX_SAFE_INTEGER)))[0];
         if (!requirement || !active.has(requirement.status)) fail(409, 'This request cannot receive a new introduction.');
         if (!profile?.approved || !profile.visible || profile.category !== requirement.category ||
-            normalizeLocality(profile.locality) !== normalizeLocality(requirement.locality)) {
-          fail(409, 'Choose an approved, available profile in the same service and locality.');
+            !profileMatches(profile, requirement)) {
+          fail(409, 'Choose an approved, available profile in the same service and locality, with overlapping availability.');
         }
         const result = run('INSERT INTO enquiries(requirement_id,professional_id) VALUES (?,?)', id, profile.user_id);
         run("UPDATE requirements SET status='requested' WHERE id=?", id);

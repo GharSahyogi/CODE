@@ -1,7 +1,7 @@
 import { serviceIcon, serviceUrl } from './catalogue-view.js';
 import { services } from './services.js';
-import { escape, rate, rateFields, scheduleText, badge, category, field, form, action } from './components.js';
-import { requestArea } from './location.js';
+import { escape, rate, rateFields, scheduleText, badge, category, field, form, action, area, availability, areaFields, availabilityFields } from './components.js';
+import { preferredArea } from './location.js';
 
 function progress(status) {
   const current = {submitted:0, requested:1, accepted:2, family_accepted:2, connected:3}[status];
@@ -27,7 +27,8 @@ function requestCard(request, introductions) {
   return `<article class="request-entry">
     <div class="entry-header"><h3>${escape(request.category)}</h3>${badge(request.status)}</div>
     ${nextSteps[request.status] ? `<p class="family-next-step">${nextSteps[request.status]}</p>` : ''}
-    <p>${escape(request.locality)} · ${scheduleText(request)} · ${rate(request.budget, request.budget_unit)} budget</p>
+    <p>${area(request)} · ${scheduleText(request)} · ${rate(request.budget, request.budget_unit)} budget</p>
+    ${availability(request) ? `<p>Requested times: ${availability(request)}</p>` : ''}
     ${request.details ? `<p>${escape(request.details)}</p>` : ''}
     ${progress(request.status)}
     ${attached.map(item => {
@@ -41,7 +42,7 @@ function requestCard(request, introductions) {
       return `<p class="muted">Introduction: ${badge(item.status)}${name}</p>`;
     }).join('')}
     <div class="family-service-actions">
-      ${['connected','cancelled','declined'].includes(request.status) ? `<button class="btn btn-secondary" data-action="request-service" data-category="${escape(request.category)}" data-locality="${escape(request.locality)}">Request again</button>` : ''}
+      ${['connected','cancelled','declined'].includes(request.status) ? `<button class="btn btn-secondary" data-action="request-service" data-category="${escape(request.category)}" data-city="${escape(request.city || '')}" data-locality="${escape(request.locality)}">Request again</button>` : ''}
       ${['connected','cancelled'].includes(request.status) ? '' :
         action('Cancel request','requirements/cancel',request.id,'data-confirm="Cancel this request and any active introduction?"','ghost')}
     </div>
@@ -81,12 +82,12 @@ export function familyOverview(data) {
       </div>
     </section>
     ${latest ? `<section class="family-current"><div class="entry-header"><h2>Current request</h2>${badge(latest.status)}</div>
-      <p><strong>${escape(latest.category)}</strong> · ${escape(latest.locality)}</p>
+      <p><strong>${escape(latest.category)}</strong> · ${area(latest)}</p>
       <p>${nextSteps[latest.status] || ''}</p>
       <button class="btn btn-secondary" data-action="family-activity">${waiting.has(latest.id) ? 'Review introduction' : 'Track requests'}</button>
     </section>` : `<section class="family-current"><h2>${lastService ? 'Need care again?' : 'Your activity'}</h2>
       <p>${lastService ? `Start another ${escape(lastService.category.toLowerCase())} request.` : 'Track your requests and review introductions here.'}</p>
-      ${lastService ? `<button class="btn btn-secondary" data-action="request-service" data-category="${escape(lastService.category)}" data-locality="${escape(lastService.locality)}">Request again</button>` : '<button class="btn btn-secondary" data-action="family-activity">View activity</button>'}
+      ${lastService ? `<button class="btn btn-secondary" data-action="request-service" data-category="${escape(lastService.category)}" data-city="${escape(lastService.city || '')}" data-locality="${escape(lastService.locality)}">Request again</button>` : '<button class="btn btn-secondary" data-action="family-activity">View activity</button>'}
     </section>`}
   </div>
   <section class="family-section" aria-labelledby="family-services">
@@ -124,11 +125,12 @@ export function familyOverview(data) {
   <div class="family-resources"><a href="/help">Help with your requests</a><a href="/founding-100#step=2">Founding 100 membership</a></div>`;
 }
 
-export function requestView(service, categories, locality = requestArea()) {
+export function requestView(service, categories, place = preferredArea()) {
   const presets = ['Weekdays 9am–1pm','Weekdays 4–8pm','Full-day routine','Weekend hours'];
   const fields = category(service, categories) +
-    field('Locality or PIN code','locality',locality,'text','required maxlength="100"') +
-    field('Days, hours and frequency','schedule','','text','required maxlength="180" placeholder="Example: Weekdays, 3–7 pm"') +
+    areaFields(place) +
+    availabilityFields() +
+    field('Exact hours and frequency','schedule','','text','required maxlength="180" placeholder="Example: Weekdays, 3–7 pm"') +
     `<div class="schedule-chips" aria-label="Add a schedule suggestion">${presets.map(schedule =>
       `<button class="btn btn-secondary" type="button" data-schedule="${schedule}">${schedule}</button>`).join('')}</div>` +
     field('Minutes per visit (optional)','duration_minutes','','number','min="1" max="1440" step="1" placeholder="Example: 90"') +

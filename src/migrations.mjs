@@ -4,6 +4,8 @@
 // created at startup, so they are written to be safe on databases created before
 // this file existed (user_version 0, tables and some columns already present).
 
+import { createAreaSchema, backfillAreas } from './areas.mjs';
+
 function addColumnIfMissing(db, table, column, type) {
   if (!db.prepare(`PRAGMA table_info(${table})`).all().some(item => item.name === column)) {
     db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
@@ -79,6 +81,21 @@ export const migrations = [
         attempts INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (user_id, purpose)
       )`);
       addColumnIfMissing(db, 'users', 'email_verified_at', 'TEXT');
+    }
+  },
+  {
+    // Structured cities, served localities and weekly availability (bitmasks over
+    // public/areas.js weekdays and dayParts). Recognisable legacy area text is split
+    // into a city and localities; the rest keeps matching on its text.
+    name: 'cities, localities and availability',
+    up(db) {
+      for (const table of ['requirements', 'professionals']) {
+        addColumnIfMissing(db, table, 'city', 'TEXT');
+        addColumnIfMissing(db, table, 'avail_days', 'INTEGER');
+        addColumnIfMissing(db, table, 'avail_periods', 'INTEGER');
+      }
+      createAreaSchema(db);
+      backfillAreas(db);
     }
   }
 ];

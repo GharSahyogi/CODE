@@ -84,7 +84,7 @@ try {
       const gallery = [
         panel('Request states', Object.keys(statuses).map(s => row(badge(s))).join('')),
         panel('Introductions', empty('No pending introductions.') + action('Review','review',1)),
-        panel('Request care',requestView('Cooking',categories,'Sector 56')),
+        panel('Request care',requestView('Cooking',categories,{city:'delhi-ncr',locality:'Sector 56'})),
         professionalView({enquiries:[]},categories)
       ].join('');
       await page.evaluate(html => {

@@ -8,6 +8,7 @@ const assets = new Map([
   ['/components.js', ['components.js','text/javascript; charset=utf-8']],
   ['/catalogue-view.js', ['catalogue-view.js','text/javascript; charset=utf-8']],
   ['/location.js', ['location.js','text/javascript; charset=utf-8']],
+  ['/areas.js', ['areas.js','text/javascript; charset=utf-8']],
   ['/family-view.js', ['family-view.js','text/javascript; charset=utf-8']],
   ['/operations-view.js', ['operations-view.js','text/javascript; charset=utf-8']],
   ['/logo.webp', ['logo.webp','image/webp']],
