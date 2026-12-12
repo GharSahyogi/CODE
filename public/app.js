@@ -6,7 +6,7 @@ import { escape, field, form, panel } from './components.js';
 import { findServices, serviceIcon, servicePage, serviceUrl } from './catalogue-view.js';
 import { localityPreference, requestArea, setupLocation } from './location.js';
 import { familyNavigation, familyOverview, requestView } from './family-view.js';
-import { operationsView, professionalView, updateOperations } from './operations-view.js';
+import { foundingFeed, operationsView, professionalView, updateOperations } from './operations-view.js';
 
 const api = createApiClient();
 const main = document.querySelector('#main');
@@ -17,7 +17,7 @@ const search = document.querySelector('#header-search');
 const suggestions = document.querySelector('#service-suggestions');
 const searchStatus = document.querySelector('#search-status');
 const notice = document.querySelector('#notice');
-const operations = {section:'Requests',filters:{Requests:'all',Professionals:'all',Introductions:'all'},search:{}};
+const operations = {section:'Requests',filters:{Requests:'all',Professionals:'all',Introductions:'all','Founding 100':'all'},search:{}};
 let user;
 let categories = services.map(item => item.name);
 let toastTimer;
@@ -257,6 +257,11 @@ function applyDirectoryFilters(formElement) {
 }
 
 document.addEventListener('input', event => {
+  if (event.target.matches('[data-catalogue-search] input')) {
+    search.value = event.target.value;
+    filterCatalogue();
+    return;
+  }
   const group = event.target.dataset.queueSearch;
   if (!group) return;
   operations.search[group] = event.target.value;
@@ -305,6 +310,18 @@ document.addEventListener('click', async event => {
     document.querySelector('#choose-location').click();
     return;
   }
+  const resetCoupon = event.target.closest('[data-admin-reset-coupon]');
+  if (resetCoupon) {
+    if (resetCoupon.dataset.confirm && !window.confirm(resetCoupon.dataset.confirm)) return;
+    resetCoupon.disabled = true;
+    try {
+      const result = await api('admin/founding/reset-coupon',{id:Number(resetCoupon.dataset.adminResetCoupon)});
+      await dashboard();
+      notify(`Coupon reset to ${result.invite_coupon}.`,'success');
+    } catch (error) { notify(error.message,'error'); }
+    finally { resetCoupon.disabled = false; }
+    return;
+  }
   const button = event.target.closest('button[data-action],button[data-api]');
   if (!button) return;
   if (button.dataset.confirm && !window.confirm(button.dataset.confirm)) return;
@@ -327,6 +344,7 @@ document.addEventListener('click', async event => {
       await api('logout',{});
       location.assign('/');
     } else if (intent === 'founding-admin' && user?.role === 'admin') await foundingAdmin(workspace);
+    else if (intent === 'refresh-dashboard' && user?.role === 'admin') { await dashboard(); notify('Dashboard refreshed.','success'); }
     else if (wantsRequest && user?.role === 'family') openRequest(category,locality);
     else if (wantsRequest && user) notify('Sign in with a family account to request support.','info');
     else if (intent === 'professional' && user && user.role !== 'professional') notify('Sign out to create a professional account.','info');
@@ -432,6 +450,8 @@ for (const id of ['toggle-menu','toggle-search']) {
   };
 }
 search.value = new URLSearchParams(location.search).get('q') || '';
+const catalogueInput = main.querySelector('[data-catalogue-search] input');
+if (catalogueInput) catalogueInput.value = search.value;
 filterCatalogue();
 updateServiceIsland();
 updateRequestArea();
@@ -441,3 +461,26 @@ try {
   else if (user && location.pathname === '/') await dashboard();
   else if (location.pathname === '/' || location.pathname.startsWith('/services')) promptForLocation();
 } catch (error) { notify(error.message,'error'); }
+
+
+let refreshingFounding = false;
+setInterval(async () => {
+  const panel = main.querySelector('[data-operations-panel="Founding 100"]');
+  if (!panel || document.hidden || refreshingFounding || panel.contains(document.activeElement)) return;
+  refreshingFounding = true;
+  try {
+    const summary = await api('admin/founding/summary', {});
+    if (!panel.isConnected || panel.contains(document.activeElement)) return;
+    const heading = panel.querySelector('h2');
+    if (heading) {
+      while (heading.nextSibling) heading.nextSibling.remove();
+      heading.insertAdjacentHTML('afterend', foundingFeed(summary));
+    }
+    const count = main.querySelector('[data-operations-section="Founding 100"] strong');
+    if (count) count.textContent = summary.counts.enrolled;
+  } catch {
+    // A background failure leaves the last successful snapshot in place.
+  } finally {
+    refreshingFounding = false;
+  }
+}, 5000);

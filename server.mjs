@@ -193,12 +193,14 @@ async function api(req, res, path) {
       professionals: all('SELECT p.*,u.name,u.email FROM professionals p JOIN users u ON u.id=p.user_id ORDER BY p.user_id DESC'),
       enquiries: all(enquiries + ' ORDER BY e.id DESC'),
       activity: all(`SELECT a.action,a.subject,a.created_at,u.name AS actor_name
-        FROM audit a JOIN users u ON u.id=a.actor ORDER BY a.id DESC LIMIT 50`)
+        FROM audit a JOIN users u ON u.id=a.actor ORDER BY a.id DESC LIMIT 50`),
+      founding: await founding('/api/admin/founding/summary', {}, user)
     };
   }
   if (req.method !== 'POST') fail(404, 'Page unavailable.');
   const body = await jsonBody(req);
-  if (path.startsWith('/api/founding/') || path.startsWith('/api/admin/founding/')) return founding(path,body,user);
+  if (path === '/api/founding/claim') limitAuth(req);
+  if (path !== '/api/founding/register' && (path.startsWith('/api/founding/') || path.startsWith('/api/admin/founding/'))) return founding(path,body,user);
   if (path === '/api/directory/search') {
     requireRole(user, 'family');
     const service = field(body,'category',80,true);
@@ -249,32 +251,40 @@ async function api(req, res, path) {
     }
     return { ok: true };
   }
-  if (path === '/api/register' || path === '/api/login') {
+  const foundingRegistration = path === '/api/founding/register';
+  if (foundingRegistration || path === '/api/register' || path === '/api/login') {
     limitAuth(req);
     const email = field(body, 'email', 254).toLowerCase();
     const password = typeof body.password === 'string' ? body.password : '';
     if (!validEmail(email) || password.length > 128 || password.length < 12) fail(400, 'Use a valid email and a password of 12–128 characters.');
     let account = get('SELECT * FROM users WHERE email=?', email);
-    if (path === '/api/register') {
+    const newToken = randomBytes(32).toString('hex');
+    const register = foundingRegistration || path === '/api/register';
+    let enrollment;
+    let registration;
+    if (register) {
       const name = field(body, 'name', 80);
       if (!['family','professional'].includes(body.role)) fail(400, 'Choose an account type.');
       const hash = await passwordHash(password);
-      if (!run('INSERT OR IGNORE INTO users(email,name,password,role) VALUES (?,?,?,?)', email, name, hash, body.role).changes) {
-        fail(409, 'An account already exists for this email.');
-      }
-      account = get('SELECT * FROM users WHERE email=?', email);
+      registration = () => {
+        if (!run('INSERT OR IGNORE INTO users(email,name,password,role) VALUES (?,?,?,?)', email, name, hash, body.role).changes) {
+          fail(409, 'An account already exists for this email.');
+        }
+        account = get('SELECT * FROM users WHERE email=?', email);
+        if (foundingRegistration) enrollment = founding.claim(body, account);
+      };
     } else {
       const hash = await passwordHash(password, account?.password.split(':')[0] ?? 'unknown-account');
       if (!account || !timingSafeEqual(Buffer.from(hash), Buffer.from(account.password))) fail(401, 'Email or password is incorrect.');
     }
-    const newToken = randomBytes(32).toString('hex');
     transaction(() => {
+      registration?.();
       run('DELETE FROM sessions WHERE expires<=? OR token=?', Date.now(), session ?? '');
       run('INSERT INTO sessions VALUES (?,?,?)', digest(newToken), account.id, Date.now() + 604800000);
     });
     if (mobileAuth) return { ok: true, accessToken: newToken, tokenType: 'Bearer', expiresIn: 604800 };
     setCookie(res, newToken, 604800);
-    return { ok: true };
+    return { ok: true, ...enrollment };
   }
   if (path === '/api/logout') {
     if (session) run('DELETE FROM sessions WHERE token=?', session);

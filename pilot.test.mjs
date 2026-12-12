@@ -77,11 +77,21 @@ test('family, professional and administrator complete an introduction with isola
   assert.equal(complete.enquiries[0].professional_name,'professional');
   const invitations = (await request('admin/founding/list',{},admin.cookie)).result.invitations;
   const tokenFor = index => new URLSearchParams(new URL(invitations[index].url).hash.slice(1)).get('invite');
-  const enrollment = (await request('v1/founding/claim',{token:tokenFor(0),mobile:'9000011111',locality:'Test locality'},family.cookie)).result;
+  const enrollment = (await request('v1/founding/claim',{token:tokenFor(0),coupon:invitations[0].invite_coupon,mobile:'9000011111',locality:'Test locality'},family.cookie)).result;
   assert.equal(enrollment.membership.member_id,'GS-001');
   assert.equal((await request('v1/founding/membership',{},otherFamily.cookie)).result.membership,null);
-  await request('v1/founding/claim',{token:tokenFor(1),mobile:'9000011111',locality:'Test locality'},otherFamily.cookie,409);
+  await request('v1/founding/claim',{token:tokenFor(1),coupon:invitations[1].invite_coupon,mobile:'9000011111',locality:'Test locality'},otherFamily.cookie,409);
   await request('v1/founding/claim',{mobile:'9000011112',locality:'Test locality'},professional.cookie,403);
+  const signup = {name:'Invited Household',email:'invite@example.test',password,role:'family',
+    token:tokenFor(1),mobile:'9000011112',locality:'Test locality'};
+  await request('founding/register',{...signup,coupon:invitations[0].invite_coupon},undefined,400);
+  const registered = await request('founding/register',{...signup,coupon:invitations[1].invite_coupon});
+  assert.equal(registered.result.membership.member_id,'GS-002');
+  const summary = (await request('admin/founding/summary',{},admin.cookie)).result;
+  assert.ok(summary.recentEnrollments.some(item => item.family_email === signup.email && item.member_id === 'GS-002'));
+  const preview = (await request('admin/founding/preview',{id:2},admin.cookie)).result;
+  assert.deepEqual(preview.invitations.map(item => item.id),[2]);
+  assert.match(preview.invitations[0].qrSvg,/<svg/);
   await request('logout',{},family.cookie);
   await request('dashboard',undefined,family.cookie,401);
   const mobileLogin = await exchange('/api/v1/mobile/login',{email:'family@example.test',password});

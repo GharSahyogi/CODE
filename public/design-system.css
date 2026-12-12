@@ -1,25 +1,45 @@
-@font-face{font-family:"Plus Jakarta Sans";src:url("/care/jakarta.ttf") format("truetype");font-weight:200 800;font-display:swap}
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("/care/jakarta.ttf") format("truetype");
+  font-weight: 200 800;
+  font-display: swap;
+}
+
 :root {
   color-scheme: light;
-  --paper: #f7f7f7;
-  --canvas: #fff;
+  --paper: #ffffff;
+  --canvas: #ffffff;
+  --surface: #f7f7f7;
   --linen: #f7f8f8;
-  --green: #141514;
-  --green-hover: #2a2d2c;
-  --green-tint: #e8f2ec;
-  --line: #eceeef;
-  --control-line: #e3e8e5;
   --ink: #141514;
   --muted: #5a605e;
+  --green: #141514;
+  --green-hover: #2a2d2c;
+  --green-tint: #e7f6ec;
+  --mint: #e7f6ec;
+  --mint-ink: #134e2e;
+  --lemon: #fafbba;
+  --peach: #feebe6;
+  --sky: #cdecff;
+  --lilac: #f3e4f2;
+  --line: #eceeef;
+  --control-line: #dce1df;
   --accent: #141514;
   --danger: #b42318;
   --danger-tint: #fef3f2;
-  --radius: 20px;
-  --shadow: 0 14px 40px rgb(20 37 29 / 12%);
-  --display: "Plus Jakarta Sans", Inter, system-ui, -apple-system, sans-serif;
-  --body: "Plus Jakarta Sans", Inter, system-ui, -apple-system, sans-serif;
-  --gutter: clamp(16px,4vw,48px);
+  --warn: #7a4b00;
+  --warn-tint: #fef6e4;
+  --mesh-bg:
+    radial-gradient(ellipse at 8% 12%, #f6f6ee, transparent 62%),
+    radial-gradient(ellipse at 12% 100%, #f4f7ec, transparent 62%),
+    linear-gradient(150deg, #faf5ea, #f2f0f1 56%, #e3f0f8);
+  --radius: 14px;
+  --radius-card: 20px;
+  --radius-pill: 9999px;
+  --shadow: 0 12px 30px rgb(17 24 39 / 6%);
+  --shadow-card: 0 2px 14px rgb(17 24 39 / 3%);
+  --display: "Plus Jakarta Sans", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --body: "Plus Jakarta Sans", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --gutter: clamp(20px, 4vw, 48px);
   --header: 76px;
 }
-
-:root{--mesh-bg:var(--care-mesh);--care-font:"Plus Jakarta Sans",Inter,system-ui,-apple-system,sans-serif;--care-ink:#141514;--care-muted:#5a605e;--care-card:20px;--care-pill:9999px;--care-gap:20px;--care-section:clamp(52px,7vw,88px);--care-shadow:0 12px 30px rgb(17 24 39 / 6%);--care-mesh:radial-gradient(ellipse at 8% 12%,#f6f6ee,transparent 62%),radial-gradient(ellipse at 12% 100%,#f4f7ec,transparent 62%),linear-gradient(150deg,#faf5ea,#f2f0f1 56%,#e3f0f8)}

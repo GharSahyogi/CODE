@@ -7,6 +7,7 @@ test('Founding 100 invitations are capped, private, stable and never activate on
   const db=new DatabaseSync(':memory:');
   db.exec('CREATE TABLE audit(actor INTEGER,action TEXT,subject INTEGER)');
   const transaction=fn=>{db.exec('BEGIN IMMEDIATE');try{const result=fn();db.exec('COMMIT');return result;}catch(e){db.exec('ROLLBACK');throw e;}};
+  db.exec('CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,name TEXT,email TEXT)');
   const campaign=foundingCampaign(db,transaction);
   const admin={id:1,role:'admin'};
   assert.equal(db.prepare('SELECT count(*) AS total FROM founding_invitations').get().total,100);
@@ -42,6 +43,7 @@ test('Founding 100 invitations are capped, private, stable and never activate on
 test('real families receive GS-001 through GS-100 once, with a strict capacity',async()=>{
   const db=new DatabaseSync(':memory:');db.exec('CREATE TABLE audit(actor INTEGER,action TEXT,subject INTEGER)');
   const transaction=fn=>{db.exec('BEGIN IMMEDIATE');try{const r=fn();db.exec('COMMIT');return r;}catch(e){db.exec('ROLLBACK');throw e;}};
+  db.exec('CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,name TEXT,email TEXT)');
   const campaign=foundingCampaign(db,transaction);
   await assert.rejects(campaign('/api/founding/claim',{mobile:'9000000000',locality:'Sector 1'},null),{status:401});
   const invitations = (await campaign('/api/admin/founding/list', {}, {role:'admin'})).invitations;
@@ -49,12 +51,50 @@ test('real families receive GS-001 through GS-100 once, with a strict capacity',
   await assert.rejects(campaign('/api/founding/claim',{mobile:'9000000000',locality:'Sector 1'},{id:101,role:'family'}),{status:400});
   for(let id=1;id<=100;id++) {
     const user={id,role:'family',name:'Family '+id};
-    const body={token:tokens[id-1],mobile:String(9000000000+id),locality:'Sector 1'};
+    const body={token:tokens[id-1],coupon:invitations[id-1].invite_coupon,mobile:String(9000000000+id),locality:'Sector 1'};
     const first=await campaign('/api/founding/claim',body,user);
     assert.equal(first.membership.member_id,'GS-'+String(id).padStart(3,'0'));
     assert.deepEqual(await campaign('/api/founding/claim',body,user),first);
   }
-  await assert.rejects(campaign('/api/founding/claim',{token:tokens[0],mobile:'9000000101',locality:'Sector 1'},{id:101,role:'family'}),{status:409});
+  await assert.rejects(campaign('/api/founding/claim',{token:tokens[0],coupon:invitations[0].invite_coupon,mobile:'9000000101',locality:'Sector 1'},{id:101,role:'family'}),{status:409});
   const own=await campaign('/api/founding/membership',{}, {id:1,role:'family',name:'Family 1'});
   assert.equal(own.membership.member_id,'GS-001');db.close();
+});
+
+test('single-use coupon codes block fake claims and admin can reset or release anytime',async()=>{
+  const db=new DatabaseSync(':memory:');
+  db.exec('CREATE TABLE users(id INTEGER PRIMARY KEY,name TEXT,email TEXT)');
+  db.exec('CREATE TABLE audit(actor INTEGER,action TEXT,subject INTEGER)');
+  db.exec("INSERT INTO users(id,name,email) VALUES (10,'Admin','admin@example.test'),(11,'Asha Family','asha@example.test'),(12,'Second Family','second@example.test')");
+  const transaction=fn=>{db.exec('BEGIN IMMEDIATE');try{const r=fn();db.exec('COMMIT');return r;}catch(e){db.exec('ROLLBACK');throw e;}};
+  db.exec('CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,name TEXT,email TEXT)');
+  const campaign=foundingCampaign(db,transaction);
+  const admin={id:10,role:'admin'};
+  const list=(await campaign('/api/admin/founding/list',{},admin)).invitations;
+  const coupons=list.map(i=>i.invite_coupon);
+  assert.equal(new Set(coupons).size,100);
+  assert.ok(coupons.every((c,idx)=>/^GS\d{3}-[A-Z2-9]{8}$/.test(c) && c.startsWith('GS'+String(idx+1).padStart(3,'0'))));
+
+  const token1=new URL(list[0].url).hash.slice(8);
+  await assert.rejects(campaign('/api/founding/claim',{token:token1,coupon:'GS001-ZZZZ',mobile:'9123456789',locality:'Sector 1'},{id:11,role:'family',name:'Asha Family'}),{status:400});
+  const claimed=await campaign('/api/founding/claim',{token:token1,coupon:list[0].invite_coupon,mobile:'9123456789',locality:'Sector 1'},{id:11,role:'family',name:'Asha Family'});
+  assert.equal(claimed.membership.member_id,'GS-001');
+  assert.ok(claimed.membership.coupon_used_at);
+
+  await assert.rejects(campaign('/api/founding/claim',{token:token1,coupon:list[0].invite_coupon,mobile:'9223456789',locality:'Sector 2'},{id:12,role:'family',name:'Second Family'}),{status:409});
+
+  const summary=await campaign('/api/admin/founding/summary',{},admin);
+  assert.equal(summary.counts.enrolled,1);
+  assert.equal(summary.recentEnrollments[0].member_id,'GS-001');
+  assert.equal(summary.recentEnrollments[0].family_name,'Asha Family');
+
+  const reset=await campaign('/api/admin/founding/reset-coupon',{id:1},admin);
+  assert.notEqual(reset.invite_coupon,list[0].invite_coupon);
+  const afterReset=(await campaign('/api/admin/founding/list',{},admin)).invitations[0];
+  assert.equal(afterReset.coupon_used_at,null);
+
+  const released=await campaign('/api/admin/founding/release',{id:1},admin);
+  const reclaimed=await campaign('/api/founding/claim',{token:token1,coupon:released.invite_coupon,mobile:'9223456789',locality:'Sector 2'},{id:12,role:'family',name:'Second Family'});
+  assert.equal(reclaimed.membership.member_id,'GS-001');
+  db.close();
 });
