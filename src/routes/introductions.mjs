@@ -4,10 +4,12 @@ import { profileMatches, withAreas } from '../areas.mjs';
 import { fail } from '../http.mjs';
 import { requireRole } from '../auth.mjs';
 import { integer } from '../validation.mjs';
+import { notifier } from '../notifications.mjs';
 
 const active = new Set(['submitted', 'declined']);
 
 export function introductionRoutes({ db, get, all, run, audit, transaction }) {
+  const notices = notifier({ get, all, run });
   function advance({ body, user }, connecting) {
     requireRole(user, connecting ? 'admin' : 'professional');
     const id = integer(body,'id',Number.MAX_SAFE_INTEGER);
@@ -20,6 +22,11 @@ export function introductionRoutes({ db, get, all, run, audit, transaction }) {
       run('UPDATE enquiries SET status=? WHERE id=?', next, id);
       run('UPDATE requirements SET status=? WHERE id=?', next, enquiry.requirement_id);
       audit(user.id, 'introduction_' + next, id);
+      const { family, professional } = notices.parties(id);
+      if (connecting) {
+        notices.notify(family, 'introduction_connected', id);
+        notices.notify(professional, 'introduction_connected', id);
+      } else notices.notify(family, 'introduction_' + next, id);
     });
   }
 
@@ -38,6 +45,7 @@ export function introductionRoutes({ db, get, all, run, audit, transaction }) {
         const result = run('INSERT INTO enquiries(requirement_id,professional_id) VALUES (?,?)', id, profile.user_id);
         run("UPDATE requirements SET status='requested' WHERE id=?", id);
         audit(user.id,'introduction_requested',result.lastInsertRowid);
+        notices.notify(profile.user_id, 'introduction_requested', Number(result.lastInsertRowid));
       });
     },
 
@@ -55,6 +63,10 @@ export function introductionRoutes({ db, get, all, run, audit, transaction }) {
         run('UPDATE enquiries SET status=? WHERE id=?', next, id);
         run('UPDATE requirements SET status=? WHERE id=?', next, enquiry.requirement_id);
         audit(user.id, 'introduction_family_' + body.status, id);
+        if (next === 'family_accepted') {
+          notices.admins('family_accepted', id);
+          notices.notify(enquiry.professional_id, 'family_accepted_professional', id);
+        } else notices.notify(enquiry.professional_id, 'family_declined', id);
       });
     },
 

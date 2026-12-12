@@ -1,9 +1,11 @@
 import { fail } from '../http.mjs';
 import { requireRole } from '../auth.mjs';
+import { notifier } from '../notifications.mjs';
 import { category, field, integer, rateUnit, visitDuration } from '../validation.mjs';
 import { requestArea } from '../areas.mjs';
 
-export function requirementRoutes({ run, audit, transaction }) {
+export function requirementRoutes({ get, all, run, audit, transaction }) {
+  const notices = notifier({ get, all, run });
   return {
     'POST /api/requirements': ({ body, user }) => {
       requireRole(user, 'family');
@@ -15,6 +17,7 @@ export function requirementRoutes({ run, audit, transaction }) {
           integer(body,'budget',1000000), field(body,'details',1200,true),
           rateUnit(body,'budget_unit'), visitDuration(body));
         audit(user.id,'requirement_submitted',result.lastInsertRowid);
+        notices.admins('requirement_submitted', Number(result.lastInsertRowid));
       });
     },
 
@@ -24,6 +27,9 @@ export function requirementRoutes({ run, audit, transaction }) {
       transaction(() => {
         if (!run("UPDATE requirements SET status='cancelled' WHERE id=? AND family_id=? AND status NOT IN ('connected','cancelled')", id, user.id).changes) {
           fail(409, 'This request cannot be cancelled.');
+        }
+        for (const { professional_id } of all("SELECT professional_id FROM enquiries WHERE requirement_id=? AND status IN ('requested','accepted','family_accepted')", id)) {
+          notices.notify(professional_id, 'request_cancelled', id);
         }
         run("UPDATE enquiries SET status='cancelled' WHERE requirement_id=? AND status IN ('requested','accepted','family_accepted')", id);
         audit(user.id,'requirement_cancelled',id);

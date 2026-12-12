@@ -1024,3 +1024,6 @@ dialog::backdrop { background: rgb(20 21 20 / 45%); backdrop-filter: blur(4px); 
 .device-list { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 8px; }
 .device-list li { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
 .device-list p { margin: 4px 0 0; }
+.notification-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.notification-list p { margin: 0; }
+.notification-list [data-unread] { border-left: 4px solid var(--green, #1f7a4d); }
