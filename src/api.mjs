@@ -1,0 +1,46 @@
+import { fail, jsonBody, limitAuth } from './http.mjs';
+import { authenticate } from './auth.mjs';
+import { catalogRoutes } from './routes/catalog.mjs';
+import { accountRoutes } from './routes/account.mjs';
+import { authRoutes } from './routes/auth.mjs';
+import { dashboardRoutes } from './routes/dashboard.mjs';
+import { directoryRoutes } from './routes/directory.mjs';
+import { requirementRoutes } from './routes/requirements.mjs';
+import { professionalRoutes } from './routes/professionals.mjs';
+import { introductionRoutes } from './routes/introductions.mjs';
+
+// Each route module returns { 'METHOD /api/path': handler }. A handler receives
+// { req, res, body, user, session, mobileAuth }. A POST handler that returns
+// nothing responds with { ok: true }.
+const modules = [catalogRoutes, accountRoutes, authRoutes, dashboardRoutes, directoryRoutes,
+  requirementRoutes, professionalRoutes, introductionRoutes];
+
+export function createApi(deps) {
+  const routes = new Map();
+  for (const module of modules) {
+    for (const [key, handler] of Object.entries(module(deps))) {
+      if (routes.has(key)) throw new Error('Duplicate route ' + key);
+      routes.set(key, handler);
+    }
+  }
+  const { founding } = deps;
+
+  return async function api(req, res, path) {
+    const mobileAuth = ['/api/v1/mobile/login','/api/v1/mobile/register'].includes(path);
+    // /api/v1/* is the versioned alias of the legacy /api/* routes.
+    path = path.replace(/^\/api\/v1\/mobile\/(login|register)$/, '/api/$1').replace(/^\/api\/v1\//, '/api/');
+    const { user, session } = authenticate(req, deps);
+    const ctx = { req, res, user, session, mobileAuth };
+    if (req.method === 'GET' && routes.has('GET ' + path)) return routes.get('GET ' + path)(ctx);
+    if (req.method !== 'POST') fail(404, 'Page unavailable.');
+    ctx.body = await jsonBody(req);
+    if (path === '/api/founding/claim') limitAuth(req);
+    // The Founding 100 campaign dispatches its own routes (see founding.mjs).
+    if (path !== '/api/founding/register' && (path.startsWith('/api/founding/') || path.startsWith('/api/admin/founding/'))) {
+      return founding(path, ctx.body, user);
+    }
+    const handler = routes.get('POST ' + path);
+    if (!handler) fail(404, 'Action unavailable.');
+    return (await handler(ctx)) ?? { ok: true };
+  };
+}

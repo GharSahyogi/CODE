@@ -29,6 +29,14 @@ The [Founding 100 campaign guide](FOUNDING_100.md) covers the five-screen pre-la
 
 The local database defaults to `data/pilot.sqlite`. Keep `.env` and the database out of source control. Use synthetic records while developing.
 
+## Code layout
+
+- `server.mjs` opens the database, builds the API and starts the HTTP server.
+- `src/db.mjs` opens SQLite and applies pending migrations from `src/migrations.mjs`. The applied version is stored in `PRAGMA user_version`. Add a schema change as a new entry at the end of that list. Never edit or reorder a migration that has shipped.
+- `src/api.mjs` authenticates the request and dispatches to the route modules in `src/routes/`. Each module returns `{ 'METHOD /api/path': handler }`, and `/api/v1/*` maps to the same handlers.
+- `src/static.mjs` serves public pages and assets. `src/validation.mjs`, `src/auth.mjs` and `src/http.mjs` hold shared helpers.
+- `founding.mjs` keeps the Founding 100 campaign, including its own table, separate from the core routes.
+
 ## Deploy a demo on Railway
 
 This app can run as a small single-instance demo. The SQLite database must live on a Railway volume so records survive redeploys.

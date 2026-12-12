@@ -1,0 +1,91 @@
+import { timingSafeEqual } from 'node:crypto';
+import { fail, limitAuth } from '../http.mjs';
+import { passwordHash, requireRole } from '../auth.mjs';
+import { categories, field } from '../validation.mjs';
+
+export function accountRoutes({ get, run, audit, transaction }) {
+  const signedIn = user => { if (!user) fail(401, 'Sign in to manage your account.'); };
+  return {
+    'GET /api/account/profile': ({ user }) => {
+      requireRole(user, 'family');
+      return { profile: get('SELECT birthday, language, favorite_service, photo FROM family_profiles WHERE user_id=?', user.id) || {} };
+    },
+
+    'POST /api/account/profile': ({ body, user }) => {
+      requireRole(user, 'family');
+      const name = field(body, 'name', 80);
+      const birthday = field(body, 'birthday', 10, true);
+      const language = field(body, 'language', 60, true);
+      const favorite = field(body, 'favorite_service', 80, true);
+      if (birthday) {
+        const date = new Date(birthday + 'T00:00:00Z');
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(birthday) || !Number.isFinite(date.getTime()) ||
+            date.toISOString().slice(0,10) !== birthday || birthday < '1900-01-01' || date > new Date()) {
+          fail(400, 'Enter a valid birthday.');
+        }
+      }
+      if (favorite && !categories.includes(favorite)) fail(400, 'Choose a listed service.');
+      const photo = body.photo;
+      if (photo !== undefined && photo !== '') {
+        if (typeof photo !== 'string' || photo.length > 13200 || !/^[A-Za-z0-9+/]+={0,2}$/.test(photo)) {
+          fail(400, 'Choose a supported profile photo.');
+        }
+        const bytes = Buffer.from(photo, 'base64');
+        if (bytes.length < 4 || bytes.readUInt16BE(0) !== 0xffd8 || bytes.readUInt16BE(bytes.length - 2) !== 0xffd9) {
+          fail(400, 'Choose a supported profile photo.');
+        }
+      }
+      transaction(() => {
+        run('UPDATE users SET name=? WHERE id=?', name, user.id);
+        run(`INSERT INTO family_profiles(user_id,birthday,language,favorite_service,photo) VALUES (?,?,?,?,coalesce(?, ''))
+          ON CONFLICT(user_id) DO UPDATE SET birthday=excluded.birthday, language=excluded.language,
+          favorite_service=excluded.favorite_service, photo=coalesce(?,family_profiles.photo)`,
+          user.id, birthday, language, favorite, photo ?? null, photo ?? null);
+        audit(user.id, 'account_profile_updated', user.id);
+      });
+      return { ok: true };
+    },
+
+    'POST /api/account/name': ({ body, user }) => {
+      signedIn(user);
+      const name = field(body, 'name', 80);
+      transaction(() => {
+        run('UPDATE users SET name=? WHERE id=?', name, user.id);
+        audit(user.id, 'account_name_updated', user.id);
+      });
+      return { ok: true };
+    },
+
+    'POST /api/account/password': async ({ req, body, user, session }) => {
+      signedIn(user);
+      limitAuth(req);
+      const account = get('SELECT password FROM users WHERE id=?', user.id);
+      const current = typeof body.currentPassword === 'string' ? body.currentPassword : '';
+      const next = typeof body.newPassword === 'string' ? body.newPassword : '';
+      if (current.length > 128 || !current || next.length < 12 || next.length > 128) fail(400, 'Enter your current password and a new password of 12–128 characters.');
+      const candidate = await passwordHash(current, account.password.split(':')[0]);
+      if (!timingSafeEqual(Buffer.from(candidate), Buffer.from(account.password))) fail(403, 'Current password is incorrect.');
+      if (current === next) fail(400, 'Choose a different new password.');
+      const hash = await passwordHash(next);
+      transaction(() => {
+        // Recheck after asynchronous hashing so a concurrent change or logout wins.
+        if (!get('SELECT token FROM sessions WHERE token=? AND expires>?', session, Date.now()) ||
+            !run('UPDATE users SET password=? WHERE id=? AND password=?', hash, user.id, account.password).changes) {
+          fail(409, 'Your account changed. Sign in again before retrying.');
+        }
+        run('DELETE FROM sessions WHERE user_id=? AND token<>?', user.id, session);
+        audit(user.id, 'account_password_changed', user.id);
+      });
+      return { ok: true };
+    },
+
+    'POST /api/account/revoke-sessions': ({ user, session }) => {
+      signedIn(user);
+      transaction(() => {
+        run('DELETE FROM sessions WHERE user_id=? AND token<>?', user.id, session);
+        audit(user.id, 'account_sessions_revoked', user.id);
+      });
+      return { ok: true };
+    }
+  };
+}
