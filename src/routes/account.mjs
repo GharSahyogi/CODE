@@ -1,10 +1,43 @@
-import { timingSafeEqual } from 'node:crypto';
-import { fail, limitAuth } from '../http.mjs';
+import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { fail, limitAuth, setCookie } from '../http.mjs';
 import { passwordHash, requireRole } from '../auth.mjs';
 import { categories, field } from '../validation.mjs';
+import { notifier } from '../notifications.mjs';
 
 export function accountRoutes({ get, all, run, audit, transaction }) {
   const signedIn = user => { if (!user) fail(401, 'Sign in to manage your account.'); };
+  const notices = notifier({ get, all, run });
+  const open = "('requested','accepted','family_accepted')";
+
+  // Anonymises the account in place. Sign-in details, contact details, profile,
+  // photo, sessions, codes and notifications go; requests and introductions stay
+  // with the name replaced, and unfinished ones are closed.
+  function anonymise(account, password) {
+    const id = account.id;
+    run(`UPDATE users SET email=?, name='Deleted account', password=?, email_verified_at=NULL, deleted_at=? WHERE id=?`,
+      `deleted-${id}@deleted.invalid`, password, new Date().toISOString(), id);
+    run('DELETE FROM family_profiles WHERE user_id=?', id);
+    run('DELETE FROM sessions WHERE user_id=?', id);
+    run('DELETE FROM verification_codes WHERE user_id=?', id);
+    run('DELETE FROM notifications WHERE user_id=?', id);
+    run('UPDATE founding_invitations SET mobile=NULL, locality=NULL, household_reference=\'\' WHERE family_id=?', id);
+    if (account.role === 'family') {
+      for (const item of all(`SELECT e.professional_id, e.requirement_id FROM enquiries e JOIN requirements r ON r.id=e.requirement_id
+        WHERE r.family_id=? AND e.status IN ${open}`, id)) notices.notify(item.professional_id, 'request_cancelled', item.requirement_id);
+      run(`UPDATE enquiries SET status='cancelled' WHERE status IN ${open} AND requirement_id IN (SELECT id FROM requirements WHERE family_id=?)`, id);
+      run("UPDATE requirements SET status='cancelled' WHERE family_id=? AND status NOT IN ('connected','cancelled')", id);
+      // Free-text details may hold personal information.
+      run("UPDATE requirements SET details='' WHERE family_id=?", id);
+    } else if (account.role === 'professional') {
+      for (const item of all(`SELECT e.id, r.family_id FROM enquiries e JOIN requirements r ON r.id=e.requirement_id
+        WHERE e.professional_id=? AND e.status IN ('accepted','family_accepted')`, id)) notices.notify(item.family_id, 'introduction_withdrawn', item.id);
+      run(`UPDATE requirements SET status='submitted' WHERE id IN (SELECT requirement_id FROM enquiries WHERE professional_id=? AND status IN ${open})`, id);
+      run(`UPDATE enquiries SET status='cancelled' WHERE professional_id=? AND status IN ${open}`, id);
+      run(`UPDATE professionals SET visible=0, approved=0, directory_consent_at=NULL, skills='', availability='' WHERE user_id=?`, id);
+      run('DELETE FROM professional_localities WHERE professional_id=?', id);
+    }
+    audit(id, 'account_deleted', id);
+  }
   return {
     'GET /api/account/profile': ({ user }) => {
       requireRole(user, 'family');
@@ -98,6 +131,28 @@ export function accountRoutes({ get, all, run, audit, transaction }) {
         }
         audit(user.id, 'account_session_revoked', user.id);
       });
+      return { ok: true };
+    },
+
+    'POST /api/account/delete': async ({ req, res, body, user }) => {
+      signedIn(user);
+      limitAuth(req);
+      if (user.role === 'admin') fail(403, 'Administrator accounts cannot be deleted here.');
+      if (body.confirm !== 'DELETE') fail(400, 'Type DELETE to confirm.');
+      const account = get('SELECT id, role, password FROM users WHERE id=?', user.id);
+      const current = typeof body.password === 'string' ? body.password : '';
+      if (!current || current.length > 128) fail(400, 'Enter your password.');
+      const candidate = await passwordHash(current, account.password.split(':')[0]);
+      if (!timingSafeEqual(Buffer.from(candidate), Buffer.from(account.password))) fail(403, 'Password is incorrect.');
+      // A random password nobody knows; the account can never sign in again.
+      const unusable = await passwordHash(randomBytes(32).toString('hex'));
+      transaction(() => {
+        if (!run('UPDATE users SET id=id WHERE id=? AND password=? AND deleted_at IS NULL', account.id, account.password).changes) {
+          fail(409, 'Your account changed. Sign in again before retrying.');
+        }
+        anonymise(account, unusable);
+      });
+      setCookie(res, '', 0);
       return { ok: true };
     },
 

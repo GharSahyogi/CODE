@@ -145,6 +145,12 @@ export const migrations = [
           revision INTEGER NOT NULL DEFAULT 1
         );`);
     }
+  },
+  {
+    // Deleted accounts are anonymised, not removed, so the other party's
+    // request and introduction history stays intact (src/routes/account.mjs).
+    name: 'account deletion',
+    up(db) { addColumnIfMissing(db, 'users', 'deleted_at', 'TEXT'); }
   }
 ];
 
