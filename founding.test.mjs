@@ -2,12 +2,16 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {DatabaseSync} from 'node:sqlite';
 import {foundingCampaign} from './founding.mjs';
+import {migrations} from './src/migrations.mjs';
+
+const foundingSchema = db => migrations.find(m => m.name === 'founding 100 campaign tables').up(db);
 
 test('Founding 100 invitations are capped, private, stable and never activate on scan',async()=>{
   const db=new DatabaseSync(':memory:');
   db.exec('CREATE TABLE audit(actor INTEGER,action TEXT,subject INTEGER)');
   const transaction=fn=>{db.exec('BEGIN IMMEDIATE');try{const result=fn();db.exec('COMMIT');return result;}catch(e){db.exec('ROLLBACK');throw e;}};
   db.exec('CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,name TEXT,email TEXT)');
+  foundingSchema(db);
   const campaign=foundingCampaign(db,transaction);
   const admin={id:1,role:'admin'};
   assert.equal(db.prepare('SELECT count(*) AS total FROM founding_invitations').get().total,100);
@@ -46,6 +50,7 @@ test('real families receive GS-001 through GS-100 once, with a strict capacity',
   const db=new DatabaseSync(':memory:');db.exec('CREATE TABLE audit(actor INTEGER,action TEXT,subject INTEGER)');
   const transaction=fn=>{db.exec('BEGIN IMMEDIATE');try{const r=fn();db.exec('COMMIT');return r;}catch(e){db.exec('ROLLBACK');throw e;}};
   db.exec('CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,name TEXT,email TEXT)');
+  foundingSchema(db);
   const campaign=foundingCampaign(db,transaction);
   await assert.rejects(campaign('/api/founding/claim',{mobile:'9000000000',locality:'Sector 1'},null),{status:401});
   const invitations = (await campaign('/api/admin/founding/list', {}, {role:'admin'})).invitations;
@@ -70,6 +75,7 @@ test('single-use coupon codes block fake claims and admin can reset or release a
   db.exec("INSERT INTO users(id,name,email) VALUES (10,'Admin','admin@example.test'),(11,'Asha Family','asha@example.test'),(12,'Second Family','second@example.test')");
   const transaction=fn=>{db.exec('BEGIN IMMEDIATE');try{const r=fn();db.exec('COMMIT');return r;}catch(e){db.exec('ROLLBACK');throw e;}};
   db.exec('CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,name TEXT,email TEXT)');
+  foundingSchema(db);
   const campaign=foundingCampaign(db,transaction);
   const admin={id:10,role:'admin'};
   const list=(await campaign('/api/admin/founding/list',{},admin)).invitations;
@@ -109,6 +115,7 @@ test('only admins publish benefits and edits persist independently of enrollment
     try { const value = fn(); db.exec('COMMIT'); return value; }
     catch (error) { db.exec('ROLLBACK'); throw error; }
   };
+  foundingSchema(db);
   const api = foundingCampaign(db,tx);
   const admin = {role:'admin',id:1};
   const family = {role:'family',id:2,name:'Family'};

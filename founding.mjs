@@ -17,30 +17,8 @@ function makeCoupon(id, existing = '') {
 }
 
 export function foundingCampaign(db, transaction) {
-  db.exec(`CREATE TABLE IF NOT EXISTS founding_invitations (
-    id INTEGER PRIMARY KEY CHECK(id BETWEEN 1 AND 100), token TEXT NOT NULL UNIQUE,
-    household_reference TEXT NOT NULL DEFAULT '', enabled INTEGER NOT NULL DEFAULT 1,
-    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, first_scan_at TEXT, last_scan_at TEXT,
-    scan_count INTEGER NOT NULL DEFAULT 0, activation_status TEXT NOT NULL DEFAULT 'not_started',
-    member_id TEXT, coupon TEXT, hamper_status TEXT NOT NULL DEFAULT 'not_scheduled'
-  )`);
+  // The schema comes from src/migrations.mjs ("founding 100 campaign tables").
   const get = (sql, ...args) => db.prepare(sql).get(...args);
-  for (const [name, type] of [
-    ['family_id', 'INTEGER'],
-    ['mobile', 'TEXT'],
-    ['locality', 'TEXT'],
-    ['invite_coupon', 'TEXT'],
-    ['coupon_used_at', 'TEXT'],
-    ['coupon_reset_at', 'TEXT'],
-    ['enrolled_at', 'TEXT']
-  ]) {
-    if (!db.prepare('PRAGMA table_info(founding_invitations)').all().some(c => c.name === name)) {
-      db.exec(`ALTER TABLE founding_invitations ADD COLUMN ${name} ${type}`);
-    }
-  }
-  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS founding_family ON founding_invitations(family_id) WHERE family_id IS NOT NULL');
-  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS founding_invite_coupon ON founding_invitations(invite_coupon) WHERE invite_coupon IS NOT NULL');
-
   const run = (sql, ...args) => db.prepare(sql).run(...args);
   const all = (sql, ...args) => db.prepare(sql).all(...args);
 
