@@ -26,6 +26,12 @@ export function professionalRoutes({ run, audit, transaction }) {
       const id = integer(body,'id',Number.MAX_SAFE_INTEGER);
       transaction(() => {
         if (!run('UPDATE professionals SET approved=? WHERE user_id=?', body.approved === true ? 1 : 0, id).changes) fail(404, 'Profile unavailable.');
+        if (body.approved !== true) {
+          // Withdraw unfinished introductions so each family's request can be introduced again.
+          run(`UPDATE requirements SET status='submitted' WHERE id IN (SELECT requirement_id FROM enquiries
+            WHERE professional_id=? AND status IN ('requested','accepted','family_accepted'))`, id);
+          run("UPDATE enquiries SET status='cancelled' WHERE professional_id=? AND status IN ('requested','accepted','family_accepted')", id);
+        }
         audit(user.id, body.approved === true ? 'profile_approved' : 'profile_unapproved', id);
       });
     }
