@@ -24,7 +24,6 @@ export function recoveryRoutes({get, run, transaction, audit, delivery, limit = 
         ON CONFLICT(user_id,purpose) DO UPDATE SET code_hash=excluded.code_hash, expires=excluded.expires,
         sent_at=excluded.sent_at, attempts=0`,
         account.id, purpose, hashCode(purpose, account.id, code), time + codeMinutes * 60_000, time);
-      audit(account.id, purpose + '_code_sent', account.id);
       return true;
     });
     if (!issued) return false;
@@ -35,6 +34,7 @@ export function recoveryRoutes({get, run, transaction, audit, delivery, limit = 
       run('DELETE FROM verification_codes WHERE user_id=? AND purpose=? AND sent_at=?', account.id, purpose, time);
       throw error;
     }
+    audit(account.id, purpose + '_code_sent', account.id);
     return true;
   }
 
@@ -69,8 +69,8 @@ export function recoveryRoutes({get, run, transaction, audit, delivery, limit = 
       limit(req);
       const account = get('SELECT id,email FROM users WHERE email=?', readEmail(body));
       if (account) {
-        try { await issue(account, 'password_reset'); }
-        catch (error) { console.error('Password reset delivery failed.', error); }
+        // Do not reveal account existence through the provider's response time.
+        void issue(account, 'password_reset').catch(error => console.error('Password reset delivery failed.', error.message));
       }
       return {ok:true};
     },

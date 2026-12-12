@@ -50,7 +50,7 @@ These endpoints need no session and use the authentication attempt limit:
 
 Codes expire after 15 minutes, work once, are stored only as hashes, and stop working after 5 wrong guesses. Requesting a new code replaces the previous one. Reset and verification codes are separate.
 
-Delivery goes through `src/delivery.mjs`. `DELIVERY_PROVIDER` defaults to `stub`, the only adapter until a provider is chosen (see docs/OPEN_DECISIONS.md). The stub logs codes to the server console for local testing. With `NODE_ENV=production` it logs that no provider is configured and never prints the code, so recovery does not work for real users until a provider adapter is added.
+Set KULA_API_KEY on the server to use Kula Mail for both code flows. DELIVERY_PROVIDER=kula requires the key at startup. The local stub is disabled on Railway, with secure cookies or in production. The reset request always returns the same acknowledgement, even if delivery fails.
 
 ## Founding 100
 

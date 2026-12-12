@@ -115,10 +115,45 @@ test('codes expire, lock after repeated wrong guesses and are stored only as has
 test('the stub sender never prints codes in production and unknown providers fail fast', async () => {
   const lines = [];
   const production = createDelivery({provider:'stub', production:true, log:line => lines.push(line)});
-  await production.send({channel:'email', to:'a@example.test', purpose:'password_reset', code:'123456', minutes:15});
-  assert.doesNotMatch(lines[0], /123456|a@example\.test/);
+  await assert.rejects(production.send({channel:'email', to:'a@example.test', purpose:'password_reset', code:'123456', minutes:15}), /not configured/);
+  assert.equal(production.outbox.length, 0);
+  assert.equal(lines.length, 0);
   const development = createDelivery({provider:'stub', production:false, log:line => lines.push(line)});
   await development.send({channel:'email', to:'a@example.test', purpose:'password_reset', code:'123456', minutes:15});
-  assert.match(lines[1], /123456/);
+  assert.match(lines[0], /123456/);
   assert.throws(() => createDelivery({provider:'carrier-pigeon'}), /Unknown DELIVERY_PROVIDER/);
+});
+
+test('Kula sends both code types privately to one recipient', async () => {
+  const sent = [];
+  const sender = createDelivery({provider:'kula', apiKey:'test-only', from:'care@example.test',
+    request: async (url, options) => {
+      assert.equal(url, 'https://api.kulamail.com/v1/emails');
+      assert.equal(options.headers.Authorization, 'Bearer test-only');
+      assert.equal(options.method, 'POST');
+      assert.equal(options.redirect, 'error');
+      assert.ok(options.signal instanceof AbortSignal);
+      sent.push(JSON.parse(options.body));
+      return new Response('{}', {status:202});
+    }});
+  for (const purpose of ['password_reset','email_verification']) {
+    await sender.send({purpose, to:'user@example.test', code:'012345', minutes:15});
+    const mail = sent.at(-1);
+    assert.equal(mail.from, 'care@example.test');
+    assert.equal(mail.to, 'user@example.test');
+    assert.match(mail.subject, purpose === 'password_reset' ? /Reset/ : /Verify/);
+    assert.match(mail.text, /012345.*15 minutes/);
+    assert.deepEqual(mail.track, {opens:false, clicks:false});
+  }
+  await assert.rejects(sender.send({to:'a@example.test,b@example.test'}), /Invalid recipient/);
+  assert.equal(sent.length, 2);
+});
+
+test('Kula requires credentials and redacts provider errors', async () => {
+  assert.throws(() => createDelivery({provider:'kula', apiKey:''}), /KULA_API_KEY/);
+  for (const request of [async () => new Response('private', {status:403}), async () => {throw Error('private');}]) {
+    const sender = createDelivery({provider:'kula', apiKey:'test-only', request});
+    await assert.rejects(sender.send({to:'user@example.test',purpose:'password_reset',code:'123456',minutes:15}),
+      error => /^Kula /.test(error.message) && !error.message.includes('private'));
+  }
 });

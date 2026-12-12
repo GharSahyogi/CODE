@@ -35,7 +35,7 @@ The local database defaults to `data/pilot.sqlite`. Keep `.env` and the database
 - `src/db.mjs` opens SQLite and applies pending migrations from `src/migrations.mjs`. The applied version is stored in `PRAGMA user_version`. Add a schema change as a new entry at the end of that list. Never edit or reorder a migration that has shipped.
 - `src/api.mjs` authenticates the request and dispatches to the route modules in `src/routes/`. Each module returns `{ 'METHOD /api/path': handler }`, and `/api/v1/*` maps to the same handlers.
 - `src/static.mjs` serves public pages and assets. `src/validation.mjs`, `src/auth.mjs` and `src/http.mjs` hold shared helpers.
-- `src/delivery.mjs` sends one-time codes for password recovery and email verification (`src/routes/recovery.mjs`). `DELIVERY_PROVIDER` selects the adapter. Only `stub` exists until a provider is chosen.
+- For password resets and email verification, verify gharsahyogi.in in Kula Mail and set a sending-only `KULA_API_KEY` in Railway service variables. This selects Kula automatically unless `DELIVERY_PROVIDER` is explicitly set. The default sender is `GharSahyogi <no-reply@gharsahyogi.in>`. Override it with `KULA_FROM` on a verified domain. Redeploy and test both flows with a controlled account. Never commit a key. Local development without a key uses the console stub.
 - `founding.mjs` keeps the Founding 100 campaign, including its own table, separate from the core routes.
 
 ## Deploy a demo on Railway
