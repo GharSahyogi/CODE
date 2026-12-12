@@ -82,3 +82,7 @@ body:has(.care-home) :is(.header-search,.search-toggle){display:none}
 @media(prefers-reduced-motion:reduce){.care-home *{animation:none!important;transition:none!important}}
 
 @media(min-width:900px){.header-search{display:none}.search-toggle{display:inline-flex}.header-search[data-open]{display:block;position:absolute;top:100%;right:0;width:320px;background:white;padding:8px}}
+
+.care-carousel > img[src="/care/cooking.webp"] {
+  object-position: center top;
+}
