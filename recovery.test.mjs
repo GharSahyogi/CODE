@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
 import { test } from 'node:test';
-import { recoveryRoutes, codeMinutes, maxAttempts } from './src/routes/recovery.mjs';
+import { recoveryRoutes, codeMinutes, maxAttempts, maxCodesPerDay, resendSeconds } from './src/routes/recovery.mjs';
+import { clientAddress } from './src/http.mjs';
 import { createDelivery } from './src/delivery.mjs';
 import { openDatabase } from './src/db.mjs';
 
@@ -110,6 +111,48 @@ test('codes expire, lock after repeated wrong guesses and are stored only as has
   await reset(stub.outbox.at(-1).code);
   assert.notEqual(get('SELECT password FROM users').password, 'old');
   assert.deepEqual(db.prepare('SELECT action FROM audit').all().map(row => row.action).slice(-1), ['password_reset_completed']);
+});
+
+test('each account gets a limited number of codes per day', async () => {
+  const database = openDatabase(':memory:');
+  database.run("INSERT INTO users(email,name,password,role) VALUES ('cap@example.test','Cap','old','family')");
+  const user = database.get('SELECT id,email FROM users');
+  const stub = createDelivery({provider:'stub', log:() => {}});
+  let clock = 5_000_000;
+  const routes = recoveryRoutes({...database, delivery:stub, limit:() => {}, now:() => clock});
+  const forgot = () => routes['POST /api/password/forgot']({body:{email:'cap@example.test'}, req:{}});
+  const sendVerification = () => routes['POST /api/account/email/send-code']({user});
+
+  for (let sent = 0; sent < maxCodesPerDay; sent++) {
+    await forgot();
+    clock += resendSeconds * 1000;
+  }
+  assert.equal(stub.outbox.length, maxCodesPerDay);
+  // Capped requests still get the same answer, but nothing is sent or replaced.
+  const stored = database.get('SELECT code_hash FROM verification_codes').code_hash;
+  assert.deepEqual(await forgot(), {ok:true});
+  assert.equal(stub.outbox.length, maxCodesPerDay);
+  assert.equal(database.get('SELECT code_hash FROM verification_codes').code_hash, stored);
+
+  // The cap is per purpose: email verification has its own allowance, with a clear error once used up.
+  for (let sent = 0; sent < maxCodesPerDay; sent++) {
+    await sendVerification();
+    clock += resendSeconds * 1000;
+  }
+  await assert.rejects(sendVerification(), {status:429, message:/too many codes today/});
+
+  clock += 86_400_000;
+  await forgot();
+  assert.equal(stub.outbox.length, maxCodesPerDay * 2 + 1);
+});
+
+test('rate limits use the address set by a trusted proxy only', () => {
+  const req = {socket:{remoteAddress:'10.0.0.1'}, headers:{'x-real-ip':'203.0.113.7', 'x-forwarded-for':'198.51.100.9, 203.0.113.8'}};
+  assert.equal(clientAddress(req, {}), '10.0.0.1');
+  assert.equal(clientAddress(req, {TRUST_PROXY:'1'}), '203.0.113.7');
+  assert.equal(clientAddress(req, {RAILWAY_ENVIRONMENT:'production'}), '203.0.113.7');
+  assert.equal(clientAddress({...req, headers:{'x-forwarded-for':'198.51.100.9, 203.0.113.8'}}, {TRUST_PROXY:'1'}), '203.0.113.8');
+  assert.equal(clientAddress({...req, headers:{'x-real-ip':'<script>'}}, {TRUST_PROXY:'1'}), '10.0.0.1');
 });
 
 test('the stub sender never prints codes in production and unknown providers fail fast', async () => {

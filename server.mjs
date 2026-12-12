@@ -15,9 +15,18 @@ await bootstrapAdmin(database);
 export const delivery = createDelivery();
 const api = createApi({ ...database, founding, delivery });
 
+// Sessions were only pruned when someone signed in, and spent codes never were.
+export function pruneExpired(now = Date.now()) {
+  database.transaction(() => {
+    database.run('DELETE FROM sessions WHERE expires<=?', now);
+    database.run('DELETE FROM verification_codes WHERE expires<=?', now);
+  });
+}
+
 export async function handleRequest(req, res) {
   res.setHeader('X-Content-Type-Options','nosniff');
   res.setHeader('Referrer-Policy','no-referrer');
+  if (process.env.COOKIE_SECURE === '1') res.setHeader('Strict-Transport-Security','max-age=15552000');
   res.setHeader('Content-Security-Policy',"default-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
   try {
     const path = new URL(req.url, 'http://localhost').pathname;
@@ -45,6 +54,8 @@ export async function handleRequest(req, res) {
   }
 }
 if (process.env.GHARS_TEST !== '1') {
+  pruneExpired();
+  setInterval(() => { try { pruneExpired(); } catch (error) { console.error(error); } }, 3_600_000).unref();
   const server = createServer(handleRequest);
   const host = process.env.HOST || '127.0.0.1';
   server.listen(Number(process.env.PORT ?? 3000), host, () => {

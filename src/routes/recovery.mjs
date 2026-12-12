@@ -8,25 +8,41 @@ import { passwordHash, digest } from '../auth.mjs';
 export const codeMinutes = 15;
 export const maxAttempts = 5;
 export const resendSeconds = 60;
+// Caps codes per account and purpose in a rolling day, so the resend cooldown
+// cannot be used to keep guessing (5 guesses per code) or to flood an inbox.
+export const maxCodesPerDay = 8;
+const day = 86_400_000;
 const invalidCode = 'That code is incorrect or has expired. Request a new code.';
 
 export function recoveryRoutes({get, run, transaction, audit, delivery, limit = limitAuth, now = Date.now}) {
   const hashCode = (purpose, userId, code) => digest(`${purpose}:${userId}:${code}`);
+  // In memory: SQLite already limits the service to one instance (PRODUCT_PLAN.md).
+  const sends = new Map();
+  function allowSend(key, time) {
+    for (const [entry, times] of sends) if (times.at(-1) <= time - day) sends.delete(entry);
+    const recent = (sends.get(key) ?? []).filter(sent => sent > time - day);
+    if (recent.length >= maxCodesPerDay) return false;
+    recent.push(time);
+    sends.set(key, recent);
+    return true;
+  }
 
-  // Returns false while a recent code is still within the resend cooldown.
+  // Returns 'cooldown' while a recent code is still within the resend cooldown,
+  // 'capped' after the daily limit and true once a code is sent.
   async function issue(account, purpose) {
     const time = now();
     const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
     const issued = transaction(() => {
       const previous = get('SELECT sent_at FROM verification_codes WHERE user_id=? AND purpose=?', account.id, purpose);
-      if (previous && previous.sent_at > time - resendSeconds * 1000) return false;
+      if (previous && previous.sent_at > time - resendSeconds * 1000) return 'cooldown';
+      if (!allowSend(account.id + ':' + purpose, time)) return 'capped';
       run(`INSERT INTO verification_codes(user_id,purpose,code_hash,expires,sent_at) VALUES (?,?,?,?,?)
         ON CONFLICT(user_id,purpose) DO UPDATE SET code_hash=excluded.code_hash, expires=excluded.expires,
         sent_at=excluded.sent_at, attempts=0`,
         account.id, purpose, hashCode(purpose, account.id, code), time + codeMinutes * 60_000, time);
       return true;
     });
-    if (!issued) return false;
+    if (issued !== true) return issued;
     try {
       await delivery.send({channel:'email', to:account.email, purpose, code, minutes:codeMinutes, text:message({purpose, code, minutes:codeMinutes})});
     } catch (error) {
@@ -97,7 +113,9 @@ export function recoveryRoutes({get, run, transaction, audit, delivery, limit = 
       if (!user) fail(401, 'Sign in to verify your email.');
       if (get('SELECT email_verified_at FROM users WHERE id=?', user.id).email_verified_at) fail(409, 'Your email is already verified.');
       try {
-        if (!await issue(user, 'email_verification')) fail(429, `Wait ${resendSeconds} seconds before requesting another code.`);
+        const issued = await issue(user, 'email_verification');
+        if (issued === 'cooldown') fail(429, `Wait ${resendSeconds} seconds before requesting another code.`);
+        if (issued === 'capped') fail(429, 'You have requested too many codes today. Try again tomorrow.');
       } catch (error) {
         if (error.status) throw error;
         console.error('Email verification delivery failed.', error);
