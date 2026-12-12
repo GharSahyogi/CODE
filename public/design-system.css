@@ -42,4 +42,14 @@
   --body: "Plus Jakarta Sans", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
   --gutter: clamp(20px, 4vw, 48px);
   --header: 76px;
+
+  --care-font: var(--body);
+  --care-ink: var(--ink);
+  --care-muted: var(--muted);
+  --care-card: var(--radius-card);
+  --care-pill: var(--radius-pill);
+  --care-shadow: var(--shadow);
+  --care-mesh: var(--mesh-bg);
+  --care-gap: 20px;
+  --care-section: clamp(52px, 7vw, 88px);
 }
