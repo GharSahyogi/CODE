@@ -98,7 +98,7 @@ function membershipScreen() {
         </div>
         <div class="actions" style="margin-top:18px;">
           <button type="button" class="btn btn-primary" data-download-card>Download digital card</button>
-          <a class="btn btn-secondary" href="/">Go to family dashboard</a>
+          <a class="btn btn-secondary" href="/#dashboard">Go to family dashboard</a>
         </div>
       </div>
       <div class="exclusive-visual">

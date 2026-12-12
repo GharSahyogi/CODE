@@ -412,7 +412,13 @@ document.addEventListener('submit',async event => {
       const request = signedIn && user.role === 'family' ? afterAuth : undefined;
       document.querySelector('#auth-dialog')?.close();
       if (request) openRequest(request.category,request.locality);
-      else await dashboard(path === 'requirements' ? 'family-activity' : 'dashboard');
+      else if (signedIn && user.role === 'family') {
+        if (location.pathname !== '/' || location.hash) {
+          location.assign('/');
+          return;
+        }
+        promptForLocation();
+      } else await dashboard(path === 'requirements' ? 'family-activity' : 'dashboard');
     }
     notify(element.dataset.message,'success');
   } catch (failure) {
@@ -424,6 +430,10 @@ document.addEventListener('submit',async event => {
 });
 
 function hashView() {
+  if (location.pathname === '/' && location.hash === '#dashboard' && user) {
+    void dashboard().catch(error => notify(error.message,'error'));
+    return true;
+  }
   if (location.hash.startsWith('#service/')) {
     const service = services.find(item => item.id === location.hash.slice(9));
     if (service) render(servicePage(service));
@@ -469,7 +479,7 @@ updateRequestArea();
 try {
   await refresh();
   if (location.hash) hashView();
-  else if (user && location.pathname === '/') await dashboard();
+  else if (user && user.role !== 'family' && location.pathname === '/') await dashboard();
   else if (location.pathname === '/' || location.pathname.startsWith('/services')) promptForLocation();
 } catch (error) { notify(error.message,'error'); }
 
