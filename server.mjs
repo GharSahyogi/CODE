@@ -8,6 +8,8 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { services, normalizeLocality, rateUnits } from './public/services.js';
 import { foundingCampaign } from './founding.mjs';
+import { accountRecovery } from './account-recovery.mjs';
+import { createDelivery } from './delivery.mjs';
 
 const databasePath = process.env.DB_PATH || 'data/pilot.sqlite';
 if (databasePath !== ':memory:') mkdirSync(dirname(databasePath), { recursive: true });
@@ -82,6 +84,8 @@ async function passwordHash(password, salt = randomBytes(16).toString('hex')) {
   return salt + ':' + (await derive(password, salt, 64)).toString('hex');
 }
 const digest = value => createHash('sha256').update(value).digest('hex');
+export const delivery = createDelivery();
+const recovery = accountRecovery({db, get, run, transaction, audit, passwordHash, digest, fail, limit: limitAuth, delivery});
 const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
 if (adminEmail && !get("SELECT id FROM users WHERE role='admin'")) {
   if (!validEmail(adminEmail) || (process.env.ADMIN_PASSWORD?.length ?? 0) < 12) {
@@ -199,7 +203,7 @@ async function api(req, res, path) {
   if (authorization && !/^Bearer [a-f0-9]{64}$/.test(authorization)) fail(401, 'Invalid session token.');
   const token = authorization ? authorization.slice(7) : req.headers.cookie?.match(/(?:^|;\s*)gs_session=([a-f0-9]{64})(?:;|$)/)?.[1];
   const session = token && digest(token);
-  const user = session && get(`SELECT u.id,u.name,u.email,u.role FROM users u
+  const user = session && get(`SELECT u.id,u.name,u.email,u.role,u.email_verified_at IS NOT NULL AS email_verified FROM users u
     JOIN sessions s ON s.user_id=u.id WHERE s.token=? AND s.expires>?`, session, Date.now());
   if (req.method === 'GET' && path === '/api/catalog') return {services};
   if (req.method === 'GET' && path === '/api/session') return { user: user || null, categories };
@@ -231,6 +235,7 @@ async function api(req, res, path) {
   }
   if (req.method !== 'POST') fail(404, 'Page unavailable.');
   const body = await jsonBody(req);
+  if (recovery.handles(path)) return recovery.handle(path, body, {user, req});
   if (path === '/api/founding/claim') limitAuth(req);
   if (path !== '/api/founding/register' && (path.startsWith('/api/founding/') || path.startsWith('/api/admin/founding/'))) return founding(path,body,user);
   if (path === '/api/directory/search') {

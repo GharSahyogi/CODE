@@ -36,8 +36,21 @@ These endpoints require a cookie or bearer session and accept POST JSON:
 - `/api/v1/account/name`: `{name}` updates the signed-in user's display name (1–80 trimmed characters). Email and role cannot be changed here.
 - `/api/v1/account/password`: `{currentPassword,newPassword}` verifies the current password and sets a different password of 12–128 characters. Other web and mobile sessions are revoked; the current session keeps its original expiry.
 - `/api/v1/account/revoke-sessions`: `{}` revokes all other sessions while keeping the current session.
+- `/api/v1/account/email/send-code`: `{}` emails a 6-digit verification code. Returns 409 if the email is already verified and 429 within 60 seconds of the previous code.
+- `/api/v1/account/email/verify`: `{code}` marks the email verified. `GET /api/v1/session` returns `user.email_verified` (`0` or `1`).
 
-Changes are recorded in the audit log without password or token contents. Password changes use the authentication attempt limit and reject concurrent stale updates. Password recovery without the current password still needs a verified delivery provider.
+Changes are recorded in the audit log without password or token contents. Password changes use the authentication attempt limit and reject concurrent stale updates.
+
+## Password recovery
+
+These endpoints need no session and use the authentication attempt limit:
+
+- `/api/v1/password/forgot`: `{email}` always returns `{ok:true}`, whether or not an account exists. If it does, a 6-digit code is emailed, at most once per 60 seconds.
+- `/api/v1/password/reset`: `{email,code,newPassword}` sets a new password of 12–128 characters, signs out every web and mobile session and marks the email verified. The client signs in again afterwards.
+
+Codes expire after 15 minutes, work once, are stored only as hashes, and stop working after 5 wrong guesses. Requesting a new code replaces the previous one. Reset and verification codes are separate.
+
+Delivery goes through `delivery.mjs`. `DELIVERY_PROVIDER` defaults to `stub`, the only adapter until a provider is chosen (see docs/OPEN_DECISIONS.md). The stub logs codes to the server console for local testing. With `NODE_ENV=production` it logs that no provider is configured and never prints the code, so recovery does not work for real users until a provider adapter is added.
 
 ## Founding 100
 
