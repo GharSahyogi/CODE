@@ -2,7 +2,10 @@ import { services } from './services.js';
 import { escape } from './components.js';
 
 const serviceIcons = {
-  babysitting:'baby', nanny:'users', cooking:'cooking-pot', 'elderly-care':'heart-handshake'
+  babysitting: 'baby',
+  nanny: 'users',
+  cooking: 'cooking-pot',
+  'elderly-care': 'heart-handshake'
 };
 
 export const serviceUrl = id => '/services/' + id;
@@ -16,17 +19,41 @@ export function findServices(query) {
 
 export function serviceDirectory(heading = 'h2') {
   const serviceHeading = heading === 'h1' ? 'h2' : 'h3';
-  return `<section class="service-directory shell" id="services">
-    <div class="page-hero"><nav class="breadcrumb"><a href="/">Home</a><span>/ Services</span></nav><${heading}>Our services</${heading}><p>Find childcare, home cooking and everyday companionship around your family’s routine.</p><form action="/services" role="search"><input name="q" type="search" placeholder="Search services" aria-label="Filter services"><button class="btn btn-primary">Search</button></form></div>
-    <div class="scope-ledger" data-service-grid>
-      ${services.map(service => `<article data-service="${service.id}">
-        <div class="scope-service">${serviceIcon(service.id)}<div><${serviceHeading}><a href="${serviceUrl(service.id)}">${escape(service.name)}</a></${serviceHeading}><p>${escape(service.summary)}</p></div></div>
+  const isStandalone = heading === 'h1';
+  const cards = `<div class="catalogue-grid" data-service-grid>
+    ${services.map(service => `<article class="catalogue-card" data-service="${service.id}">
+      <div class="catalogue-card-head">
+        <span class="offer-icon" data-service-icon="${service.id}">${serviceIcon(service.id)}</span>
+        <${serviceHeading}><a href="${serviceUrl(service.id)}">${escape(service.name)}</a></${serviceHeading}>
+        <p>${escape(service.summary)}</p>
+      </div>
+      <div class="scope-mini">
         <div><strong>What’s included</strong><p>${escape(service.includes[0])}</p></div>
         <div><strong>Outside scope</strong><p>${escape(service.excludes[0])}</p></div>
-        <a class="btn btn-secondary" href="${serviceUrl(service.id)}">View scope<span class="visually-hidden"> for ${escape(service.name)}</span></a>
-      </article>`).join('')}
+      </div>
+      <a class="btn btn-secondary" href="${serviceUrl(service.id)}">View ${escape(service.name.toLowerCase())} scope</a>
+    </article>`).join('')}
+  </div>
+  <p class="empty-state" role="status" data-no-services hidden>No services match your search.</p>`;
+
+  if (!isStandalone) {
+    return `<section class="service-directory-band" id="services"><div class="shell">${cards}</div></section>`;
+  }
+
+  return `<section class="subpage-hero">
+    <div class="shell">
+      <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">Services</span></nav>
+      <h1>Our services</h1>
+      <p class="service-lead">Compare childcare, home cooking and non-medical elder care.</p>
+      <form action="/services" class="catalogue-search-bar" role="search" data-catalogue-search>
+        <img src="/icons/search.svg" width="18" height="18" alt="">
+        <input type="search" name="q" aria-label="Filter services" placeholder="Filter services (e.g. cooking, nanny)">
+        <button class="btn btn-primary" type="submit">Filter</button>
+      </form>
     </div>
-    <p role="status" data-no-services hidden>No services match your search.</p>
+  </section>
+  <section class="service-directory-band" id="services">
+    <div class="shell">${cards}</div>
   </section>`;
 }
 

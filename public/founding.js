@@ -87,16 +87,16 @@ function membershipScreen() {
     return `<div class="founding-register-grid">
       <div>
         <span class="exclusive-badge">Founding 100 Confirmed</span>
-        <h1 style="margin-top:12px;">Welcome to the Founding 100, ${escape(member.name)}</h1>
-        <p class="muted" style="margin-top:10px;">Your membership is confirmed. You will receive your physical GharSahyogi Founding 100 membership card bearing <strong>${escape(m.member_id)}</strong>.</p>
-        <div class="exclusive-panel mint-panel" style="margin-top:20px;">
+        <h1>Welcome to the Founding 100, ${escape(member.name)}</h1>
+        <p class="muted">Your membership is confirmed. You will receive your physical GharSahyogi Founding 100 membership card bearing <strong>${escape(m.member_id)}</strong>.</p>
+        <div class="exclusive-panel mint-panel">
           <h3>Physical card & registration details</h3>
           <p><strong>Registration number:</strong> ${escape(m.member_id)}</p>
           <p><strong>Registered locality:</strong> ${escape(m.locality)}</p>
           <p><strong>Coupon status:</strong> ${m.coupon_used_at ? `Verified (${escape(m.coupon || m.invite_coupon)})` : `Invitation verified`}</p>
           <p><strong>Physical card status:</strong> ${escape(cardStage)}</p>
         </div>
-        <div class="actions" style="margin-top:18px;">
+        <div class="actions">
           <button type="button" class="btn btn-primary" data-download-card>Download digital card</button>
           <a class="btn btn-secondary" href="/#dashboard">Go to family dashboard</a>
         </div>
@@ -116,9 +116,9 @@ function membershipScreen() {
     return `<div class="founding-register-grid">
       <div>
         <span class="exclusive-badge">Private registration</span>
-        <h1 style="margin-top:12px;">Register your family to join the Founding 100</h1>
-        <p class="muted" style="margin-top:10px;">Your QR invitation grants access to one of only 100 Founding memberships (GS-001 to GS-100). Use the one-time code printed on your invitation to register.</p>
-        <div style="margin-top:20px;">${physicalCardPreview('GS-001 to GS-100', 'Your Family Name', 'Exclusive Cohort')}</div>
+        <h1>Register your family to join the Founding 100</h1>
+        <p class="muted">Your QR invitation grants access to one of only 100 Founding memberships (GS-001 to GS-100). Use the one-time code printed on your invitation to register.</p>
+        <div>${physicalCardPreview('GS-001 to GS-100', 'Your Family Name', 'Exclusive Cohort')}</div>
       </div>
       ${authPanel()}
     </div>`;
@@ -135,9 +135,9 @@ function membershipScreen() {
   return `<div class="founding-register-grid">
     <div>
       <span class="exclusive-badge">Confirm your invitation</span>
-      <h1 style="margin-top:12px;">Claim your GS number & physical card</h1>
-      <p class="muted" style="margin-top:10px;">Signed in as <strong>${escape(account.name)}</strong>. Enter the unique one-time coupon code from your invitation card along with your contact number and locality so our team can assign your physical card and notify you.</p>
-      <div class="exclusive-panel mint-panel" style="margin-top:18px;">
+      <h1>Claim your GS number & physical card</h1>
+      <p class="muted">Signed in as <strong>${escape(account.name)}</strong>. Enter the unique one-time coupon code from your invitation card along with your contact number and locality so our team can assign your physical card and notify you.</p>
+      <div class="exclusive-panel mint-panel">
         <h3>Why we ask for a single-use coupon</h3>
         <p>Each of the 100 invitations carries a unique one-time code (such as GS001-XXXXXXXX). Once claimed, that code is locked so no duplicate or unauthorized registrations can take your spot.</p>
       </div>
@@ -155,11 +155,11 @@ function membershipScreen() {
 
 function welcomeScreen() {
   return `<section class="exclusive-hero">
-    <div style="display:grid;gap:14px;">
+    <div class="campaign-copy">
       <span class="exclusive-badge">Private invitation</span>
       <h1>Welcome to GharSahyogi’s Founding 100</h1>
       <p>Your household has been invited to join our first 100 families. Register with the code on your invitation to confirm your place. We’ll prepare a physical card with your personal membership number.</p>
-      <div class="actions" style="margin-top:6px;">
+      <div class="actions">
         <button type="button" class="btn btn-primary" data-step="2">Register your family</button>
         <button type="button" class="btn btn-secondary" data-step="3">See proposed benefits</button>
       </div>
@@ -180,7 +180,7 @@ function render() {
     } else {
       main.innerHTML = `<section class="campaign-screen">
         <div class="exclusive-hero">
-          <div style="display:grid;gap:14px;">
+          <div class="campaign-copy">
             <span class="exclusive-badge">Exclusive Founding 100 Access</span>
             <h1>Scan your personal invitation QR code</h1>
             <p>The Founding 100 cohort is strictly limited to 100 invited households (GS-001 to GS-100). Scan the QR code on your printed card to open your private registration link.</p>
@@ -195,13 +195,13 @@ function render() {
     const screens = [
       welcomeScreen(),
       membershipScreen(),
-      `<div><span class="exclusive-badge">Founding 100 Privileges</span><h1 style="margin-top:12px;">Proposed Founding 100 benefits</h1><p class="muted" style="margin-top:8px;">All privileges are proposed exclusively for GS-001 to GS-100 households and remain subject to final terms before launch.</p></div>
+      `<div><span class="exclusive-badge">Founding 100 Privileges</span><h1>Proposed Founding 100 benefits</h1><p class="muted">All privileges are proposed exclusively for GS-001 to GS-100 households and remain subject to final terms before launch.</p></div>
         <ul class="benefits">${benefits.map(([title, text]) => `<li><h2>${title}</h2><p>${text}</p></li>`).join('')}</ul>`,
       `<div class="exclusive-panel mint-panel">
         <span class="exclusive-badge">What happens next</span>
         <h1>Physical card delivery & launch updates</h1>
         <p>Once your registration is verified with your coupon, our team records your GS-001 to GS-100 card for preparation and delivery to your locality. If you consented to updates, we will reach out before public launch.</p>
-        <div class="actions" style="margin-top:8px;"><button type="button" class="btn btn-primary" data-step="2">${member?.membership ? 'View your GS card' : 'Register & claim your spot'}</button><a class="btn btn-secondary" href="/">Explore services</a></div>
+        <div class="actions"><button type="button" class="btn btn-primary" data-step="2">${member?.membership ? 'View your GS card' : 'Register & claim your spot'}</button><a class="btn btn-secondary" href="/">Explore services</a></div>
       </div>`
     ];
     main.innerHTML = `<ol class="campaign-steps" aria-label="Invitation progress">${titles.map((title, index) =>

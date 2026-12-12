@@ -23,5 +23,8 @@ test('service deep links and catalogue search have distinct initial documents', 
   assert.match(cooking, /Meal preparation for your household/);
   const catalogue = publicPage('/services', template);
   assert.match(catalogue, /<h1>Our services<\/h1>/);
+  assert.match(catalogue, /class="catalogue-grid" data-service-grid/);
+  assert.equal((catalogue.match(/class="catalogue-card"/g) || []).length, 4);
+  assert.match(catalogue, /data-catalogue-search/);
   assert.doesNotMatch(catalogue, /class="home-hero"/);
 });

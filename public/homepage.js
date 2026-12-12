@@ -2,10 +2,10 @@ import { findServices, serviceUrl } from './catalogue-view.js';
 import { services } from './services.js';
 
 export const homeNavigation = `<a class="care-nav-link" href="/">Home</a>
-  <details class="care-menu"><summary>Services ⌄</summary><div>${services.map(s => `<a href="${serviceUrl(s.id)}">${s.name}</a>`).join('')}</div></details>
-  <a class="care-nav-link" href="/how-it-works">How It Works</a><a class="care-nav-link" href="/#testimonials">Testimonials</a>
-  <a class="care-nav-link" href="/help">Contact</a><button class="btn btn-ghost" data-action="login">Sign in</button>
-  <button class="care-book" data-action="family">Request Care</button>`;
+  <details class="care-menu"><summary>Services ⌄</summary><div><a href="/services">All Services</a>${services.map(s => `<a href="${serviceUrl(s.id)}">${s.name}</a>`).join('')}</div></details>
+  <a class="care-nav-link" href="/how-it-works">How It Works</a><a class="care-nav-link" href="/#testimonials">Care Guides</a>
+  <a class="care-nav-link" href="/help">Contact</a><button type="button" class="btn btn-ghost" data-action="login">Sign in</button>
+  <button type="button" class="care-book" data-action="family" data-open-request>Request Care</button>`;
 
 export function setupHomepage(main, nav) {
   function clearResults() {
@@ -76,12 +76,12 @@ export function setupHomepage(main, nav) {
   });
   document.addEventListener('keydown', event => {
     const carousel = event.target.closest('.care-carousel');
-    if (carousel && ['ArrowLeft','ArrowRight'].includes(event.key)) {
+    if (carousel && ['ArrowLeft', 'ArrowRight'].includes(event.key)) {
       event.preventDefault();
       moveSlide(carousel, event.key === 'ArrowRight' ? 1 : -1);
     }
     const form = event.target.closest('.care-search');
-    if (form && ['ArrowDown','ArrowUp'].includes(event.key)) {
+    if (form && ['ArrowDown', 'ArrowUp'].includes(event.key)) {
       const links = [...form.querySelectorAll('ul:not([hidden]) a')];
       if (links.length) {
         event.preventDefault();

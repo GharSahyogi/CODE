@@ -175,7 +175,7 @@ export async function foundingAdmin(workspace) {
   queue = { query: '', filter: 'all', page: 0, invitations: [], origin: '', revision: 0 };
   workspace('Founding 100 invitations', `
     <p>Manage all 100 private QR invitations, single-use coupon codes, physical GS-001 to GS-100 card tracking, and live family registrations.</p>
-    <div class="actions" style="margin-bottom:14px;">
+    <div class="actions invitation-toolbar-actions">
       <button class="btn btn-primary" data-founding-export>Download printable QR sheets</button>
       <button class="btn btn-secondary" data-founding-csv>Export registrations</button>
       <button class="btn btn-secondary" data-founding-create>Prepare 100 invitations</button>
@@ -190,7 +190,7 @@ export async function foundingAdmin(workspace) {
           `<button class="btn btn-secondary" data-founding-filter="${id}" aria-pressed="${id === 'all'}">${label}</button>`).join('')}</div>
         <p class="muted" role="status" data-founding-count></p>
       </div>
-      <div data-founding-list style="display:grid;gap:12px;">Loading invitations…</div>
+      <div data-founding-list>Loading invitations…</div>
       <div class="actions directory-pagination">
         <button class="btn btn-secondary" data-founding-page="-1" disabled>Previous</button>
         <button class="btn btn-secondary" data-founding-page="1" disabled>Next</button>

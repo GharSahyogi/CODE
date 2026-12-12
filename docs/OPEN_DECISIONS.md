@@ -13,7 +13,7 @@
 
 # Access and validation
 
-GitHub currently reports no push permission. Local implementation and tests remain possible.
-Reference audit and all M1 acceptance checks remain pending. M2–M5 may begin only after preceding milestone acceptance.
+GitHub pushes to main are working. Formal launch approval is separate from deployment.
+M1 acceptance still needs sign-off. The website has since been checked at mobile and desktop widths, and the automated tests cover the manual introduction and Founding 100 flows. M2–M5 may begin only after preceding milestone acceptance.
 
 M1 login uses the working email/password API in a native dialog. OTP delivery requires a selected provider in M4. City examples are browsing preferences, not staffed availability. App download links remain unavailable until real store releases exist.

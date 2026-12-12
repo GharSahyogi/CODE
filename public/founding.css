@@ -311,3 +311,10 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+.campaign-copy,
+.founding-register-grid > div:first-child {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+}
