@@ -1021,3 +1021,6 @@ dialog::backdrop { background: rgb(20 21 20 / 45%); backdrop-filter: blur(4px); 
 .benefit-edit summary { font-weight: 600; overflow-wrap: anywhere; }
 .benefit-edit summary span { margin-left: 12px; color: var(--muted); font-size: 13px; }
 .benefit-edit form { display: grid; gap: 14px; max-width: 640px; padding: 6px 0 20px; }
+.device-list { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 8px; }
+.device-list li { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+.device-list p { margin: 4px 0 0; }

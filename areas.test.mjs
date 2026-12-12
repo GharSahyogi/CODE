@@ -59,7 +59,7 @@ test('request and profile input is validated and normalised', () => {
 
 test('existing records migrate to structured areas once and unknown areas stay as text', () => {
   const db = new DatabaseSync(':memory:');
-  migrate(db, migrations.slice(0, -1)); // the schema before this change
+  migrate(db, migrations.slice(0, migrations.findIndex(m => m.name === 'cities, localities and availability'))); // the schema before this change
   db.exec(`INSERT INTO users(id,email,name,password,role) VALUES (1,'a@x.test','A','x','professional'),(2,'b@x.test','B','x','professional'),(3,'c@x.test','C','x','family');
     INSERT INTO professionals(user_id,category,locality,experience,skills,availability,charges,consent_at,visible,approved)
       VALUES (1,'Cooking','Sector 56, Gurugram',1,'s','a',1,'t',1,1),(2,'Cooking','Somewhere quiet',1,'s','a',1,'t',1,1);

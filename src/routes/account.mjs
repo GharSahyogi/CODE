@@ -3,7 +3,7 @@ import { fail, limitAuth } from '../http.mjs';
 import { passwordHash, requireRole } from '../auth.mjs';
 import { categories, field } from '../validation.mjs';
 
-export function accountRoutes({ get, run, audit, transaction }) {
+export function accountRoutes({ get, all, run, audit, transaction }) {
   const signedIn = user => { if (!user) fail(401, 'Sign in to manage your account.'); };
   return {
     'GET /api/account/profile': ({ user }) => {
@@ -75,6 +75,28 @@ export function accountRoutes({ get, run, audit, transaction }) {
         }
         run('DELETE FROM sessions WHERE user_id=? AND token<>?', user.id, session);
         audit(user.id, 'account_password_changed', user.id);
+      });
+      return { ok: true };
+    },
+
+    // Ids are a prefix of the stored token digest: stable, and useless for signing in.
+    'GET /api/account/sessions': ({ user, session }) => {
+      signedIn(user);
+      return { sessions: all(`SELECT substr(token,1,16) AS id, created_at, last_seen_at, client, device, token=? AS current
+        FROM sessions WHERE user_id=? AND expires>? ORDER BY token=? DESC, coalesce(last_seen_at,0) DESC`,
+        session, user.id, Date.now(), session).map(item => ({...item, current: item.current === 1})) };
+    },
+
+    'POST /api/account/sessions/revoke': ({ body, user, session }) => {
+      signedIn(user);
+      const id = typeof body.id === 'string' ? body.id : '';
+      if (!/^[a-f0-9]{16}$/.test(id)) fail(400, 'Choose a session.');
+      transaction(() => {
+        // The current session signs out with /api/logout instead.
+        if (!run('DELETE FROM sessions WHERE user_id=? AND substr(token,1,16)=? AND token<>?', user.id, id, session).changes) {
+          fail(404, 'That session has already ended.');
+        }
+        audit(user.id, 'account_session_revoked', user.id);
       });
       return { ok: true };
     },

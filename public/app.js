@@ -269,7 +269,8 @@ async function accountSettings() {
   const account = user;
   const family = account.role === 'family';
   const view = main.firstElementChild;
-  const { profile } = family ? await api('account/profile') : {profile: {}};
+  const [{ profile }, { sessions }] = await Promise.all([
+    family ? api('account/profile') : {profile: {}}, api('account/sessions')]);
   if (account !== user || view !== main.firstElementChild) return;
   const photo = profile.photo
     ? `<img src="data:image/jpeg;base64,${escape(profile.photo)}" width="80" height="80" alt="Your profile photo">`
@@ -295,8 +296,8 @@ async function accountSettings() {
         form('account/email/send-code','','Send code','Code sent. Check your email.') +
         form('account/email/verify',field('6-digit code','code','','text','required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code"'),
           'Verify email','Email verified.'))}
-    ${panel('Other sessions','<p>Sign out on your other browsers and devices. This session stays signed in.</p>' +
-      form('account/revoke-sessions','','Sign out other sessions','Other sessions signed out.'))}
+    ${panel('Signed-in devices',deviceList(sessions) + (sessions.some(item => !item.current)
+      ? form('account/revoke-sessions','','Sign out all other devices','Other sessions signed out.') : ''))}
   </div>`;
   workspace(family ? 'Your profile' : 'Account settings', family
     ? `<div class="account-profile-banner"><div class="account-avatar">${photo}</div>
@@ -306,6 +307,17 @@ async function accountSettings() {
       <details class="account-security-details"><summary>Sign-in and security</summary>${security}</details>`
     : `<p>${escape(account.email)}</p>${panel('Your name',form('account/name',nameField,'Save name','Name updated.'))}${security}`);
   if (family) familyNavigation(main,'account');
+}
+
+const when = time => time ? new Intl.DateTimeFormat('en-IN', {dateStyle:'medium', timeStyle:'short'}).format(time) : 'Not recorded';
+function deviceList(sessions) {
+  return `<ul class="device-list">${sessions.map(item => `<li class="row">
+    <div><strong>${escape(item.device || 'Earlier sign-in')}</strong>${item.client === 'mobile' ? ' · App' : ''}
+      ${item.current ? '<span class="status" data-status="connected">This device</span>' : ''}
+      <p class="muted">Signed in ${escape(when(item.created_at))} · Last active ${escape(when(item.last_seen_at))}</p></div>
+    ${item.current ? '' : `<button type="button" class="btn btn-ghost" data-api="account/sessions/revoke" data-id="${escape(item.id)}"
+      aria-label="Sign out ${escape(item.device || 'earlier sign-in')}">Sign out</button>`}
+  </li>`).join('')}</ul>`;
 }
 
 async function profilePhoto(file) {
@@ -481,7 +493,11 @@ document.addEventListener('click', async event => {
     const {action: intent, category, city, locality, api: path, id, status, approved} = button.dataset;
     const wantsRequest = ['new-family-request','request-service','directory-request'].includes(intent) ||
       (intent === 'family' && (category || button.hasAttribute('data-open-request')));
-    if (path) {
+    if (path === 'account/sessions/revoke') {
+      await api(path,{id});
+      await accountSettings();
+      notify('That device was signed out.','success');
+    } else if (path) {
       await api(path,{id,status,approved:approved === 'true'});
       await dashboard(main.querySelector('.family-activity') ? 'family-activity' : 'dashboard');
       notify(path === 'requirements/cancel' ? 'Request cancelled.' : 'Decision saved.','success');

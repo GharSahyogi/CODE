@@ -37,7 +37,7 @@ The existing introduction workflow is prototype functionality. Direct booking an
 ## 2. Launch account and operational workflows — in progress
 
 - Email verification and password recovery use Resend with 15-minute single-use codes and attempt limits. Phone verification remains pending.
-- Added account name settings, current-password-verified password changes and revocation of other web/mobile sessions. Remaining: device session listing, account deletion and data retention controls.
+- Added account name settings, current-password-verified password changes and revocation of other web/mobile sessions, and a signed-in devices list where each session can be signed out. Remaining: account deletion and data retention controls.
 - Define and implement professional verification, safeguarding, incident reporting and support handling with the operations team.
 - Added budget and rate periods plus optional visit duration throughout the introduction workflow. Legacy values remain unspecified. No commercial prices are assumed.
 - Added structured cities, served localities and weekly day/time-of-day availability for profiles and requests, with migration of existing area text and matching on city, locality and overlapping availability. Launch cities remain an open decision. Calendar reservations and recurring schedules still require a booking model.

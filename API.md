@@ -36,6 +36,8 @@ These endpoints require a cookie or bearer session and accept POST JSON:
 - `/api/v1/account/name`: `{name}` updates the signed-in user's display name (1–80 trimmed characters). Email and role cannot be changed here.
 - `/api/v1/account/password`: `{currentPassword,newPassword}` verifies the current password and sets a different password of 12–128 characters. Other web and mobile sessions are revoked; the current session keeps its original expiry.
 - `/api/v1/account/revoke-sessions`: `{}` revokes all other sessions while keeping the current session.
+- `GET /api/v1/account/sessions` lists the account's active sessions: `{sessions:[{id, device, client, created_at, last_seen_at, current}]}`. `device` is a coarse label such as "Chrome on Android" (the raw user agent is not stored), `client` is `web` or `mobile`, and times are milliseconds since the epoch. Sessions created before migration 6 have no details.
+- `/api/v1/account/sessions/revoke`: `{id}` signs out one other session. Use `/api/v1/logout` for the current one.
 - `/api/v1/account/email/send-code`: `{}` emails a 6-digit verification code. Returns 409 if the email is already verified and 429 within 60 seconds of the previous code.
 - `/api/v1/account/email/verify`: `{code}` marks the email verified. `GET /api/v1/session` returns `user.email_verified` (`0` or `1`).
 
