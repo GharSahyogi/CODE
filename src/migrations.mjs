@@ -97,6 +97,17 @@ export const migrations = [
       createAreaSchema(db);
       backfillAreas(db);
     }
+  },
+  {
+    // Lets people see and sign out individual devices. Sessions created before
+    // this migration have no details and are shown as "Earlier sign-in".
+    name: 'session device details',
+    up(db) {
+      addColumnIfMissing(db, 'sessions', 'created_at', 'INTEGER');
+      addColumnIfMissing(db, 'sessions', 'last_seen_at', 'INTEGER');
+      addColumnIfMissing(db, 'sessions', 'client', 'TEXT');
+      addColumnIfMissing(db, 'sessions', 'device', 'TEXT');
+    }
   }
 ];
 

@@ -1,6 +1,6 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { fail, limitAuth, setCookie } from '../http.mjs';
-import { digest, passwordHash } from '../auth.mjs';
+import { deviceLabel, digest, passwordHash } from '../auth.mjs';
 import { field, validEmail } from '../validation.mjs';
 
 export function authRoutes({ get, run, transaction, founding }) {
@@ -31,7 +31,9 @@ export function authRoutes({ get, run, transaction, founding }) {
     transaction(() => {
       registration?.();
       run('DELETE FROM sessions WHERE expires<=? OR token=?', Date.now(), session ?? '');
-      run('INSERT INTO sessions VALUES (?,?,?)', digest(newToken), account.id, Date.now() + 604800000);
+      const now = Date.now();
+      run('INSERT INTO sessions(token,user_id,expires,created_at,last_seen_at,client,device) VALUES (?,?,?,?,?,?,?)',
+        digest(newToken), account.id, now + 604800000, now, now, mobileAuth ? 'mobile' : 'web', deviceLabel(req.headers['user-agent']));
     });
     if (mobileAuth) return { ok: true, accessToken: newToken, tokenType: 'Bearer', expiresIn: 604800 };
     setCookie(res, newToken, 604800);
