@@ -1,3 +1,5 @@
+import { requireRole } from '../auth.mjs';
+import { integer } from '../validation.mjs';
 import { fail } from '../http.mjs';
 import { adminCounts } from './operations.mjs';
 import { decoded, withAreas } from '../areas.mjs';
@@ -5,6 +7,14 @@ import { decoded, withAreas } from '../areas.mjs';
 export function dashboardRoutes({ db, get, all, founding }) {
   const decorate = rows => rows.map(row => ({...row, ...decoded(row)}));
   return {
+    'POST /api/admin/activity': ({ user, body }) => {
+      requireRole(user, 'admin');
+      const before = body.before === undefined ? Number.MAX_SAFE_INTEGER : integer(body, 'before', Number.MAX_SAFE_INTEGER);
+      const rows = all(`SELECT a.id,a.action,a.subject,a.created_at,u.name AS actor_name
+        FROM audit a JOIN users u ON u.id=a.actor WHERE a.id<? ORDER BY a.id DESC LIMIT 51`, before);
+      const activity = rows.slice(0, 50);
+      return { activity, hasMore: rows.length > 50, nextBefore: activity.at(-1)?.id ?? null };
+    },
     'GET /api/dashboard': async ({ user }) => {
       if (!user) fail(401, 'Sign in to view your dashboard.');
       const requirements = `SELECT r.*, u.name AS family_name FROM requirements r JOIN users u ON u.id=r.family_id`;
@@ -19,10 +29,12 @@ export function dashboardRoutes({ db, get, all, founding }) {
         enquiries: all(enquiries + " WHERE e.professional_id=? AND e.status NOT IN ('cancelled') ORDER BY e.id DESC", user.id)
       };
       // Queues are paged through POST /api/admin/queue (src/routes/operations.mjs).
+      const activityRows = all(`SELECT a.id,a.action,a.subject,a.created_at,u.name AS actor_name
+        FROM audit a JOIN users u ON u.id=a.actor ORDER BY a.id DESC LIMIT 51`);
       return {
         counts: adminCounts(get),
-        activity: all(`SELECT a.action,a.subject,a.created_at,u.name AS actor_name
-          FROM audit a JOIN users u ON u.id=a.actor ORDER BY a.id DESC LIMIT 50`),
+        activity: activityRows.slice(0,50),
+        activityHasMore: activityRows.length > 50,
         founding: await founding('/api/admin/founding/summary', {}, user)
       };
     }

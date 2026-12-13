@@ -25,7 +25,7 @@ Mobile token support is a foundation, not a complete mobile identity system. Con
 
 ## Operations queues
 
-`POST /api/v1/admin/queue` (administrators) returns one page of 20: `{queue:'requests'|'professionals'|'introductions', filter, search, offset}` → `{items,total,offset,pageSize,hasMore}`. Filters: requests `all|open|needs|requested|accepted|family_accepted|connected|closed`; professionals `all|pending|reviewed|paused`; introductions `all|ready`. `search` is a case-insensitive substring match (up to 100 characters). Requests that need an introduction carry `matching:{candidates,busy,pending,paused,otherAreas}` using the same rules as `/admin/introduce`. The admin `GET /api/v1/dashboard` returns `{counts,activity,founding}` only.
+`POST /api/v1/admin/queue` (administrators) returns one page of 20: `{queue:'requests'|'professionals'|'introductions', filter, search, offset}` → `{items,total,offset,pageSize,hasMore}`. Filters: requests `all|open|needs|requested|accepted|family_accepted|connected|closed`; professionals `all|pending|reviewed|paused`; introductions `all|ready`. `search` is a case-insensitive substring match (up to 100 characters). Requests that need an introduction carry `matching:{candidates,busy,pending,paused,otherAreas}` using the same rules as `/admin/introduce`. The admin `GET /api/v1/dashboard` returns `{counts,activity,activityHasMore,founding}` only.
 
 ## Staff directory
 
@@ -42,7 +42,7 @@ These endpoints require a cookie or bearer session and accept POST JSON:
 - `/api/v1/account/name`: `{name}` updates the signed-in user's display name (1–80 trimmed characters). Email and role cannot be changed here.
 - `/api/v1/account/password`: `{currentPassword,newPassword}` verifies the current password and sets a different password of 12–128 characters. Other web and mobile sessions are revoked; the current session keeps its original expiry.
 - `/api/v1/account/revoke-sessions`: `{}` revokes all other sessions while keeping the current session.
-- `GET /api/v1/account/sessions` lists the account's active sessions: `{sessions:[{id, device, client, created_at, last_seen_at, current}]}`. `device` is a coarse label such as "Chrome on Android" (the raw user agent is not stored), `client` is `web` or `mobile`, and times are milliseconds since the epoch. Sessions created before migration 6 have no details.
+- `GET /api/v1/account/sessions` lists the account's active sessions: `{sessions:[{id, device, client, created_at, last_seen_at, expires, current}]}`. `device` is a coarse label such as "Chrome on Android" (the raw user agent is not stored), `client` is `web` or `mobile`, and times are milliseconds since the epoch. Sessions created before migration 6 have no details.
 - `/api/v1/account/sessions/revoke`: `{id}` signs out one other session. Use `/api/v1/logout` for the current one.
 - `GET /api/v1/notifications` returns the latest 30 in-app notifications and the unread count: `{notifications:[{id, kind, subject, message, created_at, read_at}], unread}`. `subject` is the request or introduction id the notification refers to, and times are milliseconds since the epoch.
 - `/api/v1/notifications/read`: `{id}` marks one notification read, `{}` marks all of them read. Returns `{ok, unread}`.
@@ -106,3 +106,11 @@ Administrators can POST `{}` to `/api/v1/admin/founding/benefits` to list editab
 - Dashboards return `city`, `days` and `periods` on requests and introductions, and `localities` on profiles.
 - `POST /api/v1/admin/introduce` requires the same service, a matching area and overlapping availability.
 - Migration: on first start, existing requests and profiles whose area text names a known city, suburb or PIN prefix (for example `Sector 56, Gurugram`) get that city and their remaining localities. Others stay unstructured and keep the old text matching. Availability stays unstated until the owner edits the record.
+
+`POST /api/v1/admin/matches` accepts a request `id` and `offset`. The queue and this endpoint return up to 25 eligible candidates per request with `matching.offset` and `matching.moreMatches`.
+
+## Administrator activity history
+
+`POST /api/v1/admin/activity` requires an administrator session. Send `{}` for the latest page or `{ "before": 123 }` for events with IDs below the previous page's `nextBefore`. The response contains `activity`, `hasMore` and `nextBefore`. Pages contain up to 50 events in descending ID order. New events do not shift older pages. An empty page returns `nextBefore: null`.
+
+Dashboard responses include `activityHasMore` alongside the latest 50 activity records. Activity records include their event `id`.

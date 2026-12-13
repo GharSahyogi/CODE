@@ -200,3 +200,19 @@ test('Resend requires credentials and redacts provider errors', async () => {
       error => /^Resend /.test(error.message) && !error.message.includes('private'));
   }
 });
+
+test('changing a password invalidates outstanding reset codes and other sessions', async () => {
+  const email = 'changed@example.test';
+  const {cookie} = await call('register', {email, password, name:'Changed', role:'family'});
+  const mobile = await call('v1/mobile/login', {email, password});
+  await call('password/forgot', {email});
+  const code = lastCode(email, 'password_reset');
+  const next = 'Changed-password-456';
+  assert.equal((await call('account/password', {currentPassword:password, newPassword:next}, {cookie})).status, 200);
+  assert.equal((await call('password/reset', {email, code, newPassword:'Unwanted-password-789'})).status, 400);
+  assert.equal((await call('session', undefined, {cookie})).result.user.email, email);
+  assert.equal((await call('session', undefined, {token:mobile.result.accessToken})).result.user, null);
+  assert.equal((await call('login', {email, password:next})).status, 200);
+  await call('password/forgot', {email});
+  assert.equal((await call('password/reset', {email, code:lastCode(email, 'password_reset'), newPassword:password})).status, 200);
+});

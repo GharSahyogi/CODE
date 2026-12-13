@@ -166,6 +166,15 @@ export const migrations = [
       );
       CREATE INDEX IF NOT EXISTS email_outbox_due ON email_outbox(next_attempt_at) WHERE sent_at IS NULL AND failed_at IS NULL;`);
     }
+  },
+  {
+    name: 'independent session management identifiers',
+    up(db) {
+      db.exec(`ALTER TABLE sessions ADD COLUMN public_id TEXT;
+        UPDATE sessions SET public_id=lower(hex(randomblob(8)));
+        CREATE UNIQUE INDEX session_public_id ON sessions(public_id);
+        CREATE INDEX account_sessions ON sessions(user_id,expires);`);
+    }
   }
 ];
 

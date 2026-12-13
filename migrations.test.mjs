@@ -27,7 +27,12 @@ test('migrations adopt a database created before versioning without losing data'
   db.exec("INSERT INTO users(email,name,password,role) VALUES ('a@example.test','A','x','family')");
   db.exec("INSERT INTO requirements(family_id,category,locality,schedule,budget,details) VALUES (1,'Cooking','L','S',10,'')");
   assert.equal(version(db), 0);
+  db.exec("INSERT INTO sessions(token,user_id,expires) VALUES ('legacy',1,12345)");
   migrate(db);
+  const session = db.prepare("SELECT * FROM sessions WHERE token='legacy'").get();
+  assert.match(session.public_id, /^[a-f0-9]{16}$/);
+  assert.equal(session.expires,12345);
+  assert.equal(session.client,null);
   assert.equal(version(db), migrations.length);
   assert.deepEqual({...db.prepare('SELECT budget, budget_unit, duration_minutes FROM requirements').get()},
     { budget: 10, budget_unit: null, duration_minutes: null });

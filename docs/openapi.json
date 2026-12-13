@@ -2324,6 +2324,116 @@
           }
         }
       }
+    },
+    "/admin/activity": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "x-role": "admin",
+        "summary": "Browse older activity by event ID",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "before": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Up to 50 events, newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "activity": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    },
+                    "hasMore": {
+                      "type": "boolean"
+                    },
+                    "nextBefore": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/matches": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "x-role": "admin",
+        "summary": "Page through eligible professionals for a request",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "offset"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "integer"
+                  },
+                  "offset": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Request ID and matching details with up to 25 candidates",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "matching"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "integer"
+                    },
+                    "matching": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2641,6 +2751,10 @@
           },
           "current": {
             "type": "boolean"
+          },
+          "expires": {
+            "type": "integer",
+            "description": "Expiry in Unix milliseconds"
           }
         }
       },

@@ -38,12 +38,13 @@ export const adminCounts = get => get(`SELECT
 
 export function operationsRoutes({ db, get, all }) {
   // Mirrors the client's former matching panel: candidates plus reasons when there are none.
-  function matching(request, professionals) {
+  function matching(request, professionals, offset = 0) {
     const sameService = professionals.filter(p => p.category === request.category);
     const sameArea = sameService.filter(p => areaMatches(p, request));
     const candidates = sameArea.filter(p => p.approved && p.visible && availabilityOverlaps(p, request));
     return {
-      candidates: candidates.map(p => ({ user_id: p.user_id, name: p.name, availability: p.availability, days: p.days, periods: p.periods,
+      offset, moreMatches: candidates.length > offset + 25,
+      candidates: candidates.slice(offset, offset + 25).map(p => ({ user_id: p.user_id, name: p.name, availability: p.availability, days: p.days, periods: p.periods,
         charges: p.charges, charges_unit: p.charges_unit })),
       busy: sameArea.filter(p => p.approved && p.visible && !candidates.includes(p)).length,
       pending: sameArea.filter(p => p.visible && !p.approved).length,
@@ -90,6 +91,16 @@ export function operationsRoutes({ db, get, all }) {
   const filters = { requests: requestFilters, professionals: profileFilters, introductions: introductionFilters };
 
   return {
+    'POST /api/admin/matches': ({ user, body }) => {
+      requireRole(user, 'admin');
+      const id = integer(body, 'id', Number.MAX_SAFE_INTEGER);
+      const offset = integer(body, 'offset', 1000000);
+      const request = get("SELECT * FROM requirements WHERE id=? AND status IN ('submitted','declined')", id);
+      if (!request) fail(404, 'Request unavailable.');
+      const professionals = withAreas(db, all(`SELECT p.*,u.name FROM professionals p JOIN users u ON u.id=p.user_id
+        WHERE u.deleted_at IS NULL AND p.category=? ORDER BY p.user_id DESC`, request.category));
+      return {id, matching:matching({...request,...decoded(request)}, professionals, offset)};
+    },
     'POST /api/admin/queue': ({ body, user }) => {
       requireRole(user, 'admin');
       const queue = body.queue;

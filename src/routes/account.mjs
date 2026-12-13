@@ -107,15 +107,15 @@ export function accountRoutes({ get, all, run, audit, transaction }) {
           fail(409, 'Your account changed. Sign in again before retrying.');
         }
         run('DELETE FROM sessions WHERE user_id=? AND token<>?', user.id, session);
+        run("DELETE FROM verification_codes WHERE user_id=? AND purpose='password_reset'", user.id);
         audit(user.id, 'account_password_changed', user.id);
       });
       return { ok: true };
     },
 
-    // Ids are a prefix of the stored token digest: stable, and useless for signing in.
     'GET /api/account/sessions': ({ user, session }) => {
       signedIn(user);
-      return { sessions: all(`SELECT substr(token,1,16) AS id, created_at, last_seen_at, client, device, token=? AS current
+      return { sessions: all(`SELECT public_id AS id, expires, created_at, last_seen_at, client, device, token=? AS current
         FROM sessions WHERE user_id=? AND expires>? ORDER BY token=? DESC, coalesce(last_seen_at,0) DESC`,
         session, user.id, Date.now(), session).map(item => ({...item, current: item.current === 1})) };
     },
@@ -126,7 +126,7 @@ export function accountRoutes({ get, all, run, audit, transaction }) {
       if (!/^[a-f0-9]{16}$/.test(id)) fail(400, 'Choose a session.');
       transaction(() => {
         // The current session signs out with /api/logout instead.
-        if (!run('DELETE FROM sessions WHERE user_id=? AND substr(token,1,16)=? AND token<>?', user.id, id, session).changes) {
+        if (!run('DELETE FROM sessions WHERE user_id=? AND public_id=? AND token<>? AND expires>?', user.id, id, session, Date.now()).changes) {
           fail(404, 'That session has already ended.');
         }
         audit(user.id, 'account_session_revoked', user.id);

@@ -52,12 +52,17 @@ function chips(group, choices, active = 'all') {
 }
 
 // The server supplies item.matching for requests that need an introduction.
-function matching(item) {
+export function matching(item) {
+  const {offset, moreMatches} = item.matching;
+  const page = (label, start) => `<button type="button" class="btn btn-secondary" data-action="matching-more" data-id="${item.id}" data-offset="${start}">${label}</button>`;
+  const controls = (offset ? page('Previous matches', Math.max(0,offset-25)) : '') +
+    (moreMatches ? page('More matching professionals', offset+25) : '');
+  if (offset && !item.matching.candidates.length) return '<p>No further matches.</p>' + controls;
   const { candidates, busy, pending, paused, otherAreas } = item.matching;
   if (candidates.length) return form('admin/introduce',
     `<input type="hidden" name="id" value="${item.id}"><label>Matching professional<select name="professional" required>${candidates.map(p =>
       `<option value="${p.user_id}">${escape(p.name)} · ${availability(p) || escape(p.availability)} · ${rate(p.charges, p.charges_unit)}</option>`).join('')}</select></label>`,
-    'Request introduction', 'Introduction requested.');
+    'Request introduction', 'Introduction requested.') + controls;
   return `<div class="pilot-note"><p>No reviewed, open profiles match this service, city, locality and requested times.</p>
     ${busy ? `<p>${busy} same-area profiles are reviewed but not available at the requested times.</p>` : ''}
     ${pending ? `<p>${pending} same-area profiles awaiting review.</p><button class="btn btn-secondary" data-operations-section="Professionals" data-operation-filter="pending">Review profiles</button>` : ''}
@@ -128,7 +133,7 @@ const renderers = {
     ${availability(item) ? `<p>Requested times: ${availability(item)}</p>` : ''}
     <p>${escape(item.family_name)} · ${escape(item.family_email)}</p>
     ${item.details ? `<p>${escape(item.details)}</p>` : ''}
-    ${item.matching ? matching(item) : ''}`),
+    ${item.matching ? `<div data-matches="${item.id}">${matching(item)}</div>` : ''}`),
   Professionals: p => row(
     `<div class="entry-header"><h3>${escape(p.name)}</h3>${badge(p.approved ? 'Internal review complete' : 'Pending internal review')}</div>
     <p>${escape(p.category)} · ${area({...p, locality:p.localities.join(', ') || p.locality})} · ${p.experience} years · ${p.visible ? 'Open to introductions' : 'Paused'}</p>
@@ -159,6 +164,14 @@ const queuePanel = (name, title, intro, search, filters, state) => panel(title, 
     <button type="button" class="btn btn-secondary" data-queue-page="next" hidden>Next page</button></div>`,
   `data-operations-panel="${name}"`);
 
+export function activityPage(data) {
+  const rows = data.activity.map(item => row(`<p><strong>${escape(descriptions[item.action] || item.action)}</strong></p>
+    <p>${escape(item.actor_name)} · Record #${escape(item.subject)}</p><small>${escape(item.created_at)} UTC</small>`)).join('');
+  return `<div data-activity-page tabindex="-1">${rows || empty('No operations activity yet.')}
+    <div class="actions"><button class="btn btn-secondary" data-action="activity-latest">Latest activity</button>
+    ${data.hasMore ? `<button class="btn btn-secondary" data-action="activity-older" data-before="${data.nextBefore}">Older activity</button>` : ''}</div></div>`;
+}
+
 export function operationsView(data, state) {
   const counts = data.counts ?? {};
   const metrics = [
@@ -167,9 +180,6 @@ export function operationsView(data, state) {
     ['Ready to connect', counts.ready_to_connect ?? 0, 'Introductions', 'ready'],
     ['Founding 100 enrolled', data.founding?.counts?.enrolled || 0, 'Founding 100', 'all']
   ];
-  const activity = data.activity.map(item => row(`<p><strong>${escape(descriptions[item.action] || item.action)}</strong></p>
-    <p>${escape(item.actor_name)} · Record #${escape(item.subject)}</p><small>${escape(item.created_at)} UTC</small>`)).join('');
-
   return `<section class="workspace operations-workspace">
     <aside class="operations-sidebar"><nav aria-label="Operations queues">
       ${sections.map(name => `<button class="btn btn-ghost" type="button" data-operations-section="${name}">${name}</button>`).join('')}
@@ -186,7 +196,7 @@ export function operationsView(data, state) {
       ${queuePanel('Professionals', 'Professional profiles', '<p class="muted">Internal review does not verify identity or run background checks.</p>', 'Search profiles', profileFilters, state)}
       ${queuePanel('Introductions', 'Introductions', '', '', introFilters, state)}
       ${panel('Founding 100 registrations', foundingFeed(data.founding), 'data-operations-panel="Founding 100"')}
-      ${panel('Recent activity', activity || empty('No operations activity yet.'), 'data-operations-panel="Activity"')}
+      ${panel('Recent activity', activityPage({activity:data.activity, hasMore:data.activityHasMore, nextBefore:data.activity.at(-1)?.id}), 'data-operations-panel="Activity"')}
     </div>
   </section>`;
 }

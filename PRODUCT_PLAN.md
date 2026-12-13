@@ -32,7 +32,7 @@ The existing introduction workflow is prototype functionality. Direct booking an
 - Added: `/api/v1` routes and a shared JavaScript API client. Legacy `/api` routes remain compatible.
 - Added: native client login/registration with revocable, expiring bearer sessions. Web sessions remain HttpOnly cookies.
 - Added: route modules under `src/routes/`, a separate database module and ordered schema migrations tracked in `PRAGMA user_version`.
-- Added an OpenAPI 3.1 contract in docs/openapi.json; a test fails when a route is missing from it or a live response stops matching. Admin queues (requests, profiles, introductions) are paged, filtered and searched on the server, 20 records at a time, with matching suggestions computed server-side.
+- Added an OpenAPI 3.1 contract in docs/openapi.json; a test fails when a route is missing from it or a live response stops matching. Admin queues (requests, profiles, introductions) are paged, filtered and searched on the server, 20 records at a time, with matching suggestions paged separately in groups of 25. Activity history uses event IDs to retrieve 50 events per page.
 
 ## 2. Launch account and operational workflows — in progress
 
@@ -49,7 +49,7 @@ The existing introduction workflow is prototype functionality. Direct booking an
 Use React Native with Expo and TypeScript as the proposed shared mobile stack. Keep the existing website and use the same API and domain rules for all clients. Confirm framework versions against official documentation when scaffolding.
 
 - Build authentication, onboarding, family requests, professional profile and introduction decision screens.
-- Store mobile session tokens in platform secure storage; never AsyncStorage, logs or embedded configuration. Reauthenticate after expiry; add rotation/device session controls before public release.
+- Store mobile session tokens in platform secure storage; never AsyncStorage, logs or embedded configuration. Reauthenticate after expiry; add token rotation before public release.
 - Add navigation, deep links, push permissions, accessible layouts and poor-network states.
 - Deliver Android internal testing and iOS TestFlight builds before store releases. Signing credentials and store accounts are separate release dependencies.
 

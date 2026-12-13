@@ -7,7 +7,7 @@ import { escape, field, form, panel, area, areaFields, formBody } from './compon
 import { findServices, serviceDirectory, serviceIcon, servicePage, serviceUrl } from './catalogue-view.js';
 import { localityPreference, preferredArea, setupLocation } from './location.js';
 import { familyActivity, familyNavigation, familyOverview, requestView } from './family-view.js';
-import { foundingFeed, operationsView, professionalView, queues, renderQueue, updateOperations } from './operations-view.js';
+import { matching, activityPage, foundingFeed, operationsView, professionalView, queues, renderQueue, updateOperations } from './operations-view.js';
 
 const api = createApiClient();
 const main = document.querySelector('#main');
@@ -369,7 +369,7 @@ function deviceList(sessions) {
   return `<ul class="device-list">${sessions.map(item => `<li class="row">
     <div><strong>${escape(item.device || 'Earlier sign-in')}</strong>${item.client === 'mobile' ? ' · App' : ''}
       ${item.current ? '<span class="status" data-status="connected">This device</span>' : ''}
-      <p class="muted">Signed in ${escape(when(item.created_at))} · Last active ${escape(when(item.last_seen_at))}</p></div>
+      <p class="muted">Signed in ${escape(when(item.created_at))} · Last active ${escape(when(item.last_seen_at))} · Expires ${escape(when(item.expires))}</p></div>
     ${item.current ? '' : `<button type="button" class="btn btn-ghost" data-api="account/sessions/revoke" data-id="${escape(item.id)}"
       aria-label="Sign out ${escape(item.device || 'earlier sign-in')}">Sign out</button>`}
   </li>`).join('')}</ul>`;
@@ -564,7 +564,14 @@ document.addEventListener('click', async event => {
     const {action: intent, category, city, locality, api: path, id, status, approved} = button.dataset;
     const wantsRequest = ['new-family-request','request-service','directory-request'].includes(intent) ||
       (intent === 'family' && (category || button.hasAttribute('data-open-request')));
-    if (path === 'account/sessions/revoke') {
+    if (intent === 'matching-more') {
+      const target = button.closest('[data-matches]');
+      const data = await api('admin/matches',{id:Number(id),offset:Number(button.dataset.offset)});
+      if (button.isConnected) {
+        target.innerHTML = matching(data);
+        target.querySelector('select,button')?.focus();
+      }
+    } else if (path === 'account/sessions/revoke') {
       await api(path,{id});
       await accountSettings();
       notify('That device was signed out.','success');
@@ -576,6 +583,14 @@ document.addEventListener('click', async event => {
       await api('logout',{});
       location.assign('/');
     } else if (intent === 'founding-admin' && user?.role === 'admin') await foundingAdmin(workspace);
+    else if (['activity-latest','activity-older'].includes(intent) && user?.role === 'admin') {
+      const target = main.querySelector('[data-activity-page]');
+      const data = await api('admin/activity', intent === 'activity-older' ? {before:Number(button.dataset.before)} : {});
+      if (target?.isConnected) {
+        target.outerHTML = activityPage(data);
+        main.querySelector('[data-activity-page]')?.focus();
+      }
+    }
     else if (intent === 'refresh-dashboard' && user?.role === 'admin') { await dashboard(); notify('Dashboard refreshed.','success'); }
     else if (wantsRequest && user?.role === 'family') openRequest(category,{city,locality});
     else if (wantsRequest && user) notify('Sign in with a family account to request support.','info');

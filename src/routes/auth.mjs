@@ -32,7 +32,7 @@ export function authRoutes({ get, run, transaction, founding }) {
       registration?.();
       run('DELETE FROM sessions WHERE expires<=? OR token=?', Date.now(), session ?? '');
       const now = Date.now();
-      run('INSERT INTO sessions(token,user_id,expires,created_at,last_seen_at,client,device) VALUES (?,?,?,?,?,?,?)',
+      run('INSERT INTO sessions(token,user_id,expires,created_at,last_seen_at,client,device,public_id) VALUES (?,?,?,?,?,?,?,lower(hex(randomblob(8))))',
         digest(newToken), account.id, now + 604800000, now, now, mobileAuth ? 'mobile' : 'web', deviceLabel(req.headers['user-agent']));
     });
     if (mobileAuth) return { ok: true, accessToken: newToken, tokenType: 'Bearer', expiresIn: 604800 };
