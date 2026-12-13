@@ -14,12 +14,12 @@ import { notificationRoutes } from './routes/notifications.mjs';
 // Each route module returns { 'METHOD /api/path': handler }. A handler receives
 // { req, res, body, user, session, mobileAuth }. A POST handler that returns
 // nothing responds with { ok: true }.
-const modules = [catalogRoutes, accountRoutes, authRoutes, dashboardRoutes, directoryRoutes,
+export const routeModules = [catalogRoutes, accountRoutes, authRoutes, dashboardRoutes, directoryRoutes,
   requirementRoutes, professionalRoutes, introductionRoutes, recoveryRoutes, notificationRoutes];
 
 export function createApi(deps) {
   const routes = new Map();
-  for (const module of modules) {
+  for (const module of routeModules) {
     for (const [key, handler] of Object.entries(module(deps))) {
       if (routes.has(key)) throw new Error('Duplicate route ' + key);
       routes.set(key, handler);
