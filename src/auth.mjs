@@ -28,7 +28,7 @@ export function authenticate(req, { get, run }) {
   const token = authorization ? authorization.slice(7) : req.headers.cookie?.match(/(?:^|;\s*)gs_session=([a-f0-9]{64})(?:;|$)/)?.[1];
   const session = token && digest(token);
   const now = Date.now();
-  const row = session && get(`SELECT u.id,u.name,u.email,u.role,u.email_verified_at IS NOT NULL AS email_verified,
+  const row = session && get(`SELECT u.id,u.name,u.email,u.role,u.email_verified_at IS NOT NULL AS email_verified, u.email_notifications,
     s.last_seen_at FROM users u JOIN sessions s ON s.user_id=u.id WHERE s.token=? AND s.expires>?`, session, now);
   if (!row) return { session, user: undefined };
   const { last_seen_at: seen, ...user } = row;

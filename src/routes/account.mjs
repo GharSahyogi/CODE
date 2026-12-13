@@ -156,6 +156,19 @@ export function accountRoutes({ get, all, run, audit, transaction }) {
       return { ok: true };
     },
 
+    'POST /api/account/email-notifications': ({ body, user }) => {
+      signedIn(user);
+      if (typeof body.enabled !== 'boolean') fail(400, 'Choose whether to receive update emails.');
+      transaction(() => {
+        run('UPDATE users SET email_notifications=? WHERE id=?', body.enabled ? 1 : 0, user.id);
+        // Turning emails off also stops any that are still waiting to be sent.
+        if (!body.enabled) run(`UPDATE email_outbox SET failed_at=?, last_error='Recipient opted out.' WHERE sent_at IS NULL AND failed_at IS NULL
+          AND notification_id IN (SELECT id FROM notifications WHERE user_id=?)`, Date.now(), user.id);
+        audit(user.id, body.enabled ? 'account_update_emails_on' : 'account_update_emails_off', user.id);
+      });
+      return { ok: true };
+    },
+
     'POST /api/account/revoke-sessions': ({ user, session }) => {
       signedIn(user);
       transaction(() => {

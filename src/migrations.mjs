@@ -151,6 +151,21 @@ export const migrations = [
     // request and introduction history stays intact (src/routes/account.mjs).
     name: 'account deletion',
     up(db) { addColumnIfMissing(db, 'users', 'deleted_at', 'TEXT'); }
+  },
+  {
+    // Email copies of notifications (src/notifications.mjs), sent with retries
+    // by a background worker. Accounts can turn the emails off.
+    name: 'notification emails',
+    up(db) {
+      addColumnIfMissing(db, 'users', 'email_notifications', 'INTEGER NOT NULL DEFAULT 1');
+      db.exec(`CREATE TABLE IF NOT EXISTS email_outbox (
+        id INTEGER PRIMARY KEY,
+        notification_id INTEGER NOT NULL UNIQUE REFERENCES notifications(id) ON DELETE CASCADE,
+        attempts INTEGER NOT NULL DEFAULT 0, next_attempt_at INTEGER NOT NULL,
+        sent_at INTEGER, failed_at INTEGER, last_error TEXT
+      );
+      CREATE INDEX IF NOT EXISTS email_outbox_due ON email_outbox(next_attempt_at) WHERE sent_at IS NULL AND failed_at IS NULL;`);
+    }
   }
 ];
 

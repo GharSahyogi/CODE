@@ -43,6 +43,7 @@ These endpoints require a cookie or bearer session and accept POST JSON:
 - `GET /api/v1/notifications` returns the latest 30 in-app notifications and the unread count: `{notifications:[{id, kind, subject, message, created_at, read_at}], unread}`. `subject` is the request or introduction id the notification refers to, and times are milliseconds since the epoch.
 - `/api/v1/notifications/read`: `{id}` marks one notification read, `{}` marks all of them read. Returns `{ok, unread}`.
 - `/api/v1/account/delete`: `{password, confirm:'DELETE'}` anonymises a family or professional account (not admins): sign-in, contact details, profile, sessions, codes and notifications are removed; requests and introductions stay with the name replaced, and unfinished ones are closed.
+- `/api/v1/account/email-notifications`: `{enabled:true|false}` turns email copies of notifications on or off. Turning them off also cancels any still waiting to be sent. `GET /api/v1/session` returns the current setting as `user.email_notifications` (1 or 0). Emails only go to verified addresses.
 - `/api/v1/account/email/send-code`: `{}` emails a 6-digit verification code. Returns 409 if the email is already verified and 429 within 60 seconds of the previous code.
 - `/api/v1/account/email/verify`: `{code}` marks the email verified. `GET /api/v1/session` returns `user.email_verified` (`0` or `1`).
 

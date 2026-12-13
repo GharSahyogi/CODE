@@ -16,6 +16,12 @@ function stubAdapter({log = console.log, production = process.env.NODE_ENV === '
       outbox.push(delivery);
       if (outbox.length > 50) outbox.shift();
       log(`[delivery:stub] ${delivery.channel} to ${delivery.to}: ${message(delivery)}`);
+    },
+    async sendNotice(notice) {
+      if (production) throw new Error('Email delivery is not configured.');
+      outbox.push({channel:'email', kind:'notice', ...notice});
+      if (outbox.length > 50) outbox.shift();
+      log(`[delivery:stub] notice to ${notice.to}: ${notice.subject}`);
     }
   };
 }
@@ -26,24 +32,28 @@ function resendAdapter({
   request = fetch
 } = {}) {
   if (!apiKey) throw new Error('RESEND_API_KEY is required for Resend delivery.');
+  async function email(to, subject, text) {
+    // Resend accepts display names. Account addresses must be single, bare mailboxes.
+    if (!/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(to)) throw new Error('Invalid recipient.');
+    const response = await request('https://api.resend.com/emails', {
+      method: 'POST',
+      redirect: 'error',
+      signal: AbortSignal.timeout(8000),
+      headers: { Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify({from, to: [to], subject, text})
+    }).catch(() => { throw new Error('Resend request failed.'); });
+    const receipt = await response.json().catch(() => null);
+    if (!response.ok) throw new Error(`Resend rejected the email (HTTP ${response.status}).`);
+    if (typeof receipt?.id !== 'string' || !receipt.id) throw new Error('Resend did not confirm the send.');
+  }
   return {
     name: 'resend',
-    async send({to, purpose, code, minutes}) {
-      // Resend accepts display names. Account addresses must be single, bare mailboxes.
-      if (!/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(to)) throw new Error('Invalid recipient.');
+    send({to, purpose, code, minutes}) {
       const subject = purpose === 'password_reset'
         ? 'Reset your GharSahyogi password' : 'Verify your GharSahyogi email address';
-      const response = await request('https://api.resend.com/emails', {
-        method: 'POST',
-        redirect: 'error',
-        signal: AbortSignal.timeout(8000),
-        headers: { Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
-        body: JSON.stringify({from, to: [to], subject, text: message({purpose, code, minutes})})
-      }).catch(() => { throw new Error('Resend request failed.'); });
-      const receipt = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(`Resend rejected the email (HTTP ${response.status}).`);
-      if (typeof receipt?.id !== 'string' || !receipt.id) throw new Error('Resend did not confirm the send.');
-    }
+      return email(to, subject, message({purpose, code, minutes}));
+    },
+    sendNotice({to, subject, text}) { return email(to, subject, text); }
   };
 }
 
