@@ -5,7 +5,7 @@
 - Cancellation, replacement, refunds and entitlement rules.
 - Identity/background verification criteria and actual completed checks.
 - Staff salary and payroll rules.
-- SMS and payment providers remain open. Email verification and password reset use Resend.
+- Payment provider remains open. Decided 2026-12-13: the pilot keeps verification codes, password reset and update emails on email through Resend; SMS is deferred, with no provider chosen.
 - Privacy and terms approval, retention periods and support ownership.
 - Managed PostgreSQL, staging/production hosting and monitoring ownership.
 - Licensed/original photographs.
