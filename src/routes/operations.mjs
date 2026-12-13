@@ -1,0 +1,106 @@
+// Administrator queues, paged and filtered on the server so the operations
+// screen stays fast as records grow. Matching suggestions for requests that
+// need an introduction are computed here with the same rules the introduce
+// route enforces.
+import { areaMatches, availabilityOverlaps, areaText } from '../../public/areas.js';
+import { fail } from '../http.mjs';
+import { requireRole } from '../auth.mjs';
+import { decoded, withAreas } from '../areas.mjs';
+import { integer } from '../validation.mjs';
+
+export const pageSize = 20;
+const closed = "('connected','cancelled','declined')";
+const requestFilters = {
+  all: '1=1',
+  open: `r.status NOT IN ${closed}`,
+  needs: "r.status IN ('submitted','declined')",
+  requested: "r.status='requested'",
+  accepted: "r.status='accepted'",
+  family_accepted: "r.status='family_accepted'",
+  connected: "r.status='connected'",
+  closed: "r.status IN ('cancelled','declined')"
+};
+const profileFilters = { all: '1=1', pending: 'p.approved=0', reviewed: 'p.approved=1', paused: 'p.visible=0' };
+const introductionFilters = { all: '1=1', ready: "e.status='family_accepted'" };
+
+// Case-insensitive substring search across the given columns.
+function searchClause(text, columns) {
+  if (!text) return { sql: '1=1', params: [] };
+  const pattern = '%' + text.toLocaleLowerCase('en-IN').replace(/[\\%_]/g, match => '\\' + match) + '%';
+  return { sql: '(' + columns.map(column => `lower(coalesce(${column},'')) LIKE ? ESCAPE '\\'`).join(' OR ') + ')', params: columns.map(() => pattern) };
+}
+
+// Headline counts for the operations dashboard (GET /api/dashboard).
+export const adminCounts = get => get(`SELECT
+  (SELECT count(*) FROM requirements WHERE status NOT IN ${closed}) AS open_requests,
+  (SELECT count(*) FROM professionals WHERE approved=0) AS profiles_to_review,
+  (SELECT count(*) FROM enquiries WHERE status='family_accepted') AS ready_to_connect`);
+
+export function operationsRoutes({ db, get, all }) {
+  // Mirrors the client's former matching panel: candidates plus reasons when there are none.
+  function matching(request, professionals) {
+    const sameService = professionals.filter(p => p.category === request.category);
+    const sameArea = sameService.filter(p => areaMatches(p, request));
+    const candidates = sameArea.filter(p => p.approved && p.visible && availabilityOverlaps(p, request));
+    return {
+      candidates: candidates.map(p => ({ user_id: p.user_id, name: p.name, availability: p.availability, days: p.days, periods: p.periods,
+        charges: p.charges, charges_unit: p.charges_unit })),
+      busy: sameArea.filter(p => p.approved && p.visible && !candidates.includes(p)).length,
+      pending: sameArea.filter(p => p.visible && !p.approved).length,
+      paused: sameArea.filter(p => !p.visible).length,
+      otherAreas: [...new Set(sameService.filter(p => p.approved && p.visible && !sameArea.includes(p)).map(areaText))]
+    };
+  }
+
+  const queues = {
+    requests(filter, search, offset) {
+      const where = requestFilters[filter];
+      const text = searchClause(search, ['r.category','r.city','r.locality','u.name','u.email','r.schedule','r.details']);
+      const from = `FROM requirements r JOIN users u ON u.id=r.family_id WHERE ${where} AND ${text.sql}`;
+      const total = get(`SELECT count(*) AS total ${from}`, ...text.params).total;
+      const items = all(`SELECT r.*, u.name AS family_name, u.email AS family_email ${from} ORDER BY r.id DESC LIMIT ? OFFSET ?`,
+        ...text.params, pageSize, offset).map(row => ({ ...row, ...decoded(row) }));
+      const needing = items.filter(item => ['submitted', 'declined'].includes(item.status));
+      if (needing.length) {
+        const categories = [...new Set(needing.map(item => item.category))];
+        const professionals = withAreas(db, all(`SELECT p.*, u.name FROM professionals p JOIN users u ON u.id=p.user_id
+          WHERE u.deleted_at IS NULL AND p.category IN (${categories.map(() => '?').join(',')}) ORDER BY p.user_id DESC`, ...categories));
+        for (const item of needing) item.matching = matching(item, professionals);
+      }
+      return { items, total };
+    },
+    professionals(filter, search, offset) {
+      const text = searchClause(search, ['u.name','u.email','p.category','p.city','p.locality','p.skills']);
+      const from = `FROM professionals p JOIN users u ON u.id=p.user_id WHERE ${profileFilters[filter]} AND ${text.sql}`;
+      const total = get(`SELECT count(*) AS total ${from}`, ...text.params).total;
+      const items = withAreas(db, all(`SELECT p.*, u.name, u.email ${from} ORDER BY p.user_id DESC LIMIT ? OFFSET ?`, ...text.params, pageSize, offset));
+      return { items, total };
+    },
+    introductions(filter, search, offset) {
+      const text = searchClause(search, ['u.name','r.category','r.city','r.locality']);
+      const from = `FROM enquiries e JOIN requirements r ON r.id=e.requirement_id JOIN users u ON u.id=e.professional_id
+        WHERE ${introductionFilters[filter]} AND ${text.sql}`;
+      const total = get(`SELECT count(*) AS total ${from}`, ...text.params).total;
+      const items = all(`SELECT e.*, r.category, r.city, r.locality, r.avail_days, r.avail_periods, r.schedule, r.budget, r.budget_unit,
+        r.duration_minutes, u.name AS professional_name ${from}
+        ORDER BY e.status='family_accepted' DESC, e.id DESC LIMIT ? OFFSET ?`, ...text.params, pageSize, offset);
+      return { items, total };
+    }
+  };
+  const filters = { requests: requestFilters, professionals: profileFilters, introductions: introductionFilters };
+
+  return {
+    'POST /api/admin/queue': ({ body, user }) => {
+      requireRole(user, 'admin');
+      const queue = body.queue;
+      if (!Object.hasOwn(queues, queue)) fail(400, 'Choose a queue.');
+      const filter = body.filter ?? 'all';
+      if (typeof filter !== 'string' || !Object.hasOwn(filters[queue], filter)) fail(400, 'Choose a valid filter.');
+      const search = typeof body.search === 'string' ? body.search.trim() : '';
+      if (search.length > 100) fail(400, 'Use a shorter search.');
+      const offset = body.offset === undefined ? 0 : integer(body, 'offset', 1_000_000);
+      const { items, total } = queues[queue](filter, search, offset);
+      return { items, total, offset, pageSize, hasMore: offset + items.length < total };
+    }
+  };
+}

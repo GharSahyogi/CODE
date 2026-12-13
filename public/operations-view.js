@@ -1,4 +1,3 @@
-import { areaMatches, areaText, availabilityOverlaps } from './areas.js';
 import { escape, rate, rateFields, scheduleText, badge, row, panel, empty, field, category, form, action, area, availability, areaFields, availabilityFields } from './components.js';
 
 function enquiry(item) {
@@ -52,23 +51,18 @@ function chips(group, choices, active = 'all') {
     `<button class="btn btn-secondary" type="button" data-queue-filter="${group}" data-value="${value}" aria-pressed="${value === active}">${label}</button>`).join('')}</div>`;
 }
 
-function matching(item, professionals) {
-  const sameService = professionals.filter(p => p.category === item.category);
-  const sameArea = sameService.filter(p => areaMatches(p, item));
-  const matches = sameArea.filter(p => p.approved && p.visible && availabilityOverlaps(p, item));
-  const busy = sameArea.filter(p => p.approved && p.visible && !matches.includes(p)).length;
-  if (matches.length) return form('admin/introduce',
-    `<input type="hidden" name="id" value="${item.id}"><label>Matching professional<select name="professional" required>${matches.map(p =>
+// The server supplies item.matching for requests that need an introduction.
+function matching(item) {
+  const { candidates, busy, pending, paused, otherAreas } = item.matching;
+  if (candidates.length) return form('admin/introduce',
+    `<input type="hidden" name="id" value="${item.id}"><label>Matching professional<select name="professional" required>${candidates.map(p =>
       `<option value="${p.user_id}">${escape(p.name)} · ${availability(p) || escape(p.availability)} · ${rate(p.charges, p.charges_unit)}</option>`).join('')}</select></label>`,
     'Request introduction', 'Introduction requested.');
-  const pending = sameArea.filter(p => p.visible && !p.approved).length;
-  const paused = sameArea.filter(p => !p.visible).length;
-  const others = [...new Set(sameService.filter(p => p.approved && p.visible && !sameArea.includes(p)).map(p => areaText(p)))];
   return `<div class="pilot-note"><p>No reviewed, open profiles match this service, city, locality and requested times.</p>
     ${busy ? `<p>${busy} same-area profiles are reviewed but not available at the requested times.</p>` : ''}
     ${pending ? `<p>${pending} same-area profiles awaiting review.</p><button class="btn btn-secondary" data-operations-section="Professionals" data-operation-filter="pending">Review profiles</button>` : ''}
     ${paused ? `<p>${paused} same-area profiles paused.</p>` : ''}
-    ${others.length ? `<p>Other localities with reviewed profiles: ${others.map(escape).join(', ')}. Check how the family entered its locality.</p>` : ''}
+    ${otherAreas.length ? `<p>Other localities with reviewed profiles: ${otherAreas.map(escape).join(', ')}. Check how the family entered its locality.</p>` : ''}
   </div>`;
 }
 
@@ -124,34 +118,55 @@ export function foundingFeed(founding) {
     `)).join('') : empty('No Founding 100 families have registered yet. This list refreshes automatically.')}`;
 }
 
-export function operationsView(data, state) {
-  const foundingCount = data.founding?.counts?.enrolled || 0;
-  const metrics = [
-    ['Open requests', data.requirements.filter(item => !['connected', 'cancelled', 'declined'].includes(item.status)).length, 'Requests', 'open'],
-    ['Profiles to review', data.professionals.filter(profile => !profile.approved).length, 'Professionals', 'pending'],
-    ['Ready to connect', data.enquiries.filter(item => item.status === 'family_accepted').length, 'Introductions', 'ready'],
-    ['Founding 100 enrolled', foundingCount, 'Founding 100', 'all']
-  ];
-  const requests = data.requirements.map(item => row(
+// Section name in the sidebar -> queue name for POST /api/admin/queue.
+export const queues = { Requests: 'requests', Professionals: 'professionals', Introductions: 'introductions' };
+
+const renderers = {
+  Requests: item => row(
     `<div class="entry-header"><h3>${escape(item.category)}</h3>${badge(item.status)}</div>
     <p>${area(item)} · ${scheduleText(item)} · ${rate(item.budget, item.budget_unit)} budget</p>
     ${availability(item) ? `<p>Requested times: ${availability(item)}</p>` : ''}
     <p>${escape(item.family_name)} · ${escape(item.family_email)}</p>
     ${item.details ? `<p>${escape(item.details)}</p>` : ''}
-    ${['submitted', 'declined'].includes(item.status) ? matching(item, data.professionals) : ''}`,
-    `data-queue-item="Requests" data-state="${escape(item.status)}" data-search="${escape([item.category, areaText(item), item.family_name, item.family_email, item.schedule, item.details].join(' '))}"`
-  )).join('');
-  const profiles = data.professionals.map(p => row(
+    ${item.matching ? matching(item) : ''}`),
+  Professionals: p => row(
     `<div class="entry-header"><h3>${escape(p.name)}</h3>${badge(p.approved ? 'Internal review complete' : 'Pending internal review')}</div>
     <p>${escape(p.category)} · ${area({...p, locality:p.localities.join(', ') || p.locality})} · ${p.experience} years · ${p.visible ? 'Open to introductions' : 'Paused'}</p>
     <p>${escape(p.skills)} · ${availability(p) ? availability(p) + ' · ' : ''}${escape(p.availability)} · ${rate(p.charges, p.charges_unit)}</p>
-    ${action(p.approved ? 'Reopen internal review' : 'Mark internal review complete', 'admin/review', p.user_id, `data-approved="${!p.approved}"`)}`,
-    `data-queue-item="Professionals" data-state="${p.approved ? 'reviewed' : 'pending'}" data-paused="${!p.visible}" data-search="${escape([p.name, p.email, p.category, areaText(p), p.skills].join(' '))}"`
-  )).join('');
-  const introductions = [...data.enquiries].sort((a, b) => Number(b.status === 'family_accepted') - Number(a.status === 'family_accepted'))
-    .map(item => row(enquiry(item) + `<p>${escape(item.professional_name)}</p>` +
-      (item.status === 'family_accepted' ? action('Mark as connected', 'admin/connect', item.id, '', 'primary') : ''),
-      `data-queue-item="Introductions" data-state="${escape(item.status)}"`)).join('');
+    ${action(p.approved ? 'Reopen internal review' : 'Mark internal review complete', 'admin/review', p.user_id, `data-approved="${!p.approved}"`)}`),
+  Introductions: item => row(enquiry(item) + `<p>${escape(item.professional_name)}</p>` +
+    (item.status === 'family_accepted' ? action('Mark as connected', 'admin/connect', item.id, '', 'primary') : ''))
+};
+
+// Fills one queue panel with a page from the server.
+export function renderQueue(root, name, page) {
+  const section = root.querySelector(`[data-operations-panel="${name}"]`);
+  if (!section) return;
+  const list = section.querySelector('[data-queue-list]');
+  list.innerHTML = page.items.map(renderers[name]).join('') || empty('No records match this queue.');
+  list.removeAttribute('aria-busy');
+  section.querySelector('[data-queue-count]').textContent = page.total
+    ? `Showing ${page.offset + 1}–${page.offset + page.items.length} of ${page.total} records` : 'No records match this queue.';
+  section.querySelector('[data-queue-page="previous"]').hidden = page.offset === 0;
+  section.querySelector('[data-queue-page="next"]').hidden = !page.hasMore;
+}
+
+const queuePanel = (name, title, intro, search, filters, state) => panel(title, intro +
+  (search ? field(search, `${queues[name]}-search`, state.search[name] ?? '', 'search', `data-queue-search="${name}" maxlength="100"`) : '') +
+  chips(name, filters, state.filters[name]) + '<p data-queue-count role="status"></p>' +
+  `<div data-queue-list aria-busy="true"></div>
+  <div class="actions queue-pager"><button type="button" class="btn btn-secondary" data-queue-page="previous" hidden>Previous page</button>
+    <button type="button" class="btn btn-secondary" data-queue-page="next" hidden>Next page</button></div>`,
+  `data-operations-panel="${name}"`);
+
+export function operationsView(data, state) {
+  const counts = data.counts ?? {};
+  const metrics = [
+    ['Open requests', counts.open_requests ?? 0, 'Requests', 'open'],
+    ['Profiles to review', counts.profiles_to_review ?? 0, 'Professionals', 'pending'],
+    ['Ready to connect', counts.ready_to_connect ?? 0, 'Introductions', 'ready'],
+    ['Founding 100 enrolled', data.founding?.counts?.enrolled || 0, 'Founding 100', 'all']
+  ];
   const activity = data.activity.map(item => row(`<p><strong>${escape(descriptions[item.action] || item.action)}</strong></p>
     <p>${escape(item.actor_name)} · Record #${escape(item.subject)}</p><small>${escape(item.created_at)} UTC</small>`)).join('');
 
@@ -167,47 +182,23 @@ export function operationsView(data, state) {
       </div>
       <div class="operations-counts">${metrics.map(([label, count, section, filter]) =>
         `<button type="button" class="btn btn-secondary" data-operations-section="${section}" data-operation-filter="${filter}"><strong>${count}</strong><span>${label}</span></button>`).join('')}</div>
-      ${panel('Family requests', field('Search requests', 'request-search', state.search.Requests, 'search', 'data-queue-search="Requests"') +
-        chips('Requests', requestFilters, state.filters.Requests) + '<p data-queue-count role="status"></p>' + requests, 'data-operations-panel="Requests"')}
-      ${panel('Professional profiles', '<p class="muted">Internal review does not verify identity or run background checks.</p>' +
-        field('Search profiles', 'profile-search', state.search.Professionals, 'search', 'data-queue-search="Professionals"') +
-        chips('Professionals', profileFilters, state.filters.Professionals) + '<p data-queue-count role="status"></p>' + profiles, 'data-operations-panel="Professionals"')}
-      ${panel('Introductions', chips('Introductions', introFilters, state.filters.Introductions) + '<p data-queue-count role="status"></p>' + introductions, 'data-operations-panel="Introductions"')}
+      ${queuePanel('Requests', 'Family requests', '', 'Search requests', requestFilters, state)}
+      ${queuePanel('Professionals', 'Professional profiles', '<p class="muted">Internal review does not verify identity or run background checks.</p>', 'Search profiles', profileFilters, state)}
+      ${queuePanel('Introductions', 'Introductions', '', '', introFilters, state)}
       ${panel('Founding 100 registrations', foundingFeed(data.founding), 'data-operations-panel="Founding 100"')}
       ${panel('Recent activity', activity || empty('No operations activity yet.'), 'data-operations-panel="Activity"')}
     </div>
   </section>`;
 }
 
-function inQueue(item, filter) {
-  const { state, paused } = item.dataset;
-  if (filter === 'all') return true;
-  if (filter === 'needs') return ['submitted', 'declined'].includes(state);
-  if (filter === 'open') return !['connected', 'cancelled', 'declined'].includes(state);
-  if (filter === 'closed') return ['cancelled', 'declined'].includes(state);
-  if (filter === 'ready') return state === 'family_accepted';
-  if (filter === 'paused') return paused === 'true';
-  return state === filter;
-}
-
+// Shows the chosen section and marks the active filter; the queue itself loads from the server.
 export function updateOperations(root, state) {
   for (const section of root.querySelectorAll('[data-operations-panel]')) {
     const name = section.dataset.operationsPanel;
     section.hidden = name !== state.section;
-    const list = [...section.querySelectorAll('[data-queue-item]')];
-    const count = section.querySelector('[data-queue-count]');
-    if (!count) continue;
-    const filter = state.filters[name];
-    const query = (state.search[name] || '').trim().toLocaleLowerCase('en-IN');
-    let visible = 0;
-    for (const item of list) {
-      item.hidden = !inQueue(item, filter) || !((item.dataset.search || '').toLocaleLowerCase('en-IN').includes(query));
-      if (!item.hidden) visible++;
-    }
     for (const button of section.querySelectorAll('[data-queue-filter]')) {
-      button.setAttribute('aria-pressed', String(button.dataset.value === filter));
+      button.setAttribute('aria-pressed', String(button.dataset.value === state.filters[name]));
     }
-    count.textContent = visible ? `${visible} of ${list.length} records` : 'No records match this queue.';
   }
   for (const button of root.querySelectorAll('.operations-sidebar [data-operations-section]')) {
     if (button.dataset.operationsSection === state.section) button.setAttribute('aria-current', 'page');

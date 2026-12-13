@@ -30,7 +30,7 @@ async function introduced(familyName, proName) {
   const pro = await signUp(proName, 'professional');
   await call('profile', profile, pro);
   await call('requirements', {...service, schedule:'Weekdays', budget:12000, budget_unit:'month', details:'Call me on 9876543210'}, family);
-  const data = (await call('dashboard', undefined, admin)).result;
+  const data = (await adminLists(admin));
   const proId = data.professionals.find(item => item.name === proName).user_id;
   const requestId = data.requirements.find(item => item.family_name === familyName).id;
   await call('admin/review', {id:proId, approved:true}, admin);
@@ -38,6 +38,13 @@ async function introduced(familyName, proName) {
   const enquiry = (await call('dashboard', undefined, pro)).result.enquiries[0].id;
   await call('enquiries/respond', {id:enquiry, status:'accepted'}, pro);
   return {admin, family, pro, proId, requestId, enquiry};
+}
+
+// The admin dashboard no longer carries full lists; read them through the paged queues.
+async function adminLists(cookie) {
+  const page = async queue => (await call('admin/queue', {queue}, cookie)).result.items;
+  return {requirements: await page('requests'), professionals: await page('professionals'), enquiries: await page('introductions'),
+    ...(await call('dashboard', undefined, cookie)).result};
 }
 
 test('a family deletes their account and the history stays without their details', async () => {
@@ -59,7 +66,7 @@ test('a family deletes their account and the history stays without their details
   assert.equal(delivery.outbox.length, sent);
   await signUp('leaving', 'family');
 
-  const view = (await call('dashboard', undefined, admin)).result;
+  const view = (await adminLists(admin));
   const request = view.requirements.find(item => item.id === requestId);
   assert.equal(request.family_name, 'Deleted account');
   assert.match(request.family_email, /^deleted-\d+@deleted\.invalid$/);
@@ -73,7 +80,7 @@ test('a family deletes their account and the history stays without their details
 test('a professional deletes their account and open introductions are withdrawn', async () => {
   const {admin, family, pro, proId, requestId} = await introduced('family2', 'pro2');
   await call('account/delete', {password, confirm:'DELETE'}, pro);
-  const view = (await call('dashboard', undefined, admin)).result;
+  const view = (await adminLists(admin));
   const profileRow = view.professionals.find(item => item.user_id === proId);
   assert.equal(profileRow.name, 'Deleted account');
   assert.deepEqual([profileRow.visible, profileRow.approved, profileRow.skills, profileRow.directory_consent_at], [0, 0, '', null]);

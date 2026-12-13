@@ -48,7 +48,9 @@ test('family, professional and administrator complete an introduction with isola
     charges:4000,charges_unit:'month',consent:true,visible:true};
   await request('profile',{...profile,charges_unit:'invalid'},professional.cookie,400);
   await request('profile',profile,professional.cookie);
-  const initial = (await request('dashboard',undefined,admin.cookie)).result;
+  const queue = async name => (await request('admin/queue',{queue:name},admin.cookie)).result.items;
+  const initial = {requirements: await queue('requests'), professionals: await queue('professionals')};
+  assert.equal((await request('dashboard',undefined,admin.cookie)).result.counts.open_requests,1);
   assert.equal(initial.requirements.length,1);
   assert.equal(initial.requirements[0].duration_minutes,90);
   assert.equal(initial.requirements[0].budget_unit,'month');
