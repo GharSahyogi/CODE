@@ -22,6 +22,13 @@ async function call(path, body, cookie, expected = 200) {
 const signUp = async (name, role) => (await call('register', {password, name, role, email:name + '@example.test'})).cookie;
 const kinds = async cookie => (await call('notifications', undefined, cookie)).result.notifications.map(item => item.kind);
 
+// The admin dashboard no longer carries full lists; read them through the paged queues.
+async function adminLists(cookie) {
+  const page = async queue => (await call('admin/queue', {queue}, cookie)).result.items;
+  return {requirements: await page('requests'), professionals: await page('professionals'), enquiries: await page('introductions'),
+    ...(await call('dashboard', undefined, cookie)).result};
+}
+
 test('each step of an introduction notifies the people it affects', async () => {
   const admin = (await call('login', {email:'admin@example.test', password})).cookie;
   const family = await signUp('family', 'family');
@@ -34,7 +41,7 @@ test('each step of an introduction notifies the people it affects', async () => 
     charges_unit:'month', consent:true, visible:true, directoryConsent:true}, pro);
   await call('requirements', {...service, schedule:'Weekdays', budget:12000, budget_unit:'month', details:''}, family);
   assert.deepEqual(await kinds(admin), ['requirement_submitted']);
-  const {professionals, requirements} = (await call('dashboard', undefined, admin)).result;
+  const {professionals, requirements} = (await adminLists(admin));
   const proId = professionals[0].user_id;
   await call('admin/review', {id:proId, approved:true}, admin);
   await call('admin/review', {id:proId, approved:true}, admin);
@@ -71,7 +78,7 @@ test('cancelled requests and withdrawn introductions are announced', async () =>
     charges_unit:'month', consent:true, visible:true, directoryConsent:true}, pro);
   await call('requirements', {...service, schedule:'Weekdays', budget:12000, budget_unit:'month', details:''}, family);
   await call('requirements', {...service, schedule:'Weekends', budget:9000, budget_unit:'month', details:''}, family);
-  const {professionals, requirements} = (await call('dashboard', undefined, admin)).result;
+  const {professionals, requirements} = (await adminLists(admin));
   const proId = professionals.find(item => item.name === 'pro2').user_id;
   const [second, first] = requirements.filter(item => item.family_name === 'family2').map(item => item.id);
   await call('admin/review', {id:proId, approved:true}, admin);

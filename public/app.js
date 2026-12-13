@@ -7,7 +7,7 @@ import { escape, field, form, panel, area, areaFields, formBody } from './compon
 import { findServices, serviceDirectory, serviceIcon, servicePage, serviceUrl } from './catalogue-view.js';
 import { localityPreference, preferredArea, setupLocation } from './location.js';
 import { familyActivity, familyNavigation, familyOverview, requestView } from './family-view.js';
-import { foundingFeed, operationsView, professionalView, updateOperations } from './operations-view.js';
+import { foundingFeed, operationsView, professionalView, queues, renderQueue, updateOperations } from './operations-view.js';
 
 const api = createApiClient();
 const main = document.querySelector('#main');
@@ -18,7 +18,27 @@ const search = document.querySelector('#header-search');
 const suggestions = document.querySelector('#service-suggestions');
 const searchStatus = document.querySelector('#search-status');
 const notice = document.querySelector('#notice');
-const operations = {section:'Requests',filters:{Requests:'all',Professionals:'all',Introductions:'all','Founding 100':'all'},search:{}};
+const operations = {section:'Requests',filters:{Requests:'all',Professionals:'all',Introductions:'all','Founding 100':'all'},search:{},offsets:{}};
+let queueRevision = 0;
+// Loads the visible operations queue page from the server.
+async function loadQueue() {
+  const name = operations.section;
+  if (!queues[name]) return;
+  const revision = ++queueRevision;
+  const list = main.querySelector(`[data-operations-panel="${name}"] [data-queue-list]`);
+  list?.setAttribute('aria-busy','true');
+  try {
+    const page = await api('admin/queue',{queue:queues[name],filter:operations.filters[name],search:operations.search[name] ?? '',offset:operations.offsets[name] ?? 0});
+    operations.pageSize = page.pageSize;
+    if (revision === queueRevision && operations.section === name) renderQueue(main,name,page);
+  } catch (error) {
+    if (revision !== queueRevision) return;
+    list?.removeAttribute('aria-busy');
+    const count = main.querySelector(`[data-operations-panel="${name}"] [data-queue-count]`);
+    if (count) count.textContent = error.message;
+  }
+}
+let queueSearchTimer;
 let user;
 let categories = services.map(item => item.name);
 let toastTimer;
@@ -272,6 +292,7 @@ async function dashboard(view = 'dashboard') {
     render(operationsView(data,operations));
     document.body.classList.add('operations-mode');
     updateOperations(main,operations);
+    await loadQueue();
   } else if (user.role === 'professional') {
     workspace('Professional dashboard',professionalView(data,categories));
   } else {
@@ -441,7 +462,9 @@ document.addEventListener('input', event => {
   const group = event.target.dataset.queueSearch;
   if (!group) return;
   operations.search[group] = event.target.value;
-  updateOperations(main,operations);
+  operations.offsets[group] = 0;
+  clearTimeout(queueSearchTimer);
+  queueSearchTimer = setTimeout(loadQueue, 300);
 });
 // Suggest localities already served in the chosen city so families and professionals spell them alike.
 async function suggestLocalities(formElement) {
@@ -468,10 +491,12 @@ document.addEventListener('click', async event => {
     if (section.dataset.operationFilter) {
       operations.filters[operations.section] = section.dataset.operationFilter;
       operations.search[operations.section] = '';
+      operations.offsets[operations.section] = 0;
       const input = main.querySelector(`[data-queue-search="${operations.section}"]`);
       if (input) input.value = '';
     }
     updateOperations(main,operations);
+    void loadQueue();
     if (section.dataset.operationFilter) {
       const heading = main.querySelector(`[data-operations-panel="${operations.section}"] h2`);
       heading.tabIndex = -1;
@@ -482,7 +507,19 @@ document.addEventListener('click', async event => {
   const filter = event.target.closest('[data-queue-filter]');
   if (filter) {
     operations.filters[filter.dataset.queueFilter] = filter.dataset.value;
+    operations.offsets[filter.dataset.queueFilter] = 0;
     updateOperations(main,operations);
+    void loadQueue();
+    return;
+  }
+  const pager = event.target.closest('[data-queue-page]');
+  if (pager) {
+    const name = operations.section;
+    const step = (pager.dataset.queuePage === 'next' ? 1 : -1) * (operations.pageSize ?? 20);
+    operations.offsets[name] = Math.max(0, (operations.offsets[name] ?? 0) + step);
+    await loadQueue();
+    const heading = main.querySelector(`[data-operations-panel="${name}"] h2`);
+    if (heading) { heading.tabIndex = -1; heading.focus(); }
     return;
   }
   const schedule = event.target.closest('[data-schedule]');

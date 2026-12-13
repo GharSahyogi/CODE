@@ -23,6 +23,10 @@ Family submits requirement → admin reviews a matching profile and requests int
 
 Mobile token support is a foundation, not a complete mobile identity system. Contact verification, recovery, device session controls and provider integrations are tracked in PRODUCT_PLAN.md.
 
+## Operations queues
+
+`POST /api/v1/admin/queue` (administrators) returns one page of 20: `{queue:'requests'|'professionals'|'introductions', filter, search, offset}` → `{items,total,offset,pageSize,hasMore}`. Filters: requests `all|open|needs|requested|accepted|family_accepted|connected|closed`; professionals `all|pending|reviewed|paused`; introductions `all|ready`. `search` is a case-insensitive substring match (up to 100 characters). Requests that need an introduction carry `matching:{candidates,busy,pending,paused,otherAreas}` using the same rules as `/admin/introduce`. The admin `GET /api/v1/dashboard` returns `{counts,activity,founding}` only.
+
 ## Staff directory
 
 `POST /api/v1/directory/search` requires a family session. Body: `{category:"",city:"",locality:"",days:[],periods:[],offset:0}`; every filter is optional. `city` is a city ID (see below). With a city alone, every profile in that city matches; with a locality too, only profiles that list it among their served localities match. Older clients may send one area string in `locality` (for example `"Baner, Pune"`); a recognised city is split out of it. Profiles whose city is still unknown match on their area text as before. Returns `{professionals,total,offset,hasMore}` with up to 12 profiles in a stable ID order. Invalid categories or offsets are rejected.

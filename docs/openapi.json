@@ -1024,7 +1024,7 @@
                 "schema": {
                   "type": "object",
                   "additionalProperties": true,
-                  "description": "Family: {requirements, enquiries}. Professional: {profile, enquiries}. Admin: {requirements, professionals, enquiries, activity, founding}."
+                  "description": "Family: {requirements, enquiries}. Professional: {profile, enquiries}. Admin: {counts:{open_requests, profiles_to_review, ready_to_connect}, activity, founding}; admin lists come from POST /admin/queue."
                 }
               }
             }
@@ -2228,6 +2228,99 @@
           },
           "404": {
             "$ref": "#/components/responses/E404"
+          }
+        }
+      }
+    },
+    "/admin/queue": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "One page of an operations queue",
+        "x-role": "admin",
+        "description": "Paged and filtered on the server, 20 per page. Requests that need an introduction (submitted or declined) include `matching`: approved, open candidates in the same service and area with overlapping availability, or counts explaining why there are none.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "queue": {
+                    "enum": [
+                      "requests",
+                      "professionals",
+                      "introductions"
+                    ]
+                  },
+                  "filter": {
+                    "type": "string",
+                    "description": "requests: all, open, needs, requested, accepted, family_accepted, connected, closed. professionals: all, pending, reviewed, paused. introductions: all, ready."
+                  },
+                  "search": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "offset": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "queue"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "offset": {
+                      "type": "integer"
+                    },
+                    "pageSize": {
+                      "const": 20
+                    },
+                    "hasMore": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "total",
+                    "offset",
+                    "pageSize",
+                    "hasMore"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
           }
         }
       }

@@ -10,12 +10,13 @@ import { professionalRoutes } from './routes/professionals.mjs';
 import { introductionRoutes } from './routes/introductions.mjs';
 import { recoveryRoutes } from './routes/recovery.mjs';
 import { notificationRoutes } from './routes/notifications.mjs';
+import { operationsRoutes } from './routes/operations.mjs';
 
 // Each route module returns { 'METHOD /api/path': handler }. A handler receives
 // { req, res, body, user, session, mobileAuth }. A POST handler that returns
 // nothing responds with { ok: true }.
 export const routeModules = [catalogRoutes, accountRoutes, authRoutes, dashboardRoutes, directoryRoutes,
-  requirementRoutes, professionalRoutes, introductionRoutes, recoveryRoutes, notificationRoutes];
+  requirementRoutes, professionalRoutes, introductionRoutes, recoveryRoutes, notificationRoutes, operationsRoutes];
 
 export function createApi(deps) {
   const routes = new Map();

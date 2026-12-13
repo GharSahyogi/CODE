@@ -1,7 +1,8 @@
 import { fail } from '../http.mjs';
+import { adminCounts } from './operations.mjs';
 import { decoded, withAreas } from '../areas.mjs';
 
-export function dashboardRoutes({ db, all, founding }) {
+export function dashboardRoutes({ db, get, all, founding }) {
   const decorate = rows => rows.map(row => ({...row, ...decoded(row)}));
   return {
     'GET /api/dashboard': async ({ user }) => {
@@ -17,10 +18,9 @@ export function dashboardRoutes({ db, all, founding }) {
         profile: withAreas(db, all('SELECT * FROM professionals WHERE user_id=?', user.id))[0] || null,
         enquiries: all(enquiries + " WHERE e.professional_id=? AND e.status NOT IN ('cancelled') ORDER BY e.id DESC", user.id)
       };
+      // Queues are paged through POST /api/admin/queue (src/routes/operations.mjs).
       return {
-        requirements: decorate(all(requirements.replace('u.name AS family_name','u.name AS family_name, u.email AS family_email') + ' ORDER BY r.id DESC')),
-        professionals: withAreas(db, all('SELECT p.*,u.name,u.email FROM professionals p JOIN users u ON u.id=p.user_id ORDER BY p.user_id DESC')),
-        enquiries: all(enquiries + ' ORDER BY e.id DESC'),
+        counts: adminCounts(get),
         activity: all(`SELECT a.action,a.subject,a.created_at,u.name AS actor_name
           FROM audit a JOIN users u ON u.id=a.actor ORDER BY a.id DESC LIMIT 50`),
         founding: await founding('/api/admin/founding/summary', {}, user)

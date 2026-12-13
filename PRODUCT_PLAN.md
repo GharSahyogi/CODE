@@ -32,7 +32,7 @@ The existing introduction workflow is prototype functionality. Direct booking an
 - Added: `/api/v1` routes and a shared JavaScript API client. Legacy `/api` routes remain compatible.
 - Added: native client login/registration with revocable, expiring bearer sessions. Web sessions remain HttpOnly cookies.
 - Added: route modules under `src/routes/`, a separate database module and ordered schema migrations tracked in `PRAGMA user_version`.
-- Added an OpenAPI 3.1 contract in docs/openapi.json; a test fails when a route is missing from it or a live response stops matching. Next: paginate admin datasets before growing beyond pilot volumes.
+- Added an OpenAPI 3.1 contract in docs/openapi.json; a test fails when a route is missing from it or a live response stops matching. Admin queues (requests, profiles, introductions) are paged, filtered and searched on the server, 20 records at a time, with matching suggestions computed server-side.
 
 ## 2. Launch account and operational workflows — in progress
 

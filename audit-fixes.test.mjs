@@ -22,6 +22,13 @@ async function call(path, body, cookie, expected = 200) {
 }
 const signUp = (name, role) => call('register', {password, name, role, email:name + '@example.test'});
 
+// The admin dashboard no longer carries full lists; read them through the paged queues.
+async function adminLists(cookie) {
+  const page = async queue => (await call('admin/queue', {queue}, cookie)).result.items;
+  return {requirements: await page('requests'), professionals: await page('professionals'), enquiries: await page('introductions'),
+    ...(await call('dashboard', undefined, cookie)).result};
+}
+
 test('secure deployments send HSTS', async () => {
   assert.equal((await call('session')).headers.get('Strict-Transport-Security'), 'max-age=15552000');
 });
@@ -34,7 +41,7 @@ test('unapproving a professional withdraws their unfinished introductions', asyn
   await call('profile', {...service, experience:3, skills:'Home cooking', availability:'Weekdays', charges:12000,
     charges_unit:'month', consent:true, visible:true, directoryConsent:true}, pro.cookie);
   await call('requirements', {...service, schedule:'Weekdays', budget:12000, budget_unit:'month', details:''}, family);
-  const {professionals, requirements} = (await call('dashboard', undefined, admin)).result;
+  const {professionals, requirements} = (await adminLists(admin));
   const proId = professionals.find(item => item.name === 'pro').user_id;
   await call('admin/review', {id:proId, approved:true}, admin);
   await call('admin/introduce', {id:requirements[0].id, professional:proId}, admin);
