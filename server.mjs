@@ -6,6 +6,7 @@ import { createApi } from './src/api.mjs';
 import { servePublic } from './src/static.mjs';
 import { foundingCampaign } from './founding.mjs';
 import { createDelivery } from './src/delivery.mjs';
+import { sendDueEmails } from './src/notifications.mjs';
 
 // Opening the database applies pending schema migrations (src/migrations.mjs).
 const database = openDatabase(process.env.DB_PATH || 'data/pilot.sqlite');
@@ -14,6 +15,10 @@ await bootstrapAdmin(database);
 // Sends one-time codes. Tests read the stub adapter's outbox.
 export const delivery = createDelivery();
 const api = createApi({ ...database, founding, delivery });
+
+// Delivers queued notification emails. Tests call it directly.
+export const sendNotificationEmails = options =>
+  sendDueEmails(database, delivery, { origin: process.env.PUBLIC_ORIGIN || 'https://gharsahyogi.in', ...options });
 
 // Sessions were only pruned when someone signed in, and spent codes never were.
 export function pruneExpired(now = Date.now()) {
@@ -56,6 +61,13 @@ export async function handleRequest(req, res) {
 if (process.env.GHARS_TEST !== '1') {
   pruneExpired();
   setInterval(() => { try { pruneExpired(); } catch (error) { console.error(error); } }, 3_600_000).unref();
+  let sending = false;
+  setInterval(async () => {
+    if (sending) return;
+    sending = true;
+    try { await sendNotificationEmails(); } catch (error) { console.error('Notification emails failed.', error); }
+    finally { sending = false; }
+  }, 30_000).unref();
   const server = createServer(handleRequest);
   const host = process.env.HOST || '127.0.0.1';
   server.listen(Number(process.env.PORT ?? 3000), host, () => {

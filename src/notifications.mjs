@@ -1,6 +1,8 @@
 // Persistent in-app notifications. Each row stores a kind and the id it refers
 // to; the text is chosen when it is read, so wording can change without a
-// migration. Email, SMS and push delivery can later fan out from notify().
+// migration. notify() also queues an email copy for verified, opted-in
+// accounts; sendDueEmails() delivers the queue with retries. SMS and push can
+// fan out from notify() the same way later.
 const messages = {
   requirement_submitted: 'A family submitted a new support request.',
   introduction_requested: 'You have a new introduction request. Review it on your dashboard.',
@@ -15,11 +17,20 @@ const messages = {
   profile_approved: 'Our team approved your profile.'
 };
 export const notificationKinds = Object.keys(messages);
+export const notificationMessage = kind => messages[kind] ?? 'You have an update.';
+
+// Minutes to wait before each retry after a failed send.
+export const retryMinutes = [1, 5, 30, 120];
 
 export function notifier({ get, all, run }) {
   function notify(userId, kind, subject) {
     if (!Object.hasOwn(messages, kind)) throw new Error('Unknown notification kind ' + kind);
-    run('INSERT INTO notifications(user_id,kind,subject,created_at) VALUES (?,?,?,?)', userId, kind, subject, Date.now());
+    const now = Date.now();
+    const { lastInsertRowid } = run('INSERT INTO notifications(user_id,kind,subject,created_at) VALUES (?,?,?,?)', userId, kind, subject, now);
+    // Only to addresses their owner has proved, so a mistyped email never receives them.
+    if (get(`SELECT 1 FROM users WHERE id=? AND email_notifications=1 AND email_verified_at IS NOT NULL AND deleted_at IS NULL`, userId)) {
+      run('INSERT INTO email_outbox(notification_id,next_attempt_at) VALUES (?,?)', lastInsertRowid, now);
+    }
   }
   return {
     notify,
@@ -33,9 +44,47 @@ export function notifier({ get, all, run }) {
     },
     list(userId, limit = 30) {
       const items = all(`SELECT id,kind,subject,created_at,read_at FROM notifications WHERE user_id=?
-        ORDER BY id DESC LIMIT ?`, userId, limit).map(item => ({ ...item, message: messages[item.kind] ?? 'You have an update.' }));
+        ORDER BY id DESC LIMIT ?`, userId, limit).map(item => ({ ...item, message: notificationMessage(item.kind) }));
       const { unread } = get('SELECT count(*) AS unread FROM notifications WHERE user_id=? AND read_at IS NULL', userId);
       return { notifications: items, unread };
     }
   };
+}
+
+// Sends queued notification emails that are due. Each row is claimed before the
+// network call so an overlapping run cannot send it twice.
+export async function sendDueEmails({ get, all, run }, delivery, { now = Date.now, origin = 'https://gharsahyogi.in', limit = 20 } = {}) {
+  const due = all(`SELECT o.id, o.attempts, n.kind, u.email, u.email_notifications, u.email_verified_at, u.deleted_at
+    FROM email_outbox o JOIN notifications n ON n.id=o.notification_id JOIN users u ON u.id=n.user_id
+    WHERE o.sent_at IS NULL AND o.failed_at IS NULL AND o.next_attempt_at<=? ORDER BY o.id LIMIT ?`, now(), limit);
+  let sent = 0;
+  for (const item of due) {
+    // Settings can change between queueing and sending.
+    if (!item.email_notifications || !item.email_verified_at || item.deleted_at) {
+      run('UPDATE email_outbox SET failed_at=?, last_error=? WHERE id=?', now(), 'Recipient opted out or is unavailable.', item.id);
+      continue;
+    }
+    const lease = now() + 10 * 60_000;
+    if (!run('UPDATE email_outbox SET next_attempt_at=? WHERE id=? AND attempts=? AND sent_at IS NULL', lease, item.id, item.attempts).changes) continue;
+    try {
+      await delivery.sendNotice({
+        to: item.email,
+        subject: 'Update from GharSahyogi',
+        text: `${notificationMessage(item.kind)}\n\nSee the details in your account: ${origin}/\n\n` +
+          'You can turn off these emails in Account settings.'
+      });
+      run('UPDATE email_outbox SET sent_at=?, attempts=attempts+1, last_error=NULL WHERE id=?', now(), item.id);
+      sent++;
+    } catch (error) {
+      const attempts = item.attempts + 1;
+      const message = String(error?.message ?? error).slice(0, 200);
+      // One first try plus one retry per retryMinutes entry, then give up.
+      if (attempts > retryMinutes.length) {
+        run('UPDATE email_outbox SET attempts=?, failed_at=?, last_error=? WHERE id=?', attempts, now(), message, item.id);
+      } else {
+        run('UPDATE email_outbox SET attempts=?, next_attempt_at=?, last_error=? WHERE id=?', attempts, now() + retryMinutes[attempts - 1] * 60_000, message, item.id);
+      }
+    }
+  }
+  return sent;
 }
