@@ -317,6 +317,12 @@ async function accountSettings() {
         form('account/email/send-code','','Send code','Code sent. Check your email.') +
         form('account/email/verify',field('6-digit code','code','','text','required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code"'),
           'Verify email','Email verified.'))}
+    ${panel('Update emails', (account.email_notifications
+      ? `<p>We email you a copy of each update${account.email_verified ? '' : ' once your email address is verified'}.</p>`
+      : '<p>Update emails are off. You will still see updates in GharSahyogi.</p>') +
+      form('account/email-notifications', `<input type="hidden" name="enabled" value="${account.email_notifications ? 'false' : 'true'}">`,
+        account.email_notifications ? 'Turn off update emails' : 'Turn on update emails',
+        account.email_notifications ? 'Update emails turned off.' : 'Update emails turned on.'))}
     ${panel('Signed-in devices',deviceList(sessions) + (sessions.some(item => !item.current)
       ? form('account/revoke-sessions','','Sign out all other devices','Other sessions signed out.') : ''))}
     ${account.role === 'admin' ? '' : panel('Delete account',
@@ -579,6 +585,7 @@ document.addEventListener('submit',async event => {
   error.hidden = true;
   try {
     const path = element.dataset.api;
+    if (path === 'account/email-notifications') body.enabled = body.enabled === 'true';
     if (path === 'account/profile') {
       const { photoFile, removePhoto } = body;
       delete body.photoFile;
@@ -595,7 +602,7 @@ document.addEventListener('submit',async event => {
       return;
     }
     const signedIn = ['login','register'].includes(path);
-    if (signedIn || ['account/name','account/profile','account/email/verify'].includes(path)) await refresh();
+    if (signedIn || ['account/name','account/profile','account/email/verify','account/email-notifications'].includes(path)) await refresh();
     if (signedIn && user.role === 'family') {
       const back = sessionStorage.getItem('foundingReturn');
       sessionStorage.removeItem('foundingReturn');
