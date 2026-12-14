@@ -44,7 +44,7 @@ These endpoints require a cookie or bearer session and accept POST JSON:
 - `/api/v1/account/revoke-sessions`: `{}` revokes all other sessions while keeping the current session.
 - `GET /api/v1/account/sessions` lists the account's active sessions: `{sessions:[{id, device, client, created_at, last_seen_at, expires, current}]}`. `device` is a coarse label such as "Chrome on Android" (the raw user agent is not stored), `client` is `web` or `mobile`, and times are milliseconds since the epoch. Sessions created before migration 6 have no details.
 - `/api/v1/account/sessions/revoke`: `{id}` signs out one other session. Use `/api/v1/logout` for the current one.
-- `GET /api/v1/notifications` returns up to 30 in-app notifications, newest first, and the account-wide unread count: `{notifications:[{id, kind, subject, message, created_at, read_at}], unread}`. `subject` is the request or introduction id the notification refers to, and times are milliseconds since the epoch. When more updates exist, pass the optional response field `nextBefore` as `?before=<nextBefore>` to fetch the next page. The boundary is exclusive.
+- `GET /api/v1/notifications` returns up to 30 in-app notifications, newest first, and the account-wide unread count: `{notifications:[{id, kind, subject, message, created_at, read_at}], unread}`. `subject` is the request, visit or introduction id the notification refers to, and times are milliseconds since the epoch. When more updates exist, pass the optional response field `nextBefore` as `?before=<nextBefore>` to fetch the next page. The boundary is exclusive.
 - `/api/v1/notifications/read`: `{id}` marks one notification read, `{}` marks all of them read. Returns `{ok, unread}`.
 - `/api/v1/account/delete`: `{password, confirm:'DELETE'}` anonymises a family or professional account (not admins): sign-in, contact details, profile, sessions, codes and notifications are removed; requests and introductions stay with the name replaced, and unfinished ones are closed.
 - `/api/v1/account/email-notifications`: `{enabled:true|false}` turns email copies of notifications on or off. Turning them off also cancels any still waiting to be sent. `GET /api/v1/session` returns the current setting as `user.email_notifications` (1 or 0). Emails only go to verified addresses.
@@ -114,3 +114,14 @@ Administrators can POST `{}` to `/api/v1/admin/founding/benefits` to list editab
 `POST /api/v1/admin/activity` requires an administrator session. Send `{}` for the latest page or `{ "before": 123 }` for events with IDs below the previous page's `nextBefore`. The response contains `activity`, `hasMore` and `nextBefore`. Pages contain up to 50 events in descending ID order. New events do not shift older pages. An empty page returns `nextBefore: null`.
 
 Dashboard responses include `activityHasMore` alongside the latest 50 activity records. Activity records include their event `id`.
+
+## Pilot visit scheduling
+
+All paths use the existing session and /api/v1 prefix. GET /dashboard includes `visits` with id, enquiry_id, request_id, category, locality, professional_name, starts_at and ends_at (epoch milliseconds), and status. Each party sees their own visits. Administrators see the combined schedule. Future offers and confirmed visits are followed by up to ten recent closed records. Expired offers disappear.
+
+- POST /visits/offer accepts `{enquiry,start,duration_minutes}` from the connected professional. Start uses Indian local time in YYYY-MM-DDTHH:mm format. Length is 1–1440 minutes and must match any specified request duration. Up to five future offers per introduction reserve the professional's time. Adjacent times are allowed. The full interval must fit both structured schedules when specified.
+- POST /visits/confirm accepts `{id}` from the family. To move an upcoming visit, include `replace` with the existing visit ID for that introduction. The change is atomic. A family cannot confirm overlapping visits.
+- POST /visits/cancel accepts `{id,status}` from either party before the start. Supply the expected status, offered or confirmed. A cancelled time cannot be reactivated.
+- POST /visits/complete accepts `{id}` from the professional after a confirmed visit ends.
+
+Changes return `{ok:true}`. Refresh the dashboard on a conflict (409). Times are pilot appointments only. No payments, fees, subscription entitlements or recurring bookings are created.

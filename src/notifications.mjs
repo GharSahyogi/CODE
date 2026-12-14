@@ -4,6 +4,13 @@
 // accounts; sendDueEmails() delivers the queue with retries. SMS and push can
 // fan out from notify() the same way later.
 const messages = {
+  visit_offered: 'A professional offered a visit time. Review it in your dashboard.',
+  visit_confirmed: 'A family confirmed a visit. Check your schedule.',
+  visit_moved: 'A family changed a visit time. Check your schedule.',
+  visit_cancelled: 'A scheduled visit was cancelled. Check your dashboard.',
+  visit_declined: 'A family declined a proposed time. You can offer another time.',
+  visit_withdrawn: 'A proposed visit time is no longer available.',
+  visit_completed: 'Your professional marked a visit complete.',
   requirement_submitted: 'A family submitted a new support request.',
   introduction_requested: 'You have a new introduction request. Review it on your dashboard.',
   introduction_accepted: 'A professional accepted your introduction. Decide whether to continue.',

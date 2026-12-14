@@ -1,7 +1,8 @@
+import { offerVisit, visitPanel } from './visits.js';
 import { escape, rate, rateFields, scheduleText, badge, row, panel, empty, field, category, form, action, area, availability, areaFields, availabilityFields } from './components.js';
 
 function enquiry(item) {
-  return `<h3>${escape(item.category)}</h3>${badge(item.status)}<p>${area(item)} · ${scheduleText(item)}</p>${availability(item) ? `<p>Requested times: ${availability(item)}</p>` : ''}`;
+  return `<h3>${escape(item.category)} · Request #${item.requirement_id}</h3>${badge(item.status)}<p>${area(item)} · ${scheduleText(item)}</p>${availability(item) ? `<p>Requested times: ${availability(item)}</p>` : ''}`;
 }
 
 export function professionalView(data, categories) {
@@ -23,6 +24,7 @@ export function professionalView(data, categories) {
   return `<div class="professional-workspace">
     ${panel('Incoming introduction requests', incoming.map(item => row(enquiry(item) +
       `<p>Family budget: ${rate(item.budget, item.budget_unit)}</p>` +
+      (item.status === 'connected' && p.approved && p.visible && p.category === item.category ? offerVisit(item) : '') +
       (item.status === 'requested' ? `<div class="actions">${action('Accept', 'enquiries/respond', item.id, 'data-status="accepted"', 'primary')}
         ${action('Decline', 'enquiries/respond', item.id, 'data-status="declined" data-confirm="Decline this introduction?"', 'danger')}</div>` : '')
     )).join('') || empty('No introductions have been sent to you.'))}
@@ -32,13 +34,13 @@ export function professionalView(data, categories) {
       <div><dt>Staff directory</dt><dd>${p.visible && p.approved && p.directory_consent_at ? 'Listed in directory' : 'Hidden'}</dd></div>
     </dl>` : empty('Create a profile so the team can review your experience and availability.'))}
     <details class="profile-editor" ${data.profile ? '' : 'open'}><summary>${data.profile ? 'Edit profile' : 'Create profile'}</summary>
-      <p class="pilot-note">Saving profile details returns your profile to Pending internal review. Internal review does not verify identity or run background checks.</p>
+      <p class="pilot-note">Saving profile details withdraws open time offers and returns your profile to Pending internal review. Confirmed visits stay on your schedule. Internal review does not verify identity or run background checks.</p>
       ${form('profile', fields, 'Save profile', 'Profile saved for internal review.')}
     </details>
   </div>`;
 }
 
-const sections = ['Requests', 'Professionals', 'Introductions', 'Founding 100', 'Activity'];
+const sections = ['Requests', 'Professionals', 'Introductions', 'Visits', 'Founding 100', 'Activity'];
 const requestFilters = [
   ['all', 'All'], ['needs', 'Needs intro'], ['requested', 'Awaiting pro'], ['accepted', 'Ready for family'],
   ['family_accepted', 'Ready to connect'], ['connected', 'Connected'], ['closed', 'Closed']
@@ -72,6 +74,9 @@ export function matching(item) {
 }
 
 const descriptions = {
+  visit_declined:'Visit time declined',
+  visit_offered:'Visit time offered', visit_confirmed:'Visit confirmed', visit_moved:'Visit rescheduled',
+  visit_cancelled:'Visit cancelled', visit_completed:'Visit marked complete', visit_withdrawn:'Visit offer closed',
   profile_approved: 'Profile marked internally reviewed',
   profile_unapproved: 'Internal profile review removed',
   professional_profile_saved: 'Profile saved',
@@ -195,6 +200,7 @@ export function operationsView(data, state) {
       ${queuePanel('Requests', 'Family requests', '', 'Search requests', requestFilters, state)}
       ${queuePanel('Professionals', 'Professional profiles', '<p class="muted">Internal review does not verify identity or run background checks.</p>', 'Search profiles', profileFilters, state)}
       ${queuePanel('Introductions', 'Introductions', '', '', introFilters, state)}
+      ${visitPanel(data.visits,'admin')}
       ${panel('Founding 100 registrations', foundingFeed(data.founding), 'data-operations-panel="Founding 100"')}
       ${panel('Recent activity', activityPage({activity:data.activity, hasMore:data.activityHasMore, nextBefore:data.activity.at(-1)?.id}), 'data-operations-panel="Activity"')}
     </div>

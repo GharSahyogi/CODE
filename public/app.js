@@ -1,3 +1,4 @@
+import { visitPanel } from './visits.js';
 import { metadata } from './metadata.js';
 import { setupHomepage, homeNavigation } from './homepage.js';
 import { createApiClient } from './api-client.js';
@@ -305,10 +306,10 @@ async function dashboard(view = 'dashboard') {
     updateOperations(main,operations);
     await loadQueue();
   } else if (user.role === 'professional') {
-    workspace('Professional dashboard',professionalView(data,categories));
+    workspace('Professional dashboard',visitPanel(data.visits,'professional') + professionalView(data,categories));
   } else {
     const activity = view === 'family-activity';
-    workspace(activity ? 'Your requests' : `Welcome, ${user.name}`, activity ? familyActivity(data) : familyOverview(data));
+    workspace(activity ? 'Your requests' : `Welcome, ${user.name}`, visitPanel(data.visits,'family',activity) + (activity ? familyActivity(data) : familyOverview(data)));
     familyNavigation(main, view);
   }
 }
@@ -359,7 +360,7 @@ async function accountSettings() {
       ? form('account/revoke-sessions','','Sign out all other devices','Other sessions signed out.') : ''))}
     ${account.role === 'admin' ? '' : panel('Delete account',
       `<p>This signs you out everywhere and removes your sign-in, contact details${family ? ', profile and photo' : ' and profile details'}. 
-      Open ${family ? 'requests are cancelled' : 'introductions are withdrawn'}. Past requests and introductions stay in our records without your name. This cannot be undone.</p>` +
+      Open ${family ? 'requests are cancelled' : 'introductions are withdrawn'}. Open visit offers and upcoming visits are cancelled. Past requests, introductions and visit records stay without your name. This cannot be undone.</p>` +
       form('account/delete',
         field('Your password','password','','password','required maxlength="128" autocomplete="current-password"') +
         field('Type DELETE to confirm','confirm','','text','required pattern="DELETE" autocomplete="off"'),
@@ -607,6 +608,10 @@ document.addEventListener('click', async event => {
       await api(path,{id});
       await accountSettings();
       notify('That device was signed out.','success');
+    } else if (path?.startsWith('visits/')) {
+      await api(path,{id,status,replace:button.dataset.replace});
+      await dashboard(main.querySelector('.family-activity') ? 'family-activity' : 'dashboard');
+      notify('Visit schedule updated.','success');
     } else if (path) {
       await api(path,{id,status,approved:approved === 'true'});
       await dashboard(main.querySelector('.family-activity') ? 'family-activity' : 'dashboard');

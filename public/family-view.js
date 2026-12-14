@@ -17,7 +17,7 @@ const nextSteps = {
   requested: 'We’re waiting for the professional to respond.',
   accepted: 'Review the introduction and decide whether to connect.',
   family_accepted: 'Our team will coordinate your introduction.',
-  connected: 'Your introduction is complete.',
+  connected: 'You’re connected. When your professional offers a time, you can confirm it in Visits.',
   declined: 'This introduction didn’t go ahead. You can send another request.',
   cancelled: 'This request was cancelled.'
 };

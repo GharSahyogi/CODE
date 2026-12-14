@@ -1,3 +1,4 @@
+import { closeVisits } from './visits.mjs';
 import { fail } from '../http.mjs';
 import { requireRole } from '../auth.mjs';
 import { notifier } from '../notifications.mjs';
@@ -21,6 +22,7 @@ export function professionalRoutes({ db, get, all, run, audit, transaction }) {
           field(body,'skills',450), field(body,'availability',180), integer(body,'charges',1000000), rateUnit(body,'charges_unit'),
           new Date().toISOString(), body.visible === true ? 1 : 0,
           body.directoryConsent === true ? new Date().toISOString() : null);
+        closeVisits({get,all,run}, user);
         storeProfileArea(db, user.id, area);
         audit(user.id,'professional_profile_saved',user.id);
       });
@@ -34,6 +36,7 @@ export function professionalRoutes({ db, get, all, run, audit, transaction }) {
         if (!run('UPDATE professionals SET approved=? WHERE user_id=?', body.approved === true ? 1 : 0, id).changes) fail(404, 'Profile unavailable.');
         if (body.approved === true && !was.approved) notices.notify(id, 'profile_approved', id);
         if (body.approved !== true) {
+          closeVisits({get,all,run}, {id,role:'professional'});
           for (const { id: enquiry, family_id } of all(`SELECT e.id, r.family_id FROM enquiries e JOIN requirements r ON r.id=e.requirement_id
             WHERE e.professional_id=? AND e.status IN ('accepted','family_accepted')`, id)) {
             // Families only knew about introductions the professional had accepted.

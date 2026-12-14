@@ -175,6 +175,18 @@ export const migrations = [
         CREATE UNIQUE INDEX session_public_id ON sessions(public_id);
         CREATE INDEX account_sessions ON sessions(user_id,expires);`);
     }
+  },
+  {
+    name: 'visit offers and appointments',
+    up(db) {
+      db.exec(`CREATE TABLE visits (
+        id INTEGER PRIMARY KEY, enquiry_id INTEGER NOT NULL REFERENCES enquiries(id),
+        starts_at INTEGER NOT NULL, ends_at INTEGER NOT NULL CHECK(ends_at > starts_at),
+        status TEXT NOT NULL CHECK(status IN ('offered','confirmed','cancelled','moved','completed'))
+      );
+      CREATE INDEX visits_by_intro ON visits(enquiry_id,status,ends_at);
+      CREATE INDEX visits_by_time ON visits(status,ends_at);`);
+    }
   }
 ];
 

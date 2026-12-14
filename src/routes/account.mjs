@@ -1,3 +1,4 @@
+import { closeVisits } from './visits.mjs';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { fail, limitAuth, setCookie } from '../http.mjs';
 import { passwordHash, requireRole } from '../auth.mjs';
@@ -14,6 +15,7 @@ export function accountRoutes({ get, all, run, audit, transaction }) {
   // with the name replaced, and unfinished ones are closed.
   function anonymise(account, password) {
     const id = account.id;
+    closeVisits({get,all,run}, account, true);
     run(`UPDATE users SET email=?, name='Deleted account', password=?, email_verified_at=NULL, deleted_at=? WHERE id=?`,
       `deleted-${id}@deleted.invalid`, password, new Date().toISOString(), id);
     run('DELETE FROM family_profiles WHERE user_id=?', id);

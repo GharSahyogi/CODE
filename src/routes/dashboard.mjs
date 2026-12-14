@@ -1,3 +1,4 @@
+import { schedule } from './visits.mjs';
 import { requireRole } from '../auth.mjs';
 import { integer } from '../validation.mjs';
 import { fail } from '../http.mjs';
@@ -17,14 +18,17 @@ export function dashboardRoutes({ db, get, all, founding }) {
     },
     'GET /api/dashboard': async ({ user }) => {
       if (!user) fail(401, 'Sign in to view your dashboard.');
+      const visits = schedule(all,user);
       const requirements = `SELECT r.*, u.name AS family_name FROM requirements r JOIN users u ON u.id=r.family_id`;
       const enquiries = `SELECT e.*,r.category,r.city,r.locality,r.avail_days,r.avail_periods,r.schedule,r.budget,r.budget_unit,r.duration_minutes,u.name AS professional_name
         FROM enquiries e JOIN requirements r ON r.id=e.requirement_id JOIN users u ON u.id=e.professional_id`;
       if (user.role === 'family') return {
+        visits,
         requirements: decorate(all(requirements + ' WHERE r.family_id=? ORDER BY r.id DESC', user.id)),
         enquiries: all(enquiries + ' WHERE r.family_id=? ORDER BY e.id DESC', user.id)
       };
       if (user.role === 'professional') return {
+        visits,
         profile: withAreas(db, all('SELECT * FROM professionals WHERE user_id=?', user.id))[0] || null,
         enquiries: all(enquiries + " WHERE e.professional_id=? AND e.status NOT IN ('cancelled') ORDER BY e.id DESC", user.id)
       };
@@ -32,6 +36,7 @@ export function dashboardRoutes({ db, get, all, founding }) {
       const activityRows = all(`SELECT a.id,a.action,a.subject,a.created_at,u.name AS actor_name
         FROM audit a JOIN users u ON u.id=a.actor ORDER BY a.id DESC LIMIT 51`);
       return {
+        visits,
         counts: adminCounts(get),
         activity: activityRows.slice(0,50),
         activityHasMore: activityRows.length > 50,

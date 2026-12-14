@@ -1028,3 +1028,20 @@ dialog::backdrop { background: rgb(20 21 20 / 45%); backdrop-filter: blur(4px); 
 .notification-list p { margin: 0; }
 .update-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .notification-list [data-unread] { border-left: 4px solid var(--green, #1f7a4d); }
+
+.visit-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 20px 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.visit-card h3 { margin: 10px 0 4px; font-size: 18px; }
+.visit-card p { margin: 0 0 4px; font-variant-numeric: tabular-nums; }
+.visit-card small { color: var(--muted); }
+.visit-offer summary, .visit-history summary { font-weight: 650; padding: 12px 0; cursor: pointer; }
+.visit-offer form { max-width: 420px; margin-top: 12px; gap: 14px; }
+.visit-offer input { min-width: 0; }
