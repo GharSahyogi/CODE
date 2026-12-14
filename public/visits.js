@@ -11,11 +11,14 @@ const when = visit => {
 export function offerVisit(item) {
   const minimum = new Date(Date.now() + 330 * 60000).toISOString().slice(0,16);
   return `<details class="visit-offer"><summary>Offer a visit time</summary>
-    <p>Choose a time for this family in India. The time is held until they decide, you withdraw it or it passes.</p>
+    <p>All dates are held until the family decides, you withdraw the offer or the first visit starts.</p>
     ${form('visits/offer', `<input type="hidden" name="enquiry" value="${item.id}">` +
       field('Start in India (IST)', 'start', '', 'datetime-local', `required min="${minimum}"`) +
       field('Visit length in minutes','duration_minutes',item.duration_minutes ?? '', 'number',
-        'required min="1" max="1440"' + (item.duration_minutes ? ' readonly' : '')),
+        'required min="1" max="1440"' + (item.duration_minutes ? ' readonly' : '')) +
+      `<label>Repeat<select name="weeks"><option value="1">Once</option>
+        ${Array.from({length:11},(_,i) => `<option value="${i+2}">Weekly for ${i+2} weeks</option>`).join('')}
+      </select></label>`,
     'Offer time','Visit time offered.')}
   </details>`;
 }
@@ -25,24 +28,44 @@ export function visitPanel(visits = [], role, history = true) {
   const family = role === 'family';
   const now = Date.now();
   const confirmed = visits.filter(v => v.status === 'confirmed');
-  const offers = visits.filter(v => v.status === 'offered');
+  const proposedTimes = visits.filter(v => v.status === 'offered');
+  const offers = proposedTimes.filter(v => !v.series_id || v.series_id === v.id);
   const past = visits.filter(v => ['completed','moved','cancelled'].includes(v.status));
   if (!admin && !confirmed.length && !offers.length && !(history && past.length)) return '';
   function card(v) {
     const proposed = v.status === 'offered';
     const active = proposed || v.status === 'confirmed';
     const future = v.starts_at > now;
-    const previous = confirmed.find(c => c.enquiry_id === v.enquiry_id && c.ends_at > now);
+    const series = proposed && v.series_id ? proposedTimes.filter(c => c.series_id === v.id) : [];
+    const current = confirmed.filter(c => c.enquiry_id === v.enquiry_id && c.ends_at > now);
+    const remaining = !proposed && v.series_id ? current.filter(c => c.series_id === v.series_id && c.starts_at >= v.starts_at) : [];
     const buttons = [];
-    if (family && proposed && future && (!previous || previous.starts_at > now)) {
-      const replace = previous ? `data-replace="${previous.id}"` : '';
-      const question = previous ? `Move the visit from ${when(previous)} to ${when(v)}?` : `Confirm this visit for ${when(v)}?`;
-      buttons.push(action(previous ? 'Move visit here' : 'Confirm visit','visits/confirm',v.id,
-        `${replace} data-confirm="${escape(question)}"`, 'primary'));
+    if (family && proposed && future) {
+      if (series.length) {
+        buttons.push(action(`Confirm ${series.length} visits`,'visits/confirm',v.id,
+          `data-weeks="${series.length}" data-confirm="Confirm all ${series.length} weekly visits starting ${escape(when(v))}?"`, 'primary'));
+      } else if (!current.length) {
+        buttons.push(action('Confirm visit','visits/confirm',v.id,`data-confirm="Confirm this visit for ${escape(when(v))}?"`, 'primary'));
+      } else {
+        const choices = current.filter(c => c.starts_at > now).map(c =>
+          action(current.length === 1 ? 'Move visit here' : escape(when(c)), 'visits/confirm', v.id,
+            `data-replace="${c.id}" data-confirm="Move only the visit from ${escape(when(c))} to ${escape(when(v))}?"`));
+        if (choices.length) buttons.push(current.length === 1 ? choices[0] :
+          `<details class="visit-move"><summary>Choose a visit to move here</summary>${choices.join('')}</details>`);
+      }
     }
     if (!admin && active && future) {
-      const label = proposed ? (family ? 'Decline time' : 'Withdraw time') : 'Cancel visit';
-      buttons.push(action(label,'visits/cancel',v.id,`data-status="${v.status}" data-confirm="${label} for ${escape(when(v))}?"`));
+      if (series.length) {
+        const label = family ? 'Decline series' : 'Withdraw series';
+        buttons.push(action(label,'visits/cancel',v.id,`data-status="offered" data-ids="${series.map(c => c.id).join(',')}" data-confirm="${label} of ${series.length} weekly visits?"`));
+      } else {
+        const label = proposed ? (family ? 'Decline time' : 'Withdraw time') : v.series_id ? 'Cancel this visit' : 'Cancel visit';
+        buttons.push(action(label,'visits/cancel',v.id,`data-status="${v.status}" data-confirm="${label} for ${escape(when(v))}?"`));
+      }
+      if (remaining.length > 1) {
+        buttons.push(action('Cancel this and later visits','visits/cancel',v.id,
+          `data-status="confirmed" data-ids="${remaining.map(c => c.id).join(',')}" data-confirm="Cancel ${remaining.length} visits in this series from ${escape(when(v))} onwards?"`));
+      }
     }
     if (role === 'professional' && v.status === 'confirmed' && v.ends_at <= now)
       buttons.push(action('Mark complete','visits/complete',v.id,'data-confirm="Confirm that you completed this visit?"','primary'));
@@ -52,6 +75,9 @@ export function visitPanel(visits = [], role, history = true) {
       <div><span class="status" data-status="${v.status === 'confirmed' ? 'connected' : 'requested'}">${status}</span>
       <h3>${escape(v.category)} · ${escape(v.locality)}</h3>
       <p>${escape(when(v))}</p>
+      ${series.length ? `<details class="visit-dates"><summary>${series.length} weekly visits through ${date.format(series.at(-1).starts_at)}</summary>
+        <ol>${series.map(c => `<li>${escape(when(c))}</li>`).join('')}</ol></details>` : ''}
+      ${v.series_id && !proposed ? `<small>Weekly series #${v.series_id} · </small>` : ''}
       <small>${role === 'professional' ? '' : escape(v.professional_name) + ' · '}Request #${v.request_id} · Visit #${v.id}</small></div>
       ${buttons.length ? `<div class="actions">${buttons.join('')}</div>` : ''}
     </article>`;

@@ -102,3 +102,68 @@ test('declined offers release a slot and no longer accept confirmation', t => {
   assert.equal(db.get("SELECT count(*) AS n FROM notifications WHERE kind='visit_declined' AND user_id=2").n,1);
   offer('09:00',2);
 });
+
+const weekly = {enquiry:1,start:day+'T09:00',duration_minutes:60,weeks:3};
+const weekMs = 7 * 86400000;
+
+test('weekly offers hold every date, require explicit acceptance and send one notification', t => {
+  const {db,call,list} = setup(t);
+  for (const weeks of [0,13,1.5,false,null]) assert.throws(()=>call('offer',pro,{...weekly,weeks}),{status:400});
+  call('offer',pro,weekly);
+  const visits = list(family);
+  assert.equal(visits.length,3);
+  assert.ok(visits.every((v,i)=>v.series_id===1 && v.starts_at===visits[0].starts_at+i*weekMs));
+  assert.equal(list(other).length,0);
+  assert.throws(()=>call('offer',pro,{...weekly,enquiry:2,start:'2099-01-19T09:30',weeks:1}),{status:409});
+  assert.throws(()=>call('confirm',family,{id:1}),{status:409});
+  assert.throws(()=>call('confirm',family,{id:2,weeks:3}),{status:409});
+  assert.throws(()=>call('confirm',other,{id:1,weeks:3}),{status:404});
+  call('confirm',family,{id:1,weeks:3});
+  assert.ok(list(pro).every(v=>v.status==='confirmed'));
+  assert.deepEqual(db.all('SELECT kind FROM notifications ORDER BY id').map(v=>v.kind),['series_offered','series_confirmed']);
+});
+
+test('a conflict in week three rolls back the entire offer or confirmation', t => {
+  const {db,call,list} = setup(t);
+  const third = {...weekly,weeks:1,start:'2099-01-19T09:30'};
+  call('offer',pro,{...third,enquiry:2});
+  assert.throws(()=>call('offer',pro,weekly),{status:409});
+  assert.equal(list(family).length,0);
+  assert.equal(db.get('SELECT count(*) AS n FROM audit').n,1);
+  call('cancel',other,{id:1,status:'offered'});
+  call('offer',pro,weekly);
+  call('offer',second,{...third,enquiry:3});
+  call('confirm',family,{id:5});
+  assert.throws(()=>call('confirm',family,{id:2,weeks:3}),{status:409});
+  assert.equal(list(family).filter(v=>v.status==='offered').length,3);
+});
+
+test('weekly visits can move individually and cancel from a selected date', t => {
+  const {call,list,offer} = setup(t);
+  call('offer',pro,weekly);
+  call('confirm',family,{id:1,weeks:3});
+  offer('10:00');
+  call('confirm',family,{id:4,replace:1});
+  const active = ()=>list(family).filter(v=>v.status==='confirmed');
+  assert.deepEqual(active().map(v=>v.id),[4,2,3]);
+  assert.ok(active().every(v=>v.series_id===1));
+  const cancel = {id:2,status:'confirmed',scope:'remaining',ids:[2,3]};
+  assert.throws(()=>call('cancel',other,cancel),{status:404});
+  assert.throws(()=>call('cancel',family,{...cancel,ids:[2,4]}),{status:409});
+  call('cancel',pro,cancel);
+  assert.deepEqual(active().map(v=>v.id),[4]);
+  call('cancel',family,{id:4,status:'confirmed'});
+  assert.equal(active().length,0);
+});
+
+test('weekly offers expire as a unit and release later weeks', t => {
+  const {call,advance,list} = setup(t);
+  call('offer',pro,weekly);
+  assert.throws(()=>call('cancel',family,{id:1,status:'offered'}),{status:409});
+  advance(4);
+  assert.equal(list(family).length,0);
+  assert.throws(()=>call('confirm',family,{id:1,weeks:3}),{status:409});
+  call('offer',pro,{...weekly,start:'2099-01-12T09:00'});
+  call('cancel',family,{id:4,status:'offered',scope:'remaining',ids:[4,5,6]});
+  assert.ok(list(pro).every(v=>v.status==='cancelled'));
+});

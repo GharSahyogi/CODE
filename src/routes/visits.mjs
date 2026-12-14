@@ -6,6 +6,10 @@ import { profileMatches, withAreas } from '../areas.mjs';
 
 const join = `FROM visits v JOIN enquiries e ON e.id=v.enquiry_id
   JOIN requirements r ON r.id=e.requirement_id`;
+const week = 7 * 86400000;
+// An unconfirmed series expires as a unit at its first start.
+const liveOffer = `v.status='offered' AND coalesce(
+  (SELECT first.starts_at FROM visits first WHERE first.id=v.series_id),v.starts_at)>?`;
 const conflict = () => fail(409, 'This time is no longer available. Refresh your dashboard.');
 const idOf = (body, name = 'id') => {
   if (!['string','number'].includes(typeof body[name]) || !/^[1-9]\d*$/.test(body[name])) fail(400, 'Choose a valid record.');
@@ -34,7 +38,7 @@ export function schedule(all, user, now = Date.now()) {
   const select = `SELECT v.*,r.id AS request_id,r.category,r.locality,p.name AS professional_name
     ${join} JOIN users p ON p.id=e.professional_id WHERE ${filter} AND `;
   return [
-    ...all(select + `(v.status='confirmed' OR (v.status='offered' AND v.starts_at>?)) ORDER BY v.starts_at`, ...ids, now),
+    ...all(select + `(v.status='confirmed' OR (${liveOffer})) ORDER BY v.starts_at`, ...ids, now),
     ...all(select + `v.status IN ('completed','cancelled','moved') ORDER BY v.id DESC LIMIT 10`, ...ids)
   ];
 }
@@ -43,13 +47,16 @@ export function schedule(all, user, now = Date.now()) {
 export function closeVisits(deps, user, deleting = false) {
   const professional = user.role === 'professional';
   const now = Date.now();
-  const rows = deps.all(`SELECT v.id,v.status,r.family_id,e.professional_id ${join}
+  const rows = deps.all(`SELECT v.id,v.status,v.series_id,r.family_id,e.professional_id ${join}
     WHERE ${professional ? 'e.professional_id' : 'r.family_id'}=?
-    AND ((v.status='offered' AND v.starts_at>?) OR (v.status='confirmed' AND ? AND v.ends_at>?))`,
+    AND ((${liveOffer}) OR (v.status='confirmed' AND ? AND v.ends_at>?))`,
     user.id, now, Number(deleting), now);
   const notices = notifier(deps);
+  const notified = new Set();
   for (const item of rows) {
     deps.run("UPDATE visits SET status='cancelled' WHERE id=?", item.id);
+    if (item.series_id && notified.has(item.series_id)) continue;
+    notified.add(item.series_id);
     notices.notify(professional ? item.family_id : item.professional_id,
       item.status === 'confirmed' ? 'visit_cancelled' : 'visit_withdrawn', item.id);
   }
@@ -76,6 +83,8 @@ export function visitRoutes(deps) {
       requireRole(user,'professional');
       const enquiry = idOf(body,'enquiry');
       const duration = visitDuration(body);
+      const weeks = body.weeks === undefined ? 1 : idOf(body,'weeks');
+      if (weeks > 12) fail(400,'Choose up to 12 weekly visits.');
       const local = body.start;
       if (!duration || typeof local !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(local))
         fail(400, 'Choose a visit time and duration.');
@@ -87,15 +96,29 @@ export function visitRoutes(deps) {
         if (!get('SELECT 1 FROM enquiries WHERE id=? AND professional_id=?', enquiry, user.id)) fail(404, 'Introduction unavailable.');
         if (start <= now()) fail(400, 'Choose a future time in India.');
         const request = eligible(enquiry,start,end);
-        if (get("SELECT count(*) AS n FROM visits WHERE enquiry_id=? AND status='offered' AND starts_at>?",enquiry,now()).n >= 5)
+        if (get(`SELECT count(*) AS n FROM visits v WHERE v.enquiry_id=? AND ${liveOffer}
+          AND (v.series_id IS NULL OR v.series_id=v.id)`,enquiry,now()).n >= 5)
           fail(409,'Withdraw a time before offering more than five alternatives.');
         if (request.duration_minutes && request.duration_minutes !== duration) fail(400, 'Use the requested visit length.');
-        if (get(`SELECT 1 ${join} WHERE e.professional_id=? AND v.status IN ('offered','confirmed')
-          AND v.starts_at<? AND v.ends_at>?`, user.id,end,start)) fail(409,'This overlaps another offer or visit.');
-        const result = run("INSERT INTO visits(enquiry_id,starts_at,ends_at,status) VALUES (?,?,?,'offered')", enquiry,start,end);
-        const id = Number(result.lastInsertRowid);
-        audit(user.id,'visit_offered',id);
-        notices.notify(request.family_id,'visit_offered',id);
+        const time = now();
+        let first;
+        for (let i = 0; i < weeks; i++) {
+          const from = start + week*i;
+          const to = end + week*i;
+          if (i) eligible(enquiry,from,to);
+          if (get(`SELECT 1 ${join} WHERE e.professional_id=? AND (v.status='confirmed' OR (${liveOffer}))
+            AND v.starts_at<? AND v.ends_at>?`, user.id,time,to,from))
+            fail(409,`Week ${i+1} overlaps another offer or visit. No times were saved.`);
+          const result = run("INSERT INTO visits(enquiry_id,starts_at,ends_at,status,series_id) VALUES (?,?,?,'offered',?)",
+            enquiry,from,to,first ?? null);
+          const id = Number(result.lastInsertRowid);
+          if (!i) {
+            first = id;
+            if (weeks > 1) run('UPDATE visits SET series_id=id WHERE id=?',id);
+          }
+          audit(user.id,'visit_offered',id);
+        }
+        notices.notify(request.family_id,weeks > 1 ? 'series_offered' : 'visit_offered',first);
       });
     },
     'POST /api/visits/confirm': ({body,user}) => {
@@ -107,18 +130,27 @@ export function visitRoutes(deps) {
         if (!slot) fail(404,'Visit unavailable.');
         const time = now();
         if (slot.status !== 'offered' || slot.starts_at <= time) conflict();
-        eligible(slot.enquiry_id,slot.starts_at,slot.ends_at);
-        // A stale confirmation must never silently move an existing appointment.
-        const current = get("SELECT id,starts_at FROM visits WHERE enquiry_id=? AND status='confirmed' AND ends_at>?", slot.enquiry_id,time);
-        if ((current?.id ?? null) !== replace || current?.starts_at <= time) conflict();
-        if (get(`SELECT 1 ${join} WHERE v.status='confirmed' AND v.id<>? AND (r.family_id=? OR e.professional_id=?)
-          AND v.starts_at<? AND v.ends_at>?`, replace ?? 0,user.id,slot.professional_id,slot.ends_at,slot.starts_at))
-          fail(409,'Another visit is already scheduled at this time.');
+        const slots = slot.series_id ? deps.all("SELECT * FROM visits WHERE series_id=? ORDER BY starts_at",slot.series_id) : [slot];
+        if (slot.series_id && (slot.series_id !== id || body.weeks !== slots.length || replace)) conflict();
+        if (!slot.series_id && body.weeks !== undefined) conflict();
+        const current = get("SELECT id FROM visits WHERE enquiry_id=? AND status='confirmed' AND ends_at>?",slot.enquiry_id,time);
+        const previous = replace && get(`SELECT series_id FROM visits WHERE id=? AND enquiry_id=?
+          AND status='confirmed' AND starts_at>?`,replace,slot.enquiry_id,time);
+        if (!slot.series_id && (replace ? !previous : current)) conflict();
+        for (const visit of slots) {
+          if (visit.status !== 'offered' || visit.starts_at <= time) conflict();
+          eligible(slot.enquiry_id,visit.starts_at,visit.ends_at);
+          if (get(`SELECT 1 ${join} WHERE v.status='confirmed' AND v.id<>? AND (r.family_id=? OR e.professional_id=?)
+            AND v.starts_at<? AND v.ends_at>?`, replace ?? 0,user.id,slot.professional_id,visit.ends_at,visit.starts_at))
+            fail(409,'Another visit is already scheduled at this time. No visits were changed.');
+        }
         if (replace) run("UPDATE visits SET status='moved' WHERE id=?",replace);
-        run("UPDATE visits SET status='confirmed' WHERE id=?",id);
         const event = replace ? 'visit_moved' : 'visit_confirmed';
-        audit(user.id,event,id);
-        notices.notify(slot.professional_id,event,id);
+        for (const visit of slots) {
+          run("UPDATE visits SET status='confirmed',series_id=? WHERE id=?",previous?.series_id ?? visit.series_id,visit.id);
+          audit(user.id,event,visit.id);
+        }
+        notices.notify(slot.professional_id,slot.series_id ? 'series_confirmed' : event,id);
       });
     },
     'POST /api/visits/cancel': ({body,user}) => {
@@ -127,11 +159,24 @@ export function visitRoutes(deps) {
       transaction(() => {
         const item = get(`SELECT v.*,e.professional_id,r.family_id ${join} WHERE v.id=? AND (r.family_id=? OR e.professional_id=?)`,id,user.id,user.id);
         if (!item) fail(404,'Visit unavailable.');
-        if (!['offered','confirmed'].includes(item.status) || item.status !== body.status || item.starts_at <= now()) conflict();
-        run("UPDATE visits SET status='cancelled' WHERE id=?",id);
-        const event = item.status === 'offered' ? (user.role === 'family' ? 'visit_declined' : 'visit_withdrawn') : 'visit_cancelled';
-        audit(user.id,event,id);
-        notices.notify(user.role === 'family' ? item.professional_id : item.family_id,event,id);
+        const time = now();
+        if (!['offered','confirmed'].includes(item.status) || item.status !== body.status || item.starts_at <= time) conflict();
+        const proposed = item.status === 'offered';
+        const group = body.scope === 'remaining';
+        if (body.scope !== undefined && !group) fail(400,'Choose a valid cancellation scope.');
+        if (group && !item.series_id) conflict();
+        if (proposed && item.series_id && (!group || item.series_id !== id)) conflict();
+        const affected = group ? deps.all(`SELECT id FROM visits WHERE series_id=? AND status=? AND starts_at>=? ORDER BY starts_at`,
+          item.series_id,item.status,item.starts_at) : [item];
+        if (group && (!Array.isArray(body.ids) || affected.length !== body.ids.length ||
+          affected.some((v,i) => v.id !== body.ids[i]))) conflict();
+        const event = proposed ? (user.role === 'family' ? 'visit_declined' : 'visit_withdrawn') : 'visit_cancelled';
+        for (const visit of affected) {
+          run("UPDATE visits SET status='cancelled' WHERE id=?",visit.id);
+          audit(user.id,event,visit.id);
+        }
+        notices.notify(user.role === 'family' ? item.professional_id : item.family_id,
+          group && !proposed ? 'series_cancelled' : event,id);
       });
     },
     'POST /api/visits/complete': ({body,user}) => {

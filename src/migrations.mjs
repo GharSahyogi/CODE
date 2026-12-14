@@ -187,6 +187,13 @@ export const migrations = [
       CREATE INDEX visits_by_intro ON visits(enquiry_id,status,ends_at);
       CREATE INDEX visits_by_time ON visits(status,ends_at);`);
     }
+  },
+  {
+    name: 'weekly visit series',
+    up(db) {
+      db.exec(`ALTER TABLE visits ADD COLUMN series_id INTEGER REFERENCES visits(id);
+        CREATE INDEX visits_series ON visits(series_id, status, starts_at);`);
+    }
   }
 ];
 

@@ -117,11 +117,17 @@ Dashboard responses include `activityHasMore` alongside the latest 50 activity r
 
 ## Pilot visit scheduling
 
-All paths use the existing session and /api/v1 prefix. GET /dashboard includes `visits` with id, enquiry_id, request_id, category, locality, professional_name, starts_at and ends_at (epoch milliseconds), and status. Each party sees their own visits. Administrators see the combined schedule. Future offers and confirmed visits are followed by up to ten recent closed records. Expired offers disappear.
+All paths use the existing session and /api/v1 prefix. GET /dashboard includes `visits` with id, enquiry_id, request_id, category, locality, professional_name, series_id (null for one-time visits), starts_at and ends_at (epoch milliseconds), and status. Each party sees their own visits. Administrators see the combined schedule. Future offers and confirmed visits are followed by up to ten recent closed records. Expired offers disappear.
 
 - POST /visits/offer accepts `{enquiry,start,duration_minutes}` from the connected professional. Start uses Indian local time in YYYY-MM-DDTHH:mm format. Length is 1–1440 minutes and must match any specified request duration. Up to five future offers per introduction reserve the professional's time. Adjacent times are allowed. The full interval must fit both structured schedules when specified.
 - POST /visits/confirm accepts `{id}` from the family. To move an upcoming visit, include `replace` with the existing visit ID for that introduction. The change is atomic. A family cannot confirm overlapping visits.
 - POST /visits/cancel accepts `{id,status}` from either party before the start. Supply the expected status, offered or confirmed. A cancelled time cannot be reactivated.
 - POST /visits/complete accepts `{id}` from the professional after a confirmed visit ends.
 
-Changes return `{ok:true}`. Refresh the dashboard on a conflict (409). Times are pilot appointments only. No payments, fees, subscription entitlements or recurring bookings are created.
+Changes return `{ok:true}`. Refresh the dashboard on a conflict (409). Times are pilot appointments only. No payments, fees or subscription entitlements are created.
+
+### Weekly visits
+
+- Offer an optional `weeks` of 1–12 (default 1). The server reserves every date at the same IST time or rolls back the entire offer. Each series uses one of five offer slots and expires at the first start time.
+- Group proposed rows by `series_id`. To accept, pass the first visit ID and the exact numeric `weeks` count. All dates are confirmed together. A weekly offer adds dates without replacing existing bookings. To move one confirmed date, confirm a one-time offer with `replace` set to the specific visit ID.
+- Cancel one confirmed visit with the normal cancellation body. For this and all later confirmed dates in the series, add `scope:"remaining"` and `ids` containing the affected numeric visit IDs in chronological order. A proposed series must be declined or withdrawn as a whole using the first ID and all IDs. A stale list returns 409.

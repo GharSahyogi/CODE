@@ -41,7 +41,7 @@ The existing introduction workflow is prototype functionality. Direct booking an
 - Define and implement professional verification, safeguarding, incident reporting and support handling with the operations team.
 - Added budget and rate periods plus optional visit duration throughout the introduction workflow. Legacy values remain unspecified. No commercial prices are assumed.
 - Added structured cities, served localities and weekly day/time-of-day availability for profiles and requests, with migration of existing area text and matching on city, locality and overlapping availability. Launch cities remain an open decision. Calendar reservations and recurring schedules still require a booking model.
-- Connected introductions now support professional time offers, family confirmation, rescheduling, cancellation before the start, and professional completion after the end. See API.md for pilot rules. Recurring schedules, commercial cancellation rules, prices, refunds and payments remain open.
+- Connected introductions now support professional time offers, family confirmation, rescheduling, cancellation before the start, and professional completion after the end. See API.md for pilot rules. Weekly offers support 2–12 dates with individual changes and cancellation from a selected date. Commercial cancellation rules, prices, refunds and payments remain open.
 - Added persistent in-app notifications for request, introduction, approval, cancellation and withdrawal events (Updates in the web navigation). Each update is also emailed through Resend to verified, opted-in addresses, with retries and an Account settings switch. SMS is deferred for the pilot (codes and updates stay on email). Next: mobile push.
 
 ## 3. Android and iOS — after API/account foundation

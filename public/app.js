@@ -609,7 +609,10 @@ document.addEventListener('click', async event => {
       await accountSettings();
       notify('That device was signed out.','success');
     } else if (path?.startsWith('visits/')) {
-      await api(path,{id,status,replace:button.dataset.replace});
+      const {weeks, ids, replace} = button.dataset;
+      await api(path,{id,status,replace,
+        ...(weeks ? {weeks:Number(weeks)} : {}),
+        ...(ids ? {scope:'remaining',ids:ids.split(',').map(Number)} : {})});
       await dashboard(main.querySelector('.family-activity') ? 'family-activity' : 'dashboard');
       notify('Visit schedule updated.','success');
     } else if (path) {

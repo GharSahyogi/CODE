@@ -1045,3 +1045,7 @@ dialog::backdrop { background: rgb(20 21 20 / 45%); backdrop-filter: blur(4px); 
 .visit-offer summary, .visit-history summary { font-weight: 650; padding: 12px 0; cursor: pointer; }
 .visit-offer form { max-width: 420px; margin-top: 12px; gap: 14px; }
 .visit-offer input { min-width: 0; }
+.visit-dates, .visit-move { padding-block: 8px; }
+.visit-dates summary, .visit-move summary { font-weight: 600; cursor: pointer; }
+.visit-dates ol { padding-left: 1.6rem; line-height: 1.9; font-variant-numeric: tabular-nums; }
+.visit-move .btn { display: block; margin-top: 8px; white-space: normal; }
