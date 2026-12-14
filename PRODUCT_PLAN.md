@@ -70,3 +70,5 @@ Core introduction prototype plus the first shared API foundation. Public launch 
 ## M1 public site rebuild — engineering checks passed
 
 See [M1 acceptance evidence](docs/M1_AUDIT.md) for the current browser, accessibility, performance and workflow results. M2 engineering started at the founder’s request. Formal launch approval remains separate. Commercial availability, OTP delivery and public release remain separate decisions.
+
+Professional time off is now self-managed availability. Professionals review affected visits before saving. Families and admins receive updates when confirmed visits need attention, and admins have a Time off section. Confirmed appointments remain in the schedule for rescheduling or cancellation. This does not establish employment, paid leave or approval policies. Automatic replacement assignment, attendance and visit reminders remain future work.

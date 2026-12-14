@@ -1,3 +1,4 @@
+import { timeOffPanel, timeOffPreview } from './time-off.js';
 import { visitPanel } from './visits.js';
 import { metadata } from './metadata.js';
 import { setupHomepage, homeNavigation } from './homepage.js';
@@ -306,7 +307,7 @@ async function dashboard(view = 'dashboard') {
     updateOperations(main,operations);
     await loadQueue();
   } else if (user.role === 'professional') {
-    workspace('Professional dashboard',visitPanel(data.visits,'professional') + professionalView(data,categories));
+    workspace('Professional dashboard',visitPanel(data.visits,'professional') + timeOffPanel(data.timeOff) + professionalView(data,categories));
   } else {
     const activity = view === 'family-activity';
     workspace(activity ? 'Your requests' : `Welcome, ${user.name}`, visitPanel(data.visits,'family',activity) + (activity ? familyActivity(data) : familyOverview(data)));
@@ -576,7 +577,14 @@ document.addEventListener('click', async event => {
     const {action: intent, category, city, locality, api: path, id, status, approved} = button.dataset;
     const wantsRequest = ['new-family-request','request-service','directory-request'].includes(intent) ||
       (intent === 'family' && (category || button.hasAttribute('data-open-request')));
-    if (intent === 'older-updates') {
+    if (intent === 'time-off-reset') {
+      await dashboard();
+      main.querySelector('[data-time-off-editor] input')?.focus();
+    } else if (path === 'time-off/withdraw') {
+      await api(path,{id});
+      await dashboard();
+      notify('Time off withdrawn.','success');
+    } else if (intent === 'older-updates') {
       const data = await api('notifications', undefined, {query:{before:button.dataset.before}});
       if (!button.isConnected) return;
       const list = main.querySelector('.notification-list');
@@ -684,6 +692,20 @@ document.addEventListener('submit',async event => {
       delete body.removePhoto;
       if (photoFile?.size) body.photo = await profilePhoto(photoFile);
       else if (removePhoto) body.photo = '';
+    }
+    if (path === 'time-off/preview') {
+      const result = await api(path,body);
+      if (!element.isConnected) return;
+      const editor = element.closest('[data-time-off-editor]');
+      editor.innerHTML = timeOffPreview(result,body);
+      const heading = editor.querySelector('h3');
+      heading.tabIndex = -1;
+      heading.focus();
+      return;
+    }
+    if (path === 'time-off/save') {
+      body.confirmed = JSON.parse(body.confirmed);
+      body.offered = JSON.parse(body.offered);
     }
     await api(path,body);
     if (path.startsWith('password/')) {

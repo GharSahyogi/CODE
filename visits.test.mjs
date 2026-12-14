@@ -1,3 +1,4 @@
+import {timeOffRoutes,timeOffList} from './src/time-off.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {openDatabase} from './src/db.mjs';
@@ -24,7 +25,8 @@ function setup(t) {
   const handlers = visitRoutes({...db,now:()=>time});
   const call = (path,user,body) => handlers['POST /api/visits/'+path]({user,body});
   const offer = (start, enquiry=1, user=pro, duration_minutes=60) => call('offer',user,{enquiry,start:day+'T'+start,duration_minutes});
-  return {db,call,offer,list:user=>schedule(db.all,user,time),advance:hours=>time+=hours*3600000};
+  const leave = timeOffRoutes({...db,now:()=>time});
+  return {db,call,offer,timeoff:(path,user,body)=>leave['POST /api/time-off/'+path]({user,body}),list:user=>schedule(db.all,user,time),advance:hours=>time+=hours*3600000};
 }
 
 test('visit offers are private and moving a booking is atomic', t => {
@@ -166,4 +168,46 @@ test('weekly offers expire as a unit and release later weeks', t => {
   call('offer',pro,{...weekly,start:'2099-01-12T09:00'});
   call('cancel',family,{id:4,status:'offered',scope:'remaining',ids:[4,5,6]});
   assert.ok(list(pro).every(v=>v.status==='cancelled'));
+});
+
+const absence = {start:day+'T08:00',end:day+'T10:00'};
+test('time off reviews conflicts, preserves bookings, enforces ownership and restores availability', t=>{
+ const {timeoff,call,offer,list,db}=setup(t);
+ offer('09:00'); call('confirm',family,{id:1});
+ assert.throws(()=>timeoff('preview',family,absence),{status:403});
+ const preview=timeoff('preview',pro,absence);
+ assert.equal(preview.confirmed.length,1);
+ assert.equal(preview.confirmed[0].family_id,undefined);
+ assert.equal(db.get('SELECT count(*) n FROM professional_time_off').n,0);
+ timeoff('save',pro,{...absence,confirmed:[1],offered:[]});
+ assert.equal(list(family)[0].status,'confirmed');
+ assert.equal(list(family)[0].time_off_conflict,1);
+ assert.deepEqual(timeOffList(db.all,family),[]);
+ assert.throws(()=>offer('08:00'),{status:409});
+ assert.throws(()=>timeoff('withdraw',second,{id:1}),{status:404});
+ timeoff('withdraw',pro,{id:1});
+ assert.equal(list(family)[0].time_off_conflict,0);
+ assert.throws(()=>timeoff('withdraw',pro,{id:1}),{status:409});
+ offer('08:00');
+});
+test('time off rejects stale review and withdraws entire weekly offers atomically',t=>{
+ const {timeoff,call,list,db}=setup(t);
+ timeoff('preview',pro,absence);
+ call('offer',pro,weekly);
+ assert.throws(()=>timeoff('save',pro,{...absence,confirmed:[],offered:[]}),{status:409});
+ assert.equal(db.get('SELECT count(*) n FROM professional_time_off').n,0);
+ const review=timeoff('preview',pro,absence);
+ assert.equal(review.offered.length,3);
+ timeoff('save',pro,{...absence,confirmed:[],offered:review.offered.map(v=>v.id)});
+ assert.ok(list(pro).every(v=>v.status==='cancelled'));
+ assert.throws(()=>call('confirm',family,{id:1,weeks:3}),{status:409});
+ timeoff('withdraw',pro,{id:1});
+ assert.ok(list(pro).every(v=>v.status==='cancelled'));
+});
+test('time off validates intervals and allows adjacent blocks',t=>{
+ const {timeoff}=setup(t);
+ for(const end of [absence.start,'2099-02-30T12:00','garbage']) assert.throws(()=>timeoff('preview',pro,{...absence,end}),{status:400});
+ timeoff('save',pro,{...absence,confirmed:[],offered:[]});
+ assert.throws(()=>timeoff('preview',pro,absence),{status:409});
+ timeoff('save',pro,{start:absence.end,end:day+'T11:00',confirmed:[],offered:[]});
 });

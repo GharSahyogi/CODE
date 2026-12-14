@@ -18,6 +18,7 @@ export function accountRoutes({ get, all, run, audit, transaction }) {
     closeVisits({get,all,run}, account, true);
     run(`UPDATE users SET email=?, name='Deleted account', password=?, email_verified_at=NULL, deleted_at=? WHERE id=?`,
       `deleted-${id}@deleted.invalid`, password, new Date().toISOString(), id);
+    run('DELETE FROM professional_time_off WHERE professional_id=?', id);
     run('DELETE FROM family_profiles WHERE user_id=?', id);
     run('DELETE FROM sessions WHERE user_id=?', id);
     run('DELETE FROM verification_codes WHERE user_id=?', id);

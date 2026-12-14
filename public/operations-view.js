@@ -1,3 +1,4 @@
+import { timeOffPanel } from './time-off.js';
 import { offerVisit, visitPanel } from './visits.js';
 import { escape, rate, rateFields, scheduleText, badge, row, panel, empty, field, category, form, action, area, availability, areaFields, availabilityFields } from './components.js';
 
@@ -40,7 +41,7 @@ export function professionalView(data, categories) {
   </div>`;
 }
 
-const sections = ['Requests', 'Professionals', 'Introductions', 'Visits', 'Founding 100', 'Activity'];
+const sections = ['Requests', 'Professionals', 'Introductions', 'Visits', 'Time off', 'Founding 100', 'Activity'];
 const requestFilters = [
   ['all', 'All'], ['needs', 'Needs intro'], ['requested', 'Awaiting pro'], ['accepted', 'Ready for family'],
   ['family_accepted', 'Ready to connect'], ['connected', 'Connected'], ['closed', 'Closed']
@@ -74,6 +75,7 @@ export function matching(item) {
 }
 
 const descriptions = {
+  time_off_saved:'Time off added', time_off_withdrawn:'Time off withdrawn',
   visit_declined:'Visit time declined',
   visit_offered:'Visit time offered', visit_confirmed:'Visit confirmed', visit_moved:'Visit rescheduled',
   visit_cancelled:'Visit cancelled', visit_completed:'Visit marked complete', visit_withdrawn:'Visit offer closed',
@@ -201,6 +203,7 @@ export function operationsView(data, state) {
       ${queuePanel('Professionals', 'Professional profiles', '<p class="muted">Internal review does not verify identity or run background checks.</p>', 'Search profiles', profileFilters, state)}
       ${queuePanel('Introductions', 'Introductions', '', '', introFilters, state)}
       ${visitPanel(data.visits,'admin')}
+      ${timeOffPanel(data.timeOff,true)}
       ${panel('Founding 100 registrations', foundingFeed(data.founding), 'data-operations-panel="Founding 100"')}
       ${panel('Recent activity', activityPage({activity:data.activity, hasMore:data.activityHasMore, nextBefore:data.activity.at(-1)?.id}), 'data-operations-panel="Activity"')}
     </div>

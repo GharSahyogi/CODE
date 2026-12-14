@@ -1049,3 +1049,9 @@ dialog::backdrop { background: rgb(20 21 20 / 45%); backdrop-filter: blur(4px); 
 .visit-dates summary, .visit-move summary { font-weight: 600; cursor: pointer; }
 .visit-dates ol { padding-left: 1.6rem; line-height: 1.9; font-variant-numeric: tabular-nums; }
 .visit-move .btn { display: block; margin-top: 8px; white-space: normal; }
+[data-time-off-editor] { max-width: 600px; margin-block: 16px 24px; }
+[data-time-off-editor] form { gap: 14px; margin-block: 16px; }
+.time-off-impact { padding-left: 20px; }
+.time-off-impact li { padding-block: 8px; overflow-wrap: anywhere; }
+.time-off-warning { background: #fff3e7; color: #803309; border-radius: 12px; padding: 12px 16px; line-height: 1.6; }
+.visit-card .time-off-warning { margin-top: 12px; }

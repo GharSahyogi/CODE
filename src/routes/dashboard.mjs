@@ -1,3 +1,4 @@
+import { timeOffList } from '../time-off.mjs';
 import { schedule } from './visits.mjs';
 import { requireRole } from '../auth.mjs';
 import { integer } from '../validation.mjs';
@@ -28,7 +29,7 @@ export function dashboardRoutes({ db, get, all, founding }) {
         enquiries: all(enquiries + ' WHERE r.family_id=? ORDER BY e.id DESC', user.id)
       };
       if (user.role === 'professional') return {
-        visits,
+        visits, timeOff:timeOffList(all,user),
         profile: withAreas(db, all('SELECT * FROM professionals WHERE user_id=?', user.id))[0] || null,
         enquiries: all(enquiries + " WHERE e.professional_id=? AND e.status NOT IN ('cancelled') ORDER BY e.id DESC", user.id)
       };
@@ -36,7 +37,7 @@ export function dashboardRoutes({ db, get, all, founding }) {
       const activityRows = all(`SELECT a.id,a.action,a.subject,a.created_at,u.name AS actor_name
         FROM audit a JOIN users u ON u.id=a.actor ORDER BY a.id DESC LIMIT 51`);
       return {
-        visits,
+        visits, timeOff:timeOffList(all,user),
         counts: adminCounts(get),
         activity: activityRows.slice(0,50),
         activityHasMore: activityRows.length > 50,

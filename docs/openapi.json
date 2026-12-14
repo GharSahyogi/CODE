@@ -934,7 +934,11 @@
             "name": "before",
             "in": "query",
             "description": "Exclusive notification ID from the previous page.",
-            "schema": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
           }
         ],
         "responses": {
@@ -1051,7 +1055,12 @@
                     "type": "string",
                     "description": "YYYY-MM-DDTHH:mm in India"
                   },
-                  "weeks": { "type": "integer", "minimum": 1, "maximum": 12, "default": 1 },
+                  "weeks": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 12,
+                    "default": 1
+                  },
                   "duration_minutes": {
                     "type": "integer",
                     "minimum": 1,
@@ -1111,7 +1120,12 @@
                     "type": "integer",
                     "minimum": 1
                   },
-                  "weeks": { "type": "integer", "minimum": 2, "maximum": 12, "description": "Required for the first ID of a weekly offer. Omit for single visits." },
+                  "weeks": {
+                    "type": "integer",
+                    "minimum": 2,
+                    "maximum": 12,
+                    "description": "Required for the first ID of a weekly offer. Omit for single visits."
+                  },
                   "replace": {
                     "type": "integer",
                     "minimum": 1
@@ -1171,11 +1185,16 @@
                     "type": "integer",
                     "minimum": 1
                   },
-                  "scope": { "const": "remaining" },
+                  "scope": {
+                    "const": "remaining"
+                  },
                   "ids": {
                     "type": "array",
                     "description": "Required with remaining scope. All affected IDs in date order.",
-                    "items": { "type": "integer", "minimum": 1 },
+                    "items": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
                     "minItems": 1,
                     "maxItems": 12
                   },
@@ -2694,6 +2713,167 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/time-off/preview": {
+      "post": {
+        "summary": "Preview professional time off",
+        "description": "Professional only. Saving withdraws overlapping unanswered offers and flags confirmed visits without cancelling them. Stale review returns 409.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "start",
+                  "end"
+                ],
+                "properties": {
+                  "start": {
+                    "type": "string",
+                    "description": "India local time, YYYY-MM-DDTHH:mm"
+                  },
+                  "end": {
+                    "type": "string",
+                    "description": "India local time, YYYY-MM-DDTHH:mm"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid interval or entry"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Professional role required"
+          },
+          "404": {
+            "description": "Entry unavailable"
+          },
+          "409": {
+            "description": "Overlap or schedule changed"
+          }
+        }
+      }
+    },
+    "/time-off/save": {
+      "post": {
+        "summary": "Save professional time off",
+        "description": "Professional only. Saving withdraws overlapping unanswered offers and flags confirmed visits without cancelling them. Stale review returns 409.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "start",
+                  "end",
+                  "confirmed",
+                  "offered"
+                ],
+                "properties": {
+                  "start": {
+                    "type": "string",
+                    "description": "India local time, YYYY-MM-DDTHH:mm"
+                  },
+                  "end": {
+                    "type": "string",
+                    "description": "India local time, YYYY-MM-DDTHH:mm"
+                  },
+                  "confirmed": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "description": "Exact ordered IDs returned by preview"
+                  },
+                  "offered": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "description": "Exact ordered IDs returned by preview"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid interval or entry"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Professional role required"
+          },
+          "404": {
+            "description": "Entry unavailable"
+          },
+          "409": {
+            "description": "Overlap or schedule changed"
+          }
+        }
+      }
+    },
+    "/time-off/withdraw": {
+      "post": {
+        "summary": "Withdraw professional time off",
+        "description": "Professional only. Saving withdraws overlapping unanswered offers and flags confirmed visits without cancelling them. Stale review returns 409.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "id"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid interval or entry"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Professional role required"
+          },
+          "404": {
+            "description": "Entry unavailable"
+          },
+          "409": {
+            "description": "Overlap or schedule changed"
           }
         }
       }

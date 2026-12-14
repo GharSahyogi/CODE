@@ -87,6 +87,22 @@ try {
   const schedule = admin.page.locator('[data-operations-panel="Visits"]');
   await schedule.getByText('Confirmed',{exact:true}).waitFor();
   assert.equal(await schedule.getByText('Confirmed',{exact:true}).count(),1);
+  await pro.page.reload();
+  await pro.page.fill('[data-time-off-editor] [name=start]',date+'T08:00');
+  await pro.page.fill('[data-time-off-editor] [name=end]',date+'T10:00');
+  await pro.page.getByText('Review affected visits',{exact:true}).click();
+  await pro.page.getByText('Confirmed visits needing attention',{exact:true}).waitFor();
+  await pro.page.getByText('Save time off',{exact:true}).click();
+  await pro.page.getByText('Withdraw time off',{exact:true}).waitFor();
+  await family.page.reload();
+  await family.page.getByText('Needs attention',{exact:true}).waitFor();
+  await admin.page.reload();
+  await admin.page.click('[data-operations-section="Time off"]');
+  await admin.page.getByText('Professional time off',{exact:true}).waitFor();
+  await pro.page.getByText('Withdraw time off',{exact:true}).click();
+  await pro.page.getByText('No current or upcoming time off.',{exact:true}).waitFor();
+  await family.page.reload();
+  assert.equal(await family.page.getByText('Needs attention',{exact:true}).count(),0);
   assert.deepEqual(errors,[]);
   console.log('Professional offers, family confirmation, reschedule, admin schedule, weekly confirmation and partial cancellation passed.');
 } finally {

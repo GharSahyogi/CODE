@@ -1,3 +1,4 @@
+import { indiaTime, timeOffConflict } from '../time-off.mjs';
 import { requireRole } from '../auth.mjs';
 import { fail } from '../http.mjs';
 import { notifier } from '../notifications.mjs';
@@ -35,7 +36,7 @@ function covers(row, start, end) {
 export function schedule(all, user, now = Date.now()) {
   const filter = {professional:'e.professional_id=?', family:'r.family_id=?', admin:'1=1'}[user.role];
   const ids = user.role === 'admin' ? [] : [user.id];
-  const select = `SELECT v.*,r.id AS request_id,r.category,r.locality,p.name AS professional_name
+  const select = `SELECT v.*,CASE WHEN v.status='confirmed' THEN ${timeOffConflict} ELSE 0 END AS time_off_conflict,r.id AS request_id,r.category,r.locality,p.name AS professional_name
     ${join} JOIN users p ON p.id=e.professional_id WHERE ${filter} AND `;
   return [
     ...all(select + `(v.status='confirmed' OR (${liveOffer})) ORDER BY v.starts_at`, ...ids, now),
@@ -75,6 +76,8 @@ export function visitRoutes(deps) {
       fail(409, 'An active reviewed profile matching this request is required.');
     if (!covers(profile,start,end) || !covers(request,start,end))
       fail(409,'Choose a time fully within both weekly schedules.');
+    if (get(`SELECT 1 FROM professional_time_off WHERE professional_id=? AND withdrawn_at IS NULL AND starts_at<? AND ends_at>?`,
+      request.professional_id,end,start)) fail(409,'The professional is unavailable during this time.');
     return request;
   }
 
@@ -88,7 +91,7 @@ export function visitRoutes(deps) {
       const local = body.start;
       if (!duration || typeof local !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(local))
         fail(400, 'Choose a visit time and duration.');
-      const start = Date.parse(local + ':00+05:30');
+      const start = indiaTime(local);
       const end = start + duration * 60000;
       if (!Number.isFinite(start) || new Date(start + 330 * 60000).toISOString().slice(0,16) !== local)
         fail(400, 'Choose a valid date and time.');

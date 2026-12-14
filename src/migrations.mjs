@@ -194,6 +194,17 @@ export const migrations = [
       db.exec(`ALTER TABLE visits ADD COLUMN series_id INTEGER REFERENCES visits(id);
         CREATE INDEX visits_series ON visits(series_id, status, starts_at);`);
     }
+  },
+  {
+    name: 'professional time off',
+    up(db) {
+      db.exec(`CREATE TABLE professional_time_off (
+        id INTEGER PRIMARY KEY, professional_id INTEGER NOT NULL REFERENCES users(id),
+        starts_at INTEGER NOT NULL, ends_at INTEGER NOT NULL CHECK(ends_at>starts_at),
+        withdrawn_at INTEGER
+      );
+      CREATE INDEX time_off_active ON professional_time_off(professional_id,ends_at,starts_at) WHERE withdrawn_at IS NULL;`);
+    }
   }
 ];
 
