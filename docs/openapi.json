@@ -2922,6 +2922,289 @@
           }
         }
       }
+    },
+    "/replacements/request": {
+      "post": {
+        "summary": "Request a single-visit replacement",
+        "description": "See API.md for role permissions and atomic transfer rules. Request uses visit ID; all other actions use replacement ID.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "id"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Role not permitted"
+          },
+          "404": {
+            "description": "Record unavailable"
+          },
+          "409": {
+            "description": "Record changed or no longer available"
+          }
+        }
+      }
+    },
+    "/replacements/candidates": {
+      "post": {
+        "summary": "Candidates a single-visit replacement",
+        "description": "See API.md for role permissions and atomic transfer rules. Request uses visit ID; all other actions use replacement ID.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "id"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Role not permitted"
+          },
+          "404": {
+            "description": "Record unavailable"
+          },
+          "409": {
+            "description": "Record changed or no longer available"
+          }
+        }
+      }
+    },
+    "/replacements/propose": {
+      "post": {
+        "summary": "Propose a single-visit replacement",
+        "description": "See API.md for role permissions and atomic transfer rules. Request uses visit ID; all other actions use replacement ID.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "professional"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "professional": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Role not permitted"
+          },
+          "404": {
+            "description": "Record unavailable"
+          },
+          "409": {
+            "description": "Record changed or no longer available"
+          }
+        }
+      }
+    },
+    "/replacements/respond": {
+      "post": {
+        "summary": "Respond a single-visit replacement",
+        "description": "See API.md for role permissions and atomic transfer rules. Request uses visit ID; all other actions use replacement ID.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "decision"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "decision": {
+                    "type": "string",
+                    "enum": [
+                      "accept",
+                      "decline"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Role not permitted"
+          },
+          "404": {
+            "description": "Record unavailable"
+          },
+          "409": {
+            "description": "Record changed or no longer available"
+          }
+        }
+      }
+    },
+    "/replacements/confirm": {
+      "post": {
+        "summary": "Confirm a single-visit replacement",
+        "description": "See API.md for role permissions and atomic transfer rules. Request uses visit ID; all other actions use replacement ID.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "id"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Role not permitted"
+          },
+          "404": {
+            "description": "Record unavailable"
+          },
+          "409": {
+            "description": "Record changed or no longer available"
+          }
+        }
+      }
+    },
+    "/replacements/withdraw": {
+      "post": {
+        "summary": "Withdraw a single-visit replacement",
+        "description": "See API.md for role permissions and atomic transfer rules. Request uses visit ID; all other actions use replacement ID.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "id"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Role not permitted"
+          },
+          "404": {
+            "description": "Record unavailable"
+          },
+          "409": {
+            "description": "Record changed or no longer available"
+          }
+        }
+      }
     }
   },
   "components": {

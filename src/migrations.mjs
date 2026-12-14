@@ -209,6 +209,11 @@ export const migrations = [
 , {name:'visit reschedule requests',up(db) {
     db.exec('ALTER TABLE visits ADD COLUMN reschedule_requested INTEGER NOT NULL DEFAULT 0 CHECK(reschedule_requested IN (0,1))');
   }}
+, {name:'visit replacements',up(db){db.exec(`CREATE TABLE visit_replacements (
+ id INTEGER PRIMARY KEY, visit_id INTEGER NOT NULL REFERENCES visits(id), professional_id INTEGER REFERENCES users(id),
+ status TEXT NOT NULL CHECK(status IN ('requested','proposed','accepted','completed','withdrawn')),
+ new_visit_id INTEGER REFERENCES visits(id));
+ CREATE UNIQUE INDEX pending_visit_replacement ON visit_replacements(visit_id) WHERE status IN ('requested','proposed','accepted');`);}}
 ];
 
 export function migrate(db, list = migrations) {

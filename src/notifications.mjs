@@ -4,6 +4,13 @@
 // accounts; sendDueEmails() delivers the queue with retries. SMS and push can
 // fan out from notify() the same way later.
 const messages = {
+ replacement_requested:'A family requested a replacement. Review the affected visit.',
+ replacement_proposed:'You have been proposed for a replacement visit. Review and accept or decline.',
+ replacement_declined:'The proposed professional declined. Choose another replacement.',
+ replacement_accepted:'A replacement professional accepted. Review and confirm the transfer.',
+ replacement_confirmed:'A visit has been transferred to a replacement professional. Check your schedule.',
+ replacement_withdrawn:'A replacement request was withdrawn. Check the original visit schedule.',
+
   visit_reschedule_requested: 'A family requested a new visit time. Review the visit and offer an alternative.',
   visit_time_off: 'Your professional is unavailable for an upcoming visit. Review your dashboard to arrange another time.',
   visit_availability_restored: 'Your professional is available again for an affected visit. Review your schedule.',

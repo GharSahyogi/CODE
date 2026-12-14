@@ -19,7 +19,7 @@ const idOf = (body, name = 'id') => {
 
 // The weekly masks use Monday first, then morning, afternoon, evening and night.
 // Check the start and every local hour boundary crossed, excluding the end.
-function covers(row, start, end) {
+export function covers(row, start, end) {
   if (!row.avail_days || !row.avail_periods) return true;
   const offset = 330 * 60000;
   const hour = 3600000;

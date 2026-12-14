@@ -1,5 +1,5 @@
 import { timeOffPanel, timeOffPreview } from './time-off.js';
-import { visitPanel } from './visits.js';
+import { visitPanel, replacementPanel, replacementCandidates } from './visits.js';
 import { metadata } from './metadata.js';
 import { setupHomepage, homeNavigation } from './homepage.js';
 import { createApiClient } from './api-client.js';
@@ -307,10 +307,10 @@ async function dashboard(view = 'dashboard') {
     updateOperations(main,operations);
     await loadQueue();
   } else if (user.role === 'professional') {
-    workspace('Professional dashboard',visitPanel(data.visits,'professional') + timeOffPanel(data.timeOff) + professionalView(data,categories));
+    workspace('Professional dashboard',replacementPanel(data.replacements,'professional') + visitPanel(data.visits,'professional') + timeOffPanel(data.timeOff) + professionalView(data,categories));
   } else {
     const activity = view === 'family-activity';
-    workspace(activity ? 'Your requests' : `Welcome, ${user.name}`, visitPanel(data.visits,'family',activity) + (activity ? familyActivity(data) : familyOverview(data)));
+    workspace(activity ? 'Your requests' : `Welcome, ${user.name}`, replacementPanel(data.replacements,'family') + visitPanel(data.visits,'family',activity) + (activity ? familyActivity(data) : familyOverview(data)));
     familyNavigation(main, view);
   }
 }
@@ -577,7 +577,15 @@ document.addEventListener('click', async event => {
     const {action: intent, category, city, locality, api: path, id, status, approved} = button.dataset;
     const wantsRequest = ['new-family-request','request-service','directory-request'].includes(intent) ||
       (intent === 'family' && (category || button.hasAttribute('data-open-request')));
-    if (intent === 'time-off-reset') {
+    if(path === 'replacements/candidates') {
+      const result=await api(path,{id});
+      const container=button.closest('[data-replacement]');
+      container.querySelector('[data-candidates]')?.remove();
+      container.insertAdjacentHTML('beforeend',`<div data-candidates>${replacementCandidates(id,result.candidates)}</div>`);
+    } else if(path?.startsWith('replacements/')) {
+      await api(path,{id,decision:button.dataset.decision});
+      await dashboard();notify('Replacement request updated.','success');
+    } else if (intent === 'time-off-reset') {
       await dashboard();
       main.querySelector('[data-time-off-editor] input')?.focus();
     } else if (path === 'time-off/withdraw') {

@@ -1,3 +1,4 @@
+import {replacementRoutes,replacementList} from './src/replacements.mjs';
 import {timeOffRoutes,timeOffList} from './src/time-off.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -25,8 +26,9 @@ function setup(t) {
   const handlers = visitRoutes({...db,now:()=>time});
   const call = (path,user,body) => handlers['POST /api/visits/'+path]({user,body});
   const offer = (start, enquiry=1, user=pro, duration_minutes=60) => call('offer',user,{enquiry,start:day+'T'+start,duration_minutes});
+  const replacements = replacementRoutes({...db,now:()=>time});
   const leave = timeOffRoutes({...db,now:()=>time});
-  return {db,call,offer,timeoff:(path,user,body)=>leave['POST /api/time-off/'+path]({user,body}),list:user=>schedule(db.all,user,time),advance:hours=>time+=hours*3600000};
+  return {db,call,offer,replacement:(path,user,body)=>replacements['POST /api/replacements/'+path]({user,body}),replacements:user=>replacementList(db.all,user,time),timeoff:(path,user,body)=>leave['POST /api/time-off/'+path]({user,body}),list:user=>schedule(db.all,user,time),advance:hours=>time+=hours*3600000};
 }
 
 test('visit offers are private and moving a booking is atomic', t => {
@@ -229,4 +231,55 @@ test('family reschedule request is private, idempotent and preserves the reserva
  assert.throws(()=>call('request-reschedule',family,{id:1}),{status:409});
  advance(5);
  assert.throws(()=>call('request-reschedule',family,{id:2}),{status:409});
+});
+
+test('replacement requires both decisions and preserves other weekly visits',t=>{
+ const {call,replacement,replacements,list,db}=setup(t);
+ call('offer',pro,weekly);call('confirm',family,{id:1,weeks:3});
+ assert.throws(()=>replacement('request',other,{id:1}),{status:404});
+ assert.throws(()=>replacement('request',pro,{id:1}),{status:403});
+ replacement('request',family,{id:1});replacement('request',family,{id:1});
+ assert.equal(replacements(admin).length,1);assert.equal(replacements(other).length,0);
+ assert.throws(()=>replacement('candidates',family,{id:1}),{status:403});
+ assert.deepEqual(replacement('candidates',admin,{id:1}).candidates.map(p=>p.id),[4]);
+ replacement('propose',admin,{id:1,professional:4});
+ assert.equal(replacements(pro).length,0);assert.equal(replacements(second).length,1);
+ assert.throws(()=>replacement('respond',pro,{id:1,decision:'accept'}),{status:404});
+ assert.throws(()=>replacement('confirm',family,{id:1}),{status:409});
+ replacement('respond',second,{id:1,decision:'accept'});
+ assert.equal(list(pro).filter(v=>v.status==='confirmed').length,3);
+ replacement('confirm',family,{id:1});
+ assert.equal(list(pro).filter(v=>v.status==='confirmed').length,2);
+ assert.equal(list(second).filter(v=>v.status==='confirmed').length,1);
+ assert.equal(list(family).filter(v=>v.status==='confirmed').length,3);
+ assert.equal(db.get('SELECT status FROM visits WHERE id=1').status,'moved');
+ assert.equal(db.get('SELECT status,new_visit_id FROM visit_replacements WHERE id=1').new_visit_id,4);
+ assert.throws(()=>replacement('confirm',family,{id:1}),{status:409});
+ assert.equal(replacements(admin).length,0);
+});
+test('replacement rechecks availability at final acceptance and allows withdrawal',t=>{
+ const {offer,call,replacement,timeoff,list,db}=setup(t);
+ offer('09:00');call('confirm',family,{id:1});replacement('request',family,{id:1});
+ replacement('propose',admin,{id:1,professional:4});replacement('respond',second,{id:1,decision:'accept'});
+ timeoff('save',second,{...absence,confirmed:[],offered:[]});
+ assert.throws(()=>replacement('confirm',family,{id:1}),{status:409});
+ assert.equal(list(pro)[0].status,'confirmed');assert.equal(db.get('SELECT count(*) n FROM visits').n,1);
+ assert.throws(()=>replacement('withdraw',other,{id:1}),{status:404});
+ replacement('withdraw',admin,{id:1});replacement('request',family,{id:1});
+ assert.deepEqual(replacement('candidates',admin,{id:2}).candidates,[]);
+ timeoff('withdraw',second,{id:1});
+ replacement('propose',admin,{id:2,professional:4});replacement('respond',second,{id:2,decision:'decline'});
+ assert.equal(db.get('SELECT status FROM visit_replacements WHERE id=2').status,'requested');
+ replacement('propose',admin,{id:2,professional:4});
+ call('cancel',family,{id:1,status:'confirmed'});
+ assert.throws(()=>replacement('respond',second,{id:2,decision:'accept'}),{status:409});
+});
+test('replacement conflicts with new offers and rejects started visits',t=>{
+ const {offer,call,replacement,advance}=setup(t);
+ offer('09:00');call('confirm',family,{id:1});replacement('request',family,{id:1});
+ replacement('propose',admin,{id:1,professional:4});replacement('respond',second,{id:1,decision:'accept'});
+ offer('09:00',3,second);
+ assert.throws(()=>replacement('confirm',family,{id:1}),{status:409});
+ advance(4);
+ assert.throws(()=>replacement('confirm',family,{id:1}),{status:409});
 });

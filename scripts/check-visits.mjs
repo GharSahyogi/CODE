@@ -108,6 +108,26 @@ try {
   await pro.page.getByText('No current or upcoming time off.',{exact:true}).waitFor();
   await family.page.reload();
   assert.equal(await family.page.getByText('Needs attention',{exact:true}).count(),0);
+  const backup=await session('backup','professional',390);
+  await backup.post('profile',{...service,experience:4,skills:'Home meals',availability:'Daily',charges:100,charges_unit:'visit',consent:true,visible:true});
+  const backupId=(await admin.post('admin/queue',{queue:'professionals'})).items.find(p=>p.name==='backup').user_id;
+  await admin.post('admin/review',{id:backupId,approved:true});
+  await family.page.getByText('Request replacement',{exact:true}).click();
+  await family.page.getByText('Waiting for the team to find a professional',{exact:true}).waitFor();
+  await admin.page.reload();
+  await admin.page.click('[data-operations-section="Replacements"]');
+  await admin.page.getByText('Find available professionals',{exact:true}).click();
+  await admin.page.selectOption('[name=professional]',String(backupId));
+  await admin.page.getByText('Propose replacement',{exact:true}).click();
+  await backup.page.goto(base+'/#dashboard');
+  await backup.page.getByText('Accept replacement visit',{exact:true}).click();
+  await family.page.reload();
+  await family.page.getByText('Confirm replacement',{exact:true}).click();
+  await family.page.getByText('Confirm replacement',{exact:true}).waitFor({state:'detached'});
+  await family.page.locator('.visit-card').filter({hasText:'backup'}).getByText('Confirmed',{exact:true}).waitFor();
+  await backup.page.reload();
+  await backup.page.getByText('Confirmed',{exact:true}).waitFor();
+  for(const {page} of [family,backup]) assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   assert.deepEqual(errors,[]);
   console.log('Professional offers, family confirmation, reschedule, admin schedule, weekly confirmation and partial cancellation passed.');
 } finally {
