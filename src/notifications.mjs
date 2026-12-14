@@ -42,11 +42,12 @@ export function notifier({ get, all, run }) {
       return get(`SELECT r.family_id AS family, e.professional_id AS professional FROM enquiries e
         JOIN requirements r ON r.id=e.requirement_id WHERE e.id=?`, enquiryId);
     },
-    list(userId, limit = 30) {
-      const items = all(`SELECT id,kind,subject,created_at,read_at FROM notifications WHERE user_id=?
-        ORDER BY id DESC LIMIT ?`, userId, limit).map(item => ({ ...item, message: notificationMessage(item.kind) }));
+    list(userId, before = Number.MAX_SAFE_INTEGER) {
+      const limit = 30;
+      const items = all(`SELECT id,kind,subject,created_at,read_at FROM notifications WHERE user_id=? AND id<? ORDER BY id DESC LIMIT ?`, userId, before, limit + 1);
       const { unread } = get('SELECT count(*) AS unread FROM notifications WHERE user_id=? AND read_at IS NULL', userId);
-      return { notifications: items, unread };
+      const notifications = items.slice(0, limit).map(item => ({ ...item, message: notificationMessage(item.kind) }));
+      return { notifications, unread, ...(items.length > limit ? {nextBefore: notifications.at(-1).id} : {}) };
     }
   };
 }
@@ -76,7 +77,7 @@ export async function sendDueEmails({ get, all, run }, delivery, { now = Date.no
       await delivery.sendNotice({
         to: item.email,
         subject: 'Update from GharSahyogi',
-        text: `${notificationMessage(item.kind)}\n\nSee the details in your account: ${origin}/\n\n` +
+        text: `${notificationMessage(item.kind)}\n\nOpen your updates: ${new URL('/#updates', origin).href}\n\n` +
           'You can turn off these emails in Account settings.'
       });
       run('UPDATE email_outbox SET sent_at=?, attempts=attempts+1, last_error=NULL WHERE id=?', now(), item.id);

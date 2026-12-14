@@ -71,7 +71,7 @@ test('the worker retries with backoff, gives up, and respects opting out', async
   failing = false;
   clock += retryMinutes[0] * 60_000;
   assert.equal(await send(), 1);
-  assert.match(sent[0].text, /Our team approved your profile\.[\s\S]*https:\/\/example\.test\/[\s\S]*turn off these emails/);
+  assert.match(sent[0].text, /Our team approved your profile\.[\s\S]*https:\/\/example\.test\/#updates[\s\S]*turn off these emails/);
   assert.equal(sent[0].to, 'a@example.test');
   assert.equal(await send(), 0, 'sent once');
 

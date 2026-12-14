@@ -928,7 +928,15 @@
         "tags": [
           "Notifications"
         ],
-        "summary": "Latest 30 notifications and the unread count",
+        "summary": "Up to 30 notifications, newest first, and the total unread count",
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "description": "Exclusive notification ID from the previous page.",
+            "schema": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -937,6 +945,10 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "nextBefore": {
+                      "type": "integer",
+                      "description": "Present only when more notifications are available."
+                    },
                     "notifications": {
                       "type": "array",
                       "items": {
@@ -950,6 +962,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
           },
           "401": {
             "$ref": "#/components/responses/E401"

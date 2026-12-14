@@ -272,15 +272,26 @@ function showUnread(unread) {
 }
 
 const noticeTime = time => new Intl.DateTimeFormat('en-IN', {dateStyle:'medium', timeStyle:'short'}).format(time);
+function updateRows(notifications, account) {
+  return notifications.map(item => `<li class="row" ${item.read_at ? '' : 'data-unread'}>
+      <p>${item.read_at ? '' : '<span class="status" data-status="requested">New</span> '}${escape(item.message)}</p>
+      <p class="muted"><time datetime="${new Date(item.created_at).toISOString()}">${escape(noticeTime(item.created_at))}</time></p>
+      <div class="update-actions">
+        ${account.role === 'family' ? '<button type="button" class="btn btn-secondary" data-action="family-activity">View activity</button>' :
+          '<button type="button" class="btn btn-secondary" data-action="dashboard">Open dashboard</button>'}
+        ${item.read_at ? '' : `<button type="button" class="btn btn-ghost" data-action="read-update" data-id="${item.id}">Mark as read</button>`}
+      </div></li>`).join('');
+}
+
 async function notificationsView() {
-  const {notifications, unread} = await api('notifications');
+  const account = user;
+  const {notifications, unread, nextBefore} = await api('notifications');
+  if (user !== account) return;
   showUnread(unread);
   workspace('Updates', (unread ? `<form data-api="notifications/read" data-message="All updates marked as read.">
       <p class="error" role="alert" hidden></p><button class="btn btn-secondary" type="submit">Mark all as read</button></form>` : '') +
-    (notifications.length ? panel('Recent updates', `<ul class="notification-list">${notifications.map(item => `<li class="row" ${item.read_at ? '' : 'data-unread'}>
-      <p>${item.read_at ? '' : '<span class="status" data-status="requested">New</span> '}${escape(item.message)}</p>
-      <p class="muted"><time datetime="${new Date(item.created_at).toISOString()}">${escape(noticeTime(item.created_at))}</time></p>
-      <button type="button" class="btn btn-ghost" data-action="dashboard">Open dashboard</button></li>`).join('')}</ul>`)
+    (notifications.length ? panel('Recent updates', `<ul class="notification-list">${updateRows(notifications, account)}</ul>
+      ${nextBefore ? `<button type="button" class="btn btn-secondary" data-action="older-updates" data-before="${nextBefore}">Show older updates</button>` : ''}`)
       : '<p class="muted">You have no updates yet. News about your requests and introductions will appear here.</p>'));
 }
 
@@ -564,7 +575,28 @@ document.addEventListener('click', async event => {
     const {action: intent, category, city, locality, api: path, id, status, approved} = button.dataset;
     const wantsRequest = ['new-family-request','request-service','directory-request'].includes(intent) ||
       (intent === 'family' && (category || button.hasAttribute('data-open-request')));
-    if (intent === 'matching-more') {
+    if (intent === 'older-updates') {
+      const data = await api('notifications', undefined, {query:{before:button.dataset.before}});
+      if (!button.isConnected) return;
+      const list = main.querySelector('.notification-list');
+      const previous = list.lastElementChild;
+      list.insertAdjacentHTML('beforeend', updateRows(data.notifications, user));
+      showUnread(data.unread);
+      if (data.nextBefore) button.dataset.before = data.nextBefore;
+      else button.remove();
+      previous.nextElementSibling?.querySelector('button')?.focus();
+    } else if (intent === 'read-update') {
+      const {unread} = await api('notifications/read', {id:Number(id)});
+      showUnread(unread);
+      if (!button.isConnected) return;
+      const row = button.closest('li');
+      row.removeAttribute('data-unread');
+      row.querySelector('.status')?.remove();
+      button.previousElementSibling.focus({preventScroll:true});
+      button.remove();
+      if (!unread) main.querySelector('form[data-api="notifications/read"]')?.remove();
+      notify('Update marked as read.', 'success');
+    } else if (intent === 'matching-more') {
       const target = button.closest('[data-matches]');
       const data = await api('admin/matches',{id:Number(id),offset:Number(button.dataset.offset)});
       if (button.isConnected) {
@@ -665,8 +697,10 @@ document.addEventListener('submit',async event => {
     if (path.startsWith('account/')) await accountSettings();
     else {
       const request = signedIn && user.role === 'family' ? afterAuth : undefined;
-      document.querySelector('#auth-dialog')?.close();
-      if (request) openRequest(request.category,request.place);
+      const dialog = document.querySelector('#auth-dialog');
+      dialog?.close();
+      if (signedIn && dialog?.dataset.destination === 'updates') await notificationsView();
+      else if (request) openRequest(request.category,request.place);
       else if (signedIn && user.role === 'family') {
         if (location.pathname !== '/' || location.hash) {
           location.assign('/');
@@ -685,6 +719,16 @@ document.addEventListener('submit',async event => {
 });
 
 function hashView() {
+  if (location.pathname === '/' && location.hash === '#updates') {
+    // Consume the email link once so later navigation and sign-ins stay independent.
+    history.replaceState(history.state, '', location.pathname + location.search);
+    if (user) void notificationsView().catch(error => notify(error.message,'error'));
+    else {
+      auth(null);
+      document.querySelector('#auth-dialog').dataset.destination = 'updates';
+    }
+    return true;
+  }
   if (location.pathname === '/' && location.hash === '#dashboard' && user) {
     void dashboard().catch(error => notify(error.message,'error'));
     return true;

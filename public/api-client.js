@@ -7,10 +7,11 @@ export function createApiClient({ baseUrl = '', fetchImpl = globalThis.fetch, ge
   if (base && !base.startsWith('https://') && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(base)) {
     throw new Error('Use HTTPS for the API, or localhost for development.');
   }
-  return async function request(path, body, { signal } = {}) {
+  return async function request(path, body, { signal, query } = {}) {
     if (!/^[a-z][a-z0-9/-]*$/.test(path) || path.includes('//')) throw new Error('Invalid API path.');
     const token = await getToken();
-    const response = await fetchImpl(`${base}/api/v1/${path}`, {
+    const suffix = query ? '?' + new URLSearchParams(query) : '';
+    const response = await fetchImpl(`${base}/api/v1/${path}${suffix}`, {
       method: body === undefined ? 'GET' : 'POST', credentials: token ? 'omit' : 'same-origin', signal,
       headers: { ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
         ...(token ? { Authorization: `Bearer ${token}` } : {}) },

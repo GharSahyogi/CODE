@@ -9,7 +9,7 @@ import { professionalView } from '../public/operations-view.js';
 import { services } from '../public/services.js';
 import { publicPaths } from '../public-pages.mjs';
 
-Object.assign(process.env, { GHARS_TEST:'1', DB_PATH:':memory:', ADMIN_EMAIL:'', COOKIE_SECURE:'0' });
+Object.assign(process.env, { GHARS_TEST:'1', DB_PATH:':memory:', ADMIN_EMAIL:'updates@example.test', ADMIN_PASSWORD:'local-updates-test', COOKIE_SECURE:'0', DELIVERY_PROVIDER:'stub' });
 const {handleRequest} = await import('../server.mjs');
 const server = createServer(handleRequest);
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -99,6 +99,37 @@ try {
       }
       await page.fill('input[name="duration_minutes"]','90');
       await page.screenshot({path:out + '/controls-' + width + '.png',fullPage:true});
+      // Seed more than one page of admin updates in the in-memory server, then follow an email link.
+      const post = async (path, data) => {
+        const response = await page.request.post(base + '/api/v1/' + path, {data});
+        assert.equal(response.status(), 200, await response.text());
+      };
+      await post('register', {name:'Family', email:`family${width}@example.test`, password:'local-family-test', role:'family'});
+      for (let i = 0; i < 31; i++) {
+        const category = i % 2 ? 'Cooking' : 'Babysitting';
+        await post('requirements', {category, locality:'Sector 56', schedule:'Weekdays', budget:1, budget_unit:'month', details:''});
+      }
+      await page.context().clearCookies();
+      await page.goto(base + '/#updates');
+      await page.fill('#auth-dialog [name=email]', process.env.ADMIN_EMAIL);
+      await page.fill('#auth-dialog [name=password]', process.env.ADMIN_PASSWORD);
+      await page.click('#auth-dialog button[type=submit]');
+      const unread = page.locator('.notification-list [data-unread]');
+      await unread.first().waitFor();
+      assert.equal(await unread.count(), 30);
+      await page.getByText('Show older updates').click();
+      await unread.nth(30).waitFor();
+      assert.equal(await unread.count(), 31);
+      await unread.first().getByText('Mark as read').click();
+      await page.waitForSelector('.notification-list li:first-child:not([data-unread])');
+      assert.equal(await unread.count(), 30);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await page.goto(base + '/services');
+      await page.goto(base + '/#updates');
+      await unread.first().waitFor();
+      assert.equal(await unread.count(), 29);
+      await page.getByText('Mark all as read').click();
+      await unread.first().waitFor({state:'detached'});
       await page.close();
       const firstVisit = await browser.newPage({viewport:{width,height:960}});
       await firstVisit.goto(base);

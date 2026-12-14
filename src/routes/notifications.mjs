@@ -5,9 +5,15 @@ export function notificationRoutes({ get, all, run }) {
   const notices = notifier({ get, all, run });
   const signedIn = user => { if (!user) fail(401, 'Sign in to see your notifications.'); };
   return {
-    'GET /api/notifications': ({ user }) => {
+    'GET /api/notifications': ({ user, req }) => {
       signedIn(user);
-      return notices.list(user.id);
+      const values = new URL(req.url, 'http://localhost').searchParams.getAll('before');
+      if (!values.length) return notices.list(user.id);
+      const before = Number(values[0]);
+      if (values.length !== 1 || !/^[1-9]\d*$/.test(values[0]) || !Number.isSafeInteger(before)) {
+        fail(400, 'Choose a valid notification ID.');
+      }
+      return notices.list(user.id, before);
     },
     // { id } marks one notification read; {} marks them all.
     'POST /api/notifications/read': ({ body, user }) => {

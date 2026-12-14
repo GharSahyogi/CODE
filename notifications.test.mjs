@@ -92,3 +92,27 @@ test('cancelled requests and withdrawn introductions are announced', async () =>
   await call('admin/review', {id:proId, approved:false}, admin);
   assert.deepEqual(await kinds(family), ['introduction_withdrawn', 'introduction_accepted']);
 });
+
+test('older updates stay scoped and stable as new messages arrive', async () => {
+  const admin = (await call('login', {email:'admin@example.test', password})).cookie;
+  const family = await signUp('history', 'family');
+  const submit = () => call('requirements', {category:'Cooking', locality:'Sector 56', schedule:'Weekdays',
+    budget:1, budget_unit:'month', details:''}, family);
+  const initial = (await call('notifications', undefined, admin)).result.unread;
+  for (let i = 0; i < 31; i++) await submit();
+  const first = (await call('notifications', undefined, admin)).result;
+  assert.equal(first.notifications.length, 30);
+  assert.equal(first.nextBefore, first.notifications.at(-1).id);
+  await submit();
+  const path = 'notifications?before=' + first.nextBefore;
+  const older = (await call(path, undefined, admin)).result;
+  assert.equal(older.unread, initial + 32);
+  assert.ok(older.notifications.length > 0);
+  assert.ok(older.notifications.every(item => item.id < first.nextBefore));
+  assert.equal(older.notifications[0].id, first.nextBefore - 1);
+  assert.deepEqual((await call(path, undefined, family)).result, {notifications:[], unread:0});
+  await call(path, undefined, undefined, 401);
+  for (const invalid of ['', '0', '-1', '1.5', '9007199254740992', '2&before=3']) {
+    await call('notifications?before=' + invalid, undefined, family, 400);
+  }
+});
