@@ -54,18 +54,24 @@ export function notifier({ get, all, run }) {
 // Sends queued notification emails that are due. Each row is claimed before the
 // network call so an overlapping run cannot send it twice.
 export async function sendDueEmails({ get, all, run }, delivery, { now = Date.now, origin = 'https://gharsahyogi.in', limit = 20 } = {}) {
-  const due = all(`SELECT o.id, o.attempts, n.kind, u.email, u.email_notifications, u.email_verified_at, u.deleted_at
-    FROM email_outbox o JOIN notifications n ON n.id=o.notification_id JOIN users u ON u.id=n.user_id
-    WHERE o.sent_at IS NULL AND o.failed_at IS NULL AND o.next_attempt_at<=? ORDER BY o.id LIMIT ?`, now(), limit);
+  const due = all(`SELECT id FROM email_outbox
+    WHERE sent_at IS NULL AND failed_at IS NULL AND next_attempt_at<=? ORDER BY id LIMIT ?`, now(), limit);
   let sent = 0;
-  for (const item of due) {
-    // Settings can change between queueing and sending.
+  for (const {id} of due) {
+    // Another worker may have claimed this row while the previous send was in flight.
+    const time = now();
+    if (!run(`UPDATE email_outbox SET next_attempt_at=?
+      WHERE id=? AND next_attempt_at<=? AND sent_at IS NULL AND failed_at IS NULL`,
+      time + 10 * 60_000, id, time).changes) continue;
+    // Read current preferences immediately before delivery, not at batch start.
+    const item = get(`SELECT o.id, o.attempts, n.kind, u.email, u.email_notifications, u.email_verified_at, u.deleted_at
+      FROM email_outbox o JOIN notifications n ON n.id=o.notification_id JOIN users u ON u.id=n.user_id
+      WHERE o.id=?`, id);
+    if (!item) continue;
     if (!item.email_notifications || !item.email_verified_at || item.deleted_at) {
       run('UPDATE email_outbox SET failed_at=?, last_error=? WHERE id=?', now(), 'Recipient opted out or is unavailable.', item.id);
       continue;
     }
-    const lease = now() + 10 * 60_000;
-    if (!run('UPDATE email_outbox SET next_attempt_at=? WHERE id=? AND attempts=? AND sent_at IS NULL', lease, item.id, item.attempts).changes) continue;
     try {
       await delivery.sendNotice({
         to: item.email,

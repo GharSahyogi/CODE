@@ -109,3 +109,31 @@ test('the stub refuses notices in production and Resend sends them as plain text
   assert.equal(requests[0].subject, 'Update from GharSahyogi');
   assert.equal(requests[0].text, 'Body');
 });
+
+test('an opt-out during the first send stops the remaining emails in that batch', async () => {
+  const database = openDatabase(':memory:');
+  database.run("INSERT INTO users(email,name,password,role,email_verified_at) VALUES ('a@example.test','A','x','family','2026-01-01')");
+  const {notify} = notifier(database);
+  notify(1, 'introduction_accepted', 1);
+  notify(1, 'introduction_connected', 1);
+  const sender = {async sendNotice() {
+    database.run('UPDATE users SET email_notifications=0 WHERE id=1');
+  }};
+  assert.equal(await sendDueEmails(database, sender), 1);
+  assert.match(database.get('SELECT last_error FROM email_outbox ORDER BY id DESC').last_error, /opted out/);
+  database.db.close();
+});
+
+test('overlapping workers cannot both send the second queued message', async () => {
+  const database = openDatabase(':memory:');
+  database.run("INSERT INTO users(email,name,password,role,email_verified_at) VALUES ('a@example.test','A','x','family','2026-01-01')");
+  const {notify} = notifier(database);
+  notify(1, 'introduction_accepted', 1);
+  notify(1, 'introduction_connected', 1);
+  const messages = [];
+  const sender = {async sendNotice({text}) { messages.push(text); }};
+  const counts = await Promise.all([sendDueEmails(database, sender), sendDueEmails(database, sender)]);
+  assert.deepEqual(counts, [1, 1]);
+  assert.equal(new Set(messages).size, 2);
+  database.db.close();
+});

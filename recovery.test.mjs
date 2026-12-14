@@ -216,3 +216,30 @@ test('changing a password invalidates outstanding reset codes and other sessions
   await call('password/forgot', {email});
   assert.equal((await call('password/reset', {email, code:lastCode(email, 'password_reset'), newPassword:password})).status, 200);
 });
+
+test('website verification and reset codes work through the Resend adapter', async t => {
+  const email = 'delivery@example.test';
+  const messages = [];
+  const resend = createDelivery({
+    provider:'resend', apiKey:'test-only', from:'care@example.test',
+    request:async (url, init) => {
+      messages.push(JSON.parse(init.body));
+      return Response.json({id:'receipt-' + messages.length});
+    }
+  });
+  t.mock.method(delivery, 'send', resend.send);
+  const {cookie} = await call('register', {email, password, name:'Delivery', role:'family'});
+  assert.equal((await call('account/email/send-code', {}, {cookie})).status, 200);
+  const codeFor = (index, subject) => {
+    const mail = messages[index];
+    assert.deepEqual(mail.to, [email]);
+    assert.equal(mail.subject, subject);
+    return mail.text.match(/\b\d{6}\b/)[0];
+  };
+  const code = codeFor(0, 'Verify your GharSahyogi email address');
+  assert.equal((await call('account/email/verify', {code}, {cookie})).status, 200);
+  assert.equal((await call('password/forgot', {email})).status, 200);
+  const resetCode = codeFor(1, 'Reset your GharSahyogi password');
+  assert.equal((await call('password/reset', {email, code:resetCode, newPassword:password + '-new'})).status, 200);
+  assert.equal(messages.length, 2);
+});
