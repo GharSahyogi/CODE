@@ -2877,6 +2877,51 @@
           }
         }
       }
+    },
+    "/visits/request-reschedule": {
+      "post": {
+        "summary": "Request a new time for an owned future confirmed visit",
+        "description": "Family only. Idempotent while pending. Notifies professional and admins; preserves booking until moved or cancelled.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "id"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid id"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Family role required"
+          },
+          "404": {
+            "description": "Visit unavailable"
+          },
+          "409": {
+            "description": "Visit no longer eligible"
+          }
+        }
+      }
     }
   },
   "components": {

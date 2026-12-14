@@ -96,6 +96,11 @@ try {
   await pro.page.getByText('Withdraw time off',{exact:true}).waitFor();
   await family.page.reload();
   await family.page.getByText('Needs attention',{exact:true}).waitFor();
+  await family.page.getByText('Request a new time',{exact:true}).click();
+  await family.page.getByText('New time requested.',{exact:false}).first().waitFor();
+  assert.equal(await family.page.getByText('Request a new time',{exact:true}).count(),0);
+  await pro.page.reload();
+  await pro.page.getByText('The family is waiting for another time.',{exact:false}).waitFor();
   await admin.page.reload();
   await admin.page.click('[data-operations-section="Time off"]');
   await admin.page.getByText('Professional time off',{exact:true}).waitFor();

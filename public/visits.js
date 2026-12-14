@@ -41,6 +41,10 @@ export function visitPanel(visits = [], role, history = true) {
     const current = confirmed.filter(c => c.enquiry_id === v.enquiry_id && c.ends_at > now);
     const remaining = !proposed && v.series_id ? current.filter(c => c.series_id === v.series_id && c.starts_at >= v.starts_at).sort((a,b)=>a.starts_at-b.starts_at) : [];
     const buttons = [];
+    if (family && v.status === 'confirmed' && future && !v.reschedule_requested)
+      buttons.push(action('Request a new time','visits/request-reschedule',v.id,
+        'data-confirm="Ask the professional for another time? Your current visit stays booked until you accept a new time or cancel."'));
+
     if (family && proposed && future) {
       if (series.length) {
         buttons.push(action(`Confirm ${series.length} visits`,'visits/confirm',v.id,
@@ -75,6 +79,7 @@ export function visitPanel(visits = [], role, history = true) {
     return `<article class="visit-card">
       <div><span class="status" data-status="${v.time_off_conflict ? 'requested' : v.status === 'confirmed' ? 'connected' : 'requested'}">${status}</span>
       ${v.time_off_conflict ? '<p class="time-off-warning">The professional is unavailable for this visit. A new time or cancellation needs to be agreed.</p>' : ''}
+      ${v.status === 'confirmed' && v.reschedule_requested ? `<p class="time-off-warning">New time requested. ${family ? 'Your professional has been notified. Accept a new offer to move this visit; the current booking stays in place until then.' : 'The family is waiting for another time. Offer an alternative through the connected introduction.'}</p>` : ''}
       <h3>${escape(v.category)} · ${escape(v.locality)}</h3>
       <p>${escape(when(v))}</p>
       ${series.length ? `<details class="visit-dates"><summary>${series.length} weekly visits through ${date.format(series.at(-1).starts_at)}</summary>

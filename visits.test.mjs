@@ -211,3 +211,22 @@ test('time off validates intervals and allows adjacent blocks',t=>{
  assert.throws(()=>timeoff('preview',pro,absence),{status:409});
  timeoff('save',pro,{start:absence.end,end:day+'T11:00',confirmed:[],offered:[]});
 });
+
+test('family reschedule request is private, idempotent and preserves the reservation',t=>{
+ const {call,offer,list,db,advance}=setup(t);
+ offer('09:00');
+ assert.throws(()=>call('request-reschedule',family,{id:1}),{status:409});
+ call('confirm',family,{id:1});
+ assert.throws(()=>call('request-reschedule',other,{id:1}),{status:404});
+ assert.throws(()=>call('request-reschedule',pro,{id:1}),{status:403});
+ call('request-reschedule',family,{id:1});
+ call('request-reschedule',family,{id:1});
+ assert.equal(list(family)[0].status,'confirmed');
+ assert.equal(list(pro)[0].reschedule_requested,1);
+ assert.equal(db.get("SELECT count(*) n FROM audit WHERE action='visit_reschedule_requested'").n,1);
+ offer('10:00');call('confirm',family,{id:2,replace:1});
+ assert.equal(list(family).find(v=>v.id===2).reschedule_requested,0);
+ assert.throws(()=>call('request-reschedule',family,{id:1}),{status:409});
+ advance(5);
+ assert.throws(()=>call('request-reschedule',family,{id:2}),{status:409});
+});

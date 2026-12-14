@@ -206,6 +206,9 @@ export const migrations = [
       CREATE INDEX time_off_active ON professional_time_off(professional_id,ends_at,starts_at) WHERE withdrawn_at IS NULL;`);
     }
   }
+, {name:'visit reschedule requests',up(db) {
+    db.exec('ALTER TABLE visits ADD COLUMN reschedule_requested INTEGER NOT NULL DEFAULT 0 CHECK(reschedule_requested IN (0,1))');
+  }}
 ];
 
 export function migrate(db, list = migrations) {

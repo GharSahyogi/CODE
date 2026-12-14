@@ -77,7 +77,7 @@ export function matching(item) {
 const descriptions = {
   time_off_saved:'Time off added', time_off_withdrawn:'Time off withdrawn',
   visit_declined:'Visit time declined',
-  visit_offered:'Visit time offered', visit_confirmed:'Visit confirmed', visit_moved:'Visit rescheduled',
+  visit_reschedule_requested:'Family requested a new visit time', visit_offered:'Visit time offered', visit_confirmed:'Visit confirmed', visit_moved:'Visit rescheduled',
   visit_cancelled:'Visit cancelled', visit_completed:'Visit marked complete', visit_withdrawn:'Visit offer closed',
   profile_approved: 'Profile marked internally reviewed',
   profile_unapproved: 'Internal profile review removed',

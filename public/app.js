@@ -622,7 +622,7 @@ document.addEventListener('click', async event => {
         ...(weeks ? {weeks:Number(weeks)} : {}),
         ...(ids ? {scope:'remaining',ids:ids.split(',').map(Number)} : {})});
       await dashboard(main.querySelector('.family-activity') ? 'family-activity' : 'dashboard');
-      notify('Visit schedule updated.','success');
+      notify(path === 'visits/request-reschedule' ? 'New time requested. Your current visit stays booked.' : 'Visit schedule updated.','success');
     } else if (path) {
       await api(path,{id,status,approved:approved === 'true'});
       await dashboard(main.querySelector('.family-activity') ? 'family-activity' : 'dashboard');

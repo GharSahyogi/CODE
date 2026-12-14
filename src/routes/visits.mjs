@@ -182,6 +182,20 @@ export function visitRoutes(deps) {
           group && !proposed ? 'series_cancelled' : event,id);
       });
     },
+    'POST /api/visits/request-reschedule': ({body,user}) => {
+      requireRole(user,'family');
+      const id = idOf(body);
+      transaction(() => {
+        const item = get(`SELECT v.*,e.professional_id ${join} WHERE v.id=? AND r.family_id=?`,id,user.id);
+        if (!item) fail(404,'Visit unavailable.');
+        if (item.status !== 'confirmed' || item.starts_at <= now()) conflict();
+        if (item.reschedule_requested) return;
+        run('UPDATE visits SET reschedule_requested=1 WHERE id=?',id);
+        audit(user.id,'visit_reschedule_requested',id);
+        notices.notify(item.professional_id,'visit_reschedule_requested',id);
+        notices.admins('visit_reschedule_requested',id);
+      });
+    },
     'POST /api/visits/complete': ({body,user}) => {
       requireRole(user,'professional');
       const id = idOf(body);
