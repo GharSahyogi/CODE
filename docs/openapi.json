@@ -3205,6 +3205,96 @@
           }
         }
       }
+    },
+    "/visits/check-in": {
+      "post": {
+        "summary": "Professional attendance record",
+        "description": "Owner only. Records server time once; repeat requests are idempotent. See API.md for timing rules.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "id"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid ID"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Role not permitted"
+          },
+          "404": {
+            "description": "Visit unavailable"
+          },
+          "409": {
+            "description": "Visit not eligible"
+          }
+        }
+      }
+    },
+    "/visits/confirm-attendance": {
+      "post": {
+        "summary": "Family attendance record",
+        "description": "Owner only. Records server time once; repeat requests are idempotent. See API.md for timing rules.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "id"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid ID"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Role not permitted"
+          },
+          "404": {
+            "description": "Visit unavailable"
+          },
+          "409": {
+            "description": "Visit not eligible"
+          }
+        }
+      }
     }
   },
   "components": {

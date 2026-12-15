@@ -1,3 +1,4 @@
+import {queueVisitReminders} from './src/visit-reminders.mjs';
 import { createServer } from 'node:http';
 import { openDatabase } from './src/db.mjs';
 import { bootstrapAdmin } from './src/auth.mjs';
@@ -65,7 +66,7 @@ if (process.env.GHARS_TEST !== '1') {
   setInterval(async () => {
     if (sending) return;
     sending = true;
-    try { await sendNotificationEmails(); } catch (error) { console.error('Notification emails failed.', error); }
+    try { queueVisitReminders(database); await sendNotificationEmails(); } catch (error) { console.error('Notification emails failed.', error); }
     finally { sending = false; }
   }, 30_000).unref();
   const server = createServer(handleRequest);

@@ -1,15 +1,21 @@
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {openDatabase} from '../src/db.mjs';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {chromium} from 'playwright';
 
+const testDirectory=mkdtempSync(join(tmpdir(),'gs-visits-'));
+const testDatabase=join(testDirectory,'visits.sqlite');
 const password = 'Local-visits-test-123';
-Object.assign(process.env,{GHARS_TEST:'1',DB_PATH:':memory:',ADMIN_EMAIL:'admin@example.test',
+Object.assign(process.env,{GHARS_TEST:'1',DB_PATH:testDatabase,ADMIN_EMAIL:'admin@example.test',
   ADMIN_PASSWORD:password,COOKIE_SECURE:'0',DELIVERY_PROVIDER:'stub'});
 const {handleRequest} = await import('../server.mjs');
 const server = createServer(handleRequest);
 await new Promise(resolve => server.listen(0,'127.0.0.1',resolve));
 const base = 'http://127.0.0.1:' + server.address().port;
-let browser;
+let browser, attendanceDb;
 try {
   browser = await chromium.launch({channel:'chrome'});
   const errors = [];
@@ -128,10 +134,27 @@ try {
   await backup.page.reload();
   await backup.page.getByText('Confirmed',{exact:true}).waitFor();
   for(const {page} of [family,backup]) assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  attendanceDb=openDatabase(testDatabase);
+  const live=attendanceDb.get("SELECT v.id FROM visits v JOIN enquiries e ON e.id=v.enquiry_id WHERE e.professional_id=? AND v.status='confirmed'",backupId);
+  attendanceDb.run('UPDATE visits SET starts_at=?,ends_at=? WHERE id=?',Date.now()-60000,Date.now()+3600000,live.id);
+  await backup.page.reload();
+  await backup.page.getByText('Record visit start',{exact:true}).click();
+  await family.page.reload();
+  await family.page.getByText('Start recorded by professional:',{exact:false}).waitFor();
+  attendanceDb.run('UPDATE visits SET starts_at=?,ends_at=? WHERE id=?',Date.now()-7200000,Date.now()-1000,live.id);
+  await backup.page.reload();
+  await backup.page.getByText('Mark complete',{exact:true}).click();
+  await family.page.reload();
+  await family.page.getByText('Confirm visit happened',{exact:true}).click();
+  await family.page.locator('[data-action="family-activity"]').first().click();
+  await family.page.locator('.visit-history summary').click();
+  await family.page.getByText('Family confirmed the visit took place.',{exact:true}).waitFor();
   assert.deepEqual(errors,[]);
-  console.log('Professional offers, family confirmation, reschedule, admin schedule, weekly confirmation and partial cancellation passed.');
+  console.log('Visit offers, weekly schedules, time off, replacements and attendance passed.');
 } finally {
   await browser?.close();
   server.closeAllConnections();
   server.close();
+  attendanceDb?.db.close();
+  rmSync(testDirectory,{recursive:true,force:true});
 }

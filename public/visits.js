@@ -31,8 +31,9 @@ export function visitPanel(visits = [], role, history = true) {
   const attention = confirmed.filter(v => v.time_off_conflict).length;
   const proposedTimes = visits.filter(v => v.status === 'offered');
   const offers = proposedTimes.filter(v => !v.series_id || v.series_id === v.id);
-  const past = visits.filter(v => ['completed','moved','cancelled'].includes(v.status));
-  if (!admin && !confirmed.length && !offers.length && !(history && past.length)) return '';
+  const needsConfirmation = family ? visits.filter(v=>v.status==='completed' && !v.family_confirmed_at) : [];
+  const past = visits.filter(v => ['completed','moved','cancelled'].includes(v.status) && !needsConfirmation.includes(v));
+  if (!admin && !confirmed.length && !offers.length && !needsConfirmation.length && !(history && past.length)) return '';
   function card(v) {
     const proposed = v.status === 'offered';
     const active = proposed || v.status === 'confirmed';
@@ -74,6 +75,10 @@ export function visitPanel(visits = [], role, history = true) {
           `data-status="confirmed" data-ids="${remaining.map(c => c.id).join(',')}" data-confirm="Cancel ${remaining.length} visits in this series from ${escape(when(v))} onwards?"`));
       }
     }
+    if(role === 'professional' && v.status === 'confirmed' && v.starts_at <= now && v.ends_at > now && !v.checked_in_at && !v.time_off_conflict)
+      buttons.push(action('Record visit start','visits/check-in',v.id,'data-confirm="Confirm that you have started this visit? The current time will be recorded."','primary'));
+    if(family && v.status === 'completed' && !v.family_confirmed_at)
+      buttons.push(action('Confirm visit happened','visits/confirm-attendance',v.id,'data-confirm="Confirm that this visit took place?"'));
     if (role === 'professional' && v.status === 'confirmed' && v.ends_at <= now)
       buttons.push(action('Mark complete','visits/complete',v.id,'data-confirm="Confirm that you completed this visit?"','primary'));
     const labels = {offered:'Proposed',confirmed:'Confirmed',completed:'Completed',cancelled:'Cancelled',moved:'Rescheduled'};
@@ -86,12 +91,15 @@ export function visitPanel(visits = [], role, history = true) {
       <p>${escape(when(v))}</p>
       ${series.length ? `<details class="visit-dates"><summary>${series.length} weekly visits through ${date.format(series.at(-1).starts_at)}</summary>
         <ol>${series.map(c => `<li>${escape(when(c))}</li>`).join('')}</ol></details>` : ''}
+      ${v.checked_in_at ? `<p>Start recorded by professional: ${escape(date.format(v.checked_in_at)+' · '+clock.format(v.checked_in_at)+' IST')}</p>` : v.status==='completed' ? '<p>No visit start was recorded.</p>' : ''}
+      ${v.completed_at ? `<p>Completion recorded by professional: ${escape(date.format(v.completed_at)+' · '+clock.format(v.completed_at)+' IST')}</p>` : ''}
+      ${v.status==='completed' ? `<p>${v.family_confirmed_at ? 'Family confirmed the visit took place.' : 'Awaiting family confirmation.'}</p>` : ''}
       ${v.series_id && !proposed ? `<small>Weekly series #${v.series_id} · </small>` : ''}
       <small>${role === 'professional' ? '' : escape(v.professional_name) + ' · '}Request #${v.request_id} · Visit #${v.id}</small></div>
       ${buttons.length ? `<div class="actions">${buttons.join('')}</div>` : ''}
     </article>`;
   }
-  const body = confirmed.map(card).join('') + offers.map(card).join('') +
+  const body = confirmed.map(card).join('') + offers.map(card).join('') + needsConfirmation.map(card).join('') +
     (history && past.length ? `<details class="visit-history"><summary>Recent visit history</summary>${past.map(card).join('')}</details>` : '');
   return panel('Visits', body ? (attention ? `<p class="time-off-warning">${attention} ${attention === 1 ? 'visit needs' : 'visits need'} attention due to professional availability.</p>` : '') + '<p class="muted">Pilot schedule · All times in India. No payment is taken here.</p>' + body :
     empty('No visits scheduled yet.'), admin ? 'data-operations-panel="Visits"' : '');

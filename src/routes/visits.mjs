@@ -196,6 +196,31 @@ export function visitRoutes(deps) {
         notices.admins('visit_reschedule_requested',id);
       });
     },
+    'POST /api/visits/check-in': ({body,user}) => {
+      requireRole(user,'professional');
+      const id=idOf(body);
+      transaction(()=>{
+        const visit=get(`SELECT v.*,r.family_id,${timeOffConflict} AS unavailable ${join} WHERE v.id=? AND e.professional_id=?`,id,user.id);
+        if(!visit)fail(404,'Visit unavailable.');
+        if(visit.status!=='confirmed'||visit.starts_at>now()||visit.ends_at<=now()||visit.unavailable)
+          fail(409,'Record a start during the scheduled visit, after resolving any time off.');
+        if(visit.checked_in_at)return;
+        run('UPDATE visits SET checked_in_at=? WHERE id=?',now(),id);
+        audit(user.id,'visit_started',id);notices.notify(visit.family_id,'visit_started',id);
+      });
+    },
+    'POST /api/visits/confirm-attendance': ({body,user}) => {
+      requireRole(user,'family');
+      const id=idOf(body);
+      transaction(()=>{
+        const visit=get(`SELECT v.*,e.professional_id ${join} WHERE v.id=? AND r.family_id=?`,id,user.id);
+        if(!visit)fail(404,'Visit unavailable.');
+        if(visit.status!=='completed')fail(409,'The professional must record completion first.');
+        if(visit.family_confirmed_at)return;
+        run('UPDATE visits SET family_confirmed_at=? WHERE id=?',now(),id);
+        audit(user.id,'visit_attendance_confirmed',id);notices.notify(visit.professional_id,'visit_attendance_confirmed',id);
+      });
+    },
     'POST /api/visits/complete': ({body,user}) => {
       requireRole(user,'professional');
       const id = idOf(body);
@@ -203,7 +228,7 @@ export function visitRoutes(deps) {
         const item = get(`SELECT v.*,r.family_id ${join} WHERE v.id=? AND e.professional_id=?`,id,user.id);
         if (!item) fail(404,'Visit unavailable.');
         if (item.status !== 'confirmed' || item.ends_at > now()) fail(409,'Only a finished visit can be marked complete.');
-        run("UPDATE visits SET status='completed' WHERE id=?",id);
+        run("UPDATE visits SET status='completed',completed_at=? WHERE id=?",now(),id);
         audit(user.id,'visit_completed',id);
         notices.notify(item.family_id,'visit_completed',id);
       });

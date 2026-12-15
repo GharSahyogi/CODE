@@ -4,6 +4,10 @@
 // accounts; sendDueEmails() delivers the queue with retries. SMS and push can
 // fan out from notify() the same way later.
 const messages = {
+ visit_reminder:'You have a confirmed visit within the next 24 hours. Check your schedule for the time and any updates.',
+ visit_started:'Your professional recorded the start of your visit. Check your schedule.',
+ visit_attendance_confirmed:'The family confirmed that the completed visit took place.',
+
  replacement_requested:'A family requested a replacement. Review the affected visit.',
  replacement_proposed:'You have been proposed for a replacement visit. Review and accept or decline.',
  replacement_declined:'The proposed professional declined. Choose another replacement.',
@@ -88,12 +92,19 @@ export async function sendDueEmails({ get, all, run }, delivery, { now = Date.no
       WHERE id=? AND next_attempt_at<=? AND sent_at IS NULL AND failed_at IS NULL`,
       time + 10 * 60_000, id, time).changes) continue;
     // Read current preferences immediately before delivery, not at batch start.
-    const item = get(`SELECT o.id, o.attempts, n.kind, u.email, u.email_notifications, u.email_verified_at, u.deleted_at
+    const item = get(`SELECT o.id, o.attempts, n.kind, n.subject, u.email, u.email_notifications, u.email_verified_at, u.deleted_at
       FROM email_outbox o JOIN notifications n ON n.id=o.notification_id JOIN users u ON u.id=n.user_id
       WHERE o.id=?`, id);
     if (!item) continue;
     if (!item.email_notifications || !item.email_verified_at || item.deleted_at) {
       run('UPDATE email_outbox SET failed_at=?, last_error=? WHERE id=?', now(), 'Recipient opted out or is unavailable.', item.id);
+      continue;
+    }
+    if(item.kind==='visit_reminder' && !get(`SELECT 1 FROM visits v JOIN enquiries e ON e.id=v.enquiry_id
+      WHERE v.id=? AND v.status='confirmed' AND v.starts_at>?
+      AND NOT EXISTS (SELECT 1 FROM professional_time_off t WHERE t.professional_id=e.professional_id
+        AND t.withdrawn_at IS NULL AND t.starts_at<v.ends_at AND t.ends_at>v.starts_at)`,item.subject,now())) {
+      run('UPDATE email_outbox SET failed_at=?,last_error=? WHERE id=?',now(),'Visit reminder is no longer applicable.',item.id);
       continue;
     }
     try {

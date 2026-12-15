@@ -214,6 +214,13 @@ export const migrations = [
  status TEXT NOT NULL CHECK(status IN ('requested','proposed','accepted','completed','withdrawn')),
  new_visit_id INTEGER REFERENCES visits(id));
  CREATE UNIQUE INDEX pending_visit_replacement ON visit_replacements(visit_id) WHERE status IN ('requested','proposed','accepted');`);}}
+, {name:'visit reminders and attendance',up(db){db.exec(`
+ ALTER TABLE visits ADD COLUMN reminded_at INTEGER;
+ ALTER TABLE visits ADD COLUMN checked_in_at INTEGER;
+ ALTER TABLE visits ADD COLUMN completed_at INTEGER;
+ ALTER TABLE visits ADD COLUMN family_confirmed_at INTEGER;
+ CREATE INDEX visits_reminders ON visits(starts_at) WHERE status='confirmed' AND reminded_at IS NULL;
+`);}}
 ];
 
 export function migrate(db, list = migrations) {

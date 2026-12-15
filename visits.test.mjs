@@ -1,3 +1,5 @@
+import {queueVisitReminders} from './src/visit-reminders.mjs';
+import {sendDueEmails} from './src/notifications.mjs';
 import {replacementRoutes,replacementList} from './src/replacements.mjs';
 import {timeOffRoutes,timeOffList} from './src/time-off.mjs';
 import {test} from 'node:test';
@@ -28,7 +30,7 @@ function setup(t) {
   const offer = (start, enquiry=1, user=pro, duration_minutes=60) => call('offer',user,{enquiry,start:day+'T'+start,duration_minutes});
   const replacements = replacementRoutes({...db,now:()=>time});
   const leave = timeOffRoutes({...db,now:()=>time});
-  return {db,call,offer,replacement:(path,user,body)=>replacements['POST /api/replacements/'+path]({user,body}),replacements:user=>replacementList(db.all,user,time),timeoff:(path,user,body)=>leave['POST /api/time-off/'+path]({user,body}),list:user=>schedule(db.all,user,time),advance:hours=>time+=hours*3600000};
+  return {db,call,offer,remind:()=>queueVisitReminders(db,{now:()=>time}),clock:()=>time,replacement:(path,user,body)=>replacements['POST /api/replacements/'+path]({user,body}),replacements:user=>replacementList(db.all,user,time),timeoff:(path,user,body)=>leave['POST /api/time-off/'+path]({user,body}),list:user=>schedule(db.all,user,time),advance:hours=>time+=hours*3600000};
 }
 
 test('visit offers are private and moving a booking is atomic', t => {
@@ -282,4 +284,61 @@ test('replacement conflicts with new offers and rejects started visits',t=>{
  assert.throws(()=>replacement('confirm',family,{id:1}),{status:409});
  advance(4);
  assert.throws(()=>replacement('confirm',family,{id:1}),{status:409});
+});
+
+test('attendance records server time, checks ownership and supports family confirmation',t=>{
+ const {offer,call,list,db,advance,clock}=setup(t);
+ offer('09:00');call('confirm',family,{id:1});
+ assert.throws(()=>call('check-in',pro,{id:1}),{status:409});
+ advance(3);
+ assert.throws(()=>call('check-in',family,{id:1}),{status:403});
+ assert.throws(()=>call('check-in',second,{id:1}),{status:404});
+ call('check-in',pro,{id:1});const started=clock();advance(0.25);call('check-in',pro,{id:1});
+ assert.equal(list(family)[0].checked_in_at,started);
+ assert.equal(db.get("SELECT count(*) n FROM notifications WHERE kind='visit_started'").n,1);
+ assert.throws(()=>call('confirm-attendance',family,{id:1}),{status:409});
+ advance(1);call('complete',pro,{id:1});
+ assert.equal(list(family)[0].completed_at,clock());
+ assert.throws(()=>call('confirm-attendance',other,{id:1}),{status:404});
+ call('confirm-attendance',family,{id:1});call('confirm-attendance',family,{id:1});
+ assert.equal(list(pro)[0].family_confirmed_at,clock());
+ assert.equal(db.get("SELECT count(*) n FROM audit WHERE action='visit_attendance_confirmed'").n,1);
+});
+test('time off prevents check-in and missing starts are not fabricated',t=>{
+ const {offer,call,timeoff,advance,list}=setup(t);
+ offer('09:00');call('confirm',family,{id:1});
+ timeoff('save',pro,{...absence,confirmed:[1],offered:[]});advance(3);
+ assert.throws(()=>call('check-in',pro,{id:1}),{status:409});
+ advance(1);assert.throws(()=>call('check-in',pro,{id:1}),{status:409});
+ call('complete',pro,{id:1});assert.equal(list(family)[0].checked_in_at,null);
+});
+test('visit reminders persist once, respect time off and handle each weekly date',t=>{
+ const {call,remind,db,timeoff,advance}=setup(t);
+ call('offer',pro,weekly);call('confirm',family,{id:1,weeks:3});
+ timeoff('save',pro,{...absence,confirmed:[1],offered:[]});
+ assert.equal(remind(),0);timeoff('withdraw',pro,{id:1});
+ assert.equal(remind(),1);assert.equal(remind(),0);
+ assert.equal(db.get("SELECT count(*) n FROM notifications WHERE kind='visit_reminder'").n,2);
+ advance(7*24);assert.equal(remind(),1);
+ call('cancel',family,{id:3,status:'confirmed'});advance(7*24);assert.equal(remind(),0);
+});
+test('stale reminder emails are suppressed before delivery',async t=>{
+ const {offer,call,remind,db,clock}=setup(t);
+ db.run("UPDATE users SET email_verified_at=1,email_notifications=1");
+ offer('09:00');call('confirm',family,{id:1});remind();
+ call('cancel',family,{id:1,status:'confirmed'});
+ const sent=[];await sendDueEmails(db,{sendNotice:async m=>sent.push(m)},{now:clock});
+ assert.ok(sent.every(m=>!m.text.includes('within the next 24 hours')));
+ assert.equal(db.get("SELECT count(*) n FROM email_outbox WHERE last_error='Visit reminder is no longer applicable.'").n,2);
+});
+test('reminder insertion rolls back both recipients and marker on failure',t=>{
+ const {offer,call,db,clock,remind}=setup(t);offer('09:00');call('confirm',family,{id:1});
+ let inserts=0;
+ assert.throws(()=>queueVisitReminders({...db,run:(sql,...args)=>{
+  if(sql.startsWith('INSERT INTO notifications')&&++inserts===2)throw new Error('test failure');
+  return db.run(sql,...args);
+ }},{now:clock}),/test failure/);
+ assert.equal(db.get('SELECT reminded_at FROM visits WHERE id=1').reminded_at,null);
+ assert.equal(db.get("SELECT count(*) n FROM notifications WHERE kind='visit_reminder'").n,0);
+ assert.equal(remind(),1);
 });
