@@ -6,6 +6,8 @@
   <meta name="description" content="Explore babysitting, nanny services, cooking and non-medical elderly care with GharSahyogi.">
   <title>GharSahyogi | Help for home and family</title>
   <link rel="icon" href="/favicon.png" type="image/png" sizes="96x96">
+  <meta name="theme-color" content="#064b32">
+  <link rel="preload" href="/care/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/design-system.css">
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/homepage.css">
@@ -25,11 +27,11 @@
       <span class="visually-hidden" id="search-status" role="status"></span>
     </form>
     <button type="button" class="btn btn-ghost icon-control menu-toggle" id="toggle-menu" aria-label="Account and navigation" aria-expanded="false" aria-controls="nav"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
-    <nav aria-label="Main navigation" id="nav"><a href="/services">Services</a><a href="/how-it-works">How it works</a><button class="btn btn-secondary" data-action="login">Sign in</button></nav>
+    <nav aria-label="Main navigation" id="nav"><a href="/services">Services</a><a href="/how-it-works">How it works</a><a href="/join">Work with us</a><a href="/help">Help</a><button type="button" class="btn btn-ghost" data-action="login">Sign in</button></nav>
   </div>
 </header>
 <dialog id="location-dialog" aria-labelledby="location-title">
-  <div class="location-heading"><h2 id="location-title">Where do you need help?</h2><form method="dialog"><button class="btn btn-ghost" aria-label="Continue without choosing a location">Skip for now</button></form></div>
+  <div class="location-heading"><h2 id="location-title">Which area do you need help in?</h2><form method="dialog"><button class="btn btn-ghost" aria-label="Continue without choosing a location">Skip for now</button></form></div>
   <p class="location-description">We’ll use this area for staff search and to prefill your requests.</p>
   <form id="location-form">
     <label for="locality">Locality or PIN code<input id="locality" maxlength="100" placeholder="Example: Sector 56 or 122011" autocomplete="address-level3"></label>

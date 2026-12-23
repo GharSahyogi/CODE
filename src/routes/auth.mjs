@@ -1,11 +1,12 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
-import { fail, limitAuth, setCookie } from '../http.mjs';
+import { fail, limitAuth, limitInvitations, setCookie } from '../http.mjs';
 import { deviceLabel, digest, passwordHash } from '../auth.mjs';
 import { field, validEmail } from '../validation.mjs';
 
 export function authRoutes({ get, run, transaction, founding }) {
   async function signIn({ req, res, body, session, mobileAuth }, { register, foundingRegistration = false }) {
-    limitAuth(req);
+    limitAuth(req, body.email);
+    if (foundingRegistration) limitInvitations(req);
     const email = field(body, 'email', 254).toLowerCase();
     const password = typeof body.password === 'string' ? body.password : '';
     if (!validEmail(email) || password.length > 128 || password.length < 12) fail(400, 'Use a valid email and a password of 12–128 characters.');

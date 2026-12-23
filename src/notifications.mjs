@@ -4,6 +4,8 @@
 // accounts; sendDueEmails() delivers the queue with retries. SMS and push can
 // fan out from notify() the same way later.
 const messages = {
+ support_created:'A private support request needs review. Open Support in your dashboard.',
+ support_updated:'A private support request has an update. Open Support in your dashboard.',
  visit_reminder:'You have a confirmed visit within the next 24 hours. Check your schedule for the time and any updates.',
  visit_started:'Your professional recorded the start of your visit. Check your schedule.',
  visit_attendance_confirmed:'The family confirmed that the completed visit took place.',

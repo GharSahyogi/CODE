@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs';
-import { publicPage, publicPaths } from '../public-pages.mjs';
+import { readFileSync, statSync } from 'node:fs';
+import { notFoundPage, publicPage, publicPaths } from '../public-pages.mjs';
 import { fail, sendPublic } from './http.mjs';
 
 const assets = new Map([
@@ -9,6 +9,7 @@ const assets = new Map([
   ['/catalogue-view.js', ['catalogue-view.js','text/javascript; charset=utf-8']],
   ['/location.js', ['location.js','text/javascript; charset=utf-8']],
   ['/areas.js', ['areas.js','text/javascript; charset=utf-8']],
+  ['/support.js', ['support.js','text/javascript; charset=utf-8']],
   ['/time-off.js', ['time-off.js','text/javascript; charset=utf-8']],
   ['/visits.js', ['visits.js','text/javascript; charset=utf-8']],
   ['/family-view.js', ['family-view.js','text/javascript; charset=utf-8']],
@@ -22,10 +23,11 @@ const assets = new Map([
   ['/icons/search.svg', ['icons/search.svg','image/svg+xml']],
   ['/icons/smartphone.svg', ['icons/smartphone.svg','image/svg+xml']],
 
-  ...['team','childcare','cooking','companionship','face0','face1','face2','face3'].map(name => [`/care/${name}.webp`, [`care/${name}.webp`, 'image/webp']]),
-  ['/care/jakarta.ttf', ['care/jakarta.ttf','font/ttf']],
-  ['/care/flower.svg', ['care/flower.svg','image/svg+xml']],
+  ...['team','childcare','cooking','companionship'].map(name => [`/care/${name}.webp`, [`care/${name}.webp`, 'image/webp']]),
+  ['/care/anek-latin.woff2', ['care/anek-latin.woff2','font/woff2']],
+  ['/care/anek-rupee.woff2', ['care/anek-rupee.woff2','font/woff2']],
   ['/homepage.css', ['homepage.css','text/css; charset=utf-8']],
+  ['/planner.js', ['planner.js','text/javascript; charset=utf-8']],
   ['/homepage.js', ['homepage.js','text/javascript; charset=utf-8']],
   ['/design-system.css', ['design-system.css','text/css; charset=utf-8']],
   ['/', ['index.html','text/html; charset=utf-8']],
@@ -42,9 +44,9 @@ const assets = new Map([
   ['/founding-welcome.webp', ['founding-welcome.webp','image/webp']],
   ['/founding-closing.webp', ['founding-closing.webp','image/webp']],
   ['/founding-hamper.webp', ['founding-hamper.webp','image/webp']],
-  ['/founding-family-reference.png', ['founding-family-reference.png','image/png']],
   ['/api-client.js', ['api-client.js','text/javascript; charset=utf-8']],
 ]);
+const week = 'public, max-age=604800';
 const publicFile = name => new URL('../public/' + name, import.meta.url);
 
 // Serves robots.txt, the sitemap, server-rendered public pages and static assets.
@@ -59,15 +61,27 @@ export function servePublic(req, res, path) {
     res.end('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + publicPaths.map(route => '<url><loc>https://gharsahyogi.in' + route + '</loc></url>').join('') + '</urlset>');
     return;
   }
+  const template = publicFile('index.html');
+  const html = {version:() => statSync(template).mtimeMs, read:() => readFileSync(template, 'utf8')};
   if (req.method === 'GET' && publicPaths.includes(path)) {
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    sendPublic(req, res, () => publicPage(path, readFileSync(publicFile('index.html'), 'utf8')), path);
+    sendPublic(req, res, {key:path, version:html.version(), content:() => publicPage(path, html.read())});
     return;
   }
   const asset = req.method === 'GET' && assets.get(path);
-  if (!asset) fail(404, 'Page unavailable.');
-  res.setHeader('Content-Type',asset[1]);
-  const readAsset = () => readFileSync(publicFile(asset[0]));
-  if (/^(text\/|image\/svg|font\/ttf)/.test(asset[1])) sendPublic(req, res, readAsset, path);
-  else res.end(readAsset());
+  if (!asset) {
+    // People following a broken link get a page; everything else keeps the JSON error.
+    if (req.method !== 'GET' || !req.headers.accept?.includes('text/html')) fail(404, 'Page unavailable.');
+    res.statusCode = 404;
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.end(notFoundPage(html.read()));
+    return;
+  }
+  const [name, type] = asset;
+  const file = publicFile(name);
+  res.setHeader('Content-Type', type);
+  // Code and pages revalidate on every visit so a deploy shows up at once. Fonts and images are kept for a week.
+  sendPublic(req, res, {key:path, version:statSync(file).mtimeMs, content:() => readFileSync(file),
+    compress:/^(text\/|image\/svg)/.test(type), cacheControl:/^(font|image)\//.test(type) ? week : 'no-cache'});
 }

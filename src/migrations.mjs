@@ -221,6 +221,23 @@ export const migrations = [
  ALTER TABLE visits ADD COLUMN family_confirmed_at INTEGER;
  CREATE INDEX visits_reminders ON visits(starts_at) WHERE status='confirmed' AND reminded_at IS NULL;
 `);}}
+, {name:'private support requests',up(db){db.exec(`CREATE TABLE support_requests(
+ id INTEGER PRIMARY KEY,reporter_id INTEGER NOT NULL REFERENCES users(id),visit_id INTEGER REFERENCES visits(id),
+ kind TEXT NOT NULL CHECK(kind IN ('general','visit','attendance')),status TEXT NOT NULL CHECK(status IN ('open','resolved')),version INTEGER NOT NULL);
+ CREATE INDEX support_queue ON support_requests(status,id);
+ CREATE INDEX support_owner ON support_requests(reporter_id,id);
+ CREATE TABLE support_messages(id INTEGER PRIMARY KEY,request_id INTEGER NOT NULL REFERENCES support_requests(id),author_id INTEGER NOT NULL REFERENCES users(id),message TEXT NOT NULL,created_at INTEGER NOT NULL);
+ CREATE INDEX support_thread ON support_messages(request_id,id);`);}}
+, {
+    // Every dashboard load filters by these columns; without indexes each one scans the whole table.
+    name:'account lookup indexes',
+    up(db) {
+      db.exec(`CREATE INDEX requirements_family ON requirements(family_id, id);
+        CREATE INDEX enquiries_professional ON enquiries(professional_id, id);
+        CREATE INDEX enquiries_requirement ON enquiries(requirement_id, id);
+        CREATE INDEX sessions_expiry ON sessions(expires);`);
+    }
+  }
 ];
 
 export function migrate(db, list = migrations) {

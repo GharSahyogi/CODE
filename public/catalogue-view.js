@@ -29,9 +29,9 @@ export function serviceDirectory(heading = 'h2') {
       </div>
       <div class="scope-mini">
         <div><strong>What’s included</strong><p>${escape(service.includes[0])}</p></div>
-        <div><strong>Outside scope</strong><p>${escape(service.excludes[0])}</p></div>
+        <div><strong>Not included</strong><p>${escape(service.excludes[0])}</p></div>
       </div>
-      <a class="btn btn-secondary" href="${serviceUrl(service.id)}">View ${escape(service.name.toLowerCase())} scope</a>
+      <a class="btn btn-secondary" href="${serviceUrl(service.id)}">About ${escape(service.name.toLowerCase())}</a>
     </article>`).join('')}
   </div>
   <p class="empty-state" role="status" data-no-services hidden>No services match your search.</p>`;

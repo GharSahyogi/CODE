@@ -1,3 +1,4 @@
+import {supportList} from '../support.mjs';
 import {replacementList} from '../replacements.mjs';
 import { timeOffList } from '../time-off.mjs';
 import { schedule } from './visits.mjs';
@@ -25,12 +26,12 @@ export function dashboardRoutes({ db, get, all, founding }) {
       const enquiries = `SELECT e.*,r.category,r.city,r.locality,r.avail_days,r.avail_periods,r.schedule,r.budget,r.budget_unit,r.duration_minutes,u.name AS professional_name
         FROM enquiries e JOIN requirements r ON r.id=e.requirement_id JOIN users u ON u.id=e.professional_id`;
       if (user.role === 'family') return {
-        replacements:replacementList(all,user), visits,
+        support:supportList({all},user), replacements:replacementList(all,user), visits,
         requirements: decorate(all(requirements + ' WHERE r.family_id=? ORDER BY r.id DESC', user.id)),
         enquiries: all(enquiries + ' WHERE r.family_id=? ORDER BY e.id DESC', user.id)
       };
       if (user.role === 'professional') return {
-        replacements:replacementList(all,user), visits, timeOff:timeOffList(all,user),
+        support:supportList({all},user), replacements:replacementList(all,user), visits, timeOff:timeOffList(all,user),
         profile: withAreas(db, all('SELECT * FROM professionals WHERE user_id=?', user.id))[0] || null,
         enquiries: all(enquiries + " WHERE e.professional_id=? AND e.status NOT IN ('cancelled') ORDER BY e.id DESC", user.id)
       };
@@ -38,7 +39,7 @@ export function dashboardRoutes({ db, get, all, founding }) {
       const activityRows = all(`SELECT a.id,a.action,a.subject,a.created_at,u.name AS actor_name
         FROM audit a JOIN users u ON u.id=a.actor ORDER BY a.id DESC LIMIT 51`);
       return {
-        replacements:replacementList(all,user), visits, timeOff:timeOffList(all,user),
+        support:supportList({all},user), replacements:replacementList(all,user), visits, timeOff:timeOffList(all,user),
         counts: adminCounts(get),
         activity: activityRows.slice(0,50),
         activityHasMore: activityRows.length > 50,

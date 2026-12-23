@@ -64,3 +64,49 @@ test('request summaries distinguish visit lengths and unqualified legacy amounts
   assert.equal(scheduleText({schedule:'Monday',duration_minutes:90}),'Monday · 1 hr 30 min per visit');
   assert.equal(scheduleText({schedule:'Morning'}),'Morning');
 });
+
+test('the week planner uses request ids and describes a plan in plain words', async () => {
+  const {planner, describePlan, planComplete} = await import('./public/planner.js');
+  const {weekdays, dayParts} = await import('./public/areas.js');
+  const html = planner();
+  for (const [id] of [...weekdays, ...dayParts]) assert.match(html, new RegExp(`value="${id}"`));
+  const plan = (days, periods) => ({category:'Cooking', days, periods});
+  assert.equal(describePlan(plan(['mon','tue','wed','thu','fri'],['evening'])), 'Cooking on weekdays, in the evening.');
+  assert.equal(describePlan(plan(['sun','mon'],['morning','night'])), 'Cooking on Mondays and Sundays, in the morning and at night.');
+  assert.equal(describePlan(plan([],['evening'])), 'Choose at least one day.');
+  assert.equal(planComplete(plan(['mon'],[])), false);
+});
+
+test('planned days and times arrive checked in the request form', async () => {
+  const {requestView} = await import('./public/family-view.js');
+  const html = requestView('Cooking',['Cooking'],{city:'',locality:''},{days:['sat'],periods:['morning']});
+  assert.match(html, /value="sat" data-multi checked/);
+  assert.match(html, /value="morning" data-multi checked/);
+  assert.equal((html.match(/data-multi checked/g) || []).length, 2);
+});
+
+test('assets revalidate with ETags, media is cached and broken links get a page', async t => {
+  Object.assign(process.env, {GHARS_TEST:'1', DB_PATH:':memory:', DELIVERY_PROVIDER:'stub'});
+  const {createServer} = await import('node:http');
+  const {servePublic} = await import('./src/static.mjs');
+  const server = createServer((req, res) => {
+    try { servePublic(req, res, new URL(req.url, 'http://localhost').pathname); }
+    catch (error) { res.statusCode = error.status; res.end(error.message); }
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => { server.closeAllConnections(); server.close(); });
+  const base = 'http://127.0.0.1:' + server.address().port;
+  for (const path of ['/', '/style.css', '/app.js']) {
+    const first = await fetch(base + path);
+    assert.equal(first.status, 200);
+    assert.equal(first.headers.get('cache-control'), 'no-cache');
+    const again = await fetch(base + path, {headers:{'If-None-Match':first.headers.get('etag')}});
+    assert.equal(again.status, 304, path);
+  }
+  assert.match((await fetch(base + '/care/anek-latin.woff2')).headers.get('cache-control'), /max-age=604800/);
+  const missing = await fetch(base + '/nope', {headers:{Accept:'text/html'}});
+  assert.equal(missing.status, 404);
+  assert.match(await missing.text(), /We can’t find that page/);
+  const plain = await fetch(base + '/nope.js');
+  assert.equal(await plain.text(), 'Page unavailable.');
+});

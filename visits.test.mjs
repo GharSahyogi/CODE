@@ -1,3 +1,4 @@
+import {supportRoutes,supportList} from './src/support.mjs';
 import {queueVisitReminders} from './src/visit-reminders.mjs';
 import {sendDueEmails} from './src/notifications.mjs';
 import {replacementRoutes,replacementList} from './src/replacements.mjs';
@@ -29,8 +30,9 @@ function setup(t) {
   const call = (path,user,body) => handlers['POST /api/visits/'+path]({user,body});
   const offer = (start, enquiry=1, user=pro, duration_minutes=60) => call('offer',user,{enquiry,start:day+'T'+start,duration_minutes});
   const replacements = replacementRoutes({...db,now:()=>time});
+  const supportHandlers=supportRoutes({...db,now:()=>time});
   const leave = timeOffRoutes({...db,now:()=>time});
-  return {db,call,offer,remind:()=>queueVisitReminders(db,{now:()=>time}),clock:()=>time,replacement:(path,user,body)=>replacements['POST /api/replacements/'+path]({user,body}),replacements:user=>replacementList(db.all,user,time),timeoff:(path,user,body)=>leave['POST /api/time-off/'+path]({user,body}),list:user=>schedule(db.all,user,time),advance:hours=>time+=hours*3600000};
+  return {db,call,offer,support:(path,user,body)=>supportHandlers['POST /api/support/'+path]({user,body}),remind:()=>queueVisitReminders(db,{now:()=>time}),clock:()=>time,replacement:(path,user,body)=>replacements['POST /api/replacements/'+path]({user,body}),replacements:user=>replacementList(db.all,user,time),timeoff:(path,user,body)=>leave['POST /api/time-off/'+path]({user,body}),list:user=>schedule(db.all,user,time),advance:hours=>time+=hours*3600000};
 }
 
 test('visit offers are private and moving a booking is atomic', t => {
@@ -341,4 +343,42 @@ test('reminder insertion rolls back both recipients and marker on failure',t=>{
  assert.equal(db.get('SELECT reminded_at FROM visits WHERE id=1').reminded_at,null);
  assert.equal(db.get("SELECT count(*) n FROM notifications WHERE kind='visit_reminder'").n,0);
  assert.equal(remind(),1);
+});
+
+test('support threads are private, versioned and can reopen without changing attendance',t=>{
+ const {support,offer,call,advance,db}=setup(t);
+ offer('09:00');call('confirm',family,{id:1});
+ const report={kind:'attendance',visit:1,message:'The visit did not happen.'};
+ assert.throws(()=>support('create',family,report),{status:409});advance(4);
+ assert.throws(()=>support('create',other,report),{status:404});
+ support('create',family,report);
+ assert.throws(()=>support('create',family,report),{status:409});
+ assert.equal(support('list',pro,{}).items.length,0);
+ assert.equal(support('list',other,{}).items.length,0);
+ assert.equal(support('list',admin,{}).items[0].messages[0].message,report.message);
+ assert.throws(()=>support('reply',other,{id:1,version:1,message:'intrusion',status:'open'}),{status:404});
+ assert.throws(()=>support('reply',family,{id:1,version:1,message:'close',status:'resolved'}),{status:403});
+ support('reply',admin,{id:1,version:1,message:'We are reviewing this.',status:'open'});
+ assert.throws(()=>support('reply',admin,{id:1,version:1,message:'stale',status:'resolved'}),{status:409});
+ support('reply',admin,{id:1,version:2,message:'Reviewed with the reporter.',status:'resolved'});
+ assert.equal(support('list',family,{}).items.length,0);
+ support('reply',family,{id:1,version:3,message:'I still need help.',status:'open'});
+ assert.equal(support('list',family,{}).items[0].messages.length,4);
+ assert.equal(db.get('SELECT status FROM visits WHERE id=1').status,'confirmed');
+ assert.equal(db.get('SELECT checked_in_at FROM visits WHERE id=1').checked_in_at,null);
+});
+test('support pagination and validation preserve scope',t=>{
+ const {support,db}=setup(t);
+ assert.throws(()=>support('create',family,{kind:'general',message:' '}),{status:400});
+ assert.throws(()=>support('create',family,{kind:'visit',message:'Help'}),{status:400});
+ for(let i=0;i<22;i++){
+  support('create',family,{kind:'general',message:'Question '+i});
+  support('reply',admin,{id:i+1,version:1,message:'Answered',status:'resolved'});
+ }
+ const first=support('list',family,{filter:'resolved'});
+ assert.equal(first.items.length,20);
+ const secondPage=support('list',family,{filter:'resolved',before:first.nextBefore});
+ assert.equal(secondPage.items.length,2);
+ assert.equal(support('list',other,{filter:'all',before:first.nextBefore}).items.length,0);
+ assert.equal(db.get("SELECT count(*) n FROM support_requests WHERE status='resolved'").n,22);
 });

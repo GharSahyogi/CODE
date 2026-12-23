@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 
 export function fail(status, message) { throw Object.assign(new Error(message), { status }); }
@@ -32,14 +33,34 @@ export function clientAddress(req, env = process.env) {
   return /^[0-9a-fA-F:.]{2,45}$/.test(last) ? last : socket;
 }
 
+// Indian mobile networks put many customers behind one address, so an address gets a loose
+// allowance and each account at that address a tight one. The account count is kept per
+// address so nobody can lock another person out by failing their sign-in from elsewhere.
+export const authLimits = {address:100, account:10, invitation:20};
 const attempts = new Map();
-export function limitAuth(req) {
+let nextSweep = 0;
+function countAttempt(key, allowed) {
   const now = Date.now();
-  for (const [address, attempt] of attempts) if (attempt.until <= now) attempts.delete(address);
+  if (now >= nextSweep) {
+    for (const [name, attempt] of attempts) if (attempt.until <= now) attempts.delete(name);
+    nextSweep = now + 60_000;
+  }
+  let attempt = attempts.get(key);
+  if (!attempt || attempt.until <= now) attempts.set(key, attempt = {count:0, until:now + 60_000});
+  if (++attempt.count > allowed) fail(429, 'Too many attempts. Try again in a minute.');
+}
+
+// account: the email being signed in to, or the id of the signed-in user.
+export function limitAuth(req, account) {
   const address = clientAddress(req);
-  const attempt = attempts.get(address) ?? { count: 0, until: now + 60_000 };
-  attempts.set(address, attempt);
-  if (++attempt.count > 20) fail(429, 'Too many attempts. Try again in a minute.');
+  countAttempt('address ' + address, authLimits.address);
+  const name = ['string','number'].includes(typeof account) ? String(account).trim().toLowerCase().slice(0, 254) : '';
+  countAttempt(`account ${address} ${name}`, authLimits.account);
+}
+
+// Invitation codes are guessed across accounts, so they keep a strict limit per address.
+export function limitInvitations(req) {
+  countAttempt('invitation ' + clientAddress(req), authLimits.invitation);
 }
 
 export function setCookie(res, token, maxAge) {
@@ -47,20 +68,29 @@ export function setCookie(res, token, maxAge) {
   res.setHeader('Set-Cookie', 'gs_session=' + token + '; Path=/; HttpOnly; SameSite=Strict; Max-Age=' + maxAge + secure);
 }
 
-// Only public, static content is eligible for compression and reuse.
-const compressedAssets = new Map();
-export function sendPublic(req, res, content, key) {
-  res.setHeader('Vary', 'Accept-Encoding');
-  const gzip = (req.headers['accept-encoding'] || '').split(',').some(entry => {
-    const [encoding, quality] = entry.trim().split(';');
+// Public responses only. Bytes, gzip and ETag are kept in memory until the source file changes.
+const publicCache = new Map();
+export function sendPublic(req, res, {key, version, content, compress = true, cacheControl = 'no-cache'}) {
+  let entry = publicCache.get(key);
+  if (entry?.version !== version) {
+    const bytes = Buffer.from(content());
+    entry = {version, bytes, gzip: compress ? gzipSync(bytes) : null,
+      tag: createHash('sha256').update(bytes).digest('base64url').slice(0, 22)};
+    publicCache.set(key, entry);
+  }
+  res.setHeader('Cache-Control', cacheControl);
+  if (compress) res.setHeader('Vary', 'Accept-Encoding');
+  const gzip = compress && (req.headers['accept-encoding'] || '').split(',').some(item => {
+    const [encoding, quality] = item.trim().split(';');
     return encoding.trim() === 'gzip' && (!quality || Number(quality.split('=')[1]) > 0);
   });
-  if (!gzip) return res.end(content());
-  let bytes = compressedAssets.get(key);
-  if (!bytes) {
-    bytes = gzipSync(content());
-    compressedAssets.set(key, bytes);
+  // The gzip form gets its own tag; both validate against the same content.
+  res.setHeader('ETag', `"${entry.tag}${gzip ? '-gz' : ''}"`);
+  const known = (req.headers['if-none-match'] || '').split(',').map(tag => tag.trim().replace(/^W\//, '').replace(/^"|"$/g, '').replace(/-gz$/, ''));
+  if (known.includes(entry.tag)) {
+    res.statusCode = 304;
+    return res.end();
   }
-  res.setHeader('Content-Encoding','gzip');
-  res.end(bytes);
+  if (gzip) res.setHeader('Content-Encoding', 'gzip');
+  res.end(gzip ? entry.gzip : entry.bytes);
 }

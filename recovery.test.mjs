@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
 import { test } from 'node:test';
 import { recoveryRoutes, codeMinutes, maxAttempts, maxCodesPerDay, resendSeconds } from './src/routes/recovery.mjs';
-import { clientAddress } from './src/http.mjs';
+import { authLimits, clientAddress, limitAuth, limitInvitations } from './src/http.mjs';
 import { createDelivery } from './src/delivery.mjs';
 import { openDatabase } from './src/db.mjs';
 
@@ -242,4 +242,33 @@ test('website verification and reset codes work through the Resend adapter', asy
   const resetCode = codeFor(1, 'Reset your GharSahyogi password');
   assert.equal((await call('password/reset', {email, code:resetCode, newPassword:password + '-new'})).status, 200);
   assert.equal(messages.length, 2);
+});
+
+test('people sharing one address can sign in while each account stays tightly limited', () => {
+  const from = address => ({socket:{remoteAddress:address}, headers:{}});
+  const tooMany = {status:429};
+  for (let i = 0; i < 60; i++) limitAuth(from('192.0.2.1'), `person${i}@example.test`);
+
+  // One account: ten tries, however the email is typed. Other accounts and addresses are unaffected.
+  for (let i = 0; i < authLimits.account; i++) limitAuth(from('192.0.2.2'), 'target@example.test');
+  assert.throws(() => limitAuth(from('192.0.2.2'), ' Target@Example.test '), tooMany);
+  limitAuth(from('192.0.2.2'), 'other@example.test');
+  limitAuth(from('192.0.2.3'), 'target@example.test');
+
+  // One address trying many accounts still stops.
+  for (let i = 0; i < authLimits.address; i++) limitAuth(from('192.0.2.4'), `spray${i}@example.test`);
+  assert.throws(() => limitAuth(from('192.0.2.4'), 'next@example.test'), tooMany);
+
+  for (let i = 0; i < authLimits.invitation; i++) limitInvitations(from('192.0.2.5'));
+  assert.throws(() => limitInvitations(from('192.0.2.5')), tooMany);
+});
+
+test('the sign-in route limits by email', async () => {
+  const statuses = [];
+  for (let i = 0; i <= authLimits.account; i++) {
+    statuses.push((await call('login', {email:'limited@example.test', password:'wrong-password-123'}, {ip:'192.0.2.50'})).status);
+  }
+  assert.deepEqual([...new Set(statuses.slice(0, -1))], [401]);
+  assert.equal(statuses.at(-1), 429);
+  assert.equal((await call('login', {email:'someone-else@example.test', password:'wrong-password-123'}, {ip:'192.0.2.50'})).status, 401);
 });

@@ -125,11 +125,11 @@ export function familyOverview(data) {
   <div class="family-resources"><a href="/help">Help with your requests</a><a href="/founding-100#step=2">Founding 100 membership</a></div>`;
 }
 
-export function requestView(service, categories, place = preferredArea()) {
+export function requestView(service, categories, place = preferredArea(), times = {}) {
   const presets = ['Weekdays 9am–1pm','Weekdays 4–8pm','Full-day routine','Weekend hours'];
   const fields = category(service, categories) +
     areaFields(place) +
-    availabilityFields() +
+    availabilityFields(times) +
     field('Exact hours and frequency','schedule','','text','required maxlength="180" placeholder="Example: Weekdays, 3–7 pm"') +
     `<div class="schedule-chips" aria-label="Add a schedule suggestion">${presets.map(schedule =>
       `<button class="btn btn-secondary" type="button" data-schedule="${schedule}">${schedule}</button>`).join('')}</div>` +

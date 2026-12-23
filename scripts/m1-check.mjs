@@ -62,7 +62,10 @@ try {
       await page.locator('[data-catalogue-search] input').fill('not-a-service');
       await page.getByText('No services match your search.').waitFor();
       await page.evaluate(() => window.sameDocument = true);
-      await page.click('.service-island a[href="/services/cooking"]');
+      const tabs = page.locator('.service-island');
+      assert.equal(await tabs.isVisible(), width < 1000);
+      // The tab bar is for small screens; its links still navigate in place.
+      await tabs.locator('a[href="/services/cooking"]').evaluate(link => link.click());
       await page.waitForSelector('#care-guidelines');
       assert.equal(await page.evaluate(() => document.querySelector('link[rel=canonical]').href),'https://gharsahyogi.in/services/cooking');
       await page.goBack();
@@ -133,9 +136,26 @@ try {
       await page.close();
       const firstVisit = await browser.newPage({viewport:{width,height:960}});
       await firstVisit.goto(base);
-      await firstVisit.waitForSelector('#location-dialog[open]',{timeout:6000});
-      await firstVisit.keyboard.press('Escape');
-      await firstVisit.waitForSelector('#location-dialog',{state:'hidden',timeout:6000});
+      // First visit: no dialog in the way, and a planned week survives registration.
+      await firstVisit.waitForSelector('#nav [data-open-request]',{state:'attached'});
+      assert.equal(await firstVisit.locator('#location-dialog[open]').count(),0);
+      await firstVisit.locator('.planner-services label').filter({hasText:'Nanny'}).click();
+      await firstVisit.locator('[data-day=mon]').click();
+      await firstVisit.locator('[data-day=sun]').click();
+      await firstVisit.locator('.planner-times label').filter({hasText:'Morning'}).click();
+      assert.equal(await firstVisit.textContent('[data-plan-summary]'),
+        'Nanny services on Tuesdays, Wednesdays, Thursdays, Fridays and Sundays, in the morning and in the evening.');
+      await firstVisit.locator('[data-planner] [type=submit]').click();
+      await firstVisit.fill('#auth-dialog [name=name]','Planner');
+      await firstVisit.fill('#auth-dialog [name=email]',`planner${width}@example.test`);
+      await firstVisit.fill('#auth-dialog [name=password]','local-planner-test');
+      await firstVisit.check('#auth-dialog [type=checkbox]');
+      await firstVisit.click('#auth-dialog button[type=submit]');
+      const request = firstVisit.locator('#customer-request');
+      await request.waitFor();
+      assert.equal(await request.locator('[name=category]').inputValue(),'Nanny services');
+      assert.deepEqual(await request.locator('[data-multi]:checked').evaluateAll(inputs => inputs.map(i => i.value)),
+        ['tue','wed','thu','fri','sun','morning','evening']);
       await firstVisit.close();
     }
     await writeFile(out + '/results.json',JSON.stringify(results,null,2));

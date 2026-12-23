@@ -18,6 +18,8 @@ export function accountRoutes({ get, all, run, audit, transaction }) {
     closeVisits({get,all,run}, account, true);
     run(`UPDATE users SET email=?, name='Deleted account', password=?, email_verified_at=NULL, deleted_at=? WHERE id=?`,
       `deleted-${id}@deleted.invalid`, password, new Date().toISOString(), id);
+    run("UPDATE support_messages SET message='Removed after account deletion' WHERE author_id=? OR request_id IN (SELECT id FROM support_requests WHERE reporter_id=?)",id,id);
+    run("UPDATE support_requests SET status='resolved',version=version+1 WHERE reporter_id=?",id);
     run('DELETE FROM professional_time_off WHERE professional_id=?', id);
     run('DELETE FROM family_profiles WHERE user_id=?', id);
     run('DELETE FROM sessions WHERE user_id=?', id);
@@ -94,7 +96,7 @@ export function accountRoutes({ get, all, run, audit, transaction }) {
 
     'POST /api/account/password': async ({ req, body, user, session }) => {
       signedIn(user);
-      limitAuth(req);
+      limitAuth(req, user.id);
       const account = get('SELECT password FROM users WHERE id=?', user.id);
       const current = typeof body.currentPassword === 'string' ? body.currentPassword : '';
       const next = typeof body.newPassword === 'string' ? body.newPassword : '';
@@ -139,7 +141,7 @@ export function accountRoutes({ get, all, run, audit, transaction }) {
 
     'POST /api/account/delete': async ({ req, res, body, user }) => {
       signedIn(user);
-      limitAuth(req);
+      limitAuth(req, user.id);
       if (user.role === 'admin') fail(403, 'Administrator accounts cannot be deleted here.');
       if (body.confirm !== 'DELETE') fail(400, 'Type DELETE to confirm.');
       const account = get('SELECT id, role, password FROM users WHERE id=?', user.id);
