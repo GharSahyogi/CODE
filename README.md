@@ -4,7 +4,7 @@ See [PRODUCT_PLAN.md](PRODUCT_PLAN.md) for the web, Android and iOS launch roadm
 
 GharSahyogi is an early-stage family-support platform concept for babysitting, nanny services, cooking and non-medical elderly care. The current local demo supports consent-based professional profiles, family requests and team-reviewed manual introductions. A locality-level pilot is still being explored; no customer traction, completed placements or AI integration is established.
 
-The product scope excludes maid and housekeeping services. Elderly care in this demo is non-medical. Profile approval records internal review only. Identity and background checks are outside the current workflow.
+The product scope excludes maid and housekeeping services. Elderly care in this demo is non-medical. A professional can only be approved after the team records four checks (see Checks on professionals).
 
 ## Run locally
 
@@ -59,6 +59,18 @@ This app can run as a small single-instance demo. The SQLite database must live 
 
 Do not enter real family or professional records into a public demo. Email verification is available but optional. The app has no public access gate or safeguarding workflow yet. Private support messages exist, but no response time or escalation policy is defined. Back up the volume before using any non-disposable records.
 
+## Checks on professionals
+
+Before approving a professional, an administrator records four checks under Professionals: photo ID, home address, two references and police verification. The team carries the checks out; the site records the type of document, the date and who checked it. It never stores ID numbers or copies.
+
+- Approval and connecting a family are both blocked until every check is passed and current.
+- Police verification expires a year after its issue date. The Renewal due filter shows anything expiring within 30 days.
+- Every hour and at startup, approved professionals with missing or expired checks are paused and told what is needed. Confirmed visits stay booked.
+- Reporting a problem removes approval, withdraws open introductions and cancels upcoming visits.
+- A professional who changes their account name must show their photo ID and police document again.
+
+The list lives in `public/checks.js`. The public pages describe these checks as done before every introduction, so only record a check that was really carried out.
+
 ## Error alerts
 
 Set `ALERT_EMAIL` to the address that should hear about problems. The server emails it when a request fails unexpectedly, a daily backup fails, update emails are given up, startup fails or the process crashes. The same problem is sent at most once an hour, with no more than ten alerts an hour in total. Alerts leave out request contents, and emails, tokens and long numbers are removed from the error text.
@@ -91,7 +103,7 @@ To roll back a release that changed the database, deploy the previous release wi
 3. Sign in as the administrator, review the profile and request an introduction.
 4. Sign in as the professional and accept or decline. If accepted, the family chooses whether to continue; the administrator can mark the introduction connected only after both sides agree.
 
-The administrator dashboard lets the team search family requests by service, locality or family details, filter by workflow status, and review recent profile, request, review and introduction actions. Internal profile review is not identity verification or a background check.
+The administrator dashboard lets the team search family requests by service, locality or family details, filter by workflow status, and review recent profile, request, review and introduction actions. The checks each professional must pass are recorded there too.
 
 Run the existing workflow checks with `npm test`.
 
@@ -99,6 +111,6 @@ Run the existing workflow checks with `npm test`.
 
 - Matches require the same service and locality text, compared case-insensitively with repeated whitespace collapsed. No approximate or map-based location matching is used. The administrator reviews schedule, duties, skills and charges manually.
 - Family requests capture days, hours and frequency, plus service-specific duties or preferences. Professionals describe their skills, duties, languages and availability.
-- No identity or background checks, clinical care, AI matching or production deployment are included.
+- No clinical care, AI matching or production deployment are included.
 - The first locality, first launch category, safeguarding process and pricing model remain open decisions.
 - Do not present proposed pilot targets as completed outcomes.

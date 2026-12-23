@@ -1,6 +1,7 @@
 import {supportRoutes} from './support.mjs';
 import {replacementRoutes} from './replacements.mjs';
 import { timeOffRoutes } from './time-off.mjs';
+import { checkRoutes } from './checks.mjs';
 import { visitRoutes } from './routes/visits.mjs';
 import { fail, jsonBody, limitInvitations } from './http.mjs';
 import { authenticate } from './auth.mjs';
@@ -20,7 +21,7 @@ import { operationsRoutes } from './routes/operations.mjs';
 // { req, res, body, user, session, mobileAuth }. A POST handler that returns
 // nothing responds with { ok: true }.
 export const routeModules = [catalogRoutes, accountRoutes, authRoutes, dashboardRoutes, directoryRoutes,
-  requirementRoutes, professionalRoutes, introductionRoutes, recoveryRoutes, notificationRoutes, operationsRoutes, visitRoutes, timeOffRoutes, replacementRoutes, supportRoutes];
+  requirementRoutes, professionalRoutes, introductionRoutes, recoveryRoutes, notificationRoutes, operationsRoutes, visitRoutes, timeOffRoutes, replacementRoutes, supportRoutes, checkRoutes];
 
 export function createApi(deps) {
   const routes = new Map();

@@ -43,7 +43,8 @@ const messages = {
   introduction_connected: 'Your introduction is now connected.',
   request_cancelled: 'A family cancelled a request you were introduced to.',
   introduction_withdrawn: 'An introduction was withdrawn. Our team will look for another professional.',
-  profile_approved: 'Our team approved your profile.'
+  profile_approved: 'Our team approved your profile.',
+  checks_needed: 'Our team needs to complete your checks before arranging more introductions. Open your dashboard to see what is needed.'
 };
 export const notificationKinds = Object.keys(messages);
 export const notificationMessage = kind => messages[kind] ?? 'You have an update.';

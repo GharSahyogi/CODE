@@ -1,3 +1,4 @@
+import { passChecks } from './scripts/pass-checks.mjs';
 import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
 import { test } from 'node:test';
@@ -57,6 +58,7 @@ test('administrators page, filter and search queues on the server', async () => 
   assert.deepEqual([pending.matching.candidates.length, pending.matching.pending], [0, 1]);
   assert.deepEqual((await queue({queue:'professionals', filter:'pending'})).total, 1);
   const proId = (await queue({queue:'professionals'})).items[0].user_id;
+  await passChecks((path, body) => call(path, body, admin), proId);
   await call('admin/review', {id:proId, approved:true}, admin);
   assert.equal((await queue({queue:'professionals', filter:'pending'})).total, 0);
   const ready = (await queue({queue:'requests'})).items;

@@ -1,3 +1,4 @@
+import { passChecks } from './scripts/pass-checks.mjs';
 import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
 import { test } from 'node:test';
@@ -61,6 +62,7 @@ test('family, professional and administrator complete an introduction with isola
   assert.equal((await request('dashboard',undefined,otherFamily.cookie)).result.requirements.length,0);
   await request('requirements/cancel',{id},otherFamily.cookie,409);
   await request('admin/introduce',{id,professional:professionalId},admin.cookie,409);
+  await passChecks((path, body) => request(path, body, admin.cookie), professionalId);
   await request('admin/review',{id:professionalId,approved:true},admin.cookie);
   const search = {category:'Cooking',locality:'  TEST   locality ',offset:0};
   await request('directory/search',search,undefined,401);
@@ -68,10 +70,12 @@ test('family, professional and administrator complete an introduction with isola
   assert.equal((await request('directory/search',search,family.cookie)).result.total,0);
   await request('profile',{...profile,directoryConsent:true},professional.cookie);
   assert.equal((await request('directory/search',search,family.cookie)).result.total,0);
+  await passChecks((path, body) => request(path, body, admin.cookie), professionalId);
   await request('admin/review',{id:professionalId,approved:true},admin.cookie);
   const listed = (await request('directory/search',search,family.cookie)).result;
   assert.equal(listed.total,1);
-  assert.deepEqual(Object.keys(listed.professionals[0]).sort(),['id','name','category','city','locality','localities','experience','skills','availability','days','periods'].sort());
+  assert.deepEqual(Object.keys(listed.professionals[0]).sort(),['id','name','category','city','locality','localities','experience','skills','availability','days','periods','checks'].sort());
+  assert.deepEqual(Object.keys(listed.professionals[0].checks[0]),['kind','checked_at']);
   assert.equal((await request('directory/search',{...search,locality:'elsewhere'},family.cookie)).result.total,0);
   assert.equal((await request('directory/search',{...search,locality:'test'},family.cookie)).result.total,0);
   assert.equal((await request('directory/search',{...search,locality:''},family.cookie)).result.total,1);
@@ -149,6 +153,7 @@ test('family, professional and administrator complete an introduction with isola
   await request('dashboard',undefined,replacement.cookie);
   await request('account/name',{name:'Anonymous'},undefined,401);
   await request('profile',{...profile,directoryConsent:false},professional.cookie);
+  await passChecks((path, body) => request(path, body, admin.cookie), professionalId);
   await request('admin/review',{id:professionalId,approved:true},admin.cookie);
   assert.equal((await request('directory/search',search,replacement.cookie)).result.total,0);
 });

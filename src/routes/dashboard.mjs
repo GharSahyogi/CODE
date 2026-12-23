@@ -1,6 +1,7 @@
 import {supportList} from '../support.mjs';
 import {replacementList} from '../replacements.mjs';
 import { timeOffList } from '../time-off.mjs';
+import { checkRecords, publicChecks } from '../checks.mjs';
 import { schedule } from './visits.mjs';
 import { requireRole } from '../auth.mjs';
 import { integer } from '../validation.mjs';
@@ -9,6 +10,18 @@ import { adminCounts } from './operations.mjs';
 import { decoded, withAreas } from '../areas.mjs';
 
 export function dashboardRoutes({ db, get, all, founding }) {
+  // Families see completed checks once the professional has agreed to the introduction.
+  function withChecks(items) {
+    const shared = items.filter(item => ['accepted','family_accepted','connected'].includes(item.status));
+    const done = publicChecks(all, shared.map(item => item.professional_id));
+    for (const item of shared) item.checks = done.get(item.professional_id);
+    return items;
+  }
+  function ownProfile(id) {
+    const profile = withAreas(db, all('SELECT * FROM professionals WHERE user_id=?', id))[0];
+    if (!profile) return null;
+    return {...profile, checks: checkRecords(all, [id]).get(id).map(({kind,outcome,checked_at,expires_at}) => ({kind,outcome,checked_at,expires_at}))};
+  }
   const decorate = rows => rows.map(row => ({...row, ...decoded(row)}));
   return {
     'POST /api/admin/activity': ({ user, body }) => {
@@ -28,11 +41,11 @@ export function dashboardRoutes({ db, get, all, founding }) {
       if (user.role === 'family') return {
         support:supportList({all},user), replacements:replacementList(all,user), visits,
         requirements: decorate(all(requirements + ' WHERE r.family_id=? ORDER BY r.id DESC', user.id)),
-        enquiries: all(enquiries + ' WHERE r.family_id=? ORDER BY e.id DESC', user.id)
+        enquiries: withChecks(all(enquiries + ' WHERE r.family_id=? ORDER BY e.id DESC', user.id))
       };
       if (user.role === 'professional') return {
         support:supportList({all},user), replacements:replacementList(all,user), visits, timeOff:timeOffList(all,user),
-        profile: withAreas(db, all('SELECT * FROM professionals WHERE user_id=?', user.id))[0] || null,
+        profile: ownProfile(user.id),
         enquiries: all(enquiries + " WHERE e.professional_id=? AND e.status NOT IN ('cancelled') ORDER BY e.id DESC", user.id)
       };
       // Queues are paged through POST /api/admin/queue (src/routes/operations.mjs).

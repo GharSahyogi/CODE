@@ -1722,7 +1722,7 @@
         "tags": [
           "Administration"
         ],
-        "summary": "Approve or unapprove a profile (unapproving withdraws open introductions)",
+        "summary": "Approve or unapprove a profile (approval needs every check; unapproving withdraws open introductions)",
         "x-role": "admin",
         "requestBody": {
           "required": true,
@@ -1767,6 +1767,9 @@
           },
           "404": {
             "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
           }
         }
       }
@@ -2538,7 +2541,7 @@
                   },
                   "filter": {
                     "type": "string",
-                    "description": "requests: all, open, needs, requested, accepted, family_accepted, connected, closed. professionals: all, pending, reviewed, paused. introductions: all, ready."
+                    "description": "requests: all, open, needs, requested, accepted, family_accepted, connected, closed. professionals: all, pending, reviewed, paused, renew. introductions: all, ready."
                   },
                   "search": {
                     "type": "string",
@@ -3469,6 +3472,83 @@
           }
         }
       }
+    },
+    "/admin/check": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Record the result of one identity or background check",
+        "x-role": "admin",
+        "description": "A problem removes approval, withdraws open introductions and cancels upcoming visits. ID numbers and document copies are never accepted.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "integer"
+                  },
+                  "kind": {
+                    "enum": [
+                      "identity",
+                      "address",
+                      "references",
+                      "police"
+                    ]
+                  },
+                  "outcome": {
+                    "enum": [
+                      "passed",
+                      "problem"
+                    ]
+                  },
+                  "method": {
+                    "type": "string",
+                    "description": "Required when passed. One of the methods listed in public/checks.js."
+                  },
+                  "issued": {
+                    "type": "string",
+                    "format": "date",
+                    "description": "Issue date, required for a passed police check. It expires after 365 days."
+                  }
+                },
+                "required": [
+                  "id",
+                  "kind",
+                  "outcome"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3857,6 +3937,25 @@
           },
           "availability": {
             "type": "string"
+          },
+          "checks": {
+            "type": "array",
+            "description": "Checks completed by the team",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "checked_at": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "kind",
+                "checked_at"
+              ]
+            }
           }
         }
       },

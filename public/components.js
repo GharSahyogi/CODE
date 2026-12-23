@@ -1,4 +1,5 @@
 import { rateUnits } from './services.js';
+import { checks } from './checks.js';
 import { cities, weekdays, dayParts, areaText, availabilityText } from './areas.js';
 
 export const escape = value => String(value ?? '').replace(/[&<>"']/g, character => ({
@@ -67,6 +68,16 @@ export function scheduleText(request) {
 
 export const area = item => escape(areaText(item));
 export const availability = item => escape(availabilityText(item));
+
+const checkDate = new Intl.DateTimeFormat('en-IN', {day:'numeric', month:'short', year:'numeric', timeZone:'Asia/Kolkata'});
+export const dateText = time => checkDate.format(time);
+
+// Completed checks as families see them.
+export function checksDone(records) {
+  if (!records?.length) return '';
+  return `<ul class="checks-done" aria-label="Checks by our team">${records.map(record =>
+    `<li>${escape(checks.find(check => check.id === record.kind)?.done ?? record.kind)} <span>${dateText(record.checked_at)}</span></li>`).join('')}</ul>`;
+}
 
 let listCount = 0;
 export function areaFields({city = '', locality = ''} = {}, {multiple = false, required = true} = {}) {

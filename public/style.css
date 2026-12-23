@@ -1010,3 +1010,14 @@ dialog::backdrop { background: rgb(20 21 20 / 45%); backdrop-filter: blur(4px); 
 [data-queue-list] { display: grid; gap: 12px; }
 :is(.row, .family-current, .request-entry) p + p { margin-top: 0; }
 .service-compare { margin-top: 10px; }
+.check-list { display: grid; gap: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.check-list > li { padding-block: 12px; border-bottom: 1px solid var(--line); }
+.check-list p { max-width: 68ch; color: var(--muted); }
+.check-list summary { padding-block: 10px; font-weight: 600; }
+.check-list form { max-width: 480px; margin-bottom: 12px; }
+.status[data-check="needed"] { background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+.status[data-check="passed"] { background: var(--forest); color: #fff; }
+.status[data-check="problem"], .status[data-check="expired"] { background: #fdeceb; color: #9c2018; }
+.checks-done { display: grid; gap: 4px; padding: 0; list-style: none; }
+.checks-done li::before { content: "✓"; content: "✓" / ""; margin-right: 8px; color: var(--forest); font-weight: 700; }
+.checks-done span { color: var(--muted); white-space: nowrap; }

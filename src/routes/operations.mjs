@@ -5,6 +5,7 @@
 import { areaMatches, availabilityOverlaps, areaText } from '../../public/areas.js';
 import { fail } from '../http.mjs';
 import { requireRole } from '../auth.mjs';
+import { checkRecords } from '../checks.mjs';
 import { decoded, withAreas } from '../areas.mjs';
 import { integer } from '../validation.mjs';
 
@@ -20,7 +21,9 @@ const requestFilters = {
   connected: "r.status='connected'",
   closed: "r.status IN ('cancelled','declined')"
 };
-const profileFilters = { all: '1=1', pending: 'p.approved=0', reviewed: 'p.approved=1', paused: 'p.visible=0' };
+const profileFilters = { all: '1=1', pending: 'p.approved=0', reviewed: 'p.approved=1', paused: 'p.visible=0',
+  // A check that has expired or will within 30 days.
+  renew: 'EXISTS (SELECT 1 FROM professional_checks c WHERE c.professional_id=p.user_id AND c.expires_at<(unixepoch()+2592000)*1000)' };
 const introductionFilters = { all: '1=1', ready: "e.status='family_accepted'" };
 
 // Case-insensitive substring search across the given columns.
@@ -75,6 +78,8 @@ export function operationsRoutes({ db, get, all }) {
       const from = `FROM professionals p JOIN users u ON u.id=p.user_id WHERE ${profileFilters[filter]} AND ${text.sql}`;
       const total = get(`SELECT count(*) AS total ${from}`, ...text.params).total;
       const items = withAreas(db, all(`SELECT p.*, u.name, u.email ${from} ORDER BY p.user_id DESC LIMIT ? OFFSET ?`, ...text.params, pageSize, offset));
+      const records = checkRecords(all, items.map(item => item.user_id));
+      for (const item of items) item.checks = records.get(item.user_id);
       return { items, total };
     },
     introductions(filter, search, offset) {

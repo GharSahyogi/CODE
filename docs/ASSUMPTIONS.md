@@ -4,7 +4,7 @@
 - Only babysitting, nanny services, cooking and non-medical elderly care are in scope.
 - Nationwide catalogue visibility does not imply staffed availability.
 - Existing introductions and Founding 100 enrollment must keep working.
-- Commercial values remain unset. No prices, reviews, identity verification claims or booking guarantees may be inferred.
+- Commercial values remain unset. No prices, reviews, identity verification claims beyond the checks recorded for each professional, or booking guarantees may be inferred.
 - Photography defaults to neutral placeholders until approved originals or licensed assets are supplied.
 - Milestones advance only after their acceptance criteria pass.
 

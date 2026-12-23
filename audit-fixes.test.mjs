@@ -1,3 +1,4 @@
+import { passChecks } from './scripts/pass-checks.mjs';
 import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
 import { test } from 'node:test';
@@ -43,6 +44,7 @@ test('unapproving a professional withdraws their unfinished introductions', asyn
   await call('requirements', {...service, schedule:'Weekdays', budget:12000, budget_unit:'month', details:''}, family);
   const {professionals, requirements} = (await adminLists(admin));
   const proId = professionals.find(item => item.name === 'pro').user_id;
+  await passChecks((path, body) => call(path, body, admin), proId);
   await call('admin/review', {id:proId, approved:true}, admin);
   await call('admin/introduce', {id:requirements[0].id, professional:proId}, admin);
   const enquiry = (await call('dashboard', undefined, pro.cookie)).result.enquiries[0];
@@ -56,6 +58,7 @@ test('unapproving a professional withdraws their unfinished introductions', asyn
   await call('family/respond', {id:enquiry.id, status:'accepted'}, family, 409);
 
   // The request can be introduced again once a profile is approved.
+  await passChecks((path, body) => call(path, body, admin), proId);
   await call('admin/review', {id:proId, approved:true}, admin);
   await call('admin/introduce', {id:requirements[0].id, professional:proId}, admin);
 });

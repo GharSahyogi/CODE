@@ -1,10 +1,45 @@
 import {supportPanel} from './support.js';
 import { timeOffPanel } from './time-off.js';
+import { checks, checkState, checksLeft } from './checks.js';
 import { offerVisit, visitPanel, replacementPanel } from './visits.js';
-import { escape, rate, rateFields, scheduleText, badge, row, panel, empty, field, category, form, action, area, availability, areaFields, availabilityFields } from './components.js';
+import { escape, rate, rateFields, scheduleText, badge, row, panel, empty, field, category, form, action, area, availability, areaFields, availabilityFields, dateText } from './components.js';
 
 function enquiry(item) {
   return `<h3>${escape(item.category)} · Request #${item.requirement_id}</h3>${badge(item.status)}<p>${area(item)} · ${scheduleText(item)}</p>${availability(item) ? `<p>Requested times: ${availability(item)}</p>` : ''}`;
+}
+
+const checkLabels = {passed:'Done', problem:'Problem found', expired:'Expired', needed:'Needed'};
+const recordOf = (records, check) => records?.find(item => item.kind === check.id);
+
+// What the professional sees: progress, and what to have ready.
+function ownChecks(records) {
+  return `<ul class="check-list">${checks.map(check => {
+    const record = recordOf(records, check);
+    const state = checkState(record);
+    const note = state === 'passed' ? `Checked ${dateText(record.checked_at)}${record.expires_at ? `, renew by ${dateText(record.expires_at)}` : ''}`
+      : state === 'problem' ? 'Write to us in Support so we can sort this out.' : check.bring;
+    return `<li><div class="entry-header"><strong>${check.name}</strong><span class="status" data-check="${state}">${checkLabels[state]}</span></div><p>${escape(note)}</p></li>`;
+  }).join('')}</ul>
+  ${checksLeft(records).length ? '<p class="pilot-note">Our team will contact you to arrange these. Show the originals; we don’t keep copies or ID numbers. Never send documents through Support messages.</p>' : ''}`;
+}
+
+// What the administrator sees and records.
+function reviewChecks(p) {
+  return `<ul class="check-list">${checks.map(check => {
+    const record = recordOf(p.checks, check);
+    const state = checkState(record);
+    const note = record ? `${record.method ? escape(record.method) + '. ' : ''}Recorded by ${escape(record.checked_by)}, ${dateText(record.checked_at)}.${record.expires_at ? ` Valid until ${dateText(record.expires_at)}.` : ''}` : '';
+    const fields = `<input type="hidden" name="id" value="${p.user_id}"><input type="hidden" name="kind" value="${check.id}"><input type="hidden" name="outcome" value="passed">
+      <p>${check.guide}</p>
+      <label>How you checked<select name="method" required><option value="">Choose one</option>${check.methods.map(item => `<option>${item}</option>`).join('')}</select></label>
+      ${check.days ? field('Issue date on the document','issued','','date','required') : ''}`;
+    return `<li><div class="entry-header"><strong>${check.name}</strong><span class="status" data-check="${state}">${checkLabels[state]}</span></div>
+      ${note ? `<p>${note}</p>` : ''}
+      <details><summary>${state === 'needed' ? 'Record' : 'Update'} ${check.name.replace(/^[A-Z](?=[a-z])/, letter => letter.toLowerCase())} check</summary>
+        ${form('admin/check', fields, 'Mark as checked', check.name + ' recorded.')}
+        ${action('Report a problem', 'admin/check', p.user_id, `data-kind="${check.id}" data-confirm="Record a problem with this check? This removes approval, withdraws open introductions and cancels upcoming visits."`, 'danger')}
+      </details></li>`;
+  }).join('')}</ul>`;
 }
 
 export function professionalView(data, categories) {
@@ -19,11 +54,14 @@ export function professionalView(data, categories) {
     `<fieldset><legend>Visibility and consent</legend>
       <label class="check"><input type="checkbox" name="visible" ${p.visible || !data.profile ? 'checked' : ''}> Consider my profile for introductions</label>
       <label class="check"><input type="checkbox" name="directoryConsent" ${p.directory_consent_at ? 'checked' : ''}> Share my reviewed profile with signed-in families in the staff directory.</label>
-      <label class="check"><input type="checkbox" name="consent" required> I consent to GharSahyogi using these details to review my profile and facilitate introductions.</label>
+      <label class="check"><input type="checkbox" name="consent" required> I consent to GharSahyogi using these details to review my profile, carry out identity and background checks, and facilitate introductions.</label>
       <a href="/privacy">Privacy notice</a>
     </fieldset>`;
   const incoming = [...data.enquiries].sort((a, b) => Number(b.status === 'requested') - Number(a.status === 'requested'));
+  const checkPanel = data.profile ? panel('Your checks', ownChecks(p.checks)) : '';
+  const waiting = checksLeft(p.checks).length > 0;
   return `<div class="professional-workspace">
+    ${waiting ? checkPanel : ''}
     ${panel('Incoming introduction requests', incoming.map(item => row(enquiry(item) +
       `<p>Family budget: ${rate(item.budget, item.budget_unit)}</p>` +
       (item.status === 'connected' && p.approved && p.visible && p.category === item.category ? offerVisit(item) : '') +
@@ -31,12 +69,13 @@ export function professionalView(data, categories) {
         ${action('Decline', 'enquiries/respond', item.id, 'data-status="declined" data-confirm="Decline this introduction?"', 'danger')}</div>` : '')
     )).join('') || empty('No introductions have been sent to you.'))}
     ${panel('Profile status', data.profile ? `<dl class="profile-summary">
-      <div><dt>Review</dt><dd>${p.approved ? 'Internal review complete' : 'Pending internal review'}</dd></div>
+      <div><dt>Review</dt><dd>${p.approved ? 'Approved' : checksLeft(p.checks).length ? 'Waiting for checks' : 'Pending team review'}</dd></div>
       <div><dt>Introductions</dt><dd>${p.visible ? 'Open to introductions' : 'Paused'}</dd></div>
       <div><dt>Staff directory</dt><dd>${p.visible && p.approved && p.directory_consent_at ? 'Listed in directory' : 'Hidden'}</dd></div>
     </dl>` : empty('Create a profile so the team can review your experience and availability.'))}
+    ${waiting ? '' : checkPanel}
     <details class="profile-editor" ${data.profile ? '' : 'open'}><summary>${data.profile ? 'Edit profile' : 'Create profile'}</summary>
-      <p class="pilot-note">Saving profile details withdraws open time offers and returns your profile to Pending internal review. Confirmed visits stay on your schedule. Internal review does not verify identity or run background checks.</p>
+      <p class="pilot-note">Saving profile details withdraws open time offers and returns your profile to Pending internal review. Confirmed visits stay on your schedule. Completed checks stay recorded, but changing your account name means showing your ID and police document again.</p>
       ${form('profile', fields, 'Save profile', 'Profile saved for internal review.')}
     </details>
   </div>`;
@@ -47,7 +86,7 @@ const requestFilters = [
   ['all', 'All'], ['needs', 'Needs intro'], ['requested', 'Awaiting pro'], ['accepted', 'Ready for family'],
   ['family_accepted', 'Ready to connect'], ['connected', 'Connected'], ['closed', 'Closed']
 ];
-const profileFilters = [['all', 'All'], ['pending', 'Pending review'], ['reviewed', 'Reviewed'], ['paused', 'Paused']];
+const profileFilters = [['all', 'All'], ['pending', 'Pending review'], ['reviewed', 'Approved'], ['paused', 'Paused'], ['renew', 'Renewal due']];
 const introFilters = [['ready', 'Ready to connect'], ['all', 'All']];
 
 function chips(group, choices, active = 'all') {
@@ -80,8 +119,9 @@ const descriptions = {
   visit_declined:'Visit time declined',
   visit_reschedule_requested:'Family requested a new visit time', replacement_requested:'Replacement requested', replacement_proposed:'Replacement proposed', replacement_accept:'Replacement accepted by professional', replacement_decline:'Replacement declined', replacement_confirmed:'Visit transferred to replacement', replacement_withdrawn:'Replacement withdrawn', visit_started:'Visit start recorded', visit_attendance_confirmed:'Family confirmed visit attendance', support_created:'Support request opened', support_replied:'Support reply added', support_resolved:'Support request resolved', visit_offered:'Visit time offered', visit_confirmed:'Visit confirmed', visit_moved:'Visit rescheduled',
   visit_cancelled:'Visit cancelled', visit_completed:'Visit marked complete', visit_withdrawn:'Visit offer closed',
-  profile_approved: 'Profile marked internally reviewed',
-  profile_unapproved: 'Internal profile review removed',
+  ...Object.fromEntries(checks.flatMap(check => [[`check_${check.id}_passed`, check.name + ' check recorded'], [`check_${check.id}_problem`, check.name + ' problem reported']])),
+  profile_approved: 'Profile approved',
+  profile_unapproved: 'Profile approval removed',
   professional_profile_saved: 'Profile saved',
   requirement_submitted: 'Family request submitted',
   requirement_cancelled: 'Family request cancelled',
@@ -143,10 +183,13 @@ const renderers = {
     ${item.details ? `<p>${escape(item.details)}</p>` : ''}
     ${item.matching ? `<div data-matches="${item.id}">${matching(item)}</div>` : ''}`),
   Professionals: p => row(
-    `<div class="entry-header"><h3>${escape(p.name)}</h3>${badge(p.approved ? 'Internal review complete' : 'Pending internal review')}</div>
+    `<div class="entry-header"><h3 tabindex="-1" data-professional="${p.user_id}">${escape(p.name)}</h3>${badge(p.approved ? 'Approved' : checksLeft(p.checks).length ? 'Checks needed' : 'Ready to approve')}</div>
     <p>${escape(p.category)} · ${area({...p, locality:p.localities.join(', ') || p.locality})} · ${p.experience} years · ${p.visible ? 'Open to introductions' : 'Paused'}</p>
     <p>${escape(p.skills)} · ${availability(p) ? availability(p) + ' · ' : ''}${escape(p.availability)} · ${rate(p.charges, p.charges_unit)}</p>
-    ${action(p.approved ? 'Reopen internal review' : 'Mark internal review complete', 'admin/review', p.user_id, `data-approved="${!p.approved}"`)}`),
+    ${reviewChecks(p)}
+    ${p.approved ? action('Remove approval', 'admin/review', p.user_id, 'data-approved="false" data-confirm="Remove approval? Open introductions and visit offers are withdrawn. Confirmed visits stay booked."')
+      : checksLeft(p.checks).length ? `<p class="muted">Still needed before approval: ${checksLeft(p.checks).map(check => check.name).join(', ')}.</p>`
+      : action('Approve profile', 'admin/review', p.user_id, 'data-approved="true"', 'primary')}`),
   Introductions: item => row(enquiry(item) + `<p>${escape(item.professional_name)}</p>` +
     (item.status === 'family_accepted' ? action('Mark as connected', 'admin/connect', item.id, '', 'primary') : ''))
 };
@@ -201,7 +244,7 @@ export function operationsView(data, state) {
       <div class="operations-counts">${metrics.map(([label, count, section, filter]) =>
         `<button type="button" class="btn btn-secondary" data-operations-section="${section}" data-operation-filter="${filter}"><strong>${count}</strong><span>${label}</span></button>`).join('')}</div>
       ${queuePanel('Requests', 'Family requests', '', 'Search requests', requestFilters, state)}
-      ${queuePanel('Professionals', 'Professional profiles', '<p class="muted">Internal review does not verify identity or run background checks.</p>', 'Search profiles', profileFilters, state)}
+      ${queuePanel('Professionals', 'Professional profiles', '<p class="muted">Families can only be introduced to professionals who have passed every check. Look at original documents. Don’t record ID numbers or keep copies.</p>', 'Search profiles', profileFilters, state)}
       ${queuePanel('Introductions', 'Introductions', '', '', introFilters, state)}
       ${visitPanel(data.visits,'admin')}
       ${replacementPanel(data.replacements,'admin')}

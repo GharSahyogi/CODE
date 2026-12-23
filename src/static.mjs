@@ -9,6 +9,7 @@ const assets = new Map([
   ['/catalogue-view.js', ['catalogue-view.js','text/javascript; charset=utf-8']],
   ['/location.js', ['location.js','text/javascript; charset=utf-8']],
   ['/areas.js', ['areas.js','text/javascript; charset=utf-8']],
+  ['/checks.js', ['checks.js','text/javascript; charset=utf-8']],
   ['/support.js', ['support.js','text/javascript; charset=utf-8']],
   ['/time-off.js', ['time-off.js','text/javascript; charset=utf-8']],
   ['/visits.js', ['visits.js','text/javascript; charset=utf-8']],

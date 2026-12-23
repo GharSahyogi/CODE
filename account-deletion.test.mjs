@@ -1,3 +1,4 @@
+import { passChecks } from './scripts/pass-checks.mjs';
 import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
 import { test } from 'node:test';
@@ -33,6 +34,7 @@ async function introduced(familyName, proName) {
   const data = (await adminLists(admin));
   const proId = data.professionals.find(item => item.name === proName).user_id;
   const requestId = data.requirements.find(item => item.family_name === familyName).id;
+  await passChecks((path, body) => call(path, body, admin), proId);
   await call('admin/review', {id:proId, approved:true}, admin);
   await call('admin/introduce', {id:requestId, professional:proId}, admin);
   const enquiry = (await call('dashboard', undefined, pro)).result.enquiries[0].id;

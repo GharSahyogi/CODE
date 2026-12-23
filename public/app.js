@@ -7,7 +7,7 @@ import { describePlan, planComplete, readPlan } from './planner.js';
 import { createApiClient } from './api-client.js';
 import { services } from './services.js';
 import { foundingAdmin } from './founding-admin.js';
-import { escape, field, form, panel, area, areaFields, formBody } from './components.js';
+import { escape, field, form, panel, area, areaFields, checksDone, formBody } from './components.js';
 import { findServices, serviceDirectory, serviceIcon, servicePage, serviceUrl } from './catalogue-view.js';
 import { localityPreference, preferredArea, setupLocation } from './location.js';
 import { familyActivity, familyNavigation, familyOverview, requestView } from './family-view.js';
@@ -41,6 +41,11 @@ async function loadQueue() {
     const count = main.querySelector(`[data-operations-panel="${name}"] [data-queue-count]`);
     if (count) count.textContent = error.message;
   }
+}
+// Reloads the queue in place so the reviewer can carry on with the same person.
+async function showProfessional(id) {
+  await loadQueue();
+  main.querySelector(`[data-professional="${Number(id)}"]`)?.focus();
 }
 let queueSearchTimer;
 let user;
@@ -425,7 +430,7 @@ async function directory(reset = true) {
         ${areaFields(directoryQuery,{required:false})}
         <button class="btn btn-primary">Find professionals</button><button type="button" class="btn btn-ghost" data-action="directory-clear">Clear filters</button>
       </div>
-      <p class="muted">Choose a city to see everyone there, or add a locality to see professionals who serve it. Profiles are shared with consent and reviewed by our team. Identity and background checks are separate.</p>
+      <p class="muted">Choose a city to see everyone there, or add a locality to see professionals who serve it. Profiles are shared with consent and approved by our team after checks on their ID, address, references and police verification. Meet in person before work begins.</p>
       </form>
       <p role="status" data-directory-count></p><div class="directory-grid" data-directory-results></div>
       <div class="actions directory-pagination"><button class="btn btn-secondary" data-action="directory-prev" hidden>Previous</button><button class="btn btn-secondary" data-action="directory-next" hidden>Next</button></div>`);
@@ -448,6 +453,7 @@ async function directory(reset = true) {
     results.innerHTML = data.professionals.map(p => `<article class="directory-card">
       <h2>${escape(p.name)}</h2><p>${escape(p.category)} · ${area({...p,locality:p.localities.join(', ') || p.locality})} · ${p.experience} years of experience</p>
       <p>${escape(p.skills)}</p><p><strong>Availability shared by professional:</strong> ${escape(p.availability)}</p>
+      ${checksDone(p.checks)}
       <button class="btn btn-secondary" data-action="directory-request" data-category="${escape(p.category)}" data-city="${escape(p.city || '')}" data-locality="${escape(directoryQuery.locality || (p.city ? p.localities[0] : p.locality) || '')}">Request support in this area</button>
       </article>`).join('') || `<div class="directory-empty"><p>Try another area or send a request so our team can help you look.</p>
       <button class="btn btn-secondary" data-action="directory-request" data-category="${escape(directoryQuery.category)}" data-city="${escape(directoryQuery.city)}" data-locality="${escape(directoryQuery.locality)}">Request care</button></div>`;
@@ -647,6 +653,10 @@ document.addEventListener('click', async event => {
         ...(ids ? {scope:'remaining',ids:ids.split(',').map(Number)} : {})});
       await dashboard(main.querySelector('.family-activity') ? 'family-activity' : 'dashboard');
       notify(path === 'visits/request-reschedule' ? 'New time requested. Your current visit stays booked.' : 'Visit schedule updated.','success');
+    } else if (path === 'admin/check') {
+      await api(path,{id,kind:button.dataset.kind,outcome:'problem'});
+      await showProfessional(id);
+      notify('Problem recorded. Approval has been removed.','success');
     } else if (path) {
       await api(path,{id,status,approved:approved === 'true'});
       await dashboard(main.querySelector('.family-activity') ? 'family-activity' : 'dashboard');
@@ -744,6 +754,7 @@ document.addEventListener('submit',async event => {
       body.offered = JSON.parse(body.offered);
     }
     await api(path,body);
+    if (path === 'admin/check') { await showProfessional(body.id); notify(element.dataset.message,'success'); return; }
     if (path.startsWith('password/')) {
       const dialog = document.querySelector('#auth-dialog');
       if (path === 'password/forgot') recoverPassword(dialog,body.email,true);
