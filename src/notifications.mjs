@@ -83,7 +83,7 @@ export function notifier({ get, all, run }) {
 
 // Sends queued notification emails that are due. Each row is claimed before the
 // network call so an overlapping run cannot send it twice.
-export async function sendDueEmails({ get, all, run }, delivery, { now = Date.now, origin = 'https://gharsahyogi.in', limit = 20 } = {}) {
+export async function sendDueEmails({ get, all, run }, delivery, { now = Date.now, origin = 'https://gharsahyogi.in', limit = 20, onGiveUp = () => {} } = {}) {
   const due = all(`SELECT id FROM email_outbox
     WHERE sent_at IS NULL AND failed_at IS NULL AND next_attempt_at<=? ORDER BY id LIMIT ?`, now(), limit);
   let sent = 0;
@@ -124,6 +124,7 @@ export async function sendDueEmails({ get, all, run }, delivery, { now = Date.no
       // One first try plus one retry per retryMinutes entry, then give up.
       if (attempts > retryMinutes.length) {
         run('UPDATE email_outbox SET attempts=?, failed_at=?, last_error=? WHERE id=?', attempts, now(), message, item.id);
+        onGiveUp(error);
       } else {
         run('UPDATE email_outbox SET attempts=?, next_attempt_at=?, last_error=? WHERE id=?', attempts, now() + retryMinutes[attempts - 1] * 60_000, message, item.id);
       }

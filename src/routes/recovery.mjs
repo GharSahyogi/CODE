@@ -14,7 +14,7 @@ export const maxCodesPerDay = 8;
 const day = 86_400_000;
 const invalidCode = 'That code is incorrect or has expired. Request a new code.';
 
-export function recoveryRoutes({get, run, transaction, audit, delivery, limit = limitAuth, now = Date.now}) {
+export function recoveryRoutes({get, run, transaction, audit, delivery, limit = limitAuth, now = Date.now, report = (error, where) => console.error(where, error)}) {
   const hashCode = (purpose, userId, code) => digest(`${purpose}:${userId}:${code}`);
   // In memory: SQLite already limits the service to one instance (PRODUCT_PLAN.md).
   const sends = new Map();
@@ -86,7 +86,7 @@ export function recoveryRoutes({get, run, transaction, audit, delivery, limit = 
       const account = get('SELECT id,email FROM users WHERE email=? AND deleted_at IS NULL', readEmail(body));
       if (account) {
         // Do not reveal account existence through the provider's response time.
-        void issue(account, 'password_reset').catch(error => console.error('Password reset delivery failed.', error.message));
+        void issue(account, 'password_reset').catch(error => report(error, 'password reset email'));
       }
       return {ok:true};
     },
@@ -118,7 +118,7 @@ export function recoveryRoutes({get, run, transaction, audit, delivery, limit = 
         if (issued === 'capped') fail(429, 'You have requested too many codes today. Try again tomorrow.');
       } catch (error) {
         if (error.status) throw error;
-        console.error('Email verification delivery failed.', error);
+        void report(error, 'email verification code');
         fail(503, 'We could not send a code right now. Please try again later.');
       }
       return {ok:true};
