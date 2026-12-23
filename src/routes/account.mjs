@@ -21,6 +21,7 @@ export function accountRoutes({ get, all, run, audit, transaction }) {
     run("UPDATE support_messages SET message='Removed after account deletion' WHERE author_id=? OR request_id IN (SELECT id FROM support_requests WHERE reporter_id=?)",id,id);
     run("UPDATE support_requests SET status='resolved',version=version+1 WHERE reporter_id=?",id);
     run('DELETE FROM professional_time_off WHERE professional_id=?', id);
+    run('DELETE FROM professional_checks WHERE professional_id=?', id);
     run('DELETE FROM family_profiles WHERE user_id=?', id);
     run('DELETE FROM sessions WHERE user_id=?', id);
     run('DELETE FROM verification_codes WHERE user_id=?', id);
@@ -88,7 +89,15 @@ export function accountRoutes({ get, all, run, audit, transaction }) {
       signedIn(user);
       const name = field(body, 'name', 80);
       transaction(() => {
+        const renamed = get('SELECT name FROM users WHERE id=?', user.id).name !== name;
         run('UPDATE users SET name=? WHERE id=?', name, user.id);
+        // These documents were matched to the old name, so the team must see them again.
+        if (renamed && user.role === 'professional' &&
+            run("DELETE FROM professional_checks WHERE professional_id=? AND kind IN ('identity','police') AND outcome='passed'", user.id).changes) {
+          run('UPDATE professionals SET approved=0 WHERE user_id=?', user.id);
+          closeVisits({get,all,run}, user);
+          notices.notify(user.id, 'checks_needed', user.id);
+        }
         audit(user.id, 'account_name_updated', user.id);
       });
       return { ok: true };

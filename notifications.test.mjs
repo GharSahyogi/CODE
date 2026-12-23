@@ -1,3 +1,4 @@
+import { passChecks } from './scripts/pass-checks.mjs';
 import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
 import { test } from 'node:test';
@@ -43,7 +44,9 @@ test('each step of an introduction notifies the people it affects', async () => 
   assert.deepEqual(await kinds(admin), ['requirement_submitted']);
   const {professionals, requirements} = (await adminLists(admin));
   const proId = professionals[0].user_id;
+  await passChecks((path, body) => call(path, body, admin), proId);
   await call('admin/review', {id:proId, approved:true}, admin);
+  await passChecks((path, body) => call(path, body, admin), proId);
   await call('admin/review', {id:proId, approved:true}, admin);
   assert.deepEqual(await kinds(pro), ['profile_approved'], 'approving twice notifies once');
 
@@ -81,6 +84,7 @@ test('cancelled requests and withdrawn introductions are announced', async () =>
   const {professionals, requirements} = (await adminLists(admin));
   const proId = professionals.find(item => item.name === 'pro2').user_id;
   const [second, first] = requirements.filter(item => item.family_name === 'family2').map(item => item.id);
+  await passChecks((path, body) => call(path, body, admin), proId);
   await call('admin/review', {id:proId, approved:true}, admin);
   await call('admin/introduce', {id:first, professional:proId}, admin);
   await call('requirements/cancel', {id:first}, family);

@@ -3,7 +3,7 @@
 - Launch cities, localities and actual employee coverage.
 - Approved prices, subscription hours, frequency, duration and inclusions.
 - Cancellation, replacement, refunds and entitlement rules.
-- Identity/background verification criteria and actual completed checks.
+- Founder sign-off on the four required checks (`public/checks.js`), who carries them out and how disputes are handled.
 - Staff salary and payroll rules.
 - Payment provider remains open. Decided 2026-12-13: the pilot keeps verification codes, password reset and update emails on email through Resend; SMS is deferred, with no provider chosen.
 - Privacy and terms approval, retention periods and support ownership.

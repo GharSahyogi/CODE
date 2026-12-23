@@ -237,6 +237,15 @@ export const migrations = [
         CREATE INDEX enquiries_requirement ON enquiries(requirement_id, id);
         CREATE INDEX sessions_expiry ON sessions(expires);`);
     }
+  }, {
+    name:'professional identity and background checks',
+    up(db) {
+      db.exec(`CREATE TABLE professional_checks(
+        professional_id INTEGER NOT NULL REFERENCES users(id), kind TEXT NOT NULL,
+        outcome TEXT NOT NULL CHECK(outcome IN ('passed','problem')), method TEXT NOT NULL,
+        checked_at INTEGER NOT NULL, expires_at INTEGER, checked_by INTEGER NOT NULL REFERENCES users(id),
+        PRIMARY KEY(professional_id, kind));`);
+    }
   }
 ];
 

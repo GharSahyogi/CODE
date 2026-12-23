@@ -228,3 +228,7 @@ body:has(.care-home) #toggle-menu { margin-left: auto; }
   .care-steps li > * { grid-column: 2; }
   .care-work .care-wrap { flex-direction: column; align-items: flex-start; }
 }
+@media (min-width: 1001px) {
+  .care-review { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .care-review h2 { grid-column: 1 / -1; }
+}

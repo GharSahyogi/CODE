@@ -115,7 +115,7 @@ export function servicePage(service) {
       <section id="care-trust" class="care-trust-panel" aria-labelledby="care-trust-title">
         <h2 id="care-trust-title">What you can expect from us</h2>
         <dl>
-          <div><dt>Team review</dt><dd>We review professional profiles internally. That review does not verify identity or include background checks.</dd></div>
+          <div><dt>Team review</dt><dd>Before an introduction, our team sees the professional’s original photo ID, confirms their address, contacts two references and sees a police verification document. Checks can’t guarantee how someone will behave, so meet in person before work begins.</dd></div>
           <div><dt>Your choice to connect</dt><dd>Our team reviews your needs and checks availability. An introduction moves forward after both sides agree.</dd></div>
           <div><dt>Request fees and cancellation</dt><dd>Submitting a request is free. You can cancel it in Activity before you’re connected. Paid bookings and subscriptions are not open yet.</dd></div>
           <div><dt>Privacy</dt><dd>Share your locality, schedule and duties in the request. Keep exact addresses and sensitive details for a later conversation through an agreed channel.</dd></div>

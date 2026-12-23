@@ -1,10 +1,12 @@
 import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
+import {passChecks} from './pass-checks.mjs';
 import {openDatabase} from '../src/db.mjs';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {chromium} from 'playwright';
+import axe from 'axe-core';
 
 const testDirectory=mkdtempSync(join(tmpdir(),'gs-visits-'));
 const testDatabase=join(testDirectory,'visits.sqlite');
@@ -32,6 +34,11 @@ try {
     await post(role==='admin'?'login':'register',{name,role,email:name+'@example.test',password});
     return {page,post};
   }
+  async function accessible(page) {
+    await page.evaluate(axe.source);
+    const found = await page.evaluate(async () => (await window.axe.run()).violations.map(v => v.id + ': ' + v.nodes.map(n => n.target).join(' | ')));
+    assert.deepEqual(found, [], page.url());
+  }
   const admin = await session('admin','admin',1440);
   const pro = await session('helper','professional',390);
   const family = await session('home','family',360);
@@ -41,10 +48,33 @@ try {
   await family.post('requirements',{...service,schedule:'Daily',budget:100,budget_unit:'visit',duration_minutes:60,details:''});
   const professional = (await admin.post('admin/queue',{queue:'professionals'})).items[0].user_id;
   const id = (await admin.post('admin/queue',{queue:'requests'})).items[0].id;
-  await admin.post('admin/review',{id:professional,approved:true});
+  // The administrator records the four checks on screen before approval is offered.
+  await admin.page.goto(base+'/#dashboard');
+  await admin.page.click('[data-operations-section="Professionals"]');
+  const profile=admin.page.locator('[data-operations-panel="Professionals"] .row').first();
+  await profile.getByText('Checks needed',{exact:true}).waitFor();
+  assert.equal(await profile.getByText('Approve profile',{exact:true}).count(),0);
+  const issued=new Date(Date.now()-86400000).toISOString().slice(0,10);
+  for (const kind of ['identity','address','references','police']) {
+    const check=profile.locator('.check-list > li').filter({has:admin.page.locator(`[name=kind][value=${kind}]`)});
+    await check.locator('summary').click();
+    await check.locator('select').selectOption({index:1});
+    if (kind==='police') await check.locator('[name=issued]').fill(issued);
+    await check.getByText('Mark as checked',{exact:true}).click();
+    await check.getByText('Done',{exact:true}).waitFor();
+    if (process.env.SHOTS && kind==='identity') { await check.locator('summary').click(); await admin.page.screenshot({path:process.env.SHOTS+'/admin.png',fullPage:true}); }
+  }
+  await profile.getByText('Approve profile',{exact:true}).click();
+  await profile.getByText('Approved',{exact:true}).waitFor();
   await admin.post('admin/introduce',{id,professional});
   const enquiry = (await (await pro.page.request.get(base+'/api/v1/dashboard')).json()).enquiries[0].id;
   await pro.post('enquiries/respond',{id:enquiry,status:'accepted'});
+  await family.page.goto(base+'/#dashboard');
+  await family.page.locator('[data-action="family-activity"]').first().click();
+  await family.page.getByText('Police verification seen').waitFor();
+  await accessible(family.page);
+  if (process.env.SHOTS) { await family.page.screenshot({path:process.env.SHOTS+'/family.png',fullPage:true}); await pro.page.goto(base+'/#dashboard'); await pro.page.getByText('Your checks').waitFor(); await pro.page.screenshot({path:process.env.SHOTS+'/pro.png',fullPage:true}); }
+  for (const {page} of [admin,pro,family]) await page.goto('about:blank');
   await family.post('family/respond',{id:enquiry,status:'accepted'});
   await admin.post('admin/connect',{id:enquiry});
   await pro.page.goto(base+'/#dashboard');
@@ -117,6 +147,19 @@ try {
   const backup=await session('backup','professional',390);
   await backup.post('profile',{...service,experience:4,skills:'Home meals',availability:'Daily',charges:100,charges_unit:'visit',consent:true,visible:true});
   const backupId=(await admin.post('admin/queue',{queue:'professionals'})).items.find(p=>p.name==='backup').user_id;
+  await admin.page.click('[data-operations-section="Professionals"]');
+  const second=admin.page.locator('[data-operations-panel="Professionals"] .row').filter({hasText:'backup'});
+  await second.locator('.check-list summary').first().click();
+  await second.getByText('Report a problem',{exact:true}).first().click();
+  await second.getByText('Problem found',{exact:true}).waitFor();
+  await second.locator('.check-list summary').last().click();
+  await accessible(admin.page);
+  await backup.page.goto(base+'/#dashboard');
+  await backup.page.getByText('Your checks',{exact:true}).waitFor();
+  await accessible(backup.page);
+  await backup.page.goto('about:blank');
+  if (process.env.SHOTS) { await backup.page.goto(base+'/#dashboard'); await backup.page.getByText('Your checks').waitFor(); await backup.page.screenshot({path:process.env.SHOTS+'/pro.png',fullPage:true}); await admin.page.screenshot({path:process.env.SHOTS+'/admin.png',fullPage:true}); await backup.page.goto('about:blank'); }
+  await passChecks(admin.post,backupId);
   await admin.post('admin/review',{id:backupId,approved:true});
   await family.page.getByText('Request replacement',{exact:true}).click();
   await family.page.getByText('Waiting for the team to find a professional',{exact:true}).waitFor();

@@ -4,6 +4,7 @@ import { profileMatches, withAreas } from '../areas.mjs';
 import { fail } from '../http.mjs';
 import { requireRole } from '../auth.mjs';
 import { integer } from '../validation.mjs';
+import { missingChecks } from '../checks.mjs';
 import { notifier } from '../notifications.mjs';
 
 const active = new Set(['submitted', 'declined']);
@@ -19,6 +20,8 @@ export function introductionRoutes({ db, get, all, run, audit, transaction }) {
       const enquiry = get('SELECT * FROM enquiries WHERE id=?', id);
       if (!enquiry || (!connecting && enquiry.professional_id !== user.id)) fail(404, 'Introduction unavailable.');
       if (enquiry.status !== (connecting ? 'family_accepted' : 'requested')) fail(409, 'This introduction has already changed.');
+      // Checks can expire, or a name can change, after the introduction was made.
+      if (connecting && missingChecks(all, enquiry.professional_id).length) fail(409, 'Finish this professional’s checks before connecting them with the family.');
       run('UPDATE enquiries SET status=? WHERE id=?', next, id);
       run('UPDATE requirements SET status=? WHERE id=?', next, enquiry.requirement_id);
       audit(user.id, 'introduction_' + next, id);

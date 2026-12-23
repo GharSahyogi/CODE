@@ -1,3 +1,4 @@
+import { passChecks } from './scripts/pass-checks.mjs';
 import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
 import { test } from 'node:test';
@@ -105,7 +106,7 @@ test('directory search and introductions use structured areas and availability',
   await request('profile',{...profile,city:'mumbai',localities:'Baner',days:['mon'],periods:['evening']},pros.mumbai.cookie);
   await request('profile',{...profile,city:'pune',localities:'Baner',days:['mon']},pros.mumbai.cookie,400);
   const professionals = (await request('admin/queue',{queue:'professionals'},admin.cookie)).result.items;
-  for (const p of professionals) await request('admin/review',{id:p.user_id,approved:true},admin.cookie);
+  for (const p of professionals) { await passChecks((path, body) => request(path, body, admin.cookie), p.user_id); await request('admin/review',{id:p.user_id,approved:true},admin.cookie); }
   const id = name => professionals.find(p => p.name === name).user_id;
   assert.deepEqual(professionals.find(p => p.name === 'evening').localities, ['Baner','Aundh']);
   assert.deepEqual(professionals.find(p => p.name === 'evening').periods, ['evening']);

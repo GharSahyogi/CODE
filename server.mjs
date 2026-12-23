@@ -10,6 +10,7 @@ import { createDelivery } from './src/delivery.mjs';
 import { sendDueEmails } from './src/notifications.mjs';
 import { createAlerts } from './src/alerts.mjs';
 import { dailySnapshot, restoreSnapshot } from './src/backups.mjs';
+import { pauseUnchecked } from './src/checks.mjs';
 import { migrations } from './src/migrations.mjs';
 
 // Sends one-time codes. Tests read the stub adapter's outbox.
@@ -93,6 +94,10 @@ if (process.env.GHARS_TEST !== '1') {
   if (!process.env.ALERT_EMAIL) console.warn('ALERT_EMAIL is not set, so problems are only written to this log.');
   const hourly = () => {
     try { pruneExpired(); } catch (error) { void report(error, 'expired sign-in cleanup'); }
+    try {
+      const paused = pauseUnchecked(database);
+      if (paused) console.log(`Paused ${paused} approved professionals until their checks are complete.`);
+    } catch (error) { void report(error, 'professional check renewals'); }
     try {
       const copy = dailySnapshot(database.db, databasePath);
       if (copy) console.log(`Database backed up as ${copy.name} (${copy.users} accounts).`);

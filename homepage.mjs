@@ -50,7 +50,8 @@ export function homepage() {
     <section class="care-wrap care-section care-review">
       <h2>What our review checks, and what it doesn’t</h2>
       <div><h3>We read every profile</h3><p>Our team goes through a professional’s experience, skills, duties and availability before suggesting them to a family.</p></div>
-      <div><h3>We don’t verify identity yet</h3><p>There is no identity or background check today. Meet in person, ask for ID and speak to past employers before work begins.</p></div>
+      <div><h3>We complete four checks</h3><p>Before an introduction, our team sees original photo ID, confirms the home address, contacts two references and sees a police verification document. You can see when each one was done.</p></div>
+      <div><h3>What a check can’t tell you</h3><p>No check can guarantee how someone will behave. Meet in person, ask your own questions and be at home for the first visits.</p></div>
     </section>
 
     <section class="care-work"><div class="care-wrap">

@@ -1,3 +1,4 @@
+import { publicChecks } from '../checks.mjs';
 import { fail } from '../http.mjs';
 import { requireRole } from '../auth.mjs';
 import { categories, field, integer } from '../validation.mjs';
@@ -17,6 +18,8 @@ export function directoryRoutes({ db, all }) {
         WHERE p.approved=1 AND p.visible=1 AND p.directory_consent_at IS NOT NULL AND (?='' OR p.category=?)
         ORDER BY p.user_id DESC`, service, service), 'id').filter(profile => profileMatches(profile, wanted));
       const professionals = matches.slice(offset, offset + 12).map(({avail_days, avail_periods, ...profile}) => profile);
+      const done = publicChecks(all, professionals.map(profile => profile.id));
+      for (const profile of professionals) profile.checks = done.get(profile.id);
       return {professionals,total:matches.length,offset,hasMore:offset + professionals.length < matches.length};
     },
 

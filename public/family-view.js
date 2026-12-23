@@ -1,6 +1,6 @@
 import { serviceIcon, serviceUrl } from './catalogue-view.js';
 import { services } from './services.js';
-import { escape, rate, rateFields, scheduleText, badge, category, field, form, action, area, availability, areaFields, availabilityFields } from './components.js';
+import { escape, rate, rateFields, scheduleText, badge, category, field, form, action, area, availability, areaFields, availabilityFields, checksDone } from './components.js';
 import { preferredArea } from './location.js';
 
 function progress(status) {
@@ -34,12 +34,13 @@ function requestCard(request, introductions) {
     ${attached.map(item => {
       if (item.status === 'accepted') return `<div class="decision">
         <p><strong>${escape(item.professional_name)} accepted the introduction.</strong></p>
+        ${checksDone(item.checks)}
         <p>Decide whether you’d like our team to help you connect.</p>
         <div class="actions">${action('Continue &amp; connect','family/respond',item.id,'data-status="accepted"','primary')}
         ${action('Decline','family/respond',item.id,'data-status="declined" data-confirm="Decline this introduction?"','danger')}</div>
       </div>`;
       const name = ['family_accepted','connected'].includes(item.status) ? ` · ${escape(item.professional_name)}` : '';
-      return `<p class="muted">Introduction: ${badge(item.status)}${name}</p>`;
+      return `<p class="muted">Introduction: ${badge(item.status)}${name}</p>${name ? checksDone(item.checks) : ''}`;
     }).join('')}
     <div class="family-service-actions">
       ${['connected','cancelled','declined'].includes(request.status) ? `<button class="btn btn-secondary" data-action="request-service" data-category="${escape(request.category)}" data-city="${escape(request.city || '')}" data-locality="${escape(request.locality)}">Request again</button>` : ''}
