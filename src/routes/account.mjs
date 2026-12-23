@@ -96,7 +96,7 @@ export function accountRoutes({ get, all, run, audit, transaction }) {
 
     'POST /api/account/password': async ({ req, body, user, session }) => {
       signedIn(user);
-      limitAuth(req);
+      limitAuth(req, user.id);
       const account = get('SELECT password FROM users WHERE id=?', user.id);
       const current = typeof body.currentPassword === 'string' ? body.currentPassword : '';
       const next = typeof body.newPassword === 'string' ? body.newPassword : '';
@@ -141,7 +141,7 @@ export function accountRoutes({ get, all, run, audit, transaction }) {
 
     'POST /api/account/delete': async ({ req, res, body, user }) => {
       signedIn(user);
-      limitAuth(req);
+      limitAuth(req, user.id);
       if (user.role === 'admin') fail(403, 'Administrator accounts cannot be deleted here.');
       if (body.confirm !== 'DELETE') fail(400, 'Type DELETE to confirm.');
       const account = get('SELECT id, role, password FROM users WHERE id=?', user.id);

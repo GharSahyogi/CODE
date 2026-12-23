@@ -82,7 +82,7 @@ export function recoveryRoutes({get, run, transaction, audit, delivery, limit = 
   return {
     // Same response whether or not the account exists, to avoid revealing accounts.
     'POST /api/password/forgot': async ({body, req}) => {
-      limit(req);
+      limit(req, body.email);
       const account = get('SELECT id,email FROM users WHERE email=? AND deleted_at IS NULL', readEmail(body));
       if (account) {
         // Do not reveal account existence through the provider's response time.
@@ -91,7 +91,7 @@ export function recoveryRoutes({get, run, transaction, audit, delivery, limit = 
       return {ok:true};
     },
     'POST /api/password/reset': async ({body, req}) => {
-      limit(req);
+      limit(req, body.email);
       const email = readEmail(body);
       const code = readCode(body);
       const password = typeof body.newPassword === 'string' ? body.newPassword : '';
@@ -125,7 +125,7 @@ export function recoveryRoutes({get, run, transaction, audit, delivery, limit = 
     },
     'POST /api/account/email/verify': async ({body, user, req}) => {
       if (!user) fail(401, 'Sign in to verify your email.');
-      limit(req);
+      limit(req, user.id);
       const code = readCode(body);
       const verified = transaction(() => {
         if (!consume(user.id, 'email_verification', code)) return false;

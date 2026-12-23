@@ -2,7 +2,7 @@ import {supportRoutes} from './support.mjs';
 import {replacementRoutes} from './replacements.mjs';
 import { timeOffRoutes } from './time-off.mjs';
 import { visitRoutes } from './routes/visits.mjs';
-import { fail, jsonBody, limitAuth } from './http.mjs';
+import { fail, jsonBody, limitInvitations } from './http.mjs';
 import { authenticate } from './auth.mjs';
 import { catalogRoutes } from './routes/catalog.mjs';
 import { accountRoutes } from './routes/account.mjs';
@@ -41,7 +41,7 @@ export function createApi(deps) {
     if (req.method === 'GET' && routes.has('GET ' + path)) return routes.get('GET ' + path)(ctx);
     if (req.method !== 'POST') fail(404, 'Page unavailable.');
     ctx.body = await jsonBody(req);
-    if (path === '/api/founding/claim') limitAuth(req);
+    if (path === '/api/founding/claim') limitInvitations(req);
     // The Founding 100 campaign dispatches its own routes (see founding.mjs).
     if (path !== '/api/founding/register' && (path.startsWith('/api/founding/') || path.startsWith('/api/admin/founding/'))) {
       return founding(path, ctx.body, user);

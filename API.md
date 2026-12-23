@@ -2,7 +2,7 @@
 
 The machine-readable contract is [docs/openapi.json](docs/openapi.json) (OpenAPI 3.1). `openapi.test.mjs` fails when a server route is missing from it or a live response stops matching it, so update it with every API change.
 
-All existing workflow endpoints are available under `/api/v1/`; `/api/` remains compatible. Request and response bodies are JSON. Non-success responses contain `{ "error": "message" }` with an HTTP status. Clients must handle 401, 403, 409 and 429 without automatically replaying mutations.
+All existing workflow endpoints are available under `/api/v1/`; `/api/` remains compatible. Request and response bodies are JSON. Non-success responses contain `{ "error": "message" }` with an HTTP status. Clients must handle 401, 403, 409 and 429 without automatically replaying mutations. Sign-in, registration, password and code checks allow 10 attempts a minute per account and 100 per network address; Founding 100 invitation codes allow 20 per address.
 
 The website uses `public/api-client.js` with same-origin cookies. Native clients can reuse `createApiClient({baseUrl, getToken})`, with an HTTPS base URL and a secure-storage token reader. Browser cross-site access is not enabled.
 
