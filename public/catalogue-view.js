@@ -28,6 +28,7 @@ export function serviceDirectory(heading = 'h2') {
         <p>${escape(service.summary)}</p>
       </div>
       <div class="scope-mini">
+        <div><strong>Choose this for</strong><p>${escape(service.chooseFor)}</p></div>
         <div><strong>What’s included</strong><p>${escape(service.includes[0])}</p></div>
         <div><strong>Not included</strong><p>${escape(service.excludes[0])}</p></div>
       </div>
@@ -86,6 +87,7 @@ export function servicePage(service) {
       <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/services">Services</a><span aria-hidden="true">/</span><span aria-current="page">${escape(service.name)}</span></nav>
       <div class="service-hero-head"><span class="offer-icon" data-service-icon="${service.id}">${serviceIcon(service.id)}</span><h1>${escape(service.name)}</h1></div>
       <p class="service-lead">${escape(service.description)}</p>
+      ${service.compare ? `<p class="service-compare">${escape(service.compare.text)} <a href="${serviceUrl(service.compare.id)}">See ${escape(services.find(item => item.id === service.compare.id).name.toLowerCase())}</a></p>` : ''}
       <nav class="hero-badges" aria-label="On this page">
         <a class="hero-badge-chip" href="#care-scope">Service scope</a>
         <a class="hero-badge-chip" href="#care-guidelines">Care guidelines</a>

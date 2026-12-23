@@ -1009,3 +1009,4 @@ dialog::backdrop { background: rgb(20 21 20 / 45%); backdrop-filter: blur(4px); 
 .founding-live-header h1 { margin-bottom: 0; }
 [data-queue-list] { display: grid; gap: 12px; }
 :is(.row, .family-current, .request-entry) p + p { margin-top: 0; }
+.service-compare { margin-top: 10px; }
