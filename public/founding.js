@@ -241,15 +241,15 @@ function downloadCard() {
   const id = member.membership.member_id;
   const locality = [...(member.membership.locality || '')].slice(0, 42).join('');
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1050" height="650" viewBox="0 0 1050 650">
-    <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#141514"/><stop offset="60%" stop-color="#242926"/><stop offset="100%" stop-color="#141514"/></linearGradient></defs>
+    <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#043a27"/><stop offset="60%" stop-color="#064b32"/><stop offset="100%" stop-color="#043a27"/></linearGradient></defs>
     <rect width="1050" height="650" rx="36" fill="url(#bg)"/>
-    <text x="72" y="110" fill="#d7ddd9" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="26" font-weight="700" letter-spacing="2">GHARSAHYOGI · FOUNDING 100</text>
-    <rect x="740" y="72" width="238" height="48" rx="24" fill="#2c312d"/>
-    <text x="859" y="103" text-anchor="middle" fill="#fafbba" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="20" font-weight="700">VERIFIED MEMBER</text>
-    <text x="72" y="290" fill="#ffffff" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="52" font-weight="700">${escape(name)}</text>
-    <text x="72" y="405" fill="#fafbba" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="72" font-weight="700">${escape(id)}</text>
-    <text x="72" y="505" fill="#c8cfcb" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="24">${escape(locality)}</text>
-    <text x="72" y="560" fill="#9ea7a2" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="21">Physical membership card assigned · Lifetime founding member</text>
+    <text x="72" y="110" fill="#d7ddd9" font-family="Anek Latin, Arial, sans-serif" font-size="26" font-weight="700" letter-spacing="2">GHARSAHYOGI · FOUNDING 100</text>
+    <rect x="740" y="72" width="238" height="48" rx="24" fill="#2b6650"/>
+    <text x="859" y="103" text-anchor="middle" fill="#ffd9a8" font-family="Anek Latin, Arial, sans-serif" font-size="20" font-weight="700">VERIFIED MEMBER</text>
+    <text x="72" y="290" fill="#ffffff" font-family="Anek Latin, Arial, sans-serif" font-size="52" font-weight="700">${escape(name)}</text>
+    <text x="72" y="405" fill="#ffd9a8" font-family="Anek Latin, Arial, sans-serif" font-size="72" font-weight="700">${escape(id)}</text>
+    <text x="72" y="505" fill="#c8cfcb" font-family="Anek Latin, Arial, sans-serif" font-size="24">${escape(locality)}</text>
+    <text x="72" y="560" fill="#c8d8cf" font-family="Anek Latin, Arial, sans-serif" font-size="21">Physical membership card assigned · Lifetime founding member</text>
   </svg>`;
   const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
   const link = document.createElement('a');

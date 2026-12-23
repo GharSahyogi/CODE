@@ -24,7 +24,7 @@ The original four viewport comparisons in `output/m1/comparison-*.webp` show the
 | --- | --- |
 | Public discovery | Home, catalogue, four service pages, how it works, join, help, privacy and terms have canonical URLs and page-specific JSON-LD. The Founding 100 invitation gate is tested separately. |
 | Navigation | Filtered catalogue, empty search, service switch, canonical URL and back navigation tested without a page reload. |
-| Location and sign-in | First visit prompt, Escape, city and locality selection, sign-in dialog and required family registration checkbox tested in Chrome. Location is a browsing preference. |
+| Location and sign-in | City and locality selection (the first-visit prompt was removed on 23 December 2026), sign-in dialog and required family registration checkbox tested in Chrome. Location is a browsing preference. |
 | Controls | Shared badges, panels, actions, empty state, request form and professional editor rendered together at both widths. Registration, request and profile forms have required consent and privacy links. Directory listing is opt-in. These are UI checks, not an audit of stored consent history. |
 | Accessibility | Chrome at 360 and 1440 CSS pixels, 12 routes each. No axe violations or page-level horizontal overflow in the tested default views. |
 | Performance | Local mobile Lighthouse scored 93 on home and 100 on cooking. Largest contentful paint was 3.23 s and 1.73 s respectively. These are single lab samples. |

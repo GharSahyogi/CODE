@@ -1,7 +1,9 @@
+import {supportPanel,supportCases,supportMore} from './support.js';
 import { timeOffPanel, timeOffPreview } from './time-off.js';
 import { visitPanel, replacementPanel, replacementCandidates } from './visits.js';
 import { metadata } from './metadata.js';
 import { setupHomepage, homeNavigation } from './homepage.js';
+import { describePlan, planComplete, readPlan } from './planner.js';
 import { createApiClient } from './api-client.js';
 import { services } from './services.js';
 import { foundingAdmin } from './founding-admin.js';
@@ -69,7 +71,7 @@ const serviceIsland = document.querySelector('.service-island');
 function updateServiceIsland() {
   const legacyService = location.hash.startsWith('#service/') ? location.hash.slice(9) : '';
   const activePath = legacyService ? serviceUrl(legacyService) : location.pathname;
-  const show = Boolean(main.querySelector('.care-home, [data-service-grid], .service-next'));
+  const show = Boolean(main.querySelector('[data-service-grid], .service-next'));
   serviceIsland.hidden = !show;
   document.body.classList.toggle('has-service-island', show);
   for (const link of serviceIsland.querySelectorAll('a')) {
@@ -307,16 +309,16 @@ async function dashboard(view = 'dashboard') {
     updateOperations(main,operations);
     await loadQueue();
   } else if (user.role === 'professional') {
-    workspace('Professional dashboard',replacementPanel(data.replacements,'professional') + visitPanel(data.visits,'professional') + timeOffPanel(data.timeOff) + professionalView(data,categories));
+    workspace('Professional dashboard',replacementPanel(data.replacements,'professional') + visitPanel(data.visits,'professional') + timeOffPanel(data.timeOff) + supportPanel(data.support,'professional',data.visits) + professionalView(data,categories));
   } else {
     const activity = view === 'family-activity';
-    workspace(activity ? 'Your requests' : `Welcome, ${user.name}`, replacementPanel(data.replacements,'family') + visitPanel(data.visits,'family',activity) + (activity ? familyActivity(data) : familyOverview(data)));
+    workspace(activity ? 'Your requests' : `Welcome, ${user.name}`, replacementPanel(data.replacements,'family') + visitPanel(data.visits,'family',activity) + (activity ? familyActivity(data) : familyOverview(data)) + supportPanel(data.support,'family',data.visits));
     familyNavigation(main, view);
   }
 }
 
-function openRequest(category = '', place) {
-  workspace('New support request',requestView(category,categories,place?.city || place?.locality ? place : preferredArea()));
+function openRequest(category = '', place, times) {
+  workspace('Request care',requestView(category,categories,place?.city || place?.locality ? place : preferredArea(), times));
   familyNavigation(main,'dashboard');
 }
 
@@ -577,7 +579,21 @@ document.addEventListener('click', async event => {
     const {action: intent, category, city, locality, api: path, id, status, approved} = button.dataset;
     const wantsRequest = ['new-family-request','request-service','directory-request'].includes(intent) ||
       (intent === 'family' && (category || button.hasAttribute('data-open-request')));
-    if(path === 'replacements/candidates') {
+    if(intent === 'visit-support') {
+      const target=main.querySelector('[data-support-panel]');
+      const editor=target.querySelector('form[data-api="support/create"]');
+      editor.closest('details').open=true;editor.elements.visit.value=id;editor.elements.kind.value='visit';
+      target.scrollIntoView({behavior:'smooth'});editor.elements.message.focus();
+    } else if(path === 'support/filter'  || path === 'support/older') {
+      const data=await api('support/list',{filter:button.dataset.filter,...(path==='support/older'?{before:Number(button.dataset.before)}:{})});
+      const target=button.closest('[data-support-panel]');
+      const cases=target.querySelector('[data-support-cases]');
+      if(path==='support/filter') {
+        cases.innerHTML=supportCases(data,user.role);
+        for(const choice of target.querySelectorAll('[data-api="support/filter"]'))choice.setAttribute('aria-pressed',String(choice===button));
+      } else cases.insertAdjacentHTML('beforeend',supportCases(data,user.role));
+      target.querySelector('[data-support-more]').innerHTML=supportMore(data);
+    } else if(path === 'replacements/candidates') {
       const result=await api(path,{id});
       const container=button.closest('[data-replacement]');
       container.querySelector('[data-candidates]')?.remove();
@@ -684,6 +700,18 @@ document.addEventListener('submit',async event => {
     await applyDirectoryFilters(element);
     return;
   }
+  if (element.matches('[data-planner]')) {
+    event.preventDefault();
+    const plan = readPlan(element);
+    if (!planComplete(plan)) { notify(describePlan(plan),'error'); return; }
+    if (user?.role === 'family') openRequest(plan.category,undefined,plan);
+    else if (user) notify('Sign in with a family account to request support.','info');
+    else {
+      afterAuth = {category:plan.category,times:plan};
+      auth('family');
+    }
+    return;
+  }
   if (!element.matches('form[data-api]')) return;
   event.preventDefault();
   const submit = element.querySelector('button[type="submit"]');
@@ -738,7 +766,7 @@ document.addEventListener('submit',async event => {
       const dialog = document.querySelector('#auth-dialog');
       dialog?.close();
       if (signedIn && dialog?.dataset.destination === 'updates') await notificationsView();
-      else if (request) openRequest(request.category,request.place);
+      else if (request) openRequest(request.category,request.place,request.times);
       else if (signedIn && user.role === 'family') {
         if (location.pathname !== '/' || location.hash) {
           location.assign('/');
@@ -746,6 +774,10 @@ document.addEventListener('submit',async event => {
         }
         promptForLocation();
       } else await dashboard(path === 'requirements' ? 'family-activity' : 'dashboard');
+    }
+    if(path.startsWith('support/')) {
+      main.querySelector('[data-operations-section="Support"]')?.click();
+      main.querySelector('[data-support-panel]')?.scrollIntoView({behavior:'smooth'});
     }
     notify(element.dataset.message,'success');
   } catch (failure) {
@@ -821,7 +853,6 @@ try {
   await refresh();
   if (location.hash) hashView();
   else if (user && user.role !== 'family' && location.pathname === '/') await dashboard();
-  else if (location.pathname === '/' || location.pathname.startsWith('/services')) promptForLocation();
 } catch (error) { notify(error.message,'error'); }
 
 

@@ -42,6 +42,8 @@ export function visitPanel(visits = [], role, history = true) {
     const current = confirmed.filter(c => c.enquiry_id === v.enquiry_id && c.ends_at > now);
     const remaining = !proposed && v.series_id ? current.filter(c => c.series_id === v.series_id && c.starts_at >= v.starts_at).sort((a,b)=>a.starts_at-b.starts_at) : [];
     const buttons = [];
+    if(!admin) buttons.push(`<button class="btn btn-secondary" data-action="visit-support" data-id="${v.id}">Report an issue</button>`);
+
     if(family && v.status==='confirmed' && future) buttons.push(action('Request replacement','replacements/request',v.id,'data-confirm="Ask the team for another professional for this visit? The current booking stays in place until a replacement is confirmed."'));
 
     if (family && v.status === 'confirmed' && future && !v.reschedule_requested)

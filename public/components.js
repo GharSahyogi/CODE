@@ -34,7 +34,7 @@ export function form(path, fields, label, message) {
     requirements:'I consent to GharSahyogi using these details to review my request and coordinate an introduction.'
   })[path];
   return `<form data-api="${path}" data-message="${message}">
-    ${fields}${consent ? `<label class="consent"><input type="checkbox" required> ${consent} <a href="/privacy">Privacy notice</a></label>` : ''}
+    ${fields}${consent ? `<label class="consent"><input type="checkbox" required><span>${consent} <a href="/privacy">Privacy notice</a></span></label>` : ''}
     <p class="error" role="alert" hidden></p><button class="btn btn-primary" type="submit">${label}</button>
   </form>`;
 }
