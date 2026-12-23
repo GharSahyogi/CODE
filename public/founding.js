@@ -102,7 +102,7 @@ function membershipScreen() {
       </div>
       <div class="exclusive-visual">
         <article class="membership-card">
-          <div class="card-top-row"><span>GHARSAHYOGI FOUNDING 100</span><span class="card-chip">Verified Member</span></div>
+          <div class="card-top-row"><span>GHARSAHYOGI FOUNDING 100</span><span class="card-chip">Founding member</span></div>
           <h2>${escape(member.name)}</h2>
           <div class="member-id-code">${escape(m.member_id)}</div>
           <small>${escape(m.locality)} · Physical card assigned</small>
@@ -245,7 +245,7 @@ function downloadCard() {
     <rect width="1050" height="650" rx="36" fill="url(#bg)"/>
     <text x="72" y="110" fill="#d7ddd9" font-family="Anek Latin, Arial, sans-serif" font-size="26" font-weight="700" letter-spacing="2">GHARSAHYOGI · FOUNDING 100</text>
     <rect x="740" y="72" width="238" height="48" rx="24" fill="#2b6650"/>
-    <text x="859" y="103" text-anchor="middle" fill="#ffd9a8" font-family="Anek Latin, Arial, sans-serif" font-size="20" font-weight="700">VERIFIED MEMBER</text>
+    <text x="859" y="103" text-anchor="middle" fill="#ffd9a8" font-family="Anek Latin, Arial, sans-serif" font-size="20" font-weight="700">FOUNDING MEMBER</text>
     <text x="72" y="290" fill="#ffffff" font-family="Anek Latin, Arial, sans-serif" font-size="52" font-weight="700">${escape(name)}</text>
     <text x="72" y="405" fill="#ffd9a8" font-family="Anek Latin, Arial, sans-serif" font-size="72" font-weight="700">${escape(id)}</text>
     <text x="72" y="505" fill="#c8cfcb" font-family="Anek Latin, Arial, sans-serif" font-size="24">${escape(locality)}</text>

@@ -8,9 +8,9 @@ const photo = (name, alt, width, height) => `<img src="/care/${name}.webp" alt="
 
 // Each photo block covers one kind of help. Childcare holds two services because families often confuse them.
 const scope = id => {
-  const {name, summary, includes, excludes} = service(id);
+  const {name, summary, chooseFor, includes, excludes} = service(id);
   return `<div class="help-entry"><h3><a href="${serviceUrl(id)}">${escape(name)}</a></h3><p>${escape(summary)}</p>
-    <dl><dt>Can include</dt><dd>${escape(includes[0])}</dd><dt>Not included</dt><dd>${escape(excludes[0])}</dd></dl></div>`;
+    <dl><dt>Choose this for</dt><dd>${escape(chooseFor)}</dd><dt>Can include</dt><dd>${escape(includes[0])}</dd><dt>Not included</dt><dd>${escape(excludes[0])}</dd></dl></div>`;
 };
 
 const steps = [

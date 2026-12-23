@@ -59,6 +59,31 @@ This app can run as a small single-instance demo. The SQLite database must live 
 
 Do not enter real family or professional records into a public demo. Email verification is available but optional. The app has no public access gate or safeguarding workflow yet. Private support messages exist, but no response time or escalation policy is defined. Back up the volume before using any non-disposable records.
 
+## Error alerts
+
+Set `ALERT_EMAIL` to the address that should hear about problems. The server emails it when a request fails unexpectedly, a daily backup fails, update emails are given up, startup fails or the process crashes. The same problem is sent at most once an hour, with no more than ten alerts an hour in total. Alerts leave out request contents, and emails, tokens and long numbers are removed from the error text.
+
+Alerts are sent by the app through Resend, so they cannot report that the whole site, its host or Resend is down. Point an external uptime monitor at `/healthz` for that.
+
+## Backups
+
+The server keeps verified copies of the database in `backups` beside it (`/data/backups` on Railway):
+
+- `daily-…` once a day, keeping seven.
+- `upgrade-…` before a release changes the database, keeping three. If this copy fails, startup stops and the data is left alone.
+
+These copies are on the same volume as the database. Also turn on Railway's scheduled volume backups (service settings, Backups tab), and remember that deleting the volume deletes those too. Copies contain personal data and can include accounts that were deleted afterwards.
+
+To restore:
+
+1. Set `RESTORE_BACKUP` to a file name from the backups folder, or to `latest`, and redeploy. The names are in the deploy log.
+2. Check the log for `Restored …`, then sign in and check recent records.
+3. Remove the variable.
+
+Everyone is signed out, unsent update emails are dropped, and anything saved after the copy was made is lost, so repeat any account deletions requested since then. The replaced database is kept as `replaced-….sqlite`; delete it once you no longer need it. The restore runs once per value. To repeat the same one, add a label, for example `latest@2`.
+
+To roll back a release that changed the database, deploy the previous release with `RESTORE_BACKUP` set to the matching `upgrade-…` copy. The previous release must already include this backup feature; anything older cannot restore the copy or open the upgraded database.
+
 ## Try the manual introduction flow
 
 1. Register a professional, create a profile, and consent to profile review.

@@ -110,3 +110,13 @@ test('assets revalidate with ETags, media is cached and broken links get a page'
   const plain = await fetch(base + '/nope.js');
   assert.equal(await plain.text(), 'Page unavailable.');
 });
+
+test('babysitting and nanny services explain how they differ and link to each other', async () => {
+  const {services} = await import('./public/services.js');
+  const [babysitting, nanny] = ['babysitting','nanny'].map(id => services.find(item => item.id === id));
+  for (const key of ['summary','chooseFor']) assert.notEqual(babysitting[key], nanny[key]);
+  assert.notEqual(babysitting.includes[0], nanny.includes[0]);
+  assert.notEqual(babysitting.excludes[0], nanny.excludes[0]);
+  assert.match(publicPage('/services/babysitting', template), /class="service-compare">[^<]+<a href="\/services\/nanny"/);
+  assert.match(publicPage('/services/nanny', template), /class="service-compare">[^<]+<a href="\/services\/babysitting"/);
+});
