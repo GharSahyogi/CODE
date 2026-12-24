@@ -2,10 +2,14 @@ import { escape, rate, action, form, field, panel, empty } from './components.js
 
 const date = new Intl.DateTimeFormat('en-IN', {timeZone:'Asia/Kolkata', weekday:'short', day:'numeric', month:'short', year:'numeric'});
 const clock = new Intl.DateTimeFormat('en-IN', {timeZone:'Asia/Kolkata', hour:'numeric', minute:'2-digit'});
+const part = options => new Intl.DateTimeFormat('en-IN', {timeZone:'Asia/Kolkata', ...options});
+const [weekday, dayNumber, month] = [part({weekday:'short'}), part({day:'numeric'}), part({month:'short'})];
+// A calendar leaf for scanning a list. The full date and time is always in the text beside it.
+const dateLeaf = visit => `<span class="date-leaf" aria-hidden="true"><small>${weekday.format(visit.starts_at)}</small><b>${dayNumber.format(visit.starts_at)}</b><small>${month.format(visit.starts_at)}</small></span>`;
 const when = visit => {
   const start = date.format(visit.starts_at);
   const end = date.format(visit.ends_at);
-  return `${start} · ${clock.format(visit.starts_at)} – ${start === end ? '' : end + ' · '}${clock.format(visit.ends_at)} IST`;
+  return `${start}, ${clock.format(visit.starts_at)} – ${start === end ? '' : end + ', '}${clock.format(visit.ends_at)} IST`;
 };
 
 export function offerVisit(item) {
@@ -42,8 +46,6 @@ export function visitPanel(visits = [], role, history = true) {
     const current = confirmed.filter(c => c.enquiry_id === v.enquiry_id && c.ends_at > now);
     const remaining = !proposed && v.series_id ? current.filter(c => c.series_id === v.series_id && c.starts_at >= v.starts_at).sort((a,b)=>a.starts_at-b.starts_at) : [];
     const buttons = [];
-    if(!admin) buttons.push(`<button class="btn btn-secondary" data-action="visit-support" data-id="${v.id}">Report an issue</button>`);
-
     if(family && v.status==='confirmed' && future) buttons.push(action('Request replacement','replacements/request',v.id,'data-confirm="Ask the team for another professional for this visit? The current booking stays in place until a replacement is confirmed."'));
 
     if (family && v.status === 'confirmed' && future && !v.reschedule_requested)
@@ -67,14 +69,14 @@ export function visitPanel(visits = [], role, history = true) {
     if (!admin && active && future) {
       if (series.length) {
         const label = family ? 'Decline series' : 'Withdraw series';
-        buttons.push(action(label,'visits/cancel',v.id,`data-status="offered" data-ids="${series.map(c => c.id).join(',')}" data-confirm="${label} of ${series.length} weekly visits?"`));
+        buttons.push(action(label,'visits/cancel',v.id,`data-status="offered" data-ids="${series.map(c => c.id).join(',')}" data-confirm="${label} of ${series.length} weekly visits?"`, 'ghost'));
       } else {
         const label = proposed ? (family ? 'Decline time' : 'Withdraw time') : v.series_id ? 'Cancel this visit' : 'Cancel visit';
-        buttons.push(action(label,'visits/cancel',v.id,`data-status="${v.status}" data-confirm="${label} for ${escape(when(v))}?"`));
+        buttons.push(action(label,'visits/cancel',v.id,`data-status="${v.status}" data-confirm="${label} for ${escape(when(v))}?"`, 'ghost'));
       }
       if (remaining.length > 1) {
         buttons.push(action('Cancel this and later visits','visits/cancel',v.id,
-          `data-status="confirmed" data-ids="${remaining.map(c => c.id).join(',')}" data-confirm="Cancel ${remaining.length} visits in this series from ${escape(when(v))} onwards?"`));
+          `data-status="confirmed" data-ids="${remaining.map(c => c.id).join(',')}" data-confirm="Cancel ${remaining.length} visits in this series from ${escape(when(v))} onwards?"`, 'ghost'));
       }
     }
     if(role === 'professional' && v.status === 'confirmed' && v.starts_at <= now && v.ends_at > now && !v.checked_in_at && !v.time_off_conflict)
@@ -83,37 +85,39 @@ export function visitPanel(visits = [], role, history = true) {
       buttons.push(action('Confirm visit happened','visits/confirm-attendance',v.id,'data-confirm="Confirm that this visit took place?"'));
     if (role === 'professional' && v.status === 'confirmed' && v.ends_at <= now)
       buttons.push(action('Mark complete','visits/complete',v.id,'data-confirm="Confirm that you completed this visit?"','primary'));
+    if(!admin) buttons.push(`<button class="btn btn-ghost" data-action="visit-support" data-id="${v.id}">Report an issue</button>`);
     const labels = {offered:'Proposed',confirmed:'Confirmed',completed:'Completed',cancelled:'Cancelled',moved:'Rescheduled'};
     const status = v.time_off_conflict ? 'Needs attention' : v.status === 'confirmed' && v.ends_at <= now ? 'Awaiting completion' : labels[v.status];
     return `<article class="visit-card">
-      <div><span class="status" data-status="${v.time_off_conflict ? 'requested' : v.status === 'confirmed' ? 'connected' : 'requested'}">${status}</span>
+      ${dateLeaf(v)}
+      <div class="visit-about"><span class="status" data-status="${v.time_off_conflict ? 'requested' : v.status === 'confirmed' ? 'connected' : 'requested'}">${status}</span>
       ${v.time_off_conflict ? '<p class="time-off-warning">The professional is unavailable for this visit. A new time or cancellation needs to be agreed.</p>' : ''}
       ${v.status === 'confirmed' && v.reschedule_requested ? `<p class="time-off-warning">New time requested. ${family ? 'Your professional has been notified. Accept a new offer to move this visit; the current booking stays in place until then.' : 'The family is waiting for another time. Offer an alternative through the connected introduction.'}</p>` : ''}
-      <h3>${escape(v.category)} · ${escape(v.locality)}</h3>
+      <h3>${escape(v.category)}, ${escape(v.locality)}</h3>
       <p>${escape(when(v))}</p>
       ${series.length ? `<details class="visit-dates"><summary>${series.length} weekly visits through ${date.format(series.at(-1).starts_at)}</summary>
         <ol>${series.map(c => `<li>${escape(when(c))}</li>`).join('')}</ol></details>` : ''}
-      ${v.checked_in_at ? `<p>Start recorded by professional: ${escape(date.format(v.checked_in_at)+' · '+clock.format(v.checked_in_at)+' IST')}</p>` : v.status==='completed' ? '<p>No visit start was recorded.</p>' : ''}
-      ${v.completed_at ? `<p>Completion recorded by professional: ${escape(date.format(v.completed_at)+' · '+clock.format(v.completed_at)+' IST')}</p>` : ''}
+      ${v.checked_in_at ? `<p>Start recorded by professional: ${escape(date.format(v.checked_in_at)+', '+clock.format(v.checked_in_at)+' IST')}</p>` : v.status==='completed' ? '<p>No visit start was recorded.</p>' : ''}
+      ${v.completed_at ? `<p>Completion recorded by professional: ${escape(date.format(v.completed_at)+', '+clock.format(v.completed_at)+' IST')}</p>` : ''}
       ${v.status==='completed' ? `<p>${v.family_confirmed_at ? 'Family confirmed the visit took place.' : 'Awaiting family confirmation.'}</p>` : ''}
-      ${v.series_id && !proposed ? `<small>Weekly series #${v.series_id} · </small>` : ''}
-      <small>${role === 'professional' ? '' : escape(v.professional_name) + ' · '}Request #${v.request_id} · Visit #${v.id}</small></div>
+      <small>${[role !== 'professional' && 'With ' + escape(v.professional_name), `Request #${v.request_id}`, `Visit #${v.id}`,
+        v.series_id && !proposed && `Weekly series #${v.series_id}`].filter(Boolean).join(', ')}</small></div>
       ${buttons.length ? `<div class="actions">${buttons.join('')}</div>` : ''}
     </article>`;
   }
   const body = confirmed.map(card).join('') + offers.map(card).join('') + needsConfirmation.map(card).join('') +
     (history && past.length ? `<details class="visit-history"><summary>Recent visit history</summary>${past.map(card).join('')}</details>` : '');
-  return panel('Visits', body ? (attention ? `<p class="time-off-warning">${attention} ${attention === 1 ? 'visit needs' : 'visits need'} attention due to professional availability.</p>` : '') + '<p class="muted">Pilot schedule · All times in India. No payment is taken here.</p>' + body :
+  return panel('Visits', body ? (attention ? `<p class="time-off-warning">${attention} ${attention === 1 ? 'visit needs' : 'visits need'} attention due to professional availability.</p>` : '') + '<p class="muted">Pilot schedule. All times are in India. No payment is taken here.</p>' + body :
     empty('No visits scheduled yet.'), admin ? 'data-operations-panel="Visits"' : '');
 }
 
 export function replacementPanel(items=[],role) {
  if(!items.length && role!=='admin')return '';
  return panel('Replacement visits',`<p>One visit at a time. The original booking stays in place until the professional accepts and the family confirms. Availability is checked again at confirmation.</p>`+
- (items.map(x=>`<article class="visit-card"><div><h3>${escape(x.category)} · ${escape(x.locality)}</h3><p>${escape(when(x))}</p>
- <small>Original visit #${x.visit_id} · Replacement #${x.id}</small>
+ (items.map(x=>`<article class="visit-card">${dateLeaf(x)}<div class="visit-about"><h3>${escape(x.category)}, ${escape(x.locality)}</h3><p>${escape(when(x))}</p>
+ <small>Original visit #${x.visit_id}, replacement #${x.id}</small>
  <p>${x.status==='requested'?'Waiting for the team to find a professional':x.status==='proposed'?'Waiting for professional acceptance':'Ready for family confirmation'}</p>
- ${x.professional_name?`<p>Proposed professional: <strong>${escape(x.professional_name)}</strong></p><p>${escape(x.experience)} years of experience · ${rate(x.charges,x.charges_unit)}</p><p>${escape(x.skills)}</p><p>Confirm duties and charges together before the visit. No payment is taken here.</p>`:''}</div>
+ ${x.professional_name?`<p>Proposed professional: <strong>${escape(x.professional_name)}</strong></p><p>${escape(x.experience)} years of experience, ${rate(x.charges,x.charges_unit)}</p><p>${escape(x.skills)}</p><p>Confirm duties and charges together before the visit. No payment is taken here.</p>`:''}</div>
  <div class="actions" data-replacement="${x.id}">
  ${role==='admin'&&x.status==='requested'?action('Find available professionals','replacements/candidates',x.id):''}
  ${role==='professional'&&x.status==='proposed'?action('Accept replacement visit','replacements/respond',x.id,'data-decision="accept" data-confirm="Accept this visit? The family still needs to confirm; the time is not reserved yet."')+action('Decline replacement','replacements/respond',x.id,'data-decision="decline"'):''}
@@ -123,6 +127,6 @@ export function replacementPanel(items=[],role) {
 }
 
 export function replacementCandidates(id,items) {
- return items.length?form('replacements/propose',`<input type="hidden" name="id" value="${id}"><label>Available professionals<select name="professional">${items.map(p=>`<option value="${p.id}">${escape(p.name)} · #${p.id}</option>`).join('')}</select></label><p>Availability is checked again before transfer. This proposal does not reserve the time.</p>`,'Propose replacement','Replacement proposed.'):
+ return items.length?form('replacements/propose',`<input type="hidden" name="id" value="${id}"><label>Available professionals<select name="professional">${items.map(p=>`<option value="${p.id}">${escape(p.name)} (#${p.id})</option>`).join('')}</select></label><p>Availability is checked again before transfer. This proposal does not reserve the time.</p>`,'Propose replacement','Replacement proposed.'):
  empty('No suitable professional is available for this time. You can check again later or arrange another visit time.');
 }

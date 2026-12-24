@@ -1,28 +1,30 @@
 import { createApiClient } from './api-client.js';
-import { escape } from './components.js';
+import { escape, facts } from './components.js';
 
 const api = createApiClient();
 const main = document.querySelector('#campaign');
 const invitation = new URLSearchParams(location.hash.slice(1)).get('invite');
-const titles = ['Welcome', 'Register & Claim', 'Privileges', 'Next steps'];
+const titles = ['Welcome', 'Register', 'Benefits', 'What happens next'];
 let invitationBenefits = [];
+
 function benefitsScreen() {
   const items = member?.benefits || invitationBenefits;
-  return ['confirmed','proposed'].map(status => {
+  return ['confirmed', 'proposed'].map(status => {
     const group = items.filter(item => item.status === status);
     if (!group.length) return '';
-    return `<section class="benefit-group"><h2>${status === 'confirmed' ? 'Confirmed benefits' : 'Pending approval'}</h2>
-      ${status === 'proposed' ? '<p>These proposals may change after the household survey and are not active.</p>' : ''}
-      <ul class="benefits">${group.map(item => `<li><h3>${escape(item.title)}</h3><p>${escape(item.description)}</p></li>`).join('')}</ul></section>`;
+    return `<section class="benefit-group" data-benefits="${status}">
+      <div><h2>${status === 'confirmed' ? 'Confirmed benefits' : 'Pending approval'}</h2>
+        ${status === 'proposed' ? '<p class="muted">These proposals may change after the household survey and are not active.</p>' : ''}</div>
+      <ul>${group.map(item => `<li><h3>${escape(item.title)}</h3><p>${escape(item.description)}</p></li>`).join('')}</ul></section>`;
   }).join('');
 }
 
-const cardStageLabels = {
-  not_scheduled: 'Physical card queued for preparation',
-  card_printed: 'Physical card printed and being packed',
-  dispatched: 'Physical card dispatched to your locality',
-  delivered: 'Physical card delivered'
-};
+const cardStages = [['not_scheduled', 'Preparing'], ['card_printed', 'Printed'], ['dispatched', 'On its way'], ['delivered', 'Delivered']];
+function cardProgress(status) {
+  const current = Math.max(0, cardStages.findIndex(([key]) => key === status));
+  return `<ol class="progress" aria-label="Your physical card">${cardStages.map(([, label], index) =>
+    `<li class="${index <= current ? 'complete' : ''}" ${index === current ? 'aria-current="step"' : ''}>${label}</li>`).join('')}</ol>`;
+}
 
 let invited = false;
 let ready = false;
@@ -43,174 +45,140 @@ function moveTo(step) {
   render();
 }
 
-function physicalCardPreview(idText = 'GS-001 to GS-100', ownerText = 'Reserved Founding Household', badgeText = 'Physical card') {
-  return `<article class="physical-card-preview">
-    <div class="card-top-row"><span>GHARSAHYOGI FOUNDING 100</span><span class="card-chip">${escape(badgeText)}</span></div>
-    <h2>${escape(ownerText)}</h2>
-    <div class="member-id-code">${escape(idText)}</div>
-    <small>Personal numbered card sent to your household after registration. </small>
+// One dot for each founding household, ten to a row. The member's own place is filled.
+const places = number => Array.from({ length: 100 }, (_, index) => {
+  const own = index + 1 === number;
+  return `<circle cx="${(index % 10) * 12 + 6}" cy="${Math.floor(index / 10) * 12 + 6}" r="${own ? 5.5 : 3.5}"${own ? ' class="own-place"' : ''}/>`;
+}).join('');
+
+function memberCard({ id = '', name, note }) {
+  return `<article class="member-card">
+    <p class="member-card-brand"><img src="/brand-mark.svg" width="22" height="22" alt=""> Founding 100</p>
+    <svg class="member-card-places" viewBox="0 0 120 120" aria-hidden="true">${places(Number(id.slice(3)))}</svg>
+    <div class="member-id-code">${id ? escape(id) : 'GS-<i></i><i></i><i></i><span class="visually-hidden">your number, from 001 to 100</span>'}</div>
+    <div class="member-card-name"><h2>${escape(name)}</h2><p>${escape(note)}</p></div>
   </article>`;
+}
+const cardPreview = () => memberCard({ name: 'Your family name', note: 'Your card arrives after you register' });
+
+// Every screen opens the same way: where you are, what this is, then the card or photo beside it.
+function opening({ title, lead = '', actions = '', aside = '' }) {
+  const current = currentStep();
+  const steps = invited ? `<ol class="campaign-steps" aria-label="Invitation progress">${titles.map((step, index) =>
+    `<li ${index + 1 === current ? 'aria-current="step"' : ''}><span>${index === 1 && member?.membership ? 'Your card' : step}</span></li>`).join('')}</ol>` : '';
+  return `<header class="campaign-top is-haldi"><div class="shell">${steps}
+    <div class="${aside ? 'campaign-opening' : ''}"><div><h1>${title}</h1>${lead ? `<p class="service-lead">${lead}</p>` : ''}${actions ? `<div class="actions">${actions}</div>` : ''}</div>${aside}</div>
+  </div></header>`;
 }
 
 const claimFields = `<label>Invitation code<input class="coupon-input" name="coupon" required maxlength="20" autocomplete="off" autocapitalize="characters" placeholder="Code on your invitation"></label>
   <label>Mobile number<input name="mobile" type="tel" inputmode="tel" pattern="[6-9][0-9]{9}" maxlength="10" required autocomplete="tel-national"></label>
   <label>Locality or sector<input name="locality" maxlength="100" required autocomplete="address-level3" placeholder="Example: Sector 56, Gurugram"></label>
-  <label class="consent"><input type="checkbox" required> I agree to be contacted about my membership and physical card. <a href="/privacy">Privacy notice</a></label>`;
+  <label class="consent"><input type="checkbox" required><span>I agree to be contacted about my membership and physical card. <a href="/privacy">Privacy notice</a></span></label>`;
 
 function authPanel() {
   const isRegister = authTab === 'register';
-  return `<div class="founding-auth-box">
+  return `<section class="panel">
     <div class="founding-auth-tabs" role="group" aria-label="Account option">
-      <button type="button" class="btn btn-secondary" data-auth-tab="register" aria-pressed="${isRegister}">Create family account</button>
-      <button type="button" class="btn btn-secondary" data-auth-tab="login" aria-pressed="${!isRegister}">Already have an account? Sign in</button>
+      <button type="button" class="btn btn-secondary" data-auth-tab="register" aria-pressed="${isRegister}">Create account</button>
+      <button type="button" class="btn btn-secondary" data-auth-tab="login" aria-pressed="${!isRegister}">Sign in</button>
     </div>
-    <h2>${isRegister ? 'Register your family on GharSahyogi' : 'Sign in to your family account'}</h2>
+    <h2>${isRegister ? 'Create your family account' : 'Sign in to your family account'}</h2>
     <p class="muted">${isRegister
-      ? 'Have the code from your printed invitation handy. Registration reserves the membership ID printed on your card.'
-      : 'Sign in with your GharSahyogi family account to enter your single-use invitation coupon and lock your Founding 100 spot.'}</p>
+      ? 'Have the code from your printed invitation ready. Registering reserves the membership number on your card.'
+      : 'After you sign in, enter your invitation code to claim your place.'}</p>
     <form id="founding-auth-form" data-mode="${authTab}">
-      ${isRegister ? '<label>Family / Your full name<input name="name" type="text" required maxlength="80" autocomplete="name" placeholder="Example: Ananya Sharma"></label>' : ''}
+      ${isRegister ? '<label>Your full name<input name="name" type="text" required maxlength="80" autocomplete="name" placeholder="Example: Ananya Sharma"></label>' : ''}
       <label>Email address<input name="email" type="email" required maxlength="254" autocomplete="email" placeholder="name@example.com"></label>
-      <label>Password<input name="password" type="password" required minlength="12" maxlength="128" autocomplete="${isRegister ? 'new-password' : 'current-password'}" placeholder="At least 12 characters"></label>
+      <label>Password<input name="password" type="password" required minlength="12" maxlength="128" autocomplete="${isRegister ? 'new-password' : 'current-password'}">${isRegister ? '<small>Use at least 12 characters.</small>' : ''}</label>
       ${isRegister ? claimFields : ''}
       <p class="error" id="auth-error" role="alert" hidden></p>
-      <button class="btn btn-primary" type="submit">${isRegister ? 'Register and claim my card' : 'Sign in & continue'}</button>
+      <button class="btn btn-primary" type="submit">${isRegister ? 'Register and claim my card' : 'Sign in'}</button>
     </form>
-  </div>`;
+  </section>`;
 }
+
+const body = content => `<div class="shell campaign-body">${content}</div>`;
 
 function membershipScreen() {
   if (member?.membership) {
     const m = member.membership;
-    const cardStage = cardStageLabels[m.hamper_status] || cardStageLabels.not_scheduled;
-    return `<div class="founding-register-grid">
-      <div>
-        <span class="exclusive-badge">Founding 100 Confirmed</span>
-        <h1>Welcome to the Founding 100, ${escape(member.name)}</h1>
-        <p class="muted">Your membership is confirmed. You will receive your physical GharSahyogi Founding 100 membership card bearing <strong>${escape(m.member_id)}</strong>.</p>
-        <div class="exclusive-panel mint-panel">
-          <h3>Physical card & registration details</h3>
-          <p><strong>Registration number:</strong> ${escape(m.member_id)}</p>
-          <p><strong>Registered locality:</strong> ${escape(m.locality)}</p>
-          <p><strong>Coupon status:</strong> ${m.coupon_used_at ? `Verified (${escape(m.coupon || m.invite_coupon)})` : `Invitation verified`}</p>
-          <p><strong>Physical card status:</strong> ${escape(cardStage)}</p>
-        </div>
-        <div class="actions">
-          <button type="button" class="btn btn-primary" data-download-card>Download digital card</button>
-          <a class="btn btn-secondary" href="/#dashboard">Go to family dashboard</a>
-        </div>
-      </div>
-      <div class="exclusive-visual">
-        <article class="membership-card">
-          <div class="card-top-row"><span>GHARSAHYOGI FOUNDING 100</span><span class="card-chip">Founding member</span></div>
-          <h2>${escape(member.name)}</h2>
-          <div class="member-id-code">${escape(m.member_id)}</div>
-          <small>${escape(m.locality)} · Physical card assigned</small>
-        </article>
-      </div>
-    </div>`;
+    return opening({
+      title: `Welcome to the Founding 100, ${escape(member.name)}`,
+      lead: `Your membership is confirmed. ${escape(m.member_id)} is yours, and a physical card with that number is coming to your household.`,
+      actions: '<button type="button" class="btn btn-primary" data-download-card>Download digital card</button><a class="btn btn-secondary" href="/#dashboard">Go to your dashboard</a>',
+      aside: memberCard({ id: m.member_id, name: member.name, note: m.locality })
+    }) + body(`<section class="panel"><h2>Your physical card</h2>${cardProgress(m.hamper_status)}
+      ${facts([['Membership number', escape(m.member_id)], ['Locality', escape(m.locality)], ['Invitation code', m.coupon_used_at ? `${escape(m.coupon || m.invite_coupon)}, accepted` : 'Accepted']])}</section>
+      ${invited ? '' : benefitsScreen()}`);
   }
 
   if (!account) {
-    return `<div class="founding-register-grid">
-      <div>
-        <span class="exclusive-badge">Private registration</span>
-        <h1>Register your family to join the Founding 100</h1>
-        <p class="muted">Your QR invitation grants access to one of only 100 Founding memberships (GS-001 to GS-100). Use the one-time code printed on your invitation to register.</p>
-        <div>${physicalCardPreview('GS-001 to GS-100', 'Your Family Name', 'Exclusive Cohort')}</div>
-      </div>
-      ${authPanel()}
-    </div>`;
+    return opening({ title: 'Register your family', lead: 'Your invitation holds one of only 100 founding memberships. Claim it with the one-time code printed on your card.' })
+      + body(`<div class="campaign-register">${authPanel()}${cardPreview()}</div>`);
   }
 
   if (account.role !== 'family') {
-    return `<div class="exclusive-panel">
-      <h1>Switch to a family account</h1>
-      <p>You are currently signed in as <strong>${escape(account.name)}</strong> (${escape(account.role)}). Founding 100 memberships can only be claimed by family accounts.</p>
-      <div class="actions"><a class="btn btn-primary" href="/">Open your dashboard</a></div>
-    </div>`;
+    return opening({
+      title: 'Switch to a family account',
+      lead: `You are signed in as ${escape(account.name)}. Only family accounts can claim a Founding 100 membership.`,
+      actions: '<a class="btn btn-primary" href="/">Open your dashboard</a>'
+    });
   }
 
-  return `<div class="founding-register-grid">
-    <div>
-      <span class="exclusive-badge">Confirm your invitation</span>
-      <h1>Claim your GS number & physical card</h1>
-      <p class="muted">Signed in as <strong>${escape(account.name)}</strong>. Enter the unique one-time coupon code from your invitation card along with your contact number and locality so our team can assign your physical card and notify you.</p>
-      <div class="exclusive-panel mint-panel">
-        <h3>Why we ask for a single-use coupon</h3>
-        <p>Each of the 100 invitations carries a unique one-time code (such as GS001-XXXXXXXX). Once claimed, that code is locked so no duplicate or unauthorized registrations can take your spot.</p>
-      </div>
-    </div>
-    <div class="founding-auth-box">
-      <h2>Activate Founding 100 membership</h2>
+  return opening({ title: 'Claim your membership number', lead: `You are signed in as ${escape(account.name)}. Enter the code from your invitation and where to send your card.` })
+    + body(`<div class="campaign-register"><section class="panel">
+      <h2>Enter your invitation code</h2>
+      <p class="muted">Each code works once. After you claim it, no one else can use it to take your place.</p>
       <form id="claim-family">
         ${claimFields}
         <p class="error" id="claim-error" role="alert" hidden></p>
-        <button class="btn btn-primary" type="submit">Verify coupon & claim GS spot</button>
+        <button class="btn btn-primary" type="submit">Claim my card</button>
       </form>
-    </div>
-  </div>`;
+    </section>${cardPreview()}</div>`);
 }
 
 function welcomeScreen() {
-  return `<section class="exclusive-hero">
-    <div class="campaign-copy">
-      <span class="exclusive-badge">Private invitation</span>
-      <h1>Welcome to GharSahyogi’s Founding 100</h1>
-      <p>Your household has been invited to join our first 100 families. Register with the code on your invitation to confirm your place. We’ll prepare a physical card with your personal membership number.</p>
-      <div class="actions">
-        <button type="button" class="btn btn-primary" data-step="2">Register your family</button>
-        <button type="button" class="btn btn-secondary" data-step="3">See member benefits</button>
-      </div>
-    </div>
-    <div class="exclusive-visual">
-      <img src="/founding-welcome.webp" width="1440" height="810" fetchpriority="high" alt="Family together at home">
-      ${physicalCardPreview('GS–___', 'Founding family', 'Physical card')}
-    </div>
-  </section>
-`;
+  return opening({
+    title: 'You’re invited to the Founding 100',
+    lead: 'Your household can be one of our first 100 families. Register with the code on your invitation, and we’ll prepare a card with your own membership number.',
+    actions: `<button type="button" class="btn btn-primary" data-step="2">${member?.membership ? 'View your card' : 'Register your family'}</button>
+      <button type="button" class="btn btn-secondary" data-step="3">See the benefits</button>`,
+    aside: `<div class="campaign-visual"><img src="/founding-welcome.webp" width="1440" height="810" fetchpriority="high" alt="Family together at home">
+      ${member?.membership ? memberCard({ id: member.membership.member_id, name: member.name, note: member.membership.locality }) : cardPreview()}</div>`
+  });
+}
+
+function nextScreen() {
+  return opening({ title: 'What happens next', lead: 'From your code to the card at your door.' }) + body(`<ol class="step-list campaign-next">
+    <li><h2>We check your code</h2><p>Your membership number is reserved as soon as your invitation code is accepted.</p></li>
+    <li><h2>We prepare your card</h2><p>Our team records your membership number and prepares the physical card that carries it.</p></li>
+    <li><h2>Your card comes to you</h2><p>We deliver it to the locality you gave when you registered.</p></li>
+    <li><h2>We tell you about the launch</h2><p>If you agreed to updates, we’ll get in touch before the public launch.</p></li>
+  </ol>`);
 }
 
 function render() {
   if (!ready) return;
   if (!invited) {
-    if (member?.membership) {
-      main.innerHTML = `<section class="campaign-screen">${membershipScreen()}${benefitsScreen()}</section>`;
-    } else {
-      main.innerHTML = `<section class="campaign-screen">
-        <div class="exclusive-hero">
-          <div class="campaign-copy">
-            <span class="exclusive-badge">Exclusive Founding 100 Access</span>
-            <h1>Scan your personal invitation QR code</h1>
-            <p>The Founding 100 cohort is strictly limited to 100 invited households (GS-001 to GS-100). Scan the QR code on your printed card to open your private registration link.</p>
-            <div class="actions"><a class="btn btn-primary" href="/">Return to GharSahyogi</a></div>
-          </div>
-          <div class="exclusive-visual">${physicalCardPreview()}</div>
-        </div>
-      </section>`;
-    }
+    main.innerHTML = member?.membership ? membershipScreen() : opening({
+      title: 'Scan the QR code on your invitation',
+      lead: 'The Founding 100 is for 100 invited households. The QR code on your printed card opens your own registration page.',
+      actions: '<a class="btn btn-primary" href="/">Go to GharSahyogi</a>',
+      aside: cardPreview()
+    });
   } else {
     const current = currentStep();
-    const screens = [
-      welcomeScreen(),
-      membershipScreen(),
-      `<h1>Founding 100 benefits</h1>${benefitsScreen()}`,
-      `<div class="exclusive-panel mint-panel">
-        <span class="exclusive-badge">What happens next</span>
-        <h1>Physical card delivery & launch updates</h1>
-        <p>Once your registration is verified with your coupon, our team records your GS-001 to GS-100 card for preparation and delivery to your locality. If you consented to updates, we will reach out before public launch.</p>
-        <div class="actions"><button type="button" class="btn btn-primary" data-step="2">${member?.membership ? 'View your GS card' : 'Register & claim your spot'}</button><a class="btn btn-secondary" href="/">Explore services</a></div>
-      </div>`
-    ];
-    main.innerHTML = `<ol class="campaign-steps" aria-label="Invitation progress">${titles.map((title, index) =>
-      `<li ${index + 1 === current ? 'aria-current="step"' : ''}>${index + 1}. ${title}</li>`).join('')}</ol>
-      <section class="campaign-screen">${screens[current - 1]}</section>
-      <nav class="journey-actions" aria-label="Invitation navigation">
-        ${current > 1 ? `<button type="button" class="btn btn-secondary" data-step="${current - 1}">Back</button>` : '<span></span>'}
-        ${current > 1 && current < titles.length
-          ? `<button type="button" class="btn btn-primary" data-step="${current + 1}">${['Register & claim your spot', 'See member benefits', 'See launch & card steps'][current - 1]}</button>`
-          : current === titles.length ? '<a class="btn btn-primary" href="/">Return to GharSahyogi</a>' : ''}
-      </nav>`;
+    const joined = Boolean(member?.membership);
+    const screens = [welcomeScreen, membershipScreen,
+      () => opening({ title: 'Founding 100 benefits', lead: 'What comes with your membership, and what we’re still deciding.' }) + body(benefitsScreen()),
+      nextScreen];
+    const next = ['', 'See the benefits', 'See what happens next'][current - 1];
+    main.innerHTML = screens[current - 1]() + (current === 1 ? '' : `<nav class="shell journey-actions" aria-label="Invitation navigation">
+      <button type="button" class="btn btn-secondary" data-step="${current - 1}">Back</button>
+      ${current < titles.length ? `<button type="button" class="btn btn-secondary" data-step="${current + 1}">${next}</button>`
+        : joined ? '<a class="btn btn-primary" href="/">Go to GharSahyogi</a>' : '<button type="button" class="btn btn-primary" data-step="2">Register your family</button>'}
+    </nav>`);
   }
   const heading = main.querySelector('h1');
   if (heading) {
@@ -232,7 +200,11 @@ async function initialize() {
     ready = true;
     render();
   } catch {
-    main.innerHTML = '<section class="campaign-screen"><div class="exclusive-panel"><h1>We couldn’t open this invitation</h1><p>Check that you scanned the full QR code on your card. If the link still fails, contact the GharSahyogi team.</p><div class="actions"><button type="button" class="btn btn-primary" data-retry>Try again</button><a class="btn btn-secondary" href="/">Return to GharSahyogi</a></div></div></section>';
+    main.innerHTML = opening({
+      title: 'This invitation didn’t open',
+      lead: 'Check that you scanned the full QR code on your card. If the link still fails, contact the GharSahyogi team.',
+      actions: '<button type="button" class="btn btn-primary" data-retry>Try again</button><a class="btn btn-secondary" href="/">Go to GharSahyogi</a>'
+    });
   }
 }
 
@@ -240,16 +212,19 @@ function downloadCard() {
   const name = [...member.name].slice(0, 36).join('');
   const id = member.membership.member_id;
   const locality = [...(member.membership.locality || '')].slice(0, 42).join('');
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1050" height="650" viewBox="0 0 1050 650">
-    <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#043a27"/><stop offset="60%" stop-color="#064b32"/><stop offset="100%" stop-color="#043a27"/></linearGradient></defs>
-    <rect width="1050" height="650" rx="36" fill="url(#bg)"/>
-    <text x="72" y="110" fill="#d7ddd9" font-family="Anek Latin, Arial, sans-serif" font-size="26" font-weight="700" letter-spacing="2">GHARSAHYOGI · FOUNDING 100</text>
-    <rect x="740" y="72" width="238" height="48" rx="24" fill="#2b6650"/>
-    <text x="859" y="103" text-anchor="middle" fill="#ffd9a8" font-family="Anek Latin, Arial, sans-serif" font-size="20" font-weight="700">FOUNDING MEMBER</text>
-    <text x="72" y="290" fill="#ffffff" font-family="Anek Latin, Arial, sans-serif" font-size="52" font-weight="700">${escape(name)}</text>
-    <text x="72" y="405" fill="#ffd9a8" font-family="Anek Latin, Arial, sans-serif" font-size="72" font-weight="700">${escape(id)}</text>
-    <text x="72" y="505" fill="#c8cfcb" font-family="Anek Latin, Arial, sans-serif" font-size="24">${escape(locality)}</text>
-    <text x="72" y="560" fill="#c8d8cf" font-family="Anek Latin, Arial, sans-serif" font-size="21">Physical membership card assigned · Lifetime founding member</text>
+  const number = Number(id.slice(3));
+  const dots = Array.from({ length: 100 }, (_, index) => {
+    const own = index + 1 === number;
+    return `<circle cx="${666 + (index % 10) * 34}" cy="${172 + Math.floor(index / 10) * 34}" r="${own ? 16 : 10}" fill="${own ? '#ffc629' : '#2b6650'}"/>`;
+  }).join('');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1050" height="650" viewBox="0 0 1050 650" font-family="Anek Latin, Arial, sans-serif">
+    <rect width="1050" height="650" rx="48" fill="#064b32"/>
+    ${dots}
+    <text x="72" y="112" fill="#ffffff" font-size="32" font-weight="700">GharSahyogi Founding 100</text>
+    <text x="66" y="350" fill="#ffc629" font-size="140" font-weight="800" letter-spacing="-2">${escape(id)}</text>
+    <text x="72" y="${name.length > 22 ? 500 : 496}" fill="#ffffff" font-size="${name.length > 22 ? 30 : 46}" font-weight="700">${escape(name)}</text>
+    <text x="72" y="542" fill="#d3dbdb" font-size="26">${escape(locality)}</text>
+    <text x="72" y="584" fill="#d3dbdb" font-size="24">Lifetime founding member</text>
   </svg>`;
   const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
   const link = document.createElement('a');

@@ -1,288 +1,88 @@
-.campaign {
-  background: var(--canvas);
-  color: var(--ink);
-  font-family: var(--body);
-}
+/* The Founding 100 campaign: a numbered card on a turmeric table. */
+/* The footer starts below the first screen, so it doesn't jump while the invitation loads. */
+.campaign main { display: flex; flex-direction: column; min-height: calc(100dvh - var(--header)); background: var(--steel-50); }
+.campaign .site-header .btn { margin-left: auto; }
+.campaign .footer-brand p { max-width: 52ch; }
 
-.campaign-header {
-  background: var(--leaf);
-  border-bottom: 1px solid var(--line);
-}
+/* ---------- Opening ---------- */
+.campaign-top { padding-block: clamp(32px, 5vw, 72px) clamp(40px, 5vw, 72px); }
+.campaign-top:has(.campaign-steps) { padding-top: clamp(18px, 2.4vw, 32px); }
+.campaign-top:only-child { flex: 1; }
+.campaign-top h1 { max-width: 15ch; font-size: clamp(2.6rem, 1.6rem + 4vw, 4.6rem); line-height: .96; letter-spacing: -.04em; }
+.campaign-top .actions { margin-top: 28px; }
+.campaign-opening { display: grid; gap: 40px; }
+.campaign-body { padding-block: clamp(24px, 4vw, 56px); }
+.campaign-body > * + * { margin-top: 24px; }
 
-.campaign-brand {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  min-height: var(--header);
-  gap: 12px;
-}
+.campaign-steps { display: flex; flex-wrap: wrap; gap: 10px 28px; margin: 0 0 clamp(28px, 4vw, 52px); padding: 0; list-style: none; counter-reset: step; }
+.campaign-steps li { display: flex; align-items: center; gap: 10px; counter-increment: step; }
+.campaign-steps li::before { content: counter(step); display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--ink); font-weight: 750; }
+.campaign-steps [aria-current] { font-weight: 750; }
+.campaign-steps [aria-current]::before { background: var(--ink); color: var(--haldi); }
 
-.campaign-brand > a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  text-decoration: none;
-}
-
-#campaign {
-  width: min(1040px, calc(100% - 2 * var(--gutter)));
-  margin-inline: auto;
-  min-height: 420px;
-  padding-block: clamp(24px, 4vw, 48px) 64px;
-}
-
-.campaign-steps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 0;
-  margin: 0 0 24px;
-  list-style: none;
-}
-
-.campaign-steps li {
-  display: inline-flex;
-  align-items: center;
-  min-height: 36px;
-  padding: 6px 14px;
-  border-radius: var(--radius-pill);
-  background: var(--surface);
-  color: var(--muted);
-  font-size: 14.5px;
-  font-weight: 600;
-}
-
-.campaign-steps [aria-current] {
-  background: var(--forest);
-  color: #ffffff;
-}
-
-.campaign-screen {
+/* ---------- The card ---------- */
+.member-card {
   display: grid;
-  gap: 24px;
-}
-
-.exclusive-hero {
-  display: grid;
-  gap: 28px;
-  padding: clamp(24px, 4vw, 42px);
-  border-radius: var(--radius-card);
-  background: var(--leaf);
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-}
-
-.exclusive-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-self: start;
-  padding: 6px 14px;
-  border-radius: var(--radius-pill);
-  background: #ffffff;
-  color: var(--ink);
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-}
-
-.exclusive-hero h1 {
-  font-size: clamp(2rem, 4vw, 3rem);
-  line-height: 1.08;
-  max-width: 18ch;
-}
-
-.exclusive-hero p {
-  color: var(--muted);
-  max-width: 54ch;
-  font-size: 17px;
-}
-
-.exclusive-visual {
-  display: grid;
-  gap: 16px;
-  align-content: start;
-}
-
-.exclusive-visual img {
-  display: block;
+  grid-template-columns: minmax(0, 1fr) 34%;
+  grid-template-rows: auto 1fr auto;
+  gap: 8px 16px;
   width: 100%;
-  height: auto;
-  aspect-ratio: 16 / 10;
-  object-fit: cover;
-  border-radius: var(--radius-card);
-  border: 3px solid #ffffff;
-  box-shadow: var(--shadow);
+  max-width: 520px;
+  aspect-ratio: 1.6;
+  padding: 7%;
+  border-radius: 26px;
+  background: var(--leaf);
+  color: var(--white);
+  box-shadow: var(--lift);
+  container-type: inline-size;
 }
+.member-card-brand { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; font-weight: 650; }
+.member-card-brand img { box-sizing: content-box; padding: 6px; border-radius: 50%; background: var(--white); }
+.member-id-code { grid-area: 2 / 1; align-self: center; font-size: clamp(2.6rem, 14cqi, 4.4rem); font-weight: 800; line-height: 1; letter-spacing: -.045em; color: var(--haldi); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.member-id-code i { display: inline-block; width: .5em; height: .5em; margin-left: .1em; border: .07em solid; border-radius: 50%; }
+.member-card-places { grid-area: 2 / 2 / 4 / 3; align-self: end; width: 100%; fill: rgb(255 255 255 / 20%); }
+.own-place { fill: var(--haldi); }
+.member-card-name { grid-area: 3 / 1; align-self: end; }
+.member-card h2 { font-size: 1.3rem; line-height: 1.15; letter-spacing: -.01em; }
+.member-card-name p { margin-top: 4px; font-size: var(--step-1); line-height: 1.3; }
 
-.physical-card-preview,
-.membership-card {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  width: min(100%, 480px);
-  padding: 26px 28px;
-  border-radius: var(--radius-card);
-  background: var(--forest);
-  color: #ffffff;
-  display: grid;
-  gap: 12px;
-  font-variant-numeric: tabular-nums;
+.campaign-visual { position: relative; padding-bottom: 96px; }
+.campaign-visual img { display: block; width: 100%; height: auto; aspect-ratio: 5 / 4; border-radius: var(--surface); object-fit: cover; object-position: 66% 50%; }
+.campaign-visual .member-card { position: absolute; left: 50%; bottom: 0; width: min(88%, 340px); translate: -50% 0; padding: 22px; border-radius: 20px; }
+.campaign-visual .member-card img { width: 18px; height: 18px; border-radius: 50%; }
+.campaign-visual .member-id-code { font-size: 2.5rem; }
+.campaign-visual .member-card h2 { font-size: 1.1rem; }
+
+/* ---------- Register ---------- */
+.campaign-register { display: grid; gap: 28px; align-items: start; }
+.campaign-register form { margin-top: 24px; }
+.coupon-input { font-weight: 700 !important; text-transform: uppercase; }
+.coupon-input::placeholder { font-weight: 400; text-transform: none; }
+
+/* ---------- Benefits and next steps ---------- */
+.benefit-group { display: grid; gap: 18px 56px; padding-block: 8px 28px; }
+.benefit-group + .benefit-group { padding-top: 40px; border-top: 2px solid var(--steel-200); }
+.benefit-group .muted { margin-top: 10px; }
+.benefit-group ul { display: grid; gap: 26px 48px; margin: 0; padding: 0; list-style: none; }
+.benefit-group li { position: relative; padding-left: 42px; }
+.benefit-group li::before { content: ""; position: absolute; left: 0; top: 0; width: 27px; height: 27px; border-radius: 50%; box-shadow: inset 0 0 0 2.5px var(--steel-500); }
+.benefit-group[data-benefits=confirmed] li::before { box-shadow: none; background: var(--leaf) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 6.2 2.1 2.1L9 4'/%3E%3C/svg%3E") center / 21px no-repeat; }
+.benefit-group li p { max-width: 56ch; margin-top: 4px; color: var(--muted); }
+.campaign-next { max-width: 720px; padding-bottom: 12px; }
+.campaign-body .progress { margin-top: 20px; }
+.campaign-top + .journey-actions { padding-top: 28px; }
+.journey-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding-bottom: clamp(40px, 6vw, 80px); }
+
+@media (min-width: 900px) {
+  .campaign-opening { grid-template-columns: minmax(0, 1fr) minmax(0, 480px); align-items: center; gap: 64px; }
+  .campaign-visual { padding-bottom: 72px; }
+  .campaign-visual .member-card { left: -56px; translate: none; }
+  .campaign-register { grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 48px; }
+  .campaign-register .member-card { position: sticky; top: calc(var(--header) + 24px); }
+  .benefit-group { grid-template-columns: 280px minmax(0, 1fr); }
+  .benefit-group ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-
-.card-top-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  font-size: 14px;
-  color: #dcebe2;
-  font-weight: 600;
+@media (max-width: 760px) {
+  .campaign-steps { gap: 10px; }
+  .campaign-steps li:not([aria-current]) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
-
-.card-chip {
-  padding: 4px 10px;
-  border-radius: var(--radius-pill);
-  background: rgb(255 255 255 / 14%);
-  color: #ffd9a8;
-  font-size: 13.5px;
-  font-weight: 700;
-}
-
-.membership-card h2,
-.physical-card-preview h2 {
-  color: #ffffff;
-  font-size: clamp(1.35rem, 2.4vw, 1.75rem);
-  margin: 2px 0;
-}
-
-.member-id-code {
-  font-size: clamp(1.5rem, 3vw, 2rem);
-  font-weight: 700;
-  color: #ffd9a8;
-}
-
-.membership-card small,
-.physical-card-preview small {
-  color: #dcebe2;
-  font-size: 14.5px;
-}
-
-.exclusive-grid {
-  display: grid;
-  gap: 16px;
-}
-
-.exclusive-panel {
-  background: #ffffff;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  padding: 24px;
-  display: grid;
-  gap: 12px;
-}
-
-.exclusive-panel.mint-panel {
-  background: var(--mint);
-  border-color: transparent;
-}
-
-.founding-register-grid {
-  display: grid;
-  gap: 24px;
-}
-
-.founding-auth-box {
-  background: #ffffff;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  padding: clamp(20px, 3vw, 32px);
-  display: grid;
-  gap: 16px;
-}
-
-.founding-auth-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.coupon-input {
-  text-transform: uppercase;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-}
-
-.benefits {
-  display: grid;
-  gap: 14px;
-  padding: 0;
-  margin: 0;
-  list-style: none;
-}
-
-.benefits li {
-  padding: 20px;
-  border-radius: var(--radius-card);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  display: grid;
-  gap: 6px;
-}
-
-.benefits h3 {
-  font-size: 18.5px;
-  margin: 0;
-}
-
-.benefits p {
-  color: var(--muted);
-  font-size: 15.5px;
-}
-
-.journey-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  margin-top: 28px;
-  padding-top: 20px;
-  border-top: 1px solid var(--line);
-}
-
-.campaign-footer {
-  width: min(1040px, calc(100% - 2 * var(--gutter)));
-  margin-inline: auto;
-  padding-block: 24px 36px;
-  border-top: 1px solid var(--line);
-  font-size: 15px;
-  color: var(--muted);
-}
-
-.loading {
-  padding-block: 36px;
-  color: var(--muted);
-}
-
-@media (min-width: 760px) {
-  .exclusive-hero {
-    grid-template-columns: 1.15fr 0.85fr;
-    align-items: center;
-  }
-  .exclusive-grid,
-  .founding-register-grid,
-  .benefits {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-.campaign-copy,
-.founding-register-grid > div:first-child {
-  display: grid;
-  align-content: start;
-  gap: 14px;
-}
-
-.benefit-group { display: grid; gap: 16px; margin-top: 24px; }
-.benefit-group + .benefit-group { border-top: 1px solid var(--line); padding-top: 24px; }

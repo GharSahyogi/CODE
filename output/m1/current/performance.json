@@ -2,11 +2,11 @@
   {
     "path": "/",
     "performance": 1,
-    "lcpMs": 903.2192
+    "lcpMs": 1053.2105
   },
   {
     "path": "/services/cooking",
     "performance": 1,
-    "lcpMs": 901.3279
+    "lcpMs": 1651.1219
   }
 ]

@@ -1,18 +1,8 @@
-import { serviceUrl } from './public/catalogue-view.js';
-import { services } from './public/services.js';
-import { escape } from './public/components.js';
+import { serviceRows } from './public/catalogue-view.js';
 import { planner } from './public/planner.js';
 
-const service = id => services.find(item => item.id === id);
-const photo = (name, alt, width, height) => `<img src="/care/${name}.webp" alt="${alt}" width="${width}" height="${height}" loading="lazy">`;
-
-// Each photo block covers one kind of help. Childcare holds two services because families often confuse them.
-const scope = id => {
-  const {name, summary, chooseFor, includes, excludes} = service(id);
-  return `<div class="help-entry"><h3><a href="${serviceUrl(id)}">${escape(name)}</a></h3><p>${escape(summary)}</p>
-    <dl><dt>Choose this for</dt><dd>${escape(chooseFor)}</dd><dt>Can include</dt><dd>${escape(includes[0])}</dd><dt>Not included</dt><dd>${escape(excludes[0])}</dd></dl></div>`;
-};
-
+// Who acts at each step. The page draws one lane for each party, so the hand-offs are visible.
+const lanes = ['You', 'Our team', 'The professional'];
 const steps = [
   ['You', 'Send a request', 'Choose the service, days, area and budget. Sending it is free.'],
   ['Our team', 'Looks for a match', 'We compare your request with reviewed profiles in your area.'],
@@ -20,46 +10,56 @@ const steps = [
   ['You', 'Decide whether to connect', 'Nothing goes ahead until you both say yes.']
 ];
 
+// Public wording for the checks in public/checks.js.
+const review = [
+  ['Photo ID', 'We see the original and match the photo and name to the person.'],
+  ['Home address', 'We confirm where they live now, not only the address on their ID.'],
+  ['Two references', 'We contact both before the first introduction.'],
+  ['Police verification', 'We see a document issued in the last 12 months.']
+];
+
 export function homepage() {
   return `<div class="care-home">
-    <section class="care-hero"><div class="care-wrap">
-      <div class="care-hero-copy">
+    <section class="hero"><div class="shell hero-grid">
+      <div class="hero-copy">
         <h1>Help at home, on the days you need it.</h1>
-        <p>Cooks, nannies, babysitters and companions for older parents. Mark your week and we’ll look for someone who fits it.</p>
+        <p>Cooks, nannies, babysitters and companions for older parents. Fill your week and we’ll look for someone who fits it.</p>
       </div>
-      <img class="care-team" src="/care/team.webp" width="990" height="990" fetchpriority="high" alt="Illustrative portrait of a nanny holding a blanket and a cook holding a wooden spoon">
       ${planner()}
     </div></section>
 
-    <section class="care-wrap care-section" id="services">
+    <section class="shell band" id="services">
       <h2>What each kind of help covers</h2>
-      <div class="help-grid">
-        <article class="help-childcare">${photo('childcare', 'Reading a picture book with a child at home', 509, 1024)}
-          <div class="help-pair">${scope('babysitting')}${scope('nanny')}</div></article>
-        <article>${photo('cooking', 'Preparing fresh vegetables in a home kitchen', 509, 1024)}${scope('cooking')}</article>
-        <article>${photo('companionship', 'Sharing tea and conversation with an older adult', 509, 1024)}${scope('elderly-care')}</article>
-      </div>
+      ${serviceRows('h3')}
     </section>
 
-    <section class="care-steps" id="how-it-works"><div class="care-wrap care-section">
+    <section class="handoff" id="how-it-works"><div class="shell band">
       <h2>Four steps, and either side can say no</h2>
-      <ol>${steps.map(([who, title, text]) => `<li><span>${who}</span><h3>${title}</h3><p>${text}</p></li>`).join('')}</ol>
+      <div class="lanes">
+        ${lanes.map((name, index) => `<span class="lane" data-lane="${index + 1}" aria-hidden="true">${name}</span>`).join('')}
+        <ol>${steps.map(([who, title, text]) => `<li data-lane="${lanes.indexOf(who) + 1}"><span class="lane-who">${who}</span><h3>${title}</h3><p>${text}</p></li>`).join('')}</ol>
+      </div>
       <a class="btn btn-secondary" href="/how-it-works">Read how introductions work</a>
     </div></section>
 
-    <section class="care-wrap care-section care-review">
-      <h2>What our review checks, and what it doesn’t</h2>
-      <div><h3>We read every profile</h3><p>Our team goes through a professional’s experience, skills, duties and availability before suggesting them to a family.</p></div>
-      <div><h3>We complete four checks</h3><p>Before an introduction, our team sees original photo ID, confirms the home address, contacts two references and sees a police verification document. You can see when each one was done.</p></div>
-      <div><h3>What a check can’t tell you</h3><p>No check can guarantee how someone will behave. Meet in person, ask your own questions and be at home for the first visits.</p></div>
+    <section class="shell band review">
+      <div class="review-copy">
+        <h2>What our review checks, and what it doesn’t</h2>
+        <p>Our team reads every profile and completes four checks before an introduction. You can see when each one was done.</p>
+        <p>No check can guarantee how someone will behave. Meet in person, ask your own questions and be at home for the first visits.</p>
+      </div>
+      <ul class="review-checks">${review.map(([name, text]) => `<li><h3>${name}</h3><p>${text}</p></li>`).join('')}</ul>
     </section>
 
-    <section class="care-work"><div class="care-wrap">
-      <div><h2>Looking for work as a cook, nanny or carer?</h2>
-        <p>List your skills, the areas you serve and the days you’re free. You choose which introductions to accept.</p></div>
-      <button type="button" class="btn" data-action="professional">Create professional account</button>
+    <section class="work"><div class="shell work-grid">
+      <div>
+        <h2>Looking for work as a cook, nanny or carer?</h2>
+        <p>List your skills, the areas you serve and the days you’re free. You choose which introductions to accept.</p>
+        <button type="button" class="btn btn-primary" data-action="professional">Create professional account</button>
+      </div>
+      <img src="/care/team.webp" width="990" height="990" loading="lazy" alt="Illustrative portrait of a nanny holding a blanket and a cook holding a wooden spoon">
     </div></section>
 
-    <p class="care-wrap care-founding">Received a Founding 100 card? <a href="/founding-100">Enter your invitation code</a></p>
+    <p class="shell invited">Received a Founding 100 card? <a href="/founding-100">See how to register</a></p>
   </div>`;
 }

@@ -7,7 +7,7 @@ import { describePlan, planComplete, readPlan } from './planner.js';
 import { createApiClient } from './api-client.js';
 import { services } from './services.js';
 import { foundingAdmin } from './founding-admin.js';
-import { escape, field, form, panel, area, areaFields, checksDone, formBody } from './components.js';
+import { escape, facts, field, form, panel, area, areaFields, checksDone, formBody } from './components.js';
 import { findServices, serviceDirectory, serviceIcon, servicePage, serviceUrl } from './catalogue-view.js';
 import { localityPreference, preferredArea, setupLocation } from './location.js';
 import { familyActivity, familyNavigation, familyOverview, requestView } from './family-view.js';
@@ -146,7 +146,8 @@ function render(content, focus = true) {
   }
 }
 function workspace(title, content) {
-  render(`<section class="workspace"><h1>${escape(title)}</h1>${content}</section>`);
+  render(`<section class="workspace"><header class="work-head"><div class="shell"><h1>${escape(title)}</h1></div></header>
+    <div class="shell work-body">${content}</div></section>`);
 }
 
 function closeSuggestions() {
@@ -202,7 +203,7 @@ function auth(role, existingDialog) {
   const fields = (register ? `<input type="hidden" name="role" value="${role}">${field('Your name','name','','text','required maxlength="80" autocomplete="name"')}` : '') +
     field('Email','email','','email','required maxlength="254" autocomplete="email"') +
     `<div class="password-field">${field('Password','password','','password',`required minlength="${register ? 12 : 1}" maxlength="128" autocomplete="${register ? 'new-password' : 'current-password'}"`)}
-      <button type="button" class="btn btn-secondary" data-toggle-password>Show password</button></div>` +
+      <button type="button" class="btn btn-secondary" data-toggle-password aria-label="Show password">Show</button></div>` +
     (register ? '<small>Use at least 12 characters.</small>' : '');
   const modes = [[null,'Sign in'],['family','Create family account'],['professional','Join as professional']];
   const dialog = existingDialog ?? document.createElement('dialog');
@@ -210,10 +211,9 @@ function auth(role, existingDialog) {
   dialog.className = 'auth-dialog';
   dialog.setAttribute('aria-labelledby','auth-title');
   dialog.innerHTML = `<div class="auth-main">
-    <button type="button" class="btn btn-ghost modal-close">Close</button>
+    <div class="entry-header"><h1 id="auth-title">${title}</h1><button type="button" class="btn btn-ghost modal-close">Close</button></div>
     <div class="auth-tabs" role="group" aria-label="Account mode">${modes.map(([mode,label]) =>
       `<button type="button" class="btn btn-secondary" data-auth-mode="${mode || ''}" aria-pressed="${mode === role}">${label}</button>`).join('')}</div>
-    <h1 id="auth-title">${title}</h1>
     ${form(register ? 'register' : 'login',fields,register ? 'Create account' : 'Sign in',register ? 'Account created.' : 'Signed in.')}
     ${register ? '' : '<button type="button" class="btn btn-ghost" data-forgot-password>Forgot password?</button>'}
   </div>`;
@@ -228,7 +228,8 @@ function auth(role, existingDialog) {
   toggle.onclick = () => {
     const reveal = password.type === 'password';
     password.type = reveal ? 'text' : 'password';
-    toggle.textContent = reveal ? 'Hide password' : 'Show password';
+    toggle.textContent = reveal ? 'Hide' : 'Show';
+    toggle.setAttribute('aria-label', toggle.textContent + ' password');
   };
   if (existingDialog) dialog.querySelector('[aria-pressed="true"]').focus();
   else {
@@ -243,8 +244,7 @@ function auth(role, existingDialog) {
 function recoverPassword(dialog, email = '', codeSent = false) {
   const emailField = field('Email','email',email,'email','required maxlength="254" autocomplete="email"');
   dialog.innerHTML = `<div class="auth-main">
-    <button type="button" class="btn btn-ghost modal-close">Close</button>
-    <h1 id="auth-title">Reset your password</h1>
+    <div class="entry-header"><h1 id="auth-title">Reset your password</h1><button type="button" class="btn btn-ghost modal-close">Close</button></div>
     ${codeSent
       ? `<p>If an account exists for ${escape(email)}, we sent a 6-digit code. It expires in 15 minutes.</p>` +
         form('password/reset',`<input type="hidden" name="email" value="${escape(email)}">` +
@@ -267,7 +267,7 @@ function recoverPassword(dialog, email = '', codeSent = false) {
 async function refresh() {
   ({user,categories} = await api('session'));
   nav.innerHTML = user
-    ? `<span class="role-chip">${escape(user.name)} · ${escape(user.role)}</span><button class="btn btn-secondary" data-action="dashboard">Dashboard</button><button class="btn btn-ghost" data-action="notifications" data-notification-count>Updates</button><button class="btn btn-ghost" data-action="account">Account</button><button class="btn btn-ghost" data-action="logout">Sign out</button>`
+    ? `<span class="role-chip">${escape(user.name)}</span><button class="btn btn-secondary" data-action="dashboard">Dashboard</button><button class="btn btn-ghost" data-action="notifications" data-notification-count>Updates</button><button class="btn btn-ghost" data-action="account">Account</button><button class="btn btn-ghost" data-action="logout">Sign out</button>`
     : homeNavigation;
   if (user?.role === 'admin') nav.insertAdjacentHTML('afterbegin','<button class="btn btn-ghost" data-action="founding-admin">Founding 100</button>');
   if (user) api('notifications').then(({unread}) => showUnread(unread)).catch(() => {});
@@ -314,7 +314,10 @@ async function dashboard(view = 'dashboard') {
     updateOperations(main,operations);
     await loadQueue();
   } else if (user.role === 'professional') {
-    workspace('Professional dashboard',replacementPanel(data.replacements,'professional') + visitPanel(data.visits,'professional') + timeOffPanel(data.timeOff) + supportPanel(data.support,'professional',data.visits) + professionalView(data,categories));
+    workspace(`Welcome, ${user.name}`,professionalView(data,categories,{
+      urgent:replacementPanel(data.replacements,'professional') + visitPanel(data.visits,'professional'),
+      later:timeOffPanel(data.timeOff) + supportPanel(data.support,'professional',data.visits)
+    }));
   } else {
     const activity = view === 'family-activity';
     workspace(activity ? 'Your requests' : `Welcome, ${user.name}`, replacementPanel(data.replacements,'family') + visitPanel(data.visits,'family',activity) + (activity ? familyActivity(data) : familyOverview(data)) + supportPanel(data.support,'family',data.visits));
@@ -387,9 +390,9 @@ async function accountSettings() {
 const when = time => time ? new Intl.DateTimeFormat('en-IN', {dateStyle:'medium', timeStyle:'short'}).format(time) : 'Not recorded';
 function deviceList(sessions) {
   return `<ul class="device-list">${sessions.map(item => `<li class="row">
-    <div><strong>${escape(item.device || 'Earlier sign-in')}</strong>${item.client === 'mobile' ? ' · App' : ''}
+    <div><strong>${escape(item.device || 'Earlier sign-in')}</strong>${item.client === 'mobile' ? ' (app)' : ''}
       ${item.current ? '<span class="status" data-status="connected">This device</span>' : ''}
-      <p class="muted">Signed in ${escape(when(item.created_at))} · Last active ${escape(when(item.last_seen_at))} · Expires ${escape(when(item.expires))}</p></div>
+      <p class="muted">Signed in ${escape(when(item.created_at))}. Last active ${escape(when(item.last_seen_at))}. Expires ${escape(when(item.expires))}.</p></div>
     ${item.current ? '' : `<button type="button" class="btn btn-ghost" data-api="account/sessions/revoke" data-id="${escape(item.id)}"
       aria-label="Sign out ${escape(item.device || 'earlier sign-in')}">Sign out</button>`}
   </li>`).join('')}</ul>`;
@@ -451,8 +454,9 @@ async function directory(reset = true) {
     if (!results.isConnected || revision !== directoryRevision) return;
     count.textContent = data.total ? `Showing ${directoryOffset + 1}–${directoryOffset + data.professionals.length} of ${data.total} profiles` : 'No profiles match these filters.';
     results.innerHTML = data.professionals.map(p => `<article class="directory-card">
-      <h2>${escape(p.name)}</h2><p>${escape(p.category)} · ${area({...p,locality:p.localities.join(', ') || p.locality})} · ${p.experience} years of experience</p>
-      <p>${escape(p.skills)}</p><p><strong>Availability shared by professional:</strong> ${escape(p.availability)}</p>
+      <div class="entry-header"><h2>${escape(p.name)}</h2><strong>${escape(p.category)}</strong></div>
+      <p>${escape(p.skills)}</p>
+      ${facts([['Experience', `${p.experience} years`], ['Serves', area({...p,locality:p.localities.join(', ') || p.locality})], ['Availability shared by professional', escape(p.availability)]])}
       ${checksDone(p.checks)}
       <button class="btn btn-secondary" data-action="directory-request" data-category="${escape(p.category)}" data-city="${escape(p.city || '')}" data-locality="${escape(directoryQuery.locality || (p.city ? p.localities[0] : p.locality) || '')}">Request support in this area</button>
       </article>`).join('') || `<div class="directory-empty"><p>Try another area or send a request so our team can help you look.</p>

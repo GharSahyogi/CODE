@@ -58,11 +58,11 @@ test('registration, care requests and professional profiles show required consen
 });
 
 test('request summaries distinguish visit lengths and unqualified legacy amounts', async () => {
-  const {rate,scheduleText} = await import('./public/components.js');
+  const {rate,visitLength} = await import('./public/components.js');
   assert.match(rate(450,'hour'),/450 per hour/);
   assert.match(rate(450,null),/period unspecified/);
-  assert.equal(scheduleText({schedule:'Monday',duration_minutes:90}),'Monday · 1 hr 30 min per visit');
-  assert.equal(scheduleText({schedule:'Morning'}),'Morning');
+  assert.equal(visitLength(90),'1 hr 30 min');
+  assert.equal(visitLength(undefined),'');
 });
 
 test('the week planner uses request ids and describes a plan in plain words', async () => {

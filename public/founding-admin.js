@@ -8,8 +8,8 @@ const filters = [
   ['enrolled', 'Enrolled', item => Boolean(item.family_id)],
   ['opened', 'Opened', item => Boolean(item.first_scan_at)],
   ['unclaimed', 'Unclaimed', item => !item.family_id],
-  ['coupon_active', 'Coupon Active', item => !item.family_id && !item.coupon_used_at && Boolean(item.enabled)],
-  ['coupon_used', 'Coupon Used', item => Boolean(item.coupon_used_at)],
+  ['coupon_active', 'Coupon active', item => !item.family_id && !item.coupon_used_at && Boolean(item.enabled)],
+  ['coupon_used', 'Coupon used', item => Boolean(item.coupon_used_at)],
   ['disabled', 'Disabled', item => !item.enabled]
 ];
 const hamperLabels = [
@@ -52,7 +52,7 @@ function visibleRows() {
       ? '<span class="status" data-status="used">Coupon used</span>'
       : '<span class="status" data-status="active">Coupon active</span>';
     const memberSummary = item.family_id
-      ? `<strong>${escape(item.member_id)}</strong> · ${escape(item.family_name || 'Family')} (${escape(item.family_email || 'No email')}) · ${escape(item.mobile || '')} · ${escape(item.locality || '')}`
+      ? [`<strong>${escape(item.family_name || 'Family')}</strong>`, ...[item.family_email || 'No email', item.mobile, item.locality].filter(Boolean).map(escape)].join(', ')
       : 'Unclaimed slot';
 
     return `<article class="invitation-row">
@@ -65,7 +65,7 @@ function visibleRows() {
         <span class="status" data-status="${item.enabled ? 'active' : 'disabled'}">${item.enabled ? 'Enabled' : 'Disabled'}</span>
       </div>
       <p>${memberSummary}</p>
-      <p class="muted">${item.first_scan_at ? `${item.scan_count} QR opens` : 'Unopened'}${item.enrolled_at ? ` · Registered ${escape(item.enrolled_at)} UTC` : ''}${item.coupon_reset_at ? ` · Last coupon reset ${escape(item.coupon_reset_at)} UTC` : ''}</p>
+      <p class="muted">${[item.first_scan_at ? `${item.scan_count} QR opens` : 'Unopened', item.enrolled_at && `registered ${escape(item.enrolled_at)} UTC`, item.coupon_reset_at && `last coupon reset ${escape(item.coupon_reset_at)} UTC`].filter(Boolean).join(', ')}</p>
       <div class="invitation-actions-row">
         <span class="coupon-pill">Code: ${escape(couponCode)}</span>
         <button class="btn btn-secondary" type="button" data-copy-text="${escape(couponCode)}">Copy coupon</button>
@@ -122,10 +122,10 @@ function showQrPreview(item, qrSvg) {
   dialog.setAttribute('aria-labelledby', 'qr-preview-title');
   dialog.innerHTML = `<div class="qr-preview-layout">
     <div class="location-heading">
-      <h2 id="qr-preview-title">Invitation ${number} · GS-${number}</h2>
+      <h2 id="qr-preview-title">Invitation ${number} (GS-${number})</h2>
       <form method="dialog"><button class="btn btn-ghost">Close</button></form>
     </div>
-    <div class="qr-preview-box"><p>Private invitation · Founding 100</p>
+    <div class="qr-preview-box"><p><strong>Founding 100 private invitation</strong></p>
       ${qrSvg}
       <span class="coupon-pill">Single-use coupon: ${escape(item.invite_coupon || '')}</span>
       <small class="qr-preview-link">${escape(item.url)}</small>
@@ -397,32 +397,32 @@ function downloadSheets(data) {
   const css = `
     @page{size:A4;margin:10mm}
     *{box-sizing:border-box}
-    body{font:12px/1.4 "Plus Jakarta Sans",Inter,system-ui,-apple-system,sans-serif;color:#141514;margin:0;background:#fff}
-    .cover{page-break-after:always;padding:18mm 12mm;border-radius:18px;background:linear-gradient(150deg,#faf5ea,#f2f0f1 56%,#e3f0f8)}
-    .cover h1{font-size:26px;margin:0 0 10px;letter-spacing:-.03em}
+    body{font:12px/1.4 "Anek Latin",system-ui,-apple-system,sans-serif;color:#0a2e20;margin:0;background:#fff}
+    .cover{page-break-after:always;padding:18mm 12mm;border-radius:18px;background:#ffc629}
+    .cover h1{font-size:28px;line-height:1.05;margin:0 0 10px;letter-spacing:-.03em}
     .grid{display:grid;grid-template-columns:1fr 1fr;gap:6mm}
-    .invite{border:1px solid #e6eae8;border-radius:16px;padding:5mm;background:#fff;break-inside:avoid;height:130mm;display:flex;flex-direction:column;justify-content:space-between;text-align:center}
-    .top{display:flex;justify-content:space-between;align-items:center;font-size:10px;font-weight:700;color:#5a605e}
-    .slot-pill{background:#141514;color:#fafbba;padding:3px 10px;border-radius:999px;font-size:10px}
-    .invite h2{margin:4px 0 2px;font-size:15px;letter-spacing:-.02em}
+    .invite{border:1.5px solid #0a2e20;border-radius:16px;padding:5mm;background:#fff;break-inside:avoid;height:130mm;display:flex;flex-direction:column;justify-content:space-between;text-align:center}
+    .top{display:flex;justify-content:space-between;align-items:center;font-size:10.5px;font-weight:700}
+    .slot-pill{background:#ffc629;padding:3px 10px;border-radius:999px}
+    .invite h2{margin:4px 0 2px;font-size:16px;letter-spacing:-.02em}
     .invite svg{width:54mm;height:54mm;display:block;margin:2mm auto}
-    .coupon-box{background:#e7f6ec;border-radius:999px;padding:6px 10px;font-size:11px;font-weight:700;letter-spacing:.04em}
-    .steps{font-size:9.5px;color:#5a605e;margin:3px 0}
-    .link{font-size:6.8px;color:#5a605e;overflow-wrap:anywhere;margin:0}
+    .coupon-box{border:1.5px dashed #0a2e20;border-radius:8px;padding:6px 10px;font-size:11.5px;font-weight:700;letter-spacing:.03em}
+    .steps{font-size:10px;color:#4b6057;margin:3px 0}
+    .link{font-size:6.8px;color:#4b6057;overflow-wrap:anywhere;margin:0}
   `;
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><title>GharSahyogi Founding 100 QR Sheets</title><link rel="stylesheet" href="data:text/css,${encodeURIComponent(css)}"></head><body>
     <section class="cover">
-      <h1>GharSahyogi Founding 100 Private Invitation Cards</h1>
+      <h1>Founding 100 invitation cards</h1>
       <p><strong>Destination:</strong> ${escape(data.origin)}</p>
       <p>Each card carries a unique private QR code, reserved physical membership ID (GS-001 to GS-100), and single-use invitation coupon code. Print at 100% scale and test before hand-delivery.</p>
     </section>
     <div class="grid">${data.invitations.map(item => {
       const num = String(item.id).padStart(3, '0');
       return `<article class="invite">
-        <div class="top"><span>GHARSAHYOGI FOUNDING 100</span><span class="slot-pill">GS-${num}${item.enabled ? '' : ' · DISABLED'}</span></div>
-        <div><h2>Exclusive Household Invitation</h2><p class="steps">1. Scan QR · 2. Register family · 3. Enter coupon for your physical GS-${num} card</p></div>
+        <div class="top"><span>GharSahyogi Founding 100</span><span class="slot-pill">GS-${num}${item.enabled ? '' : ' (disabled)'}</span></div>
+        <div><h2>Your household is invited</h2><p class="steps">1. Scan the QR code. 2. Register your family. 3. Enter your invitation code to claim GS-${num}.</p></div>
         ${item.qrSvg}
-        <div class="coupon-box">SINGLE-USE COUPON: ${escape(item.invite_coupon || '')}</div>
+        <div class="coupon-box">Invitation code: ${escape(item.invite_coupon || '')}</div>
         <p class="link">${escape(item.url)}</p>
       </article>`;
     }).join('')}</div></body></html>`;
