@@ -1,5 +1,7 @@
 # GharSahyogi launch development
 
+The current work is in the [plan to open for business](docs/LAUNCH_PLAN.md), with progress in [launch status](docs/LAUNCH_STATUS.md).
+
 The Railway deployment is a testing environment. The goal is a real subscription service with a web product and Android/iOS apps sharing one backend.
 
 ## Confirmed product direction
