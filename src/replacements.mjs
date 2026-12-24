@@ -56,7 +56,7 @@ export function replacementRoutes(deps) {
   if(x.status!=='accepted'||!suitable(x,x.professional_id))fail(409,'The replacement is no longer available. Ask the team to choose again.');
   if(get(`SELECT 1 FROM visits v JOIN enquiries e ON e.id=v.enquiry_id JOIN requirements r ON r.id=e.requirement_id WHERE r.family_id=? AND v.status='confirmed' AND v.id<>? AND v.starts_at<? AND v.ends_at>?`,user.id,x.visit_id,x.ends_at,x.starts_at))fail(409,'Another visit overlaps this time.');
   const original=get('SELECT * FROM requirements WHERE id=?',x.request_id);
-  const keys=Object.keys(original).filter(k=>!['id','created_at'].includes(k));
+  const keys=Object.keys(original).filter(k=>!['id','created_at','requested_professional_id','requested_start'].includes(k));
   const request=Number(run(`INSERT INTO requirements(${keys.join(',')}) VALUES (${keys.map(()=>'?').join(',')})`,...keys.map(k=>original[k])).lastInsertRowid);
   const enquiry=Number(run("INSERT INTO enquiries(requirement_id,professional_id,status) VALUES (?,?,'connected')",request,x.professional_id).lastInsertRowid);
   run("UPDATE visits SET status='moved' WHERE id=?",x.visit_id);

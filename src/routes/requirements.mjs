@@ -5,14 +5,26 @@ import { category, field, integer, rateUnit, visitDuration } from '../validation
 import { requestArea } from '../areas.mjs';
 import { requestedProfessional } from './directory.mjs';
 import { requireOpenArea } from '../business/open-areas.mjs';
+import { missingChecks } from '../checks.mjs';
+import { isOpen, patternOf } from '../openings.mjs';
+import { indiaTime } from '../time-off.mjs';
 
-export function requirementRoutes({ db, get, all, run, audit, transaction }) {
+export function requirementRoutes({ db, get, all, run, audit, transaction, settings, now = Date.now }) {
   const notices = notifier({ get, all, run });
   return {
     'POST /api/requirements': ({ body, user }) => {
       requireRole(user, 'family');
       const area = requestArea(body);
       const service = category(body);
+      const duration = visitDuration(body);
+      // Optional: a first visit at one of that person's open times.
+      const start = body.start === undefined || body.start === '' ? null : indiaTime(body.start);
+      if (start && !duration) fail(400, 'Choose how long the first visit should be.');
+      if (start) {
+        const needed = patternOf(start, start + duration * 60_000);
+        area.avail_days |= needed.avail_days;
+        area.avail_periods |= needed.avail_periods;
+      }
       transaction(() => {
         requireOpenArea(get, service, area);
         // Optional: the published plan the family is interested in.
@@ -21,13 +33,27 @@ export function requirementRoutes({ db, get, all, run, audit, transaction }) {
         // Optional: the person the family found in the directory.
         const requested = body.professional === undefined || body.professional === '' ? null
           : requestedProfessional({ db, all }, integer(body,'professional',Number.MAX_SAFE_INTEGER), service, area);
-        const result = run(`INSERT INTO requirements(family_id,category,city,locality,avail_days,avail_periods,schedule,budget,details,budget_unit,duration_minutes,requested_professional_id,plan_id)
-          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        if (start) {
+          if (!requested?.openings_consent_at) fail(409, 'Choose a professional who shares their open times first.');
+          if (!isOpen(all, requested, start, start + duration * 60_000, now())) fail(409, 'That time has just gone, or is no longer open. Choose another.');
+          if (get(`SELECT 1 FROM visits v JOIN enquiries e ON e.id=v.enquiry_id JOIN requirements r ON r.id=e.requirement_id
+            WHERE r.family_id=? AND v.status='confirmed' AND v.starts_at<? AND v.ends_at>?`, user.id, start + duration * 60_000, start)) fail(409, 'You already have a visit at that time. Choose another.');
+        }
+        const result = run(`INSERT INTO requirements(family_id,category,city,locality,avail_days,avail_periods,schedule,budget,details,budget_unit,duration_minutes,requested_professional_id,plan_id,requested_start)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
           user.id, service, area.city, area.locality, area.avail_days, area.avail_periods, field(body,'schedule',180),
           integer(body,'budget',1000000), field(body,'details',1200,true),
-          rateUnit(body,'budget_unit'), visitDuration(body), requested, plan);
-        audit(user.id,'requirement_submitted',result.lastInsertRowid);
-        notices.admins('requirement_submitted', Number(result.lastInsertRowid));
+          rateUnit(body,'budget_unit'), duration, requested?.user_id ?? null, plan, start);
+        const id = Number(result.lastInsertRowid);
+        audit(user.id,'requirement_submitted',id);
+        notices.admins('requirement_submitted', id);
+        // The founder can let requests for a named person go straight to them (Booking rules).
+        if (requested && !settings.read('booking').review && !missingChecks(all, requested.user_id).length) {
+          const enquiry = Number(run('INSERT INTO enquiries(requirement_id,professional_id,direct) VALUES (?,?,1)', id, requested.user_id).lastInsertRowid);
+          run("UPDATE requirements SET status='requested' WHERE id=?", id);
+          audit(user.id,'introduction_requested',enquiry);
+          notices.notify(requested.user_id, 'direct_request', enquiry);
+        }
       });
     },
 

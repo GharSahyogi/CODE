@@ -5573,6 +5573,124 @@
           }
         }
       }
+    },
+    "/directory/openings": {
+      "post": {
+        "tags": [
+          "Directory"
+        ],
+        "summary": "Open times for a professional who shares them",
+        "x-role": "family",
+        "description": "The next 14 days, at least 24 hours ahead. Only open times are returned, never that a time is taken or why. 404 if they do not share them.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "integer"
+                  },
+                  "duration_minutes": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "minutes": {
+                      "type": "integer"
+                    },
+                    "days": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          }
+        }
+      }
+    },
+    "/profile/openings": {
+      "post": {
+        "tags": [
+          "Professionals"
+        ],
+        "summary": "Share or hide your open times",
+        "x-role": "professional",
+        "description": "Separate from the profile, so changing it does not need a new review. Needs directory consent to turn on.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "enabled"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -6061,6 +6179,10 @@
             "type": "integer",
             "minimum": 1,
             "description": "Optional. A published plan for this service that the family is interested in."
+          },
+          "start": {
+            "type": "string",
+            "description": "Optional first visit, YYYY-MM-DDTHH:MM in India. Needs professional and duration_minutes, and must be one of that person's open times."
           }
         },
         "required": [

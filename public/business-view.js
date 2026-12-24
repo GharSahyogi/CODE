@@ -21,7 +21,7 @@ export function quickForm(path, values, label, message, {variant = 'secondary', 
     <p class="error" role="alert" hidden></p><button class="btn btn-${variant}" type="submit">${label}</button></form>`;
 }
 
-function details({business, payments}) {
+function details({business, payments, booking}) {
   const input = (name, extra = 'maxlength="120"', type = 'text') => field(businessLabels[name], name, business[name], type, extra);
   return panel('Business details', `<p class="muted">Shown at the bottom of every page, and used in your policies. Anything left empty stays off the site.</p>
     ${form('admin/settings/save', hidden({key:'business'}) + input('legal_name') + area(businessLabels.address, 'address', business.address, 'maxlength="300" rows="3"') +
@@ -32,7 +32,9 @@ function details({business, payments}) {
       'Save business details', 'Business details saved.')}`) +
     panel('How families pay you', `<p class="muted">Shown on an agreement once a family accepts it.</p>${form('admin/settings/save', hidden({key:'payments'}) +
       field('UPI ID (optional)', 'upi_id', payments.upi_id, 'text', 'maxlength="100" autocomplete="off" placeholder="name@bank"') +
-      area('Instructions (optional)', 'instructions', payments.instructions, 'maxlength="500" rows="3" placeholder="Example: Pay by the 5th of each month. Add your name as the note."'), 'Save payment details', 'Payment details saved.')}`);
+      area('Instructions (optional)', 'instructions', payments.instructions, 'maxlength="500" rows="3" placeholder="Example: Pay by the 5th of each month. Add your name as the note."'), 'Save payment details', 'Payment details saved.')}`) +
+    panel('Booking rules', form('admin/settings/save', hidden({key:'booking'}) + `<label class="check"><input type="checkbox" name="review" ${booking.review ? 'checked' : ''}> Our team reviews every request before a professional is asked</label>
+      <small>Leave this on unless you’re sure. When it’s off, a family who chooses someone from the directory reaches that person at once, and they are connected as soon as the professional accepts. The professional’s checks must still be complete. Requests that don’t name anyone always come to your team.</small>`, 'Save booking rules', 'Booking rules saved.'));
 }
 
 function policies({policies:list, business}) {

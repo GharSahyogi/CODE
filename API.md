@@ -183,3 +183,11 @@ Everything here starts empty or on its safest choice. Until an administrator fil
 - `totals` is worked out the same way everywhere, by `public/agreement-terms.js`: a weekly or monthly price is charged from the first day of each period, and a price per visit once the visit is marked complete. There is no part-period charge.
 - `POST /api/v1/admin/payments/record` records money that has already moved. `POST /api/v1/payments/tell` lets a family report a payment, which counts once an administrator confirms it. Each recorded payment or refund gets a receipt number such as `GS/26-27/0001`, restarting on 1 April. Entries are never edited or deleted: `/admin/payments/void` marks a mistake as cancelled, with a reason the family can see, and keeps its number.
 - Online payment is off. `PAYMENT_PROVIDER` selects an adapter in `src/business/online-payments.mjs`; only a test one exists and it refuses to run on the live site. A payment counts only when the provider's signed message arrives at `POST /api/v1/payments/webhook`, once per message and order.
+
+## Open times and direct requests
+
+- `POST /api/v1/directory/search` accepts `days` or `periods` alone. Profiles return `shares_openings`.
+- `POST /api/v1/profile/openings` with `{enabled}` lets a professional share their open times. It is off until they turn it on, needs directory consent, and does not send the profile back for review.
+- `POST /api/v1/directory/openings` with `{id, duration_minutes}` returns hourly start times for the next 14 days, at least 24 hours ahead. It leaves out visits, live offers and time off without saying that anything was left out.
+- `POST /api/v1/requirements` accepts `start` with `professional` and `duration_minutes`. The time is checked again when the request is sent. It becomes a confirmed visit when that professional and the family are connected, if it is still free. If the team introduces somebody else, the time does not carry over.
+- The `booking` setting `review` starts as true: the team introduces every request. When false, a request that names a professional reaches them at once (`direct:1` on the introduction), and accepting connects them, provided their checks are complete. Requests that name nobody always come to the team.

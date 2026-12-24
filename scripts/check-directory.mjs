@@ -65,6 +65,37 @@ try {
   await page.goto(base+'/#dashboard');
   await page.getByText('This family asked for you.').waitFor();
   await settled(page,'professional');
+  // The professional shares open times; a family picks one and the team connects them.
+  await page.getByRole('button',{name:'Share my open times'}).click();
+  await page.getByRole('button',{name:'Stop sharing open times'}).waitFor();
+  await settled(page,'sharing-times');
+  const {page:phone} = await session('Booking Family','family',360);
+  await phone.goto(base+'/#dashboard');
+  await phone.locator('.family-nav [data-action=directory]').click();
+  await phone.getByText('Only people free on certain days').click();
+  await phone.locator('.directory-days label.pick',{hasText:'Sat'}).click();
+  await phone.locator('.directory-card').filter({hasText:'Asha Pillai'}).waitFor({state:'detached'});
+  await settled(phone,'directory-by-day');
+  await phone.locator('.directory-days label.pick',{hasText:'Sat'}).click();
+  await phone.getByRole('button',{name:'Request Asha Pillai'}).click();
+  const wanted = phone.locator('form[data-api=requirements]');
+  const slot = wanted.locator('.open-time').nth(1);
+  const chosen = await slot.locator('input').getAttribute('value');
+  await slot.click();
+  await wanted.locator('[name=duration_minutes]').fill('90');
+  await wanted.locator('[name=duration_minutes]').blur();
+  await wanted.locator('.open-times').getByText('Open times for the next two weeks').waitFor();
+  await phone.waitForLoadState('networkidle');
+  assert.equal(await wanted.locator('.open-time input:checked').getAttribute('value'),chosen,'the choice survives a change of length');
+  await wanted.locator('[name=locality]').fill('Baner');
+  await wanted.locator('[name=schedule]').fill('One evening');
+  await wanted.locator('[name=budget]').fill('500');
+  await wanted.locator('[name=budget_unit]').selectOption('visit');
+  await wanted.locator('[type=checkbox][required]').check();
+  await settled(phone,'open-times');
+  await wanted.locator('[type=submit]').click();
+  await phone.getByText('First visit wanted').waitFor();
+  await settled(phone,'visit-wanted');
   assert.deepEqual(errors,[]);
   console.log('Finding, requesting and introducing a chosen professional passed');
 } finally { await stop(); }

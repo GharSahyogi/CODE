@@ -12,7 +12,8 @@ export function createSite(database) {
       business: Object.fromEntries(Object.entries(business).filter(([, value]) => value)),
       policies: Object.fromEntries(publishedPolicies(database.all).map(({ kind, id, body, published_at }) => [kind, { id, body, published_at }])),
       plans: publishedPlans(database.all),
-      areas: openAreaList(database.all)
+      areas: openAreaList(database.all),
+      direct: !settings.read('booking').review
     };
   };
 }

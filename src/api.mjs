@@ -9,7 +9,7 @@ import { catalogRoutes } from './routes/catalog.mjs';
 import { accountRoutes } from './routes/account.mjs';
 import { authRoutes } from './routes/auth.mjs';
 import { dashboardRoutes } from './routes/dashboard.mjs';
-import { directoryRoutes } from './routes/directory.mjs';
+import { directoryRoutes, listedPerson } from './routes/directory.mjs';
 import { requirementRoutes } from './routes/requirements.mjs';
 import { professionalRoutes } from './routes/professionals.mjs';
 import { introductionRoutes } from './routes/introductions.mjs';
@@ -21,6 +21,8 @@ import { settingsRoutes, settingsStore } from './business/settings.mjs';
 import { policyRoutes } from './business/policies.mjs';
 import { openAreaRoutes } from './business/open-areas.mjs';
 import { planRoutes } from './business/plans.mjs';
+import { openingRoutes } from './openings.mjs';
+import { integer } from './validation.mjs';
 import { agreementRoutes } from './business/agreements.mjs';
 import { onlinePaymentRoutes, paymentProvider, paymentWebhook } from './business/online-payments.mjs';
 
@@ -29,10 +31,11 @@ import { onlinePaymentRoutes, paymentProvider, paymentWebhook } from './business
 // nothing responds with { ok: true }.
 export const routeModules = [catalogRoutes, accountRoutes, authRoutes, dashboardRoutes, directoryRoutes,
   requirementRoutes, professionalRoutes, introductionRoutes, recoveryRoutes, notificationRoutes, operationsRoutes, visitRoutes, timeOffRoutes, replacementRoutes, supportRoutes, checkRoutes, teamRoutes,
-  settingsRoutes, policyRoutes, openAreaRoutes, planRoutes, agreementRoutes, onlinePaymentRoutes];
+  settingsRoutes, policyRoutes, openAreaRoutes, planRoutes, agreementRoutes, onlinePaymentRoutes, openingRoutes];
 
 export function createApi(given) {
   const deps = { ...given, codes: signInCodes(given), settings: settingsStore(given), payments: given.payments === undefined ? paymentProvider() : given.payments };
+  deps.listedPerson = body => listedPerson(given.db, given.all, integer(body, 'id', Number.MAX_SAFE_INTEGER));
   const webhook = paymentWebhook(deps);
   const routes = new Map();
   for (const module of routeModules) {

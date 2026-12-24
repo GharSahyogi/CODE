@@ -41,7 +41,8 @@ export function dashboardRoutes({ db, get, all, founding, settings }) {
       const requirements = `SELECT r.*, u.name AS family_name, asked.name AS requested_name, (SELECT p.name FROM plans p WHERE p.id=r.plan_id) AS plan_name FROM requirements r JOIN users u ON u.id=r.family_id
         LEFT JOIN users asked ON asked.id=r.requested_professional_id`;
       const enquiries = `SELECT e.*,r.category,r.city,r.locality,r.avail_days,r.avail_periods,r.schedule,r.budget,r.budget_unit,r.duration_minutes,u.name AS professional_name,
-        coalesce(r.requested_professional_id=e.professional_id,0) AS asked_for
+        coalesce(r.requested_professional_id=e.professional_id,0) AS asked_for,
+        CASE WHEN r.requested_professional_id=e.professional_id THEN r.requested_start END AS requested_start
         FROM enquiries e JOIN requirements r ON r.id=e.requirement_id JOIN users u ON u.id=e.professional_id`;
       const policies = policiesToAccept(all, user.id);
       if (user.role === 'family') return {

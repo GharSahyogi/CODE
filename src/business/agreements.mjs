@@ -105,6 +105,7 @@ export function agreementRoutes(deps) {
         ready: all(`SELECT e.id,r.id AS request_id,r.category,r.schedule,r.plan_id,f.name AS family_name,p.name AS professional_name
           FROM enquiries e JOIN requirements r ON r.id=e.requirement_id JOIN users f ON f.id=r.family_id JOIN users p ON p.id=e.professional_id
           WHERE e.status='connected' AND f.deleted_at IS NULL AND p.deleted_at IS NULL
+          AND NOT EXISTS (SELECT 1 FROM visit_replacements x JOIN visits v ON v.id=x.new_visit_id WHERE v.enquiry_id=e.id)
           AND NOT EXISTS (SELECT 1 FROM agreements a WHERE a.enquiry_id=e.id AND a.status IN ('offered','active')) ORDER BY e.id DESC LIMIT 50`) };
     },
 

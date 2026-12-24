@@ -23,13 +23,13 @@ export const publicPagePaths = (site = {}) => [...new Set([...publicPaths, ...Ob
 
 // Business details, policy links and the published data every page needs.
 function withSite(html, site) {
-  const { business = {}, policies = {}, plans = [], areas = [] } = site;
+  const { business = {}, policies = {}, plans = [], areas = [], direct = false } = site;
   const contact = [business.legal_name, business.address, [business.phone, business.email].filter(Boolean).join(', '), business.support_hours,
     business.registration && `Registration number ${business.registration}`, business.tax_number && `GST number ${business.tax_number}`].filter(Boolean);
   if (contact.length) html = html.replace('One Platform.</p></div>', () => `One Platform.</p><address>${contact.map(line => `<span>${escape(line)}</span>`).join('')}</address></div>`);
   const extra = Object.keys(policies).map(kind => policyKinds[kind]).filter(({ path }) => !publicPaths.includes(path));
   if (extra.length) html = html.replace('<a href="/terms">Terms</a></nav>', () => `<a href="/terms">Terms</a>${extra.map(({ path, title }) => `<a href="${path}">${title}</a>`).join('')}</nav>`);
-  return html.replace('</head>', () => `<script type="application/json" id="site-data">${JSON.stringify({ plans, areas, ...(extra.length ? { pages: extra } : {}) }).replaceAll('<', '\\u003c')}</script></head>`);
+  return html.replace('</head>', () => `<script type="application/json" id="site-data">${JSON.stringify({ plans, areas, ...(extra.length ? { pages: extra } : {}), ...(direct ? { direct } : {}) }).replaceAll('<', '\\u003c')}</script></head>`);
 }
 
 export function publicPage(path, template, site = {}) {

@@ -41,7 +41,7 @@ export function accountRoutes({ get, all, run, audit, transaction }) {
         WHERE e.professional_id=? AND e.status IN ('accepted','family_accepted')`, id)) notices.notify(item.family_id, 'introduction_withdrawn', item.id);
       run(`UPDATE requirements SET status='submitted' WHERE id IN (SELECT requirement_id FROM enquiries WHERE professional_id=? AND status IN ${open})`, id);
       run(`UPDATE enquiries SET status='cancelled' WHERE professional_id=? AND status IN ${open}`, id);
-      run(`UPDATE professionals SET visible=0, approved=0, directory_consent_at=NULL, skills='', availability='' WHERE user_id=?`, id);
+      run(`UPDATE professionals SET visible=0, approved=0, directory_consent_at=NULL, openings_consent_at=NULL, skills='', availability='' WHERE user_id=?`, id);
       run('DELETE FROM professional_localities WHERE professional_id=?', id);
       run('UPDATE requirements SET requested_professional_id=NULL WHERE requested_professional_id=?', id);
     }

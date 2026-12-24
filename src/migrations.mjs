@@ -323,6 +323,15 @@ export const migrations = [
         amount_paise INTEGER NOT NULL, created_at INTEGER NOT NULL, paid_at INTEGER, UNIQUE(provider, provider_order));
       CREATE TABLE payment_events(provider TEXT NOT NULL, event_id TEXT NOT NULL, received_at INTEGER NOT NULL, PRIMARY KEY(provider, event_id));`);
     }
+  }, {
+    // Nobody shares open times until they say so. requested_start is the first visit a family asked for.
+    name:'open times and requested visits',
+    up(db) {
+      addColumnIfMissing(db, 'professionals', 'openings_consent_at', 'TEXT');
+      addColumnIfMissing(db, 'requirements', 'requested_start', 'INTEGER');
+      // 1 when the family's request went straight to the professional, without the team introducing them.
+      addColumnIfMissing(db, 'enquiries', 'direct', 'INTEGER NOT NULL DEFAULT 0');
+    }
   }
 ];
 

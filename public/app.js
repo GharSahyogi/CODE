@@ -6,11 +6,12 @@ import { setupHomepage, homeNavigation } from './homepage.js';
 import { describePlan, planComplete, readPlan } from './planner.js';
 import { createApiClient } from './api-client.js';
 import { services } from './services.js';
+import { dayParts, weekdays } from './areas.js';
 import { foundingAdmin } from './founding-admin.js';
 import { escape, facts, field, form, panel, area, areaFields, checksDone, formBody, usualWeek, policyConsent, policyLinks } from './components.js';
 import { findServices, serviceDirectory, serviceIcon, servicePage, serviceUrl } from './catalogue-view.js';
 import { localityPreference, preferredArea, setupLocation } from './location.js';
-import { familyActivity, familyNavigation, familyOverview, requestNote, requestView } from './family-view.js';
+import { familyActivity, familyNavigation, familyOverview, openTimesList, requestNote, requestView } from './family-view.js';
 import { businessSections } from './business-sections.js';
 import { quickForm } from './business-view.js';
 import { familyAgreementPanels, professionalAgreementPanel, receiptView } from './agreements-view.js';
@@ -395,6 +396,22 @@ function openRequest(category = '', place, times, person, plan) {
   workspace(person ? 'Request ' + person.name : 'Request care',
     requestView(category,categories,place?.city || place?.locality ? place : preferredArea(), times, person, plan));
   familyNavigation(main,person ? 'directory' : 'dashboard');
+  if (person?.shares_openings) void loadOpenTimes();
+}
+// Reloads when the visit length changes, because a longer visit fits in fewer places.
+let openTimesRevision = 0;
+async function loadOpenTimes() {
+  const form = main.querySelector('form[data-api="requirements"]');
+  const target = form?.querySelector('[data-open-times]');
+  const id = form?.elements.professional?.value;
+  if (!target || !id) return;
+  const revision = ++openTimesRevision;
+  try {
+    const data = await api('directory/openings',{id:Number(id),duration_minutes:form.elements.duration_minutes.value || 60});
+    if (revision === openTimesRevision && target.isConnected) target.innerHTML = openTimesList(data,new FormData(form).get('start') || '');
+  } catch (error) {
+    if (revision === openTimesRevision && target.isConnected) target.querySelector('[role=status]').textContent = error.message;
+  }
 }
 
 async function accountSettings() {
@@ -506,6 +523,10 @@ async function directory(reset = true) {
         ${areaFields(directoryQuery,{required:false})}
         <button class="btn btn-primary">Find professionals</button><button type="button" class="btn btn-ghost" data-action="directory-clear">Clear filters</button>
       </div>
+      <details class="directory-days"><summary>Only people free on certain days</summary>
+        <div class="day-picks" role="group" aria-label="Days">${weekdays.map(([id,label]) => `<label class="pick"><input type="checkbox" name="days" value="${id}" data-multi><span>${label}</span></label>`).join('')}</div>
+        <div class="time-picks" role="group" aria-label="Times of day">${dayParts.map(([id,label]) => { const [name,hours] = label.split(' ('); return `<label class="pick"><input type="checkbox" name="periods" value="${id}" data-multi><span>${name}<small>${hours.slice(0,-1)}</small></span></label>`; }).join('')}</div>
+        <small>Shows people who are usually free on at least one of these days, at one of these times. People who haven’t said are included.</small></details>
       <p class="muted">Choose a city to see everyone there, or add a locality to see professionals who serve it. Profiles are shared with consent and approved by our team after checks on their ID, address, references and police verification. Meet in person before work begins.</p>
       </form>
       <p role="status" data-directory-count></p><div class="directory-grid" data-directory-results></div>
@@ -530,7 +551,7 @@ async function directory(reset = true) {
     results.innerHTML = data.professionals.map(p => `<article class="directory-card">
       <div class="entry-header"><h2>${escape(p.name)}</h2><strong>${escape(p.category)}</strong></div>
       <p>${escape(p.skills)}</p>
-      ${usualWeek(p)}
+      ${usualWeek(p)}${p.shares_openings ? '<p>Shares open times you can ask for.</p>' : ''}
       ${facts([['Experience', `${p.experience} years`], ['Serves', area({...p,locality:p.localities.join(', ') || p.locality})], ['Availability notes', escape(p.availability), 'long']])}
       ${checksDone(p.checks)}
       <button class="btn btn-secondary" data-action="request-professional" data-id="${p.id}">Request ${escape(p.name)}</button>
@@ -581,8 +602,9 @@ document.addEventListener('focusin', event => {
   if (event.target.matches('[name="locality"], [name="localities"]')) void suggestLocalities(event.target.form);
 });
 document.addEventListener('change', event => {
-  if (event.target.matches('[data-directory-form] [name="category"], [data-directory-form] [name="city"]')) void applyDirectoryFilters(event.target.form);
+  if (event.target.matches('[data-directory-form] [name="category"], [data-directory-form] [name="city"], [data-directory-form] [data-multi]')) void applyDirectoryFilters(event.target.form);
   if (event.target.matches('[data-city-select]')) void suggestLocalities(event.target.form);
+  if (event.target.matches('form[data-api="requirements"] [name="duration_minutes"]')) void loadOpenTimes();
 });
 document.addEventListener('click', async event => {
   const section = event.target.closest('[data-operations-section]');
@@ -784,6 +806,7 @@ document.addEventListener('click', async event => {
     } else if (intent === 'any-professional') {
       const editor = button.closest('.request-editor');
       editor.querySelector('[name="professional"]').remove();
+      editor.querySelector('[data-open-times]')?.remove();
       editor.querySelector('.error').hidden = true;
       button.closest('[data-requested-person]').outerHTML = requestNote;
       const heading = main.querySelector('h1');
@@ -803,6 +826,7 @@ document.addEventListener('click', async event => {
       filters.elements.category.value = '';
       filters.elements.city.value = '';
       filters.elements.locality.value = '';
+      for (const pick of filters.querySelectorAll('[data-multi]')) pick.checked = false;
       await applyDirectoryFilters(filters);
     } else if (intent === 'directory-retry') await directory(false);
     else if (['directory-next','directory-prev'].includes(intent)) {
@@ -849,7 +873,7 @@ document.addEventListener('submit',async event => {
   error.hidden = true;
   try {
     const path = element.dataset.api;
-    if (['account/email-notifications','account/sign-in-code'].includes(path)) body.enabled = body.enabled === 'true';
+    if (['account/email-notifications','account/sign-in-code','profile/openings'].includes(path)) body.enabled = body.enabled === 'true';
     if (path === 'account/profile') {
       const { photoFile, removePhoto } = body;
       delete body.photoFile;

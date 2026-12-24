@@ -12,6 +12,9 @@ const when = visit => {
   return `${start}, ${clock.format(visit.starts_at)} – ${start === end ? '' : end + ', '}${clock.format(visit.ends_at)} IST`;
 };
 
+// "Mon, 28 Dec, 2026, 6:00 pm – 7:30 pm IST"
+export const visitTime = (start, minutes) => when({starts_at:start, ends_at:start + (minutes || 60) * 60_000});
+
 export function offerVisit(item) {
   const minimum = new Date(Date.now() + 330 * 60000).toISOString().slice(0,16);
   return `<details class="visit-offer"><summary>Offer a visit time</summary>

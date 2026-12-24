@@ -2,7 +2,7 @@ import { businessSections } from './business-sections.js';
 import {supportPanel} from './support.js';
 import { timeOffPanel } from './time-off.js';
 import { checks, checkState, checksLeft } from './checks.js';
-import { offerVisit, visitPanel, replacementPanel } from './visits.js';
+import { offerVisit, visitPanel, visitTime, replacementPanel } from './visits.js';
 import { escape, facts, rate, rateFields, visitLength, badge, row, panel, empty, field, category, form, action, area, availability, areaFields, availabilityFields, dateText } from './components.js';
 
 const requestFacts = item => [['Area', area(item)], ['Hours', escape(item.schedule)],
@@ -12,7 +12,11 @@ function enquiry(item, more = []) {
   return `<div class="entry-header"><h3>${escape(item.category)} <small>Request #${item.requirement_id}</small></h3>${badge(item.status)}</div>
     ${facts([...requestFacts(item), ...more])}`;
 }
-const askedForYou = item => item.asked_for ? '<p class="asked-for">This family asked for you.</p>' : '';
+const askedForYou = item => item.asked_for ? `<p class="asked-for">This family asked for you${item.requested_start && item.status === 'requested' ? `, with a first visit on ${visitTime(item.requested_start, item.duration_minutes)}. ${item.direct ? 'Accepting books it.' : 'It is booked if you both go ahead.'}` : '.'}</p>` : '';
+// Sharing open times is its own choice, so it can change without sending the profile back for review.
+const openTimesChoice = p => p.directory_consent_at ? form('profile/openings', `<input type="hidden" name="enabled" value="${p.openings_consent_at ? 'false' : 'true'}">
+  <p>${p.openings_consent_at ? 'Signed-in families can see your open times for the next two weeks, and ask for one.' : 'You can let signed-in families see your open times for the next two weeks and ask for one. They see only the times you’re free, never why a time is taken.'}</p>`,
+  p.openings_consent_at ? 'Stop sharing open times' : 'Share my open times', p.openings_consent_at ? 'Your open times are hidden.' : 'Families can now see your open times.') : '';
 
 const checkLabels = {passed:'Done', problem:'Problem found', expired:'Expired', needed:'Needed'};
 const recordOf = (records, check) => records?.find(item => item.kind === check.id);
@@ -89,7 +93,7 @@ export function professionalView(data, categories, {urgent = '', later = ''} = {
       <div><dt>Introductions</dt><dd>${p.visible ? 'Open to introductions' : 'Paused'}</dd></div>
       <div><dt>Staff directory</dt><dd>${p.visible && p.approved && p.directory_consent_at ? 'Listed in directory' : 'Hidden'}</dd></div>
     </dl>` : empty('Create a profile so the team can review your experience and availability.'))}
-    ${waiting ? '' : checkPanel}</div>
+    ${data.profile && p.directory_consent_at ? panel('Your open times', openTimesChoice(p)) : ''}${waiting ? '' : checkPanel}</div>
   </div>`;
 }
 
@@ -138,6 +142,7 @@ const descriptions = {
   visit_cancelled:'Visit cancelled', visit_completed:'Visit marked complete', visit_withdrawn:'Visit offer closed',
   ...Object.fromEntries(checks.flatMap(check => [[`check_${check.id}_passed`, check.name + ' check recorded'], [`check_${check.id}_problem`, check.name + ' problem reported']])),
   agreement_offered:'Agreement offered', agreement_withdrawn:'Agreement withdrawn', agreement_accepted:'Agreement accepted by family', agreement_declined:'Agreement declined by family', agreement_ended:'Agreement ended',
+  openings_shared:'Open times shared', openings_hidden:'Open times hidden',
   payment_recorded:'Payment recorded', refund_recorded:'Refund recorded', payment_cancelled:'Payment entry cancelled', settings_payments:'Payment details saved',
   settings_business:'Business details saved', settings_booking:'Booking rules saved', settings_retention:'Retention periods saved',
   policy_draft_saved:'Policy draft saved', policy_published:'Policy published', policy_accepted:'Policy accepted', area_opened:'Area opened', area_closed:'Area closed',
@@ -203,7 +208,7 @@ const renderers = {
   Requests: item => row(
     `<div class="entry-header"><h3>${escape(item.category)}</h3>${badge(item.status)}</div>
     ${facts([['Family', `${escape(item.family_name)}, ${escape(item.family_email).replace('@', '<wbr>@')}`], ...requestFacts(item),
-      ['Budget', rate(item.budget, item.budget_unit)], ['Asked for', escape(item.requested_name)], ['Interested in', escape(item.plan_name)], ['Details', escape(item.details), 'long']])}
+      ['Budget', rate(item.budget, item.budget_unit)], ['Asked for', escape(item.requested_name)], ['First visit wanted', item.requested_start ? visitTime(item.requested_start, item.duration_minutes) : ''], ['Interested in', escape(item.plan_name)], ['Details', escape(item.details), 'long']])}
     ${item.matching ? `<div data-matches="${item.id}">${matching(item)}</div>` : ''}`),
   Professionals: p => row(
     `<div class="entry-header"><h3 tabindex="-1" data-professional="${p.user_id}">${escape(p.name)}</h3>${badge(p.approved ? 'Approved' : checksLeft(p.checks).length ? 'Checks needed' : 'Ready to approve')}</div>

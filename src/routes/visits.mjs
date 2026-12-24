@@ -63,23 +63,45 @@ export function closeVisits(deps, user, deleting = false) {
   }
 }
 
+// Stops unless this connected pair can have a visit at this time. Returns the request.
+function eligibleVisit({db, get}, id, start, end) {
+  const request = get(`SELECT r.*,e.professional_id FROM enquiries e JOIN requirements r ON r.id=e.requirement_id
+    JOIN users f ON f.id=r.family_id JOIN users p ON p.id=e.professional_id
+    WHERE e.id=? AND e.status='connected' AND r.status='connected' AND f.deleted_at IS NULL AND p.deleted_at IS NULL`, id);
+  if (!request) fail(404, 'Connected introduction unavailable.');
+  const profile = withAreas(db, [get('SELECT * FROM professionals WHERE user_id=?',request.professional_id)])[0];
+  if (!profile.approved || !profile.visible || profile.category !== request.category || !profileMatches(profile, request))
+    fail(409, 'An active reviewed profile matching this request is required.');
+  if (!covers(profile,start,end) || !covers(request,start,end))
+    fail(409,'Choose a time fully within both weekly schedules.');
+  if (get(`SELECT 1 FROM professional_time_off WHERE professional_id=? AND withdrawn_at IS NULL AND starts_at<? AND ends_at>?`,
+    request.professional_id,end,start)) fail(409,'The professional is unavailable during this time.');
+  return request;
+}
+
+// Books the first visit a family asked for, once both sides have agreed to work together. Returns false when the
+// time has gone, so the professional can offer another. Call inside a transaction.
+export function bookRequested(deps, enquiry, actor) {
+  const {get, run, audit, now = Date.now} = deps;
+  // The time was chosen from this person's calendar, so it means nothing for anyone else.
+  const request = get(`SELECT r.requested_start,r.duration_minutes,r.family_id,e.professional_id FROM enquiries e JOIN requirements r ON r.id=e.requirement_id
+    WHERE e.id=? AND r.requested_professional_id=e.professional_id`, enquiry);
+  if (!request?.requested_start || request.requested_start <= now()) return false;
+  const start = request.requested_start;
+  const end = start + (request.duration_minutes ?? 60) * 60000;
+  try { eligibleVisit(deps, enquiry, start, end); }
+  catch (error) { if (error.status) return false; throw error; }
+  if (get(`SELECT 1 ${join} WHERE (v.status='confirmed' OR (${liveOffer})) AND (r.family_id=? OR e.professional_id=?) AND v.starts_at<? AND v.ends_at>?`,
+    now(), request.family_id, request.professional_id, end, start)) return false;
+  const id = Number(run("INSERT INTO visits(enquiry_id,starts_at,ends_at,status) VALUES (?,?,?,'confirmed')", enquiry, start, end).lastInsertRowid);
+  audit(actor, 'visit_confirmed', id);
+  return true;
+}
+
 export function visitRoutes(deps) {
-  const {db, get, run, transaction, audit, now = Date.now} = deps;
+  const {get, run, transaction, audit, now = Date.now} = deps;
   const notices = notifier(deps);
-  function eligible(id, start, end) {
-    const request = get(`SELECT r.*,e.professional_id FROM enquiries e JOIN requirements r ON r.id=e.requirement_id
-      JOIN users f ON f.id=r.family_id JOIN users p ON p.id=e.professional_id
-      WHERE e.id=? AND e.status='connected' AND r.status='connected' AND f.deleted_at IS NULL AND p.deleted_at IS NULL`, id);
-    if (!request) fail(404, 'Connected introduction unavailable.');
-    const profile = withAreas(db, [get('SELECT * FROM professionals WHERE user_id=?',request.professional_id)])[0];
-    if (!profile.approved || !profile.visible || profile.category !== request.category || !profileMatches(profile, request))
-      fail(409, 'An active reviewed profile matching this request is required.');
-    if (!covers(profile,start,end) || !covers(request,start,end))
-      fail(409,'Choose a time fully within both weekly schedules.');
-    if (get(`SELECT 1 FROM professional_time_off WHERE professional_id=? AND withdrawn_at IS NULL AND starts_at<? AND ends_at>?`,
-      request.professional_id,end,start)) fail(409,'The professional is unavailable during this time.');
-    return request;
-  }
+  const eligible = (id, start, end) => eligibleVisit(deps, id, start, end);
 
   return {
     'POST /api/visits/offer': ({body,user}) => {
