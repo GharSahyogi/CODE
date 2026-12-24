@@ -159,7 +159,7 @@ legend { padding: 0; margin-bottom: 10px; font-weight: 650; }
 .role-chip { max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
 .operations-mode :is(.location-pill, .header-search, .search-toggle) { display: none; }
 .operations-mode .header-row { width: calc(100% - 64px); }
-.search-toggle, .menu-toggle { display: none; }
+.search-toggle, .menu-toggle, .header-language { display: none; }
 .icon-control { min-width: 48px; padding: 8px; }
 
 .care-menu { position: relative; }
@@ -608,6 +608,7 @@ details.panel > summary { padding-block: 0; }
 .footer-brand p { margin-top: 14px; }
 .footer-grid nav { display: flex; flex-wrap: wrap; gap: 0 26px; }
 .footer-grid nav a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
+.footer-grid .language-link { display: inline-flex; align-items: center; min-height: 44px; font-weight: 650; }
 .footer-grid nav a:hover { text-decoration: underline; text-decoration-color: var(--haldi); text-decoration-thickness: 3px; }
 
 /* ---------- Running the business ---------- */
@@ -698,6 +699,8 @@ details.panel > summary { padding-block: 0; }
 /* ---------- Smaller screens ---------- */
 @media (max-width: 1100px) {
   .menu-toggle, .operations-mode #toggle-menu { display: inline-flex; margin-left: auto; }
+  /* On phones the menu hides the language switch, so the homepage shows it in the header. */
+  body:has(.care-home) .header-language { display: inline-flex; margin-left: auto; padding-inline: 8px; }
   #nav {
     display: none;
     position: absolute;
@@ -829,3 +832,10 @@ details.panel > summary { padding-block: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
 }
+
+/* ---------- Hindi ---------- */
+/* Hindi letters carry marks above and below, so lines need room and letters must not be squeezed together. */
+[lang=hi] body { line-height: 1.65; }
+[lang=hi] :is(h1, h2, h3, .panel > summary, .planner-result p, .tin span, .progress li, .status, .pick span, .family-guides strong, .decision > p) { line-height: 1.35; letter-spacing: normal; }
+[lang=hi] :is(.hero, .subpage-hero, .work-head) h1 { line-height: 1.25; letter-spacing: normal; }
+.english-only { max-width: 66ch; margin-bottom: 28px; padding: 16px 22px; border-radius: 18px; background: var(--steel-100); }

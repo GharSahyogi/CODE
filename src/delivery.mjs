@@ -1,3 +1,5 @@
+import { sayIn } from './notifications.mjs';
+
 const purposes = {
   password_reset: 'reset your GharSahyogi password',
   email_verification: 'verify your GharSahyogi email address',
@@ -8,9 +10,9 @@ const subjects = {
   email_verification: 'Verify your GharSahyogi email address',
   sign_in: 'Your GharSahyogi sign-in code'
 };
-export function message({purpose, code, minutes}) {
-  return `Your code to ${purposes[purpose]} is ${code}. It expires in ${minutes} minutes. ` +
-    'If you did not ask for it, ignore this message.';
+export function message({purpose, code, minutes, language}) {
+  return sayIn(language)(`Your code to ${purposes[purpose]} is ${code}. It expires in ${minutes} minutes. ` +
+    'If you did not ask for it, ignore this message.');
 }
 function stubAdapter({log = console.log, production = process.env.NODE_ENV === 'production' || process.env.COOKIE_SECURE === '1' || !!process.env.RAILWAY_ENVIRONMENT} = {}) {
   const outbox = [];
@@ -54,8 +56,8 @@ function resendAdapter({
   }
   return {
     name: 'resend',
-    send({to, purpose, code, minutes}) {
-      return email(to, subjects[purpose], message({purpose, code, minutes}));
+    send({to, purpose, code, minutes, language}) {
+      return email(to, sayIn(language)(subjects[purpose]), message({purpose, code, minutes, language}));
     },
     sendNotice({to, subject, text}) { return email(to, subject, text); }
   };

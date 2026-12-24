@@ -34,7 +34,7 @@ The local database defaults to `data/pilot.sqlite`. Keep `.env` and the database
 - `server.mjs` opens the database, builds the API and starts the HTTP server.
 - `src/db.mjs` opens SQLite and applies pending migrations from `src/migrations.mjs`. The applied version is stored in `PRAGMA user_version`. Add a schema change as a new entry at the end of that list. Never edit or reorder a migration that has shipped.
 - `src/api.mjs` authenticates the request and dispatches to the route modules in `src/routes/`. Each module returns `{ 'METHOD /api/path': handler }`, and `/api/v1/*` maps to the same handlers.
-- `src/static.mjs` serves public pages and assets. `src/validation.mjs`, `src/auth.mjs` and `src/http.mjs` hold shared helpers.
+- `src/static.mjs` serves public pages and assets, in the language chosen on the device. `src/validation.mjs`, `src/auth.mjs` and `src/http.mjs` hold shared helpers.
 - For password resets and email verification, verify gharsahyogi.in in Resend and set a sending-only `RESEND_API_KEY` in Railway service variables. This selects Resend automatically unless `DELIVERY_PROVIDER` is explicitly set. The default sender is `GharSahyogi <no-reply@gharsahyogi.in>`. Override it with `RESEND_FROM` on a verified domain. Redeploy and test both flows with a controlled account. Never commit a key. Local development without a key uses the console stub.
 - `founding.mjs` keeps the Founding 100 campaign, including its own table, separate from the core routes.
 
@@ -102,6 +102,19 @@ People choose to turn on notifications for each device. They use the open Web Pu
 Families and professionals are reminded once, between 8 am and 9 pm in India, when an introduction, an agreement or a visit time has waited a day for their answer. Anything older than a week is left for your team. Reminders are listed in `src/nudges.mjs`.
 
 People who use the site at least once a week stay signed in for up to 90 days. Administrators sign in every week.
+
+## Hindi
+
+Families and professionals can use every screen in Hindi, and get their emails and notifications in it. They switch with "हिन्दी" on the homepage, in the menu or in the footer. The choice stays on the device and in their account. A link such as `https://gharsahyogi.in/?lang=hi` opens the site in Hindi, so it can be shared. Administrators always work in English.
+
+Screens are written once, in English. `public/translate.js` swaps each line for the Hindi in `public/hindi.js` as it is shown, and public pages are sent in Hindi by the server. A line without a translation stays in English, so nothing breaks, but the checks fail:
+
+- `npm test` finds updates and error messages that have no Hindi, and checks how dates, prices and names read inside sentences.
+- `npm run check:journeys` walks through the site in Hindi and fails if any English is left.
+
+When you change a sentence people see, change the English on the left in `public/hindi.js` to match, and update the Hindi. Wrap anything people type or are called in `own()` from `public/components.js`, so it is shown exactly as they wrote it.
+
+These stay in English for now: policies and terms, the Founding 100 pages, and plan names and descriptions, which appear as you typed them.
 
 ## Checks on professionals
 

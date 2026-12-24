@@ -25,10 +25,11 @@ export function servicePhoto(id, {described = true, eager = false} = {}) {
 export const serviceUrl = id => '/services/' + id;
 export const serviceIcon = id => `<img src="/icons/${serviceIcons[id]}.svg" width="24" height="24" alt="">`;
 
+// Hindi is often typed without the dots below letters, so बुजुर्ग has to find बुज़ुर्ग.
+const plain = text => text.toLocaleLowerCase('en-IN').normalize('NFD').replaceAll('\u093c', '');
 export function findServices(query) {
-  const term = query.trim().toLocaleLowerCase('en-IN');
-  return services.filter(service =>
-    `${service.name} ${service.summary} ${service.keywords}`.toLocaleLowerCase('en-IN').includes(term));
+  const term = plain(query.trim());
+  return services.filter(service => plain(`${service.name} ${service.summary} ${service.keywords}`).includes(term));
 }
 
 // One row for each service: a menu to read down, with the limits next to what is included.

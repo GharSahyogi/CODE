@@ -1,5 +1,6 @@
 import { readFileSync, statSync } from 'node:fs';
 import { notFoundPage, publicPage, publicPagePaths } from '../public-pages.mjs';
+import { translatePage } from '../public/translate.js';
 import { fail, sendPublic } from './http.mjs';
 
 const assets = new Map([
@@ -20,6 +21,9 @@ const assets = new Map([
   ['/agreement-terms.js', ['agreement-terms.js','text/javascript; charset=utf-8']],
   ['/agreements-view.js', ['agreements-view.js','text/javascript; charset=utf-8']],
   ['/push.js', ['push.js','text/javascript; charset=utf-8']],
+  ['/language.js', ['language.js','text/javascript; charset=utf-8']],
+  ['/translate.js', ['translate.js','text/javascript; charset=utf-8']],
+  ['/hindi.js', ['hindi.js','text/javascript; charset=utf-8']],
   ['/sw.js', ['sw.js','text/javascript; charset=utf-8']],
   ['/manifest.webmanifest', ['manifest.webmanifest','application/manifest+json']],
   ['/offline.html', ['offline.html','text/html; charset=utf-8']],
@@ -63,6 +67,16 @@ const assets = new Map([
 const week = 'public, max-age=604800';
 const publicFile = name => new URL('../public/' + name, import.meta.url);
 
+// Pages come in the language chosen on this device. A link such as /services?lang=hi chooses it, so a Hindi page
+// can be shared.
+function pageLanguage(req, res) {
+  const asked = req.url.match(/[?&]lang=(hi|en)(?:&|$)/)?.[1];
+  if (!asked) return /(?:^|;\s*)lang=hi(?:;|$)/.test(req.headers.cookie ?? '') ? 'hi' : 'en';
+  res.setHeader('Set-Cookie', `lang=${asked}; Path=/; Max-Age=31536000; SameSite=Lax${process.env.COOKIE_SECURE === '1' ? '; Secure' : ''}`);
+  return asked;
+}
+let missing = {}; // The Hindi "page not found", kept so that broken links cost nothing.
+
 // Serves robots.txt, the sitemap, server-rendered public pages and static assets.
 export function servePublic(req, res, path, site = () => ({})) {
   if (req.method === 'GET' && path === '/robots.txt') {
@@ -80,7 +94,9 @@ export function servePublic(req, res, path, site = () => ({})) {
   const details = req.method === 'GET' && !assets.has(path) || path === '/' ? site() : null;
   if (req.method === 'GET' && details && publicPagePaths(details).includes(path)) {
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    sendPublic(req, res, {key:path, version:html.version() + JSON.stringify(details), content:() => publicPage(path, html.read(), details)});
+    const hindi = pageLanguage(req, res) === 'hi';
+    const page = () => publicPage(path, html.read(), details);
+    sendPublic(req, res, {key:path + (hindi ? ' hi' : ''), version:html.version() + JSON.stringify(details), vary:'Cookie', content:() => hindi ? translatePage(page()) : page()});
     return;
   }
   const asset = req.method === 'GET' && assets.get(path);
@@ -90,7 +106,10 @@ export function servePublic(req, res, path, site = () => ({})) {
     res.statusCode = 404;
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    res.end(notFoundPage(html.read(), details ?? {}));
+    const page = notFoundPage(html.read(), details ?? {});
+    if (pageLanguage(req, res) !== 'hi') return res.end(page);
+    if (missing.page !== page) missing = { page, hindi:translatePage(page) };
+    res.end(missing.hindi);
     return;
   }
   const [name, type] = asset;

@@ -4,7 +4,7 @@
 import { createCipheriv, createECDH, createPrivateKey, hkdfSync, randomBytes, sign } from 'node:crypto';
 import { deviceLabel } from './auth.mjs';
 import { fail } from './http.mjs';
-import { notificationMessage, retryMinutes } from './notifications.mjs';
+import { notificationMessage, retryMinutes, sayIn } from './notifications.mjs';
 
 const curve = 'prime256v1';
 const b64 = bytes => Buffer.from(bytes).toString('base64url');
@@ -55,7 +55,7 @@ export function signature(audience, keys, { now = Date.now, subject = 'https://g
 // Notifications can show on a locked phone that others can see, so nothing here says that this person reported something.
 const discreet = new Set(['safety_progress']);
 const urgent = new Set(['safety_urgent', 'team_safety_waiting', 'direct_request', 'introduction_requested', 'visit_cancelled', 'replacement_proposed']);
-export const pushText = kind => discreet.has(kind) ? 'You have a new update.' : notificationMessage(kind);
+export const pushText = (kind, language) => sayIn(language)(discreet.has(kind) ? 'You have a new update.' : notificationMessage(kind));
 
 // Resolves to 'sent', or 'gone' when the device no longer wants messages. Throws if it should be tried again.
 export async function sendPush(device, message, keys, { request = fetch, now = Date.now, origin, high = false } = {}) {
@@ -83,12 +83,12 @@ export async function sendDuePushes(deps, { now = Date.now, request = fetch, ori
     for (let id = work.shift(); id; id = work.shift()) {
       const time = now();
       if (!run('UPDATE push_outbox SET next_attempt_at=? WHERE id=? AND next_attempt_at<=? AND sent_at IS NULL AND failed_at IS NULL', time + 10 * 60_000, id, time).changes) continue;
-      const item = get(`SELECT o.id,o.attempts,n.kind,n.read_at,d.id AS device_id,d.endpoint,d.p256dh,d.auth FROM push_outbox o JOIN notifications n ON n.id=o.notification_id JOIN push_devices d ON d.id=o.device_id WHERE o.id=?`, id);
+      const item = get(`SELECT o.id,o.attempts,n.kind,n.read_at,u.language,d.id AS device_id,d.endpoint,d.p256dh,d.auth FROM push_outbox o JOIN notifications n ON n.id=o.notification_id JOIN users u ON u.id=n.user_id JOIN push_devices d ON d.id=o.device_id WHERE o.id=?`, id);
       if (!item) continue;
       // Already read on another screen.
       if (item.read_at) { run('UPDATE push_outbox SET failed_at=? WHERE id=?', now(), id); continue; }
       try {
-        const result = await sendPush(item, { title:'GharSahyogi', body:pushText(item.kind), url:'/#updates', tag:item.kind }, keys, { request, now, origin, high:urgent.has(item.kind) });
+        const result = await sendPush(item, { title:'GharSahyogi', body:pushText(item.kind, item.language), url:'/#updates', tag:item.kind }, keys, { request, now, origin, high:urgent.has(item.kind) });
         if (result === 'gone') run('DELETE FROM push_devices WHERE id=?', item.device_id);
         else { run('UPDATE push_outbox SET sent_at=?,attempts=attempts+1 WHERE id=?', now(), id); sent++; }
       } catch {
@@ -154,7 +154,7 @@ export function pushRoutes(deps) {
       if (now() - (tests.get(user.id) ?? 0) < 20_000) fail(429, 'Wait a few seconds before sending another test.');
       tests.set(user.id, now());
       let result;
-      try { result = await sendPush(device, { title:'GharSahyogi', body:'Notifications are working on this device.', url:'/#updates', tag:'test' }, siteKeys(deps), { ...(pushRequest ? { request:pushRequest } : {}), now, origin, high:true }); }
+      try { result = await sendPush(device, { title:'GharSahyogi', body:sayIn(user.language)('Notifications are working on this device.'), url:'/#updates', tag:'test' }, siteKeys(deps), { ...(pushRequest ? { request:pushRequest } : {}), now, origin, high:true }); }
       catch { fail(503, 'The notification couldn’t be sent just now. Try again in a minute.'); }
       if (result === 'gone') {
         run('DELETE FROM push_devices WHERE id=?', device.id);

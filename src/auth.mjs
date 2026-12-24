@@ -66,7 +66,7 @@ export function authenticate(req, { get, run }) {
   const session = token && digest(token);
   const now = Date.now();
   const row = session && get(`SELECT u.id,u.name,u.email,u.role,u.email_verified_at IS NOT NULL AS email_verified, u.email_notifications,
-    u.sign_in_code, s.last_seen_at FROM users u JOIN sessions s ON s.user_id=u.id WHERE s.token=? AND s.expires>?`, session, now);
+    u.sign_in_code, u.language, s.last_seen_at FROM users u JOIN sessions s ON s.user_id=u.id WHERE s.token=? AND s.expires>?`, session, now);
   if (!row) return { session, user: undefined };
   const { last_seen_at: seen, ...user } = row;
   // Recorded at most every few minutes so ordinary requests stay read-only.

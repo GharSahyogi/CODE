@@ -6776,6 +6776,58 @@
           }
         }
       }
+    },
+    "/account/language": {
+      "post": {
+        "tags": [
+          "Account settings"
+        ],
+        "summary": "Choose Hindi or English",
+        "x-role": "any",
+        "description": "Used for emails and notifications, and for the website on any device where no language was chosen. Families and professionals only.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "language": {
+                    "enum": [
+                      "en",
+                      "hi"
+                    ]
+                  }
+                },
+                "required": [
+                  "language"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -7009,6 +7061,14 @@
               1
             ],
             "description": "Present once update emails ship."
+          },
+          "language": {
+            "enum": [
+              "en",
+              "hi",
+              null
+            ],
+            "description": "The chosen language, or null until one is chosen."
           }
         },
         "required": [

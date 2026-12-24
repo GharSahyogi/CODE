@@ -18,7 +18,7 @@ export function accountRoutes({ get, all, run, audit, transaction }) {
     const id = account.id;
     closeVisits({get,all,run}, account, true);
     endAgreements({all, run, notify:notices.notify}, account, 'The account was closed.');
-    run(`UPDATE users SET email=?, name='Deleted account', password=?, email_verified_at=NULL, deleted_at=? WHERE id=?`,
+    run(`UPDATE users SET email=?, name='Deleted account', password=?, email_verified_at=NULL, language=NULL, deleted_at=? WHERE id=?`,
       `deleted-${id}@deleted.invalid`, password, new Date().toISOString(), id);
     run("UPDATE support_messages SET message='Removed after account deletion' WHERE author_id=? OR request_id IN (SELECT id FROM support_requests WHERE reporter_id=?)",id,id);
     run("UPDATE support_requests SET status='resolved',version=version+1 WHERE reporter_id=?",id);
@@ -171,6 +171,18 @@ export function accountRoutes({ get, all, run, audit, transaction }) {
         anonymise(account, unusable);
       });
       setCookie(res, '', 0);
+      return { ok: true };
+    },
+
+    // The language for screens, emails and notifications. Administrators work in English.
+    'POST /api/account/language': ({ body, user }) => {
+      signedIn(user);
+      if (user.role === 'admin') fail(403, 'This action is unavailable for your account.');
+      if (!['en', 'hi'].includes(body.language)) fail(400, 'Choose Hindi or English.');
+      transaction(() => {
+        run('UPDATE users SET language=? WHERE id=?', body.language, user.id);
+        audit(user.id, 'account_language_updated', user.id);
+      });
       return { ok: true };
     },
 

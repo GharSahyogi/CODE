@@ -1,5 +1,5 @@
 // What the founder has published: plans, open areas and business details. The server writes it into each page.
-import { escape, paise, visitLength } from './components.js';
+import { escape, own, paise, visitLength } from './components.js';
 import { servesText } from './areas.js';
 
 export function siteData() {
@@ -20,10 +20,10 @@ export function planSection(service, site) {
   if (!plans.length) return '';
   return `<section id="care-plans" aria-labelledby="care-plans-title"><h2 id="care-plans-title">Plans and prices</h2>
     <div class="plan-list">${plans.map(plan => `<article class="plan">
-      <div class="plan-head"><h3>${escape(plan.name)}</h3><p class="plan-price">${planPrice(plan)}</p></div>
-      ${plan.summary ? `<p>${escape(plan.summary)}</p>` : ''}
+      <div class="plan-head"><h3>${own(plan.name)}</h3><p class="plan-price">${planPrice(plan)}</p></div>
+      ${plan.summary ? `<p>${own(plan.summary)}</p>` : ''}
       ${planTerms(plan) ? `<p class="muted">${escape(planTerms(plan))}</p>` : ''}
-      ${plan.includes ? `<ul>${plan.includes.split('\n').map(line => `<li>${escape(line)}</li>`).join('')}</ul>` : ''}
+      ${plan.includes ? `<ul data-own>${plan.includes.split('\n').map(line => `<li>${escape(line)}</li>`).join('')}</ul>` : ''}
       <button type="button" class="btn btn-secondary" data-action="family" data-category="${escape(service.name)}" data-plan="${plan.id}">Ask for this plan<span class="visually-hidden">: ${escape(plan.name)}</span></button>
     </article>`).join('')}</div>
     <p class="muted">You agree the final plan with our team before anything starts.</p></section>`;

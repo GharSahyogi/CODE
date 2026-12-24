@@ -1,6 +1,6 @@
 // Runs in the background on devices where someone is signed in: shows notifications, and a plain page when offline.
 // It keeps no copies of anyone's data.
-const offline = 'offline-1';
+const offline = 'offline-2';
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(offline).then(cache => cache.addAll(['/offline.html', '/design-system.css', '/style.css', '/brand-mark.svg'])).then(() => self.skipWaiting()));
 });

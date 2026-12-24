@@ -8,6 +8,7 @@ export const policyDrafts = {
 ## What we collect
 
 - Your name, email and password. We store the password in a form that nobody can read back.
+- The language you choose, in your account and in a cookie on your device.
 - For families: requests, areas, times, budgets and duties you describe, and an optional photo, birthday and preferences.
 - For professionals: your profile, the areas and times you work, your rate, and the result of the checks we carry out.
 - Introductions, visits, agreements, payment records, support messages and safety reports.

@@ -3,12 +3,13 @@ import { timeOffPanel, timeOffPreview } from './time-off.js';
 import { visitPanel, replacementPanel, replacementCandidates } from './visits.js';
 import { metadata } from './metadata.js';
 import { setupHomepage, homeNavigation } from './homepage.js';
+import { languageLink, matchAccount, say, setupLanguage, startLanguage } from './language.js';
 import { describePlan, planComplete, readPlan } from './planner.js';
 import { createApiClient } from './api-client.js';
 import { services } from './services.js';
 import { dayParts, weekdays } from './areas.js';
 import { foundingAdmin } from './founding-admin.js';
-import { escape, facts, field, form, panel, area, areaFields, checksDone, formBody, usualWeek, policyConsent, policyLinks } from './components.js';
+import { escape, own, facts, field, form, panel, area, areaFields, checksDone, formBody, usualWeek, policyConsent, policyLinks } from './components.js';
 import { findServices, serviceDirectory, serviceIcon, servicePage, serviceUrl } from './catalogue-view.js';
 import { localityPreference, preferredArea, setupLocation } from './location.js';
 import { familyActivity, familyNavigation, familyOverview, olderRequestsButton, openTimesList, requestCards, requestNote, requestView } from './family-view.js';
@@ -20,11 +21,13 @@ import { siteData } from './site-data.js';
 import { confirmPush, forgetDevice, notNow, pushInvitation, pushSettings, startWorker, testPush, turnOff, turnOn } from './push.js';
 import { matching, activityPage, foundingFeed, operationsView, professionalView, queues, renderQueue, updateOperations } from './operations-view.js';
 
+await startLanguage();
 const api = createApiClient();
 const main = document.querySelector('#main');
 const nav = document.querySelector('#nav');
 const landing = main.innerHTML;
 setupHomepage(main, nav);
+setupLanguage(api, () => user);
 const search = document.querySelector('#header-search');
 const suggestions = document.querySelector('#service-suggestions');
 const searchStatus = document.querySelector('#search-status');
@@ -340,9 +343,10 @@ function recoverPassword(dialog, email = '', codeSent = false) {
 
 async function refresh() {
   ({user,categories,policies = []} = await api('session'));
+  if (user) await matchAccount(api,user);
   nav.innerHTML = user
-    ? `<span class="role-chip">${escape(user.name)}</span><button class="btn btn-secondary" data-action="dashboard">Dashboard</button><button class="btn btn-ghost" data-action="notifications" data-notification-count>Updates</button><button class="btn btn-ghost" data-action="account">Account</button><button class="btn btn-ghost" data-action="logout">Sign out</button>`
-    : homeNavigation;
+    ? `<span class="role-chip" data-own>${escape(user.name)}</span><button class="btn btn-secondary" data-action="dashboard">Dashboard</button><button class="btn btn-ghost" data-action="notifications" data-notification-count>Updates</button><button class="btn btn-ghost" data-action="account">Account</button>${user.role === 'admin' ? '' : languageLink('btn btn-ghost language-link')}<button class="btn btn-ghost" data-action="logout">Sign out</button>`
+    : homeNavigation();
   if (user?.role === 'admin') nav.insertAdjacentHTML('afterbegin','<button class="btn btn-ghost" data-action="founding-admin">Founding 100</button>');
   if (user) api('notifications').then(({unread}) => showUnread(unread)).catch(() => {});
   // The background worker is only for people with an account.
@@ -485,7 +489,7 @@ async function accountSettings() {
   </div>`;
   workspace(family ? 'Your profile' : 'Account settings', family
     ? `<div class="account-profile-banner"><div class="account-avatar">${photo}</div>
-      <div><h2>${escape(account.name)}</h2><p>${escape(account.email)}</p></div></div>
+      <div><h2>${own(account.name)}</h2><p>${escape(account.email)}</p></div></div>
       <div class="account-layout">${panel('Personal details','<p class="muted">Your photo, birthday and preferences are private to your account.</p>' + profileForm)}
         ${panel('Your care area','<p>Set the area you use to browse professionals and request care.</p><button type="button" class="btn btn-secondary" data-request-area>Choose your request area</button>')}</div>
       <details class="account-security-details"><summary>Sign-in and security</summary>${security}</details>`
@@ -565,10 +569,10 @@ async function directory(reset = true) {
     count.textContent = data.total ? `Showing ${directoryOffset + 1}–${directoryOffset + data.professionals.length} of ${data.total} profiles` : 'No profiles match these filters.';
     directoryPeople = data.professionals;
     results.innerHTML = data.professionals.map(p => `<article class="directory-card">
-      <div class="entry-header"><h2>${escape(p.name)}</h2><strong>${escape(p.category)}</strong></div>
-      <p>${escape(p.skills)}</p>
+      <div class="entry-header"><h2>${own(p.name)}</h2><strong>${escape(p.category)}</strong></div>
+      <p>${own(p.skills)}</p>
       ${usualWeek(p)}${p.shares_openings ? '<p>Shares open times you can ask for.</p>' : ''}
-      ${facts([['Experience', `${p.experience} years`], ['Serves', area({...p,locality:p.localities.join(', ') || p.locality})], ['Availability notes', escape(p.availability), 'long']])}
+      ${facts([['Experience', `${p.experience} years`], ['Serves', area({...p,locality:p.localities.join(', ') || p.locality})], ['Availability notes', own(p.availability), 'long']])}
       ${checksDone(p.checks)}
       <button class="btn btn-secondary" data-action="request-professional" data-id="${p.id}">Request ${escape(p.name)}</button>
       </article>`).join('') || `<div class="directory-empty"><p>Try another area or send a request so our team can help you look.</p>
@@ -682,8 +686,9 @@ document.addEventListener('click', async event => {
   if (schedule) {
     const input = schedule.form.elements.schedule;
     const entries = input.value.split(';').map(entry => entry.trim()).filter(Boolean);
-    if (!entries.includes(schedule.dataset.schedule)) {
-      const combined = [...entries,schedule.dataset.schedule].join('; ');
+    const suggestion = say(schedule.dataset.schedule); // As the button reads.
+    if (!entries.includes(suggestion)) {
+      const combined = [...entries,suggestion].join('; ');
       if (combined.length <= input.maxLength) input.value = combined;
       else notify('The schedule is full. Shorten it before adding another suggestion.','info');
     }
@@ -708,7 +713,7 @@ document.addEventListener('click', async event => {
   }
   const button = event.target.closest('button[data-action],button[data-api]');
   if (!button) return;
-  if (button.dataset.confirm && !window.confirm(button.dataset.confirm)) return;
+  if (button.dataset.confirm && !window.confirm(say(button.dataset.confirm))) return;
   if (nav.contains(button)) {
     const menu = document.querySelector('#toggle-menu');
     if (nav.hasAttribute('data-open')) menu.focus();
@@ -921,7 +926,7 @@ document.addEventListener('submit',async event => {
   }
   if (!element.matches('form[data-api]')) return;
   event.preventDefault();
-  if (element.dataset.confirm && !window.confirm(element.dataset.confirm)) return;
+  if (element.dataset.confirm && !window.confirm(say(element.dataset.confirm))) return;
   const submit = element.querySelector('button[type="submit"]');
   const error = element.querySelector('.error');
   const body = formBody(element);
