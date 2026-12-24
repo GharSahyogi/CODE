@@ -1,14 +1,20 @@
 import { services } from '../../public/services.js';
 import { policyKinds } from '../../public/policy-text.js';
 import { accepted, publishedPolicies } from '../business/policies.mjs';
+import { renewSession } from '../auth.mjs';
 import { categories } from '../validation.mjs';
 
-export function catalogRoutes({ all }) {
+export function catalogRoutes(deps) {
+  const { all } = deps;
   return {
     'GET /api/catalog': () => ({services}),
-    'GET /api/session': ({ user }) => ({ user: user || null, categories,
+    'GET /api/session': ctx => {
+      const { user } = ctx;
+      renewSession(deps, ctx);
+      return { user: user || null, categories,
       // What a new account is asked to accept. Empty until the founder publishes terms.
       policies: publishedPolicies(all).filter(item => accepted.includes(item.kind))
-        .map(({ id, kind }) => ({ id, title: policyKinds[kind].title, path: policyKinds[kind].path })) })
+        .map(({ id, kind }) => ({ id, title: policyKinds[kind].title, path: policyKinds[kind].path })) };
+    }
   };
 }

@@ -80,7 +80,7 @@ export function professionalView(data, categories, {urgent = '', later = ''} = {
       (item.status === 'connected' && p.approved && p.visible && p.category === item.category ? offerVisit(item) : '') +
       (item.status === 'requested' ? `<div class="actions">${action('Accept', 'enquiries/respond', item.id, 'data-status="accepted"', 'primary')}
         ${action('Decline', 'enquiries/respond', item.id, 'data-status="declined" data-confirm="Decline this introduction?"', 'danger')}</div>` : '')
-    )).join('') || empty('No introductions have been sent to you. New requests will appear here once your profile is approved.'));
+    )).join('') || empty(p.approved ? 'No requests yet. New ones appear here, and in Updates.' : 'No introductions have been sent to you. New requests will appear here once your profile is approved.'));
   const answerFirst = incoming[0]?.status === 'requested';
   return `<div class="professional-workspace">
     <div class="pro-main">
@@ -142,6 +142,7 @@ const descriptions = {
   visit_cancelled:'Visit cancelled', visit_completed:'Visit marked complete', visit_withdrawn:'Visit offer closed',
   ...Object.fromEntries(checks.flatMap(check => [[`check_${check.id}_passed`, check.name + ' check recorded'], [`check_${check.id}_problem`, check.name + ' problem reported']])),
   agreement_offered:'Agreement offered', agreement_withdrawn:'Agreement withdrawn', agreement_accepted:'Agreement accepted by family', agreement_declined:'Agreement declined by family', agreement_ended:'Agreement ended',
+  phone_notifications_on:'Turned on phone notifications', phone_notifications_off:'Turned off phone notifications',
   safety_reported:'Safety concern reported', safety_open:'Safety concern reopened', safety_looking:'Safety concern being looked into', safety_closed:'Safety concern closed', attendance_corrected:'Visit record corrected',
   report_exported:'Spreadsheet downloaded', retention_cleared:'Old records cleared', account_exported:'Someone downloaded their own data', settings_launch:'Launch checklist updated',
   openings_shared:'Open times shared', openings_hidden:'Open times hidden',
@@ -203,13 +204,18 @@ export function foundingFeed(founding) {
     `)).join('') : empty('No Founding 100 families have registered yet. This list refreshes automatically.')}`;
 }
 
+// "3 days ago". Requests are answered in order, so how long each has waited matters more than the date.
+function sentAgo(created) {
+  const hours = Math.floor((Date.now() - Date.parse(created.replace(' ', 'T') + 'Z')) / 3_600_000);
+  return hours < 1 ? 'Within the hour' : hours < 24 ? `${hours} ${hours === 1 ? 'hour' : 'hours'} ago` : `${Math.floor(hours / 24)} ${hours < 48 ? 'day' : 'days'} ago`;
+}
 // Section name in the sidebar -> queue name for POST /api/admin/queue.
 export const queues = { Requests: 'requests', Professionals: 'professionals', Introductions: 'introductions' };
 
 const renderers = {
   Requests: item => row(
     `<div class="entry-header"><h3>${escape(item.category)}</h3>${badge(item.status)}</div>
-    ${facts([['Family', `${escape(item.family_name)}, ${escape(item.family_email).replace('@', '<wbr>@')}`], ...requestFacts(item),
+    ${facts([['Sent', sentAgo(item.created_at)], ['Family', `${escape(item.family_name)}, ${escape(item.family_email).replace('@', '<wbr>@')}`], ...requestFacts(item),
       ['Budget', rate(item.budget, item.budget_unit)], ['Asked for', escape(item.requested_name)], ['First visit wanted', item.requested_start ? visitTime(item.requested_start, item.duration_minutes) : ''], ['Interested in', escape(item.plan_name)], ['Details', escape(item.details), 'long']])}
     ${item.matching ? `<div data-matches="${item.id}">${matching(item)}</div>` : ''}`),
   Professionals: p => row(
@@ -254,7 +260,7 @@ export function activityPage(data) {
     ${data.hasMore ? `<button class="btn btn-secondary" data-action="activity-older" data-before="${data.nextBefore}">Older activity</button>` : ''}</div></div>`;
 }
 
-export function operationsView(data, state) {
+export function operationsView(data, state, invitation = '') {
   const counts = data.counts ?? {};
   const metrics = [
     ['Open requests', counts.open_requests ?? 0, 'Requests', 'open'],
@@ -274,7 +280,7 @@ export function operationsView(data, state) {
       </div>
       <div class="operations-counts">${metrics.map(([label, count, section, filter]) =>
         `<button type="button" class="btn btn-secondary" data-operations-section="${section}" data-operation-filter="${filter}"><strong>${count}</strong><span>${label}</span></button>`).join('')}</div>
-      ${counts.safety_open || counts.payments_to_check ? `<div class="team-alerts">
+      ${invitation}${counts.safety_open || counts.payments_to_check ? `<div class="team-alerts">
         ${counts.safety_open ? `<button type="button" class="btn ${counts.safety_urgent ? 'btn-danger' : 'btn-haldi'}" data-operations-section="Safety">${counts.safety_urgent ? `${counts.safety_urgent} urgent safety ${counts.safety_urgent === 1 ? 'concern' : 'concerns'}` : `${counts.safety_open} open safety ${counts.safety_open === 1 ? 'concern' : 'concerns'}`}</button>` : ''}
         ${counts.payments_to_check ? `<button type="button" class="btn btn-haldi" data-operations-section="Agreements">${counts.payments_to_check} ${counts.payments_to_check === 1 ? 'payment' : 'payments'} to check</button>` : ''}</div>` : ''}
       ${queuePanel('Requests', 'Family requests', '', 'Search requests', requestFilters, state)}

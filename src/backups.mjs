@@ -84,8 +84,9 @@ export function restoreSnapshot(databasePath, request, {folder = backupFolder(da
     // Copies from earlier releases may not have every table yet.
     const has = name => db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(name);
     db.exec(`BEGIN;
-      ${['sessions','verification_codes'].filter(has).map(name => `DELETE FROM ${name};`).join(' ')}
+      ${['push_devices','sessions','verification_codes','sign_in_challenges'].filter(has).map(name => `DELETE FROM ${name};`).join(' ')}
       ${has('email_outbox') ? `UPDATE email_outbox SET failed_at=${Number(now())}, last_error='Not sent after a database restore.' WHERE sent_at IS NULL AND failed_at IS NULL;` : ''}
+      ${has('team_invitations') ? `UPDATE team_invitations SET revoked_at=${Number(now())} WHERE used_by IS NULL AND revoked_at IS NULL;` : ''}
       CREATE TABLE IF NOT EXISTS restored_from(request TEXT NOT NULL, restored_at INTEGER NOT NULL);
       DELETE FROM restored_from;
       COMMIT;`);

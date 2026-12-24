@@ -17,6 +17,7 @@ Every step is built and tested. Nothing new shows to the public until it is fill
 | 8. Safety and visit corrections | Built | Always on |
 | 9. Running the books | Built | Reports |
 | 10. People's data | Built | People's data for retention. Downloads are in each person's Account |
+| After the plan: nothing missed | Built. Phone notifications, an installable app, and reminders for anything left waiting | Each person turns notifications on for their own device. Reminders are always on |
 
 ## For the founder, in this order
 
@@ -26,7 +27,7 @@ Every step is built and tested. Nothing new shows to the public until it is fill
 4. **Policies**: put those decisions in, ask a lawyer to review all four, then publish.
 5. **Areas and prices**: list the first areas and publish at least one plan.
 6. **People**: recruit and check the first professionals, invite a second administrator, and agree who watches Safety and Support each day.
-7. **Phones**: try a full request on a real iPhone and Android phone.
+7. **Phones**: try a full request on a real iPhone and Android phone, turn on notifications on each, and send yourself a test from Account. Ask every professional to do the same when you approve them.
 8. **Monitoring**: point an outside uptime monitor at `/healthz`.
 9. **Later**: choose a payment provider, and decide whether this repository should stay public.
 
@@ -35,5 +36,6 @@ Every step is built and tested. Nothing new shows to the public until it is fill
 - One server and one database file. This is fine for a first city. Move to PostgreSQL before running more than one server.
 - A weekly or monthly price is charged in full from the first day of each period. There is no part-period charge, so settle those with a refund or a new agreement.
 - Statements use booked visit lengths and show monthly pay for a full month. They are not payslips.
-- Updates are in the app and by email. There are no text messages or phone notifications.
+- Updates are in the app, by email, and as phone notifications for people who turn them on. There are no text messages.
+- iPhones show notifications only after the site is added to the Home Screen. That is Apple's rule.
 - The site is in English only.

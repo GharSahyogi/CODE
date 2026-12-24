@@ -350,6 +350,28 @@ export const migrations = [
         reason TEXT NOT NULL, corrected_by INTEGER NOT NULL REFERENCES users(id), created_at INTEGER NOT NULL);
       CREATE INDEX corrections_visit ON attendance_corrections(visit_id, id);`);
     }
+  }, {
+    // Devices that asked for notifications (src/push.mjs), and reminders already sent (src/nudges.mjs).
+    // Ending a session early, by signing out or changing a password, also stops its device's notifications.
+    // One that simply runs out does not, or people would miss messages after a week away.
+    name:'phone notifications and reminders',
+    up(db) {
+      db.exec(`CREATE TABLE app_keys(name TEXT PRIMARY KEY, value TEXT NOT NULL);
+      CREATE TABLE push_devices(
+        id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, session TEXT NOT NULL, endpoint TEXT NOT NULL UNIQUE,
+        p256dh TEXT NOT NULL, auth TEXT NOT NULL, device TEXT NOT NULL, created_at INTEGER NOT NULL, confirmed_at INTEGER NOT NULL);
+      CREATE INDEX push_devices_user ON push_devices(user_id);
+      CREATE TABLE push_outbox(
+        id INTEGER PRIMARY KEY, notification_id INTEGER NOT NULL REFERENCES notifications(id) ON DELETE CASCADE,
+        device_id INTEGER NOT NULL REFERENCES push_devices(id) ON DELETE CASCADE, attempts INTEGER NOT NULL DEFAULT 0,
+        next_attempt_at INTEGER NOT NULL, sent_at INTEGER, failed_at INTEGER, UNIQUE(notification_id, device_id));
+      CREATE INDEX push_outbox_due ON push_outbox(next_attempt_at) WHERE sent_at IS NULL AND failed_at IS NULL;
+      CREATE INDEX push_outbox_device ON push_outbox(device_id);
+      CREATE TRIGGER push_stops_with_session AFTER DELETE ON sessions WHEN OLD.expires>unixepoch()*1000
+        BEGIN DELETE FROM push_devices WHERE session=OLD.token; END;
+      CREATE TABLE nudges(kind TEXT NOT NULL, subject INTEGER NOT NULL, round INTEGER NOT NULL, sent_at INTEGER NOT NULL, PRIMARY KEY(kind, subject, round));
+      CREATE INDEX audit_lookup ON audit(action, subject);`);
+    }
   }
 ];
 

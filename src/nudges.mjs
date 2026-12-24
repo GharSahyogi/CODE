@@ -1,0 +1,47 @@
+// Reminders for things nobody has answered. Each is sent once, in the daytime, and only while it is recent:
+// something forgotten for more than a week needs a person to look at it, not another message.
+// An urgent safety concern without an owner is different: it repeats, day and night.
+import { notifier } from './notifications.mjs';
+
+const hour = 3_600_000;
+const india = 330 * 60_000;
+export const daytime = time => { const clock = new Date(time + india).getUTCHours(); return clock >= 8 && clock < 21; };
+// When something last happened to an introduction or visit, from the activity history.
+const since = (action, subject) => `(SELECT unixepoch(max(a.created_at))*1000 FROM audit a WHERE a.action='${action}' AND a.subject=${subject})`;
+
+// Each query returns {subject, since, person}. person is missing when the team should be told.
+const waiting = [
+  { kind:'introduction_waiting', after:24, sql:`SELECT e.id AS subject,e.professional_id AS person,${since('introduction_requested', 'e.id')} AS since FROM enquiries e WHERE e.status='requested'` },
+  { kind:'decision_waiting', after:24, sql:`SELECT e.id AS subject,r.family_id AS person,${since('introduction_accepted', 'e.id')} AS since FROM enquiries e JOIN requirements r ON r.id=e.requirement_id WHERE e.status='accepted'` },
+  { kind:'agreement_waiting', after:24, sql:"SELECT a.id AS subject,a.family_id AS person,a.created_at AS since FROM agreements a WHERE a.status='offered'" },
+  { kind:'visit_answer_waiting', after:24, sql:`SELECT v.id AS subject,r.family_id AS person,${since('visit_offered', 'v.id')} AS since FROM visits v JOIN enquiries e ON e.id=v.enquiry_id JOIN requirements r ON r.id=e.requirement_id
+    WHERE v.status='offered' AND (v.series_id IS NULL OR v.series_id=v.id) AND v.starts_at>:now` },
+  { kind:'team_request_waiting', after:24, sql:"SELECT r.id AS subject,unixepoch(r.created_at)*1000 AS since FROM requirements r WHERE r.status='submitted'" },
+  { kind:'team_introduction_stalled', after:48, sql:`SELECT e.id AS subject,${since('introduction_requested', 'e.id')} AS since FROM enquiries e WHERE e.status='requested'` },
+  { kind:'team_payment_waiting', after:24, sql:"SELECT p.id AS subject,p.created_at AS since FROM payments p WHERE p.status='reported'" },
+  { kind:'team_support_waiting', after:24, sql:`SELECT s.id AS subject,m.created_at AS since FROM support_requests s JOIN support_messages m ON m.id=(SELECT max(x.id) FROM support_messages x WHERE x.request_id=s.id)
+    JOIN users u ON u.id=m.author_id WHERE s.status='open' AND u.role<>'admin'` },
+  { kind:'team_safety_waiting', after:1, every:4, anytime:true, sql:"SELECT i.id AS subject,i.created_at AS since FROM incidents i WHERE i.status<>'closed' AND i.urgency='urgent' AND i.owner_id IS NULL" }
+];
+export const nudgeKinds = waiting.map(item => item.kind);
+
+export function queueNudges(deps, now = Date.now()) {
+  const { db, run, transaction } = deps;
+  const notices = notifier(deps);
+  let queued = 0;
+  transaction(() => {
+    for (const { kind, after, every, anytime, sql } of waiting) {
+      if (!anytime && !daytime(now)) continue;
+      const query = db.prepare(sql);
+      for (const { subject, person, since:start } of sql.includes(':now') ? query.all({ now }) : query.all()) {
+        const age = now - start;
+        if (!start || age < after * hour || age > 7 * 24 * hour) continue;
+        const round = every ? Math.floor((age / hour - after) / every) : 0;
+        if (!run('INSERT OR IGNORE INTO nudges(kind,subject,round,sent_at) VALUES (?,?,?,?)', kind, subject, round, now).changes) continue;
+        if (person) notices.notify(person, kind, subject); else notices.admins(kind, subject);
+        queued++;
+      }
+    }
+  });
+  return queued;
+}

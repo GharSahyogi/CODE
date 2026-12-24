@@ -200,3 +200,11 @@ Everything here starts empty or on its safest choice. Until an administrator fil
 - `GET /api/v1/account/export` returns everything held about the signed-in person. Dashboards return every open request and the newest 20 closed ones: `POST /api/v1/requests/older` loads the rest.
 - `POST /api/v1/admin/retention` previews what the `retention` periods would clear, and `/admin/retention/clear` clears it if the numbers still match. Only what people wrote in old requests and support messages is removed.
 - `POST /api/v1/admin/checklist` says what is ready for opening. It reports whether a value is set, never the value.
+
+## Notifications, reminders and staying signed in
+
+- `GET /api/v1/push/key` returns the site's public key. `POST /api/v1/push/on` saves the browser's subscription (`endpoint`, `keys`), and is called again on each visit to confirm it. `/push/off` and `/push/test` take the `endpoint`. Only the push services of Chrome, Firefox, Safari and Edge are ever contacted. A person can have ten devices.
+- Each update makes one copy for each device. It is skipped if the update was read elsewhere first, tried again if the push service is unavailable, and the device is forgotten once its service says it is gone. The payload is `{title, body, url, tag}`.
+- A device belongs to whoever is signed in on it. Ending a session early removes it. A session that runs out does not, so people still hear from us, and a device not seen for 60 days is dropped.
+- `src/nudges.mjs` sends reminders as ordinary updates, once each.
+- `GET /api/v1/session` renews a family's or professional's cookie session when it is used, up to 90 days from sign-in. Bearer tokens and administrator sessions are not renewed.

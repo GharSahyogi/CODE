@@ -27,6 +27,7 @@ We use this information to introduce families and professionals, arrange visits,
 - The family or professional you are introduced to, but only what they need for the introduction and visits.
 - Families who are signed in can see a professional’s profile if that professional agreed to be in the directory.
 - Companies that host the site and send our emails, who act for us.
+- If you turn on notifications, your browser’s own service delivers them. Each message is encrypted, so that service can’t read it.
 - The authorities, when the law requires it or someone is in danger.
 
 ## How long we keep it

@@ -6,6 +6,8 @@ import { fail } from './src/http.mjs';
 import { createApi } from './src/api.mjs';
 import { servePublic } from './src/static.mjs';
 import { createSite } from './src/business/site.mjs';
+import { prunePushes, sendDuePushes } from './src/push.mjs';
+import { queueNudges } from './src/nudges.mjs';
 import { foundingCampaign } from './founding.mjs';
 import { createDelivery } from './src/delivery.mjs';
 import { sendDueEmails } from './src/notifications.mjs';
@@ -98,7 +100,8 @@ if (process.env.GHARS_TEST !== '1') {
   }
   if (!process.env.ALERT_EMAIL) console.warn('ALERT_EMAIL is not set, so problems are only written to this log.');
   const hourly = () => {
-    try { pruneExpired(); } catch (error) { void report(error, 'expired sign-in cleanup'); }
+    try { pruneExpired(); prunePushes(database); } catch (error) { void report(error, 'expired sign-in cleanup'); }
+    try { queueNudges(database); } catch (error) { void report(error, 'reminders for things left waiting'); }
     try {
       const paused = pauseUnchecked(database);
       if (paused) console.log(`Paused ${paused} approved professionals until their checks are complete.`);
@@ -111,6 +114,14 @@ if (process.env.GHARS_TEST !== '1') {
   hourly();
   setInterval(hourly, 3_600_000).unref();
   let sending = false;
+  // Notifications go out on their own, so a slow email never delays them.
+  let pushing = false;
+  setInterval(async () => {
+    if (pushing) return;
+    pushing = true;
+    try { await sendDuePushes(database, { origin: process.env.PUBLIC_ORIGIN || 'https://gharsahyogi.in' }); } catch (error) { void report(error, 'phone notifications'); }
+    finally { pushing = false; }
+  }, 5_000).unref();
   setInterval(async () => {
     if (sending) return;
     sending = true;
