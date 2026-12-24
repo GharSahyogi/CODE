@@ -14,6 +14,15 @@ const messages = {
   payment_recorded: 'We recorded your payment. Your receipt is ready.',
   refund_recorded: 'We recorded a refund to you. The receipt is ready.',
   payment_cancelled: 'We corrected an entry in your payments. See your agreement for the reason.',
+  introduction_waiting: 'A family is still waiting for your answer. Please accept or decline their request.',
+  decision_waiting: 'A professional accepted your introduction and is waiting for you to decide.',
+  agreement_waiting: 'An agreement is still waiting for your answer. Read it, then accept or decline.',
+  visit_answer_waiting: 'A proposed visit time is still waiting for your answer.',
+  team_request_waiting: 'A family’s request has waited a day for an introduction.',
+  team_introduction_stalled: 'A professional hasn’t answered an introduction for two days. Consider asking someone else.',
+  team_payment_waiting: 'A payment that a family reported has waited a day to be checked.',
+  team_support_waiting: 'A support message has waited a day for an answer.',
+  team_safety_waiting: 'URGENT: a safety concern still has nobody looking after it. Open Safety now.',
   safety_urgent: 'URGENT: someone reported a safety concern. Open Safety now.',
   safety_reported: 'Someone reported a safety concern. Open Safety to read it.',
   safety_updated: 'There is new information on a safety concern.',
@@ -80,6 +89,8 @@ export function notifier({ get, all, run }) {
     if (get(`SELECT 1 FROM users WHERE id=? AND email_notifications=1 AND email_verified_at IS NOT NULL AND deleted_at IS NULL`, userId)) {
       run('INSERT INTO email_outbox(notification_id,next_attempt_at) VALUES (?,?)', lastInsertRowid, now);
     }
+    // A copy for each device that asked for notifications (src/push.mjs).
+    run('INSERT INTO push_outbox(notification_id,device_id,next_attempt_at) SELECT ?,id,? FROM push_devices WHERE user_id=?', lastInsertRowid, now, userId);
   }
   return {
     notify,

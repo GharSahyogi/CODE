@@ -45,6 +45,19 @@ export function startSession({ run, transaction }, { req, res, session, mobileAu
   return { ok: true };
 }
 
+// Keeps families and professionals signed in while they use the site at least once a week, for up to 90 days.
+// Administrators still sign in every week.
+const day = 86_400_000;
+export function renewSession({ get, run }, { req, res, user, session }, now = Date.now()) {
+  const token = req.headers.cookie?.match(/(?:^|;\s*)gs_session=([a-f0-9]{64})(?:;|$)/)?.[1];
+  if (!user || user.role === 'admin' || req.headers.authorization || !token) return;
+  const { expires, created_at: created } = get('SELECT expires,created_at FROM sessions WHERE token=?', session);
+  const until = Math.min(now + sessionSeconds * 1000, (created ?? 0) + 90 * day);
+  if (until - expires < day) return;
+  run('UPDATE sessions SET expires=? WHERE token=?', until, session);
+  setCookie(res, token, Math.floor((until - now) / 1000));
+}
+
 const seenInterval = 5 * 60_000;
 export function authenticate(req, { get, run }) {
   const authorization = req.headers.authorization;

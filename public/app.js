@@ -17,6 +17,7 @@ import { businessSections } from './business-sections.js';
 import { quickForm } from './business-view.js';
 import { familyAgreementPanels, professionalAgreementPanel, receiptView } from './agreements-view.js';
 import { siteData } from './site-data.js';
+import { confirmPush, forgetDevice, notNow, pushInvitation, pushSettings, startWorker, testPush, turnOff, turnOn } from './push.js';
 import { matching, activityPage, foundingFeed, operationsView, professionalView, queues, renderQueue, updateOperations } from './operations-view.js';
 
 const api = createApiClient();
@@ -344,7 +345,14 @@ async function refresh() {
     : homeNavigation;
   if (user?.role === 'admin') nav.insertAdjacentHTML('afterbegin','<button class="btn btn-ghost" data-action="founding-admin">Founding 100</button>');
   if (user) api('notifications').then(({unread}) => showUnread(unread)).catch(() => {});
+  // The background worker is only for people with an account.
+  if (user) { startWorker().catch(() => {}); void confirmPush(api,user); }
 }
+// Pressing a notification brings an open window here instead of loading a new one.
+navigator.serviceWorker?.addEventListener('message',event => {
+  if (event.data?.open !== '#updates' || !user) return;
+  void notificationsView().catch(error => notify(error.message,'error'));
+});
 
 function showUnread(unread) {
   const button = nav.querySelector('[data-notification-count]');
@@ -382,18 +390,18 @@ async function dashboard(view = 'dashboard') {
   const data = await api('dashboard');
   if (user !== account) return;
   if (user.role === 'admin') {
-    render(operationsView(data,operations));
+    render(operationsView(data,operations,pushInvitation(user)));
     document.body.classList.add('operations-mode');
     updateOperations(main,operations);
     await loadQueue();
   } else if (user.role === 'professional') {
     workspace(`Welcome, ${user.name}`,professionalView(data,categories,{
-      urgent:policyReminder(data.policies) + replacementPanel(data.replacements,'professional') + visitPanel(data.visits,'professional') + professionalAgreementPanel(data),
+      urgent:pushInvitation(user) + policyReminder(data.policies) + replacementPanel(data.replacements,'professional') + visitPanel(data.visits,'professional') + professionalAgreementPanel(data),
       later:timeOffPanel(data.timeOff) + supportPanel(data.support,'professional',data.visits) + safetyPanel(data)
     }));
   } else {
     const activity = view === 'family-activity';
-    workspace(activity ? 'Your requests' : `Welcome, ${user.name}`, policyReminder(data.policies) + replacementPanel(data.replacements,'family') + familyAgreementPanels(data) + visitPanel(data.visits,'family',activity) + (activity ? familyActivity(data) : familyOverview(data)) + supportPanel(data.support,'family',data.visits) + safetyPanel(data));
+    workspace(activity ? 'Your requests' : `Welcome, ${user.name}`, (activity ? '' : pushInvitation(user)) + policyReminder(data.policies) + replacementPanel(data.replacements,'family') + familyAgreementPanels(data) + visitPanel(data.visits,'family',activity) + (activity ? familyActivity(data) : familyOverview(data)) + supportPanel(data.support,'family',data.visits) + safetyPanel(data));
     familyNavigation(main, view);
   }
 }
@@ -457,6 +465,7 @@ async function accountSettings() {
       (account.sign_in_code || account.email_verified ? form('account/sign-in-code',`<input type="hidden" name="enabled" value="${account.sign_in_code ? 'false' : 'true'}">` +
         field('Your password','password','','password','required maxlength="128" autocomplete="current-password"'),
         account.sign_in_code ? 'Turn off sign-in code' : 'Turn on sign-in code',account.sign_in_code ? 'Sign-in code turned off.' : 'Sign-in code turned on.') : '')) : ''}
+    ${panel('Notifications on this device',pushSettings(account))}
     ${panel('Update emails', (account.email_notifications
       ? `<p>We email you a copy of each update${account.email_verified ? '' : ' once your email address is verified'}.</p>`
       : '<p>Update emails are off. You will still see updates in GharSahyogi.</p>') +
@@ -808,8 +817,26 @@ document.addEventListener('click', async event => {
       notify('Your data was downloaded.','success');
     } else if (intent === 'print') {
       window.print();
+    } else if (intent === 'push-on') {
+      const label = button.textContent;
+      button.textContent = 'Turning on…';
+      try { await turnOn(api,user); } finally { button.textContent = label; }
+      if (button.closest('.push-invitation')) button.closest('.push-invitation').remove(); else await accountSettings();
+      notify('Notifications are on for this device.','success');
+    } else if (intent === 'push-off') {
+      await turnOff(api);
+      await accountSettings();
+      notify('Notifications are off for this device.','success');
+    } else if (intent === 'push-test') {
+      await testPush(api);
+      notify('Sent. It should appear in a few seconds.','success');
+    } else if (intent === 'push-later') {
+      notNow(user);
+      button.closest('.push-invitation').remove();
+      notify('You can turn them on later in Account.','info');
     } else if (intent === 'logout') {
       await api('logout',{});
+      await forgetDevice();
       location.assign('/');
     } else if (intent === 'founding-admin' && user?.role === 'admin') await foundingAdmin(workspace);
     else if (['activity-latest','activity-older'].includes(intent) && user?.role === 'admin') {

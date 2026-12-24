@@ -77,6 +77,8 @@ Sign in as an administrator and open **Launch checklist**. It shows what is read
 - **Requests**: introduce a professional. If the family asked for someone, they are already selected.
 - **Agreements**: once a family and professional are connected, prepare an agreement and send it. Nothing is owed until the family accepts.
 - **Payments**: when a family says they have paid, check your bank or UPI account, then confirm. The receipt appears for them at once. Recording a payment or refund never moves money.
+- Turn on notifications on your own phone (Account), so you hear about requests, payments and urgent safety concerns at once.
+- You are reminded once about a request with no introduction, a reported payment or a support message after a day, and an unanswered introduction after two. An urgent safety concern with no owner repeats every four hours, day and night.
 - A wrong payment entry is cancelled with a reason, not edited. Its receipt number stays in the records.
 
 **Each month**
@@ -92,6 +94,14 @@ Sign in as an administrator and open **Launch checklist**. It shows what is read
 **Booking rules** (under Business details) decide whether your team reviews a request before a professional is asked. Leave it on unless you are sure.
 
 Online payment is not available yet. It needs a payment provider, its business verification, and an adapter in `src/business/online-payments.mjs`.
+
+## Notifications and reminders
+
+People choose to turn on notifications for each device. They use the open Web Push standard, so there is no account to set up: the site makes its own key pair and keeps it in the database. Messages are encrypted for one device and never include names or addresses. Signing out, changing a password or removing a device stops them. Android and desktop browsers work from the site. iPhones need it added to the Home Screen first.
+
+Families and professionals are reminded once, between 8 am and 9 pm in India, when an introduction, an agreement or a visit time has waited a day for their answer. Anything older than a week is left for your team. Reminders are listed in `src/nudges.mjs`.
+
+People who use the site at least once a week stay signed in for up to 90 days. Administrators sign in every week.
 
 ## Checks on professionals
 

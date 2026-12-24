@@ -621,6 +621,10 @@ details.panel > summary { padding-block: 0; }
 .policy-preview { padding: 4px 0 20px 34px; }
 .pilot-note ul { margin: 6px 0 0; padding-left: 1.2em; }
 .open-areas { margin-top: 14px; font-weight: 650; }
+.push-invitation { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; }
+.push-invitation > * { margin: 0; }
+.push-invitation > div:first-child { flex: 1 1 320px; }
+.push-invitation p { margin: 6px 0 0; }
 .team-alerts { display: flex; flex-wrap: wrap; gap: 10px; }
 .urgent { justify-self: start; width: fit-content; margin: 0; padding: 4px 14px; border-radius: var(--round); background: var(--danger); color: var(--white); font-weight: 700; }
 .note-text { margin: 4px 0 0; white-space: pre-line; }

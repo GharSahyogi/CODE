@@ -1,6 +1,6 @@
 // Runs every browser journey at once and fails if any of them does.
 import { spawn } from 'node:child_process';
-const journeys = ['benefits', 'visits', 'directory', 'business', 'care'];
+const journeys = ['benefits', 'visits', 'directory', 'business', 'care', 'push'];
 const results = await Promise.all(journeys.map(name => new Promise(resolve => {
   const child = spawn(process.execPath, [new URL(`./check-${name}.mjs`, import.meta.url).pathname], {stdio:['ignore', 'pipe', 'pipe']});
   let output = '';
