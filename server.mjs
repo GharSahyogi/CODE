@@ -5,6 +5,7 @@ import { bootstrapAdmin } from './src/auth.mjs';
 import { fail } from './src/http.mjs';
 import { createApi } from './src/api.mjs';
 import { servePublic } from './src/static.mjs';
+import { createSite } from './src/business/site.mjs';
 import { foundingCampaign } from './founding.mjs';
 import { createDelivery } from './src/delivery.mjs';
 import { sendDueEmails } from './src/notifications.mjs';
@@ -36,6 +37,7 @@ catch (error) {
 }
 const founding = foundingCampaign(database.db, database.transaction);
 await bootstrapAdmin(database);
+const site = createSite(database);
 const api = createApi({ ...database, founding, delivery, report });
 
 // Delivers queued notification emails. Tests call it directly.
@@ -48,6 +50,7 @@ export function pruneExpired(now = Date.now()) {
   database.transaction(() => {
     database.run('DELETE FROM sessions WHERE expires<=?', now);
     database.run('DELETE FROM verification_codes WHERE expires<=?', now);
+    database.run('DELETE FROM sign_in_challenges WHERE expires<=?', now);
   });
 }
 
@@ -59,6 +62,8 @@ export async function handleRequest(req, res) {
   let path = '';
   try {
     path = new URL(req.url, 'http://localhost').pathname;
+    // Uptime monitors and link checkers ask for the headers only. Node leaves out the body.
+    if (req.method === 'HEAD' && !path.startsWith('/api/')) req.method = 'GET';
     if (req.method === 'GET' && path === '/healthz') {
       const result = database.get('SELECT 1 AS healthy');
       if (result.healthy !== 1) fail(503, 'Service is not ready.');
@@ -73,13 +78,13 @@ export async function handleRequest(req, res) {
       if (req.headers['sec-fetch-site'] === 'cross-site') fail(403, 'Cross-site requests are unavailable.');
       res.end(JSON.stringify(await api(req,res,path)));
     } else {
-      servePublic(req, res, path);
+      servePublic(req, res, path, site);
     }
   } catch (error) {
     res.statusCode = error.status || 500;
     res.setHeader('Content-Type','application/json; charset=utf-8');
     if (!error.status) void report(error, `${req.method} ${path}`);
-    res.end(JSON.stringify({ error: error.status ? error.message : 'Something went wrong. Please try again.' }));
+    res.end(JSON.stringify({ error: error.status ? error.message : 'Something went wrong. Please try again.', ...(error.code && error.status ? { code: error.code } : {}) }));
   }
 }
 if (process.env.GHARS_TEST !== '1') {

@@ -1,5 +1,5 @@
 import { readFileSync, statSync } from 'node:fs';
-import { notFoundPage, publicPage, publicPaths } from '../public-pages.mjs';
+import { notFoundPage, publicPage, publicPagePaths } from '../public-pages.mjs';
 import { fail, sendPublic } from './http.mjs';
 
 const assets = new Map([
@@ -14,6 +14,14 @@ const assets = new Map([
   ['/time-off.js', ['time-off.js','text/javascript; charset=utf-8']],
   ['/visits.js', ['visits.js','text/javascript; charset=utf-8']],
   ['/family-view.js', ['family-view.js','text/javascript; charset=utf-8']],
+  ['/business-labels.js', ['business-labels.js','text/javascript; charset=utf-8']],
+  ['/policy-text.js', ['policy-text.js','text/javascript; charset=utf-8']],
+  ['/site-data.js', ['site-data.js','text/javascript; charset=utf-8']],
+  ['/agreement-terms.js', ['agreement-terms.js','text/javascript; charset=utf-8']],
+  ['/agreements-view.js', ['agreements-view.js','text/javascript; charset=utf-8']],
+  ['/care-view.js', ['care-view.js','text/javascript; charset=utf-8']],
+  ['/business-sections.js', ['business-sections.js','text/javascript; charset=utf-8']],
+  ['/business-view.js', ['business-view.js','text/javascript; charset=utf-8']],
   ['/operations-view.js', ['operations-view.js','text/javascript; charset=utf-8']],
   ['/logo.webp', ['logo.webp','image/webp']],
   ['/icons/baby.svg', ['icons/baby.svg','image/svg+xml']],
@@ -51,7 +59,7 @@ const week = 'public, max-age=604800';
 const publicFile = name => new URL('../public/' + name, import.meta.url);
 
 // Serves robots.txt, the sitemap, server-rendered public pages and static assets.
-export function servePublic(req, res, path) {
+export function servePublic(req, res, path, site = () => ({})) {
   if (req.method === 'GET' && path === '/robots.txt') {
     res.setHeader('Content-Type', 'text/plain');
     res.end('User-agent: *\nAllow: /\nSitemap: https://gharsahyogi.in/sitemap.xml\n');
@@ -59,14 +67,15 @@ export function servePublic(req, res, path) {
   }
   if (req.method === 'GET' && path === '/sitemap.xml') {
     res.setHeader('Content-Type', 'application/xml');
-    res.end('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + publicPaths.map(route => '<url><loc>https://gharsahyogi.in' + route + '</loc></url>').join('') + '</urlset>');
+    res.end('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + publicPagePaths(site()).map(route => '<url><loc>https://gharsahyogi.in' + route + '</loc></url>').join('') + '</urlset>');
     return;
   }
   const template = publicFile('index.html');
   const html = {version:() => statSync(template).mtimeMs, read:() => readFileSync(template, 'utf8')};
-  if (req.method === 'GET' && publicPaths.includes(path)) {
+  const details = req.method === 'GET' && !assets.has(path) || path === '/' ? site() : null;
+  if (req.method === 'GET' && details && publicPagePaths(details).includes(path)) {
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    sendPublic(req, res, {key:path, version:html.version(), content:() => publicPage(path, html.read())});
+    sendPublic(req, res, {key:path, version:html.version() + JSON.stringify(details), content:() => publicPage(path, html.read(), details)});
     return;
   }
   const asset = req.method === 'GET' && assets.get(path);
@@ -76,7 +85,7 @@ export function servePublic(req, res, path) {
     res.statusCode = 404;
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    res.end(notFoundPage(html.read()));
+    res.end(notFoundPage(html.read(), details ?? {}));
     return;
   }
   const [name, type] = asset;

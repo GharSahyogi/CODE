@@ -1,11 +1,19 @@
-import { createHash, randomBytes, scrypt } from 'node:crypto';
+import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
-import { fail } from './http.mjs';
+import { fail, setCookie } from './http.mjs';
 import { validEmail } from './validation.mjs';
 
 const derive = promisify(scrypt);
 export async function passwordHash(password, salt = randomBytes(16).toString('hex')) {
   return salt + ':' + (await derive(password, salt, 64)).toString('hex');
+}
+// Stops unless this is the signed-in person's own password.
+export async function verifyPassword(get, id, value) {
+  const password = typeof value === 'string' ? value : '';
+  if (!password || password.length > 128) fail(400, 'Enter your password.');
+  const account = get('SELECT password FROM users WHERE id=? AND deleted_at IS NULL', id);
+  const candidate = await passwordHash(password, account?.password.split(':')[0]);
+  if (!account || !timingSafeEqual(Buffer.from(candidate), Buffer.from(account.password))) fail(403, 'Password is incorrect.');
 }
 export const digest = value => createHash('sha256').update(value).digest('hex');
 
@@ -21,6 +29,22 @@ export function deviceLabel(agent) {
   return browser || system || 'Unknown device';
 }
 
+// Signs an account in on this device. prepare runs in the same transaction, for new accounts.
+const sessionSeconds = 604800;
+export function startSession({ run, transaction }, { req, res, session, mobileAuth }, account, prepare) {
+  const token = randomBytes(32).toString('hex');
+  transaction(() => {
+    account = prepare?.() ?? account;
+    const now = Date.now();
+    run('DELETE FROM sessions WHERE expires<=? OR token=?', now, session ?? '');
+    run('INSERT INTO sessions(token,user_id,expires,created_at,last_seen_at,client,device,public_id) VALUES (?,?,?,?,?,?,?,lower(hex(randomblob(8))))',
+      digest(token), account.id, now + sessionSeconds * 1000, now, now, mobileAuth ? 'mobile' : 'web', deviceLabel(req.headers['user-agent']));
+  });
+  if (mobileAuth) return { ok: true, accessToken: token, tokenType: 'Bearer', expiresIn: sessionSeconds };
+  setCookie(res, token, sessionSeconds);
+  return { ok: true };
+}
+
 const seenInterval = 5 * 60_000;
 export function authenticate(req, { get, run }) {
   const authorization = req.headers.authorization;
@@ -29,7 +53,7 @@ export function authenticate(req, { get, run }) {
   const session = token && digest(token);
   const now = Date.now();
   const row = session && get(`SELECT u.id,u.name,u.email,u.role,u.email_verified_at IS NOT NULL AS email_verified, u.email_notifications,
-    s.last_seen_at FROM users u JOIN sessions s ON s.user_id=u.id WHERE s.token=? AND s.expires>?`, session, now);
+    u.sign_in_code, s.last_seen_at FROM users u JOIN sessions s ON s.user_id=u.id WHERE s.token=? AND s.expires>?`, session, now);
   if (!row) return { session, user: undefined };
   const { last_seen_at: seen, ...user } = row;
   // Recorded at most every few minutes so ordinary requests stay read-only.

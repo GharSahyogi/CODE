@@ -74,7 +74,7 @@ test('family, professional and administrator complete an introduction with isola
   await request('admin/review',{id:professionalId,approved:true},admin.cookie);
   const listed = (await request('directory/search',search,family.cookie)).result;
   assert.equal(listed.total,1);
-  assert.deepEqual(Object.keys(listed.professionals[0]).sort(),['id','name','category','city','locality','localities','experience','skills','availability','days','periods','checks'].sort());
+  assert.deepEqual(Object.keys(listed.professionals[0]).sort(),['id','name','category','city','locality','localities','experience','skills','availability','days','periods','shares_openings','checks'].sort());
   assert.deepEqual(Object.keys(listed.professionals[0].checks[0]),['kind','checked_at']);
   assert.equal((await request('directory/search',{...search,locality:'elsewhere'},family.cookie)).result.total,0);
   assert.equal((await request('directory/search',{...search,locality:'test'},family.cookie)).result.total,0);

@@ -1,17 +1,19 @@
-import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { timingSafeEqual } from 'node:crypto';
 import { fail, limitAuth, limitInvitations, setCookie } from '../http.mjs';
-import { deviceLabel, digest, passwordHash } from '../auth.mjs';
+import { passwordHash, startSession } from '../auth.mjs';
 import { field, validEmail } from '../validation.mjs';
+import { acceptPolicies } from '../business/policies.mjs';
 
-export function authRoutes({ get, run, transaction, founding }) {
-  async function signIn({ req, res, body, session, mobileAuth }, { register, foundingRegistration = false }) {
+export function authRoutes(deps) {
+  const { get, run, founding, codes } = deps;
+  async function signIn(ctx, { register, foundingRegistration = false }) {
+    const { req, body, mobileAuth } = ctx;
     limitAuth(req, body.email);
     if (foundingRegistration) limitInvitations(req);
     const email = field(body, 'email', 254).toLowerCase();
     const password = typeof body.password === 'string' ? body.password : '';
     if (!validEmail(email) || password.length > 128 || password.length < 12) fail(400, 'Use a valid email and a password of 12–128 characters.');
     let account = get('SELECT * FROM users WHERE email=?', email);
-    const newToken = randomBytes(32).toString('hex');
     let enrollment;
     let registration;
     if (register) {
@@ -24,21 +26,18 @@ export function authRoutes({ get, run, transaction, founding }) {
         }
         account = get('SELECT * FROM users WHERE email=?', email);
         if (foundingRegistration) enrollment = founding.claim(body, account);
+        acceptPolicies(deps, account.id, body.policies, Date.now());
+        return account;
       };
     } else {
       const hash = await passwordHash(password, account?.password.split(':')[0] ?? 'unknown-account');
       if (!account || !timingSafeEqual(Buffer.from(hash), Buffer.from(account.password))) fail(401, 'Email or password is incorrect.');
+      if (account.sign_in_code) {
+        if (mobileAuth) fail(403, 'This account uses sign-in codes. Sign in on the website.');
+        return codes.challenge(account);
+      }
     }
-    transaction(() => {
-      registration?.();
-      run('DELETE FROM sessions WHERE expires<=? OR token=?', Date.now(), session ?? '');
-      const now = Date.now();
-      run('INSERT INTO sessions(token,user_id,expires,created_at,last_seen_at,client,device,public_id) VALUES (?,?,?,?,?,?,?,lower(hex(randomblob(8))))',
-        digest(newToken), account.id, now + 604800000, now, now, mobileAuth ? 'mobile' : 'web', deviceLabel(req.headers['user-agent']));
-    });
-    if (mobileAuth) return { ok: true, accessToken: newToken, tokenType: 'Bearer', expiresIn: 604800 };
-    setCookie(res, newToken, 604800);
-    return { ok: true, ...enrollment };
+    return { ...startSession(deps, ctx, account, registration), ...enrollment };
   }
 
   return {

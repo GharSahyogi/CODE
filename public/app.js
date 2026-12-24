@@ -6,11 +6,17 @@ import { setupHomepage, homeNavigation } from './homepage.js';
 import { describePlan, planComplete, readPlan } from './planner.js';
 import { createApiClient } from './api-client.js';
 import { services } from './services.js';
+import { dayParts, weekdays } from './areas.js';
 import { foundingAdmin } from './founding-admin.js';
-import { escape, facts, field, form, panel, area, areaFields, checksDone, formBody, usualWeek } from './components.js';
+import { escape, facts, field, form, panel, area, areaFields, checksDone, formBody, usualWeek, policyConsent, policyLinks } from './components.js';
 import { findServices, serviceDirectory, serviceIcon, servicePage, serviceUrl } from './catalogue-view.js';
 import { localityPreference, preferredArea, setupLocation } from './location.js';
-import { familyActivity, familyNavigation, familyOverview, requestNote, requestView } from './family-view.js';
+import { familyActivity, familyNavigation, familyOverview, olderRequestsButton, openTimesList, requestCards, requestNote, requestView } from './family-view.js';
+import { safetyPanel, statementView } from './care-view.js';
+import { businessSections } from './business-sections.js';
+import { quickForm } from './business-view.js';
+import { familyAgreementPanels, professionalAgreementPanel, receiptView } from './agreements-view.js';
+import { siteData } from './site-data.js';
 import { matching, activityPage, foundingFeed, operationsView, professionalView, queues, renderQueue, updateOperations } from './operations-view.js';
 
 const api = createApiClient();
@@ -22,13 +28,14 @@ const search = document.querySelector('#header-search');
 const suggestions = document.querySelector('#service-suggestions');
 const searchStatus = document.querySelector('#search-status');
 const notice = document.querySelector('#notice');
-const operations = {section:'Requests',filters:{Requests:'all',Professionals:'all',Introductions:'all','Founding 100':'all'},search:{},offsets:{}};
+const operations = {section:'Requests',filters:{Requests:'all',Professionals:'all',Introductions:'all','Founding 100':'all'},search:{},offsets:{},business:{}};
 let queueRevision = 0;
 // Loads the visible operations queue page from the server.
 async function loadQueue() {
   const name = operations.section;
-  if (!queues[name]) return;
   const revision = ++queueRevision;
+  if (businessSections[name]) return loadBusiness(name,revision);
+  if (!queues[name]) return;
   const list = main.querySelector(`[data-operations-panel="${name}"] [data-queue-list]`);
   list?.setAttribute('aria-busy','true');
   try {
@@ -42,6 +49,33 @@ async function loadQueue() {
     if (count) count.textContent = error.message;
   }
 }
+async function loadBusiness(name,revision) {
+  const target = main.querySelector(`[data-operations-panel="${name}"]`);
+  const {path, render} = businessSections[name];
+  target?.setAttribute('aria-busy','true');
+  let content;
+  try { content = render(await api(path,operations.business[name] ?? {})); }
+  catch (error) { content = panel(name,`<p class="error" role="alert">${escape(error.message)}</p>`); }
+  if (revision !== queueRevision || !target?.isConnected) return;
+  target.innerHTML = content;
+  target.removeAttribute('aria-busy');
+}
+// Something that is shown once, such as an invitation link or recovery codes.
+function showOnce(title,intro,lines) {
+  const dialog = document.createElement('dialog');
+  dialog.setAttribute('aria-labelledby','once-title');
+  dialog.innerHTML = `<div class="entry-header"><h2 id="once-title">${escape(title)}</h2></div><p>${escape(intro)}</p>
+    <ul class="shown-once">${lines.map(line => `<li>${escape(line)}</li>`).join('')}</ul>
+    <div class="actions"><button type="button" class="btn btn-primary" data-copy>Copy</button><button type="button" class="btn btn-secondary" data-done>I’ve saved this</button></div>`;
+  dialog.querySelector('[data-copy]').onclick = async event => {
+    try { await navigator.clipboard.writeText(lines.join('\n')); event.target.textContent = 'Copied'; }
+    catch { event.target.textContent = 'Select the text to copy it'; }
+  };
+  dialog.querySelector('[data-done]').onclick = () => dialog.close();
+  dialog.addEventListener('close',() => dialog.remove());
+  document.body.append(dialog);
+  dialog.showModal();
+}
 // Reloads the queue in place so the reviewer can carry on with the same person.
 async function showProfessional(id) {
   await loadQueue();
@@ -49,6 +83,7 @@ async function showProfessional(id) {
 }
 let queueSearchTimer;
 let user;
+let policies = []; // Published terms that a new account accepts.
 let categories = services.map(item => item.name);
 let toastTimer;
 let afterAuth;
@@ -92,7 +127,7 @@ function renderServiceDestination(focusHeading) {
   const catalogue = location.pathname === '/services';
   search.value = new URLSearchParams(location.search).get('q') || '';
   closeSuggestions();
-  render(service ? servicePage(service) : catalogue ? serviceDirectory('h1') : landing, false);
+  render(service ? servicePage(service,siteData()) : catalogue ? serviceDirectory('h1') : landing, false);
   const {title, description, url, structured} = metadata(location.pathname);
   document.title = title;
   document.querySelector('meta[name="description"]').content = description;
@@ -151,6 +186,11 @@ function workspace(title, content) {
     <div class="shell work-body">${content}</div></section>`);
 }
 
+function download(name,content,type) {
+  const url = URL.createObjectURL(new Blob([content],{type}));
+  Object.assign(document.createElement('a'),{href:url,download:name}).click();
+  setTimeout(() => URL.revokeObjectURL(url),10_000);
+}
 function closeSuggestions() {
   suggestions.hidden = true;
   searchStatus.textContent = '';
@@ -205,7 +245,7 @@ function auth(role, existingDialog) {
     field('Email','email','','email','required maxlength="254" autocomplete="email"') +
     `<div class="password-field">${field('Password','password','','password',`required minlength="${register ? 12 : 1}" maxlength="128" autocomplete="${register ? 'new-password' : 'current-password'}"`)}
       <button type="button" class="btn btn-secondary" data-toggle-password aria-label="Show password">Show</button></div>` +
-    (register ? '<small>Use at least 12 characters.</small>' : '');
+    (register ? '<small>Use at least 12 characters.</small>' + policyConsent(policies) : '');
   const modes = [[null,'Sign in'],['family','Create family account'],['professional','Join as professional']];
   const dialog = existingDialog ?? document.createElement('dialog');
   dialog.id = 'auth-dialog';
@@ -241,6 +281,38 @@ function auth(role, existingDialog) {
   }
 }
 
+// Asks people who joined before these terms were published, without blocking anything.
+const policyReminder = waiting => waiting?.length ? panel('Please read our terms',`<p>We’ve published ${policyLinks(waiting)}. Please read ${waiting.length > 1 ? 'them' : 'it'} and tell us you accept.</p>
+  ${quickForm('policies/accept',{ids:waiting.map(item => item.id).join(',')},'I’ve read and accept','Thank you. Your acceptance was saved.',{variant:'primary'})}`,'data-your-turn') : '';
+
+// The second step for administrators who use a sign-in code.
+function signInCode(dialog,{challenge,delivered}) {
+  dialog.innerHTML = `<div class="auth-main">
+    <div class="entry-header"><h1 id="auth-title">Enter your code</h1><button type="button" class="btn btn-ghost modal-close">Close</button></div>
+    <p>${delivered ? 'We emailed you a 6-digit code. It expires in 10 minutes. You can use a recovery code instead.' : 'We couldn’t email a code just now. Enter one of your recovery codes.'}</p>
+    ${form('login/code',`<input type="hidden" name="challenge" value="${escape(challenge)}">` +
+      field('Code','code','','text','required maxlength="20" autocomplete="one-time-code" autocapitalize="none" spellcheck="false"'),'Sign in','Signed in.')}
+    <button type="button" class="btn btn-ghost" data-back-to-sign-in>Back to sign in</button></div>`;
+  dialog.querySelector('.modal-close').onclick = () => dialog.close();
+  dialog.querySelector('[data-back-to-sign-in]').onclick = () => auth(null,dialog);
+  dialog.querySelector('[name="code"]').focus();
+}
+
+// Opened from an administrator invitation link (/#team=…). The token stays out of server logs and history.
+function joinTeam(token) {
+  auth(null);
+  const dialog = document.querySelector('#auth-dialog');
+  dialog.innerHTML = `<div class="auth-main">
+    <div class="entry-header"><h1 id="auth-title">Join the GharSahyogi team</h1><button type="button" class="btn btn-ghost modal-close">Close</button></div>
+    <p>Set up your administrator account. You sign in with the email this link was made for.</p>
+    ${form('team/join',`<input type="hidden" name="token" value="${escape(token)}">` +
+      field('Your name','name','','text','required maxlength="80" autocomplete="name"') +
+      field('Password','password','','password','required minlength="12" maxlength="128" autocomplete="new-password"') +
+      '<small>Use at least 12 characters.</small>','Create account','Account ready. Sign in to continue.')}</div>`;
+  dialog.querySelector('.modal-close').onclick = () => dialog.close();
+  dialog.querySelector('[name="name"]').focus();
+}
+
 // Two steps in the sign-in dialog: request a code by email, then enter it with a new password.
 function recoverPassword(dialog, email = '', codeSent = false) {
   const emailField = field('Email','email',email,'email','required maxlength="254" autocomplete="email"');
@@ -266,7 +338,7 @@ function recoverPassword(dialog, email = '', codeSent = false) {
 }
 
 async function refresh() {
-  ({user,categories} = await api('session'));
+  ({user,categories,policies = []} = await api('session'));
   nav.innerHTML = user
     ? `<span class="role-chip">${escape(user.name)}</span><button class="btn btn-secondary" data-action="dashboard">Dashboard</button><button class="btn btn-ghost" data-action="notifications" data-notification-count>Updates</button><button class="btn btn-ghost" data-action="account">Account</button><button class="btn btn-ghost" data-action="logout">Sign out</button>`
     : homeNavigation;
@@ -316,20 +388,36 @@ async function dashboard(view = 'dashboard') {
     await loadQueue();
   } else if (user.role === 'professional') {
     workspace(`Welcome, ${user.name}`,professionalView(data,categories,{
-      urgent:replacementPanel(data.replacements,'professional') + visitPanel(data.visits,'professional'),
-      later:timeOffPanel(data.timeOff) + supportPanel(data.support,'professional',data.visits)
+      urgent:policyReminder(data.policies) + replacementPanel(data.replacements,'professional') + visitPanel(data.visits,'professional') + professionalAgreementPanel(data),
+      later:timeOffPanel(data.timeOff) + supportPanel(data.support,'professional',data.visits) + safetyPanel(data)
     }));
   } else {
     const activity = view === 'family-activity';
-    workspace(activity ? 'Your requests' : `Welcome, ${user.name}`, replacementPanel(data.replacements,'family') + visitPanel(data.visits,'family',activity) + (activity ? familyActivity(data) : familyOverview(data)) + supportPanel(data.support,'family',data.visits));
+    workspace(activity ? 'Your requests' : `Welcome, ${user.name}`, policyReminder(data.policies) + replacementPanel(data.replacements,'family') + familyAgreementPanels(data) + visitPanel(data.visits,'family',activity) + (activity ? familyActivity(data) : familyOverview(data)) + supportPanel(data.support,'family',data.visits) + safetyPanel(data));
     familyNavigation(main, view);
   }
 }
 
-function openRequest(category = '', place, times, person) {
+function openRequest(category = '', place, times, person, plan) {
   workspace(person ? 'Request ' + person.name : 'Request care',
-    requestView(category,categories,place?.city || place?.locality ? place : preferredArea(), times, person));
+    requestView(category,categories,place?.city || place?.locality ? place : preferredArea(), times, person, plan));
   familyNavigation(main,person ? 'directory' : 'dashboard');
+  if (person?.shares_openings) void loadOpenTimes();
+}
+// Reloads when the visit length changes, because a longer visit fits in fewer places.
+let openTimesRevision = 0;
+async function loadOpenTimes() {
+  const form = main.querySelector('form[data-api="requirements"]');
+  const target = form?.querySelector('[data-open-times]');
+  const id = form?.elements.professional?.value;
+  if (!target || !id) return;
+  const revision = ++openTimesRevision;
+  try {
+    const data = await api('directory/openings',{id:Number(id),duration_minutes:form.elements.duration_minutes.value || 60});
+    if (revision === openTimesRevision && target.isConnected) target.innerHTML = openTimesList(data,new FormData(form).get('start') || '');
+  } catch (error) {
+    if (revision === openTimesRevision && target.isConnected) target.querySelector('[role=status]').textContent = error.message;
+  }
 }
 
 async function accountSettings() {
@@ -363,6 +451,12 @@ async function accountSettings() {
         form('account/email/send-code','','Send code','Code sent. Check your email.') +
         form('account/email/verify',field('6-digit code','code','','text','required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code"'),
           'Verify email','Email verified.'))}
+    ${account.role === 'admin' ? panel('Sign-in code',(account.sign_in_code
+        ? '<p>Signing in needs a code from your email, or a recovery code.</p>'
+        : `<p>Ask for an emailed code as well as your password when you sign in.${account.email_verified ? '' : ' Verify your email first.'}</p>`) +
+      (account.sign_in_code || account.email_verified ? form('account/sign-in-code',`<input type="hidden" name="enabled" value="${account.sign_in_code ? 'false' : 'true'}">` +
+        field('Your password','password','','password','required maxlength="128" autocomplete="current-password"'),
+        account.sign_in_code ? 'Turn off sign-in code' : 'Turn on sign-in code',account.sign_in_code ? 'Sign-in code turned off.' : 'Sign-in code turned on.') : '')) : ''}
     ${panel('Update emails', (account.email_notifications
       ? `<p>We email you a copy of each update${account.email_verified ? '' : ' once your email address is verified'}.</p>`
       : '<p>Update emails are off. You will still see updates in GharSahyogi.</p>') +
@@ -371,9 +465,10 @@ async function accountSettings() {
         account.email_notifications ? 'Update emails turned off.' : 'Update emails turned on.'))}
     ${panel('Signed-in devices',deviceList(sessions) + (sessions.some(item => !item.current)
       ? form('account/revoke-sessions','','Sign out all other devices','Other sessions signed out.') : ''))}
+    ${account.role === 'admin' ? '' : panel('Your data','<p>Download a copy of what we hold about you: your details, requests, visits, agreements, messages and updates.</p><button type="button" class="btn btn-secondary" data-action="export-data">Download my data</button>')}
     ${account.role === 'admin' ? '' : panel('Delete account',
       `<p>This signs you out everywhere and removes your sign-in, contact details${family ? ', profile and photo' : ' and profile details'}. 
-      Open ${family ? 'requests are cancelled' : 'introductions are withdrawn'}. Open visit offers and upcoming visits are cancelled. Past requests, introductions and visit records stay without your name. This cannot be undone.</p>` +
+      Open ${family ? 'requests are cancelled' : 'introductions are withdrawn'}. Open visit offers and upcoming visits are cancelled. Past requests, introductions and visit records stay without your name. Agreements end today. Receipts keep the name they were issued to, and safety reports are kept. This cannot be undone.</p>` +
       form('account/delete',
         field('Your password','password','','password','required maxlength="128" autocomplete="current-password"') +
         field('Type DELETE to confirm','confirm','','text','required pattern="DELETE" autocomplete="off"'),
@@ -435,6 +530,10 @@ async function directory(reset = true) {
         ${areaFields(directoryQuery,{required:false})}
         <button class="btn btn-primary">Find professionals</button><button type="button" class="btn btn-ghost" data-action="directory-clear">Clear filters</button>
       </div>
+      <details class="directory-days"><summary>Only people free on certain days</summary>
+        <div class="day-picks" role="group" aria-label="Days">${weekdays.map(([id,label]) => `<label class="pick"><input type="checkbox" name="days" value="${id}" data-multi><span>${label}</span></label>`).join('')}</div>
+        <div class="time-picks" role="group" aria-label="Times of day">${dayParts.map(([id,label]) => { const [name,hours] = label.split(' ('); return `<label class="pick"><input type="checkbox" name="periods" value="${id}" data-multi><span>${name}<small>${hours.slice(0,-1)}</small></span></label>`; }).join('')}</div>
+        <small>Shows people who are usually free on at least one of these days, at one of these times. People who haven’t said are included.</small></details>
       <p class="muted">Choose a city to see everyone there, or add a locality to see professionals who serve it. Profiles are shared with consent and approved by our team after checks on their ID, address, references and police verification. Meet in person before work begins.</p>
       </form>
       <p role="status" data-directory-count></p><div class="directory-grid" data-directory-results></div>
@@ -459,7 +558,7 @@ async function directory(reset = true) {
     results.innerHTML = data.professionals.map(p => `<article class="directory-card">
       <div class="entry-header"><h2>${escape(p.name)}</h2><strong>${escape(p.category)}</strong></div>
       <p>${escape(p.skills)}</p>
-      ${usualWeek(p)}
+      ${usualWeek(p)}${p.shares_openings ? '<p>Shares open times you can ask for.</p>' : ''}
       ${facts([['Experience', `${p.experience} years`], ['Serves', area({...p,locality:p.localities.join(', ') || p.locality})], ['Availability notes', escape(p.availability), 'long']])}
       ${checksDone(p.checks)}
       <button class="btn btn-secondary" data-action="request-professional" data-id="${p.id}">Request ${escape(p.name)}</button>
@@ -510,8 +609,9 @@ document.addEventListener('focusin', event => {
   if (event.target.matches('[name="locality"], [name="localities"]')) void suggestLocalities(event.target.form);
 });
 document.addEventListener('change', event => {
-  if (event.target.matches('[data-directory-form] [name="category"], [data-directory-form] [name="city"]')) void applyDirectoryFilters(event.target.form);
+  if (event.target.matches('[data-directory-form] [name="category"], [data-directory-form] [name="city"], [data-directory-form] [data-multi]')) void applyDirectoryFilters(event.target.form);
   if (event.target.matches('[data-city-select]')) void suggestLocalities(event.target.form);
+  if (event.target.matches('form[data-api="requirements"] [name="duration_minutes"]')) void loadOpenTimes();
 });
 document.addEventListener('click', async event => {
   const section = event.target.closest('[data-operations-section]');
@@ -539,6 +639,24 @@ document.addEventListener('click', async event => {
     operations.offsets[filter.dataset.queueFilter] = 0;
     updateOperations(main,operations);
     void loadQueue();
+    return;
+  }
+  // Filters and older pages inside a business section.
+  const view = event.target.closest('[data-business-filter],[data-business-before]');
+  if (view) {
+    const {businessFilter, businessBefore} = view.dataset;
+    operations.business[operations.section] = businessFilter ? {filter:businessFilter} : {...operations.business[operations.section],before:Number(businessBefore)};
+    await loadQueue();
+    main.querySelector(`[data-operations-panel="${operations.section}"] h2`)?.scrollIntoView({block:'center'});
+    return;
+  }
+  const plan = event.target.closest('[data-fill-plan]');
+  if (plan) {
+    const chosen = JSON.parse(plan.dataset.fillPlan);
+    const fields = plan.closest('details').querySelector('form').elements;
+    const values = {plan:chosen.id,title:chosen.name,price:chosen.price_paise / 100,period:chosen.period,visits:chosen.visits,visit_minutes:chosen.visit_minutes,notice_days:chosen.notice_days,includes:chosen.includes};
+    for (const [name, value] of Object.entries(values)) fields[name].value = value ?? '';
+    fields.title.focus();
     return;
   }
   const pager = event.target.closest('[data-queue-page]');
@@ -590,10 +708,17 @@ document.addEventListener('click', async event => {
   }
   button.disabled = true;
   try {
-    const {action: intent, category, city, locality, api: path, id, status, approved} = button.dataset;
+    const {action: intent, category, city, locality, plan, api: path, id, status, approved} = button.dataset;
     const wantsRequest = ['new-family-request','request-service','directory-request'].includes(intent) ||
       (intent === 'family' && (category || button.hasAttribute('data-open-request')));
-    if(intent === 'visit-support') {
+    if (intent === 'visit-safety') {
+      const target = main.querySelector('[data-safety-panel]');
+      const editor = target.querySelector('form[data-api="safety/report"]');
+      editor.closest('details').open = true;
+      if ([...editor.elements.visit?.options ?? []].some(option => option.value === id)) editor.elements.visit.value = id;
+      target.scrollIntoView({behavior:'smooth'});
+      editor.elements.kind.focus();
+    } else if(intent === 'visit-support') {
       const target=main.querySelector('[data-support-panel]');
       const editor=target.querySelector('form[data-api="support/create"]');
       editor.closest('details').open=true;editor.elements.visit.value=id;editor.elements.kind.value='visit';
@@ -669,6 +794,20 @@ document.addEventListener('click', async event => {
       await api(path,{id,status,approved:approved === 'true'});
       await dashboard(main.querySelector('.family-activity') ? 'family-activity' : 'dashboard');
       notify(path === 'requirements/cancel' ? 'Request cancelled.' : 'Decision saved.','success');
+    } else if (intent === 'receipt') {
+      const {receipt} = await api('payments/receipt',{id:Number(id)});
+      workspace(receipt.kind === 'refund' ? 'Refund receipt' : 'Payment receipt',receiptView(receipt));
+      document.body.classList.toggle('customer-mode',user.role === 'family');
+    } else if (intent === 'older-requests') {
+      const {requirements, olderRequests} = await api('requests/older',{before:Number(button.dataset.before)});
+      main.querySelector('[data-older-requests]').insertAdjacentHTML('beforeend',requestCards(requirements));
+      button.outerHTML = olderRequests ? olderRequestsButton(olderRequests) : '';
+    } else if (intent === 'export-data') {
+      const data = await api('account/export');
+      download(`gharsahyogi-my-data-${data.exported_at.slice(0,10)}.json`,JSON.stringify(data,null,2),'application/json');
+      notify('Your data was downloaded.','success');
+    } else if (intent === 'print') {
+      window.print();
     } else if (intent === 'logout') {
       await api('logout',{});
       location.assign('/');
@@ -689,6 +828,7 @@ document.addEventListener('click', async event => {
     } else if (intent === 'any-professional') {
       const editor = button.closest('.request-editor');
       editor.querySelector('[name="professional"]').remove();
+      editor.querySelector('[data-open-times]')?.remove();
       editor.querySelector('.error').hidden = true;
       button.closest('[data-requested-person]').outerHTML = requestNote;
       const heading = main.querySelector('h1');
@@ -696,7 +836,7 @@ document.addEventListener('click', async event => {
       heading.focus();
       notify('Our team will choose who to ask.','info');
     }
-    else if (wantsRequest && user?.role === 'family') openRequest(category,{city,locality});
+    else if (wantsRequest && user?.role === 'family') openRequest(category,{city,locality},undefined,undefined,plan);
     else if (wantsRequest && user) notify('Sign in with a family account to request support.','info');
     else if (intent === 'professional' && user && user.role !== 'professional') notify('Sign out to create a professional account.','info');
     else if (intent === 'account' && user) await accountSettings();
@@ -708,6 +848,7 @@ document.addEventListener('click', async event => {
       filters.elements.category.value = '';
       filters.elements.city.value = '';
       filters.elements.locality.value = '';
+      for (const pick of filters.querySelectorAll('[data-multi]')) pick.checked = false;
       await applyDirectoryFilters(filters);
     } else if (intent === 'directory-retry') await directory(false);
     else if (['directory-next','directory-prev'].includes(intent)) {
@@ -718,7 +859,7 @@ document.addEventListener('click', async event => {
       results.focus();
     } else if (user) await dashboard(main.querySelector('.family-activity') ? 'family-activity' : 'dashboard');
     else {
-      afterAuth = wantsRequest ? {category,place:{city,locality}} : undefined;
+      afterAuth = wantsRequest ? {category,place:{city,locality},plan} : undefined;
       auth(intent === 'login' ? null : intent === 'professional' ? 'professional' : 'family');
     }
   } catch (error) { notify(error.message,'error'); }
@@ -730,6 +871,13 @@ document.addEventListener('submit',async event => {
   if (element.matches('[data-directory-form]')) {
     event.preventDefault();
     await applyDirectoryFilters(element);
+    return;
+  }
+  // Looks something up in a business section without changing anything.
+  if (element.matches('[data-visit-lookup],[data-month-lookup]')) {
+    event.preventDefault();
+    operations.business[operations.section] = element.matches('[data-visit-lookup]') ? {visit:Number(element.elements.visit.value)} : {month:element.elements.month.value};
+    await loadQueue();
     return;
   }
   if (element.matches('[data-planner]')) {
@@ -746,6 +894,7 @@ document.addEventListener('submit',async event => {
   }
   if (!element.matches('form[data-api]')) return;
   event.preventDefault();
+  if (element.dataset.confirm && !window.confirm(element.dataset.confirm)) return;
   const submit = element.querySelector('button[type="submit"]');
   const error = element.querySelector('.error');
   const body = formBody(element);
@@ -753,7 +902,7 @@ document.addEventListener('submit',async event => {
   error.hidden = true;
   try {
     const path = element.dataset.api;
-    if (path === 'account/email-notifications') body.enabled = body.enabled === 'true';
+    if (['account/email-notifications','account/sign-in-code','profile/openings'].includes(path)) body.enabled = body.enabled === 'true';
     if (path === 'account/profile') {
       const { photoFile, removePhoto } = body;
       delete body.photoFile;
@@ -775,7 +924,21 @@ document.addEventListener('submit',async event => {
       body.confirmed = JSON.parse(body.confirmed);
       body.offered = JSON.parse(body.offered);
     }
-    await api(path,body);
+    const result = await api(path,body);
+    if (result.statement) {
+      const target = (element.closest('details') ?? element.parentElement).querySelector('[data-statement]');
+      target.innerHTML = statementView(result.statement);
+      return;
+    }
+    if (result.filename) { download(result.filename,result.content,'text/csv'); notify(element.dataset.message,'success'); return; }
+    if (result.codeRequired) { signInCode(document.querySelector('#auth-dialog'),result); return; }
+    if (path === 'team/join') { auth(null,document.querySelector('#auth-dialog')); notify(element.dataset.message,'success'); return; }
+    if (user?.role === 'admin' && businessSections[operations.section] && element.closest('.business-section')) {
+      await loadQueue();
+      if (result.link) showOnce('Invitation link',`Send this link to ${body.email}. It works once and expires after ${result.hours} hours. You won’t see it again.`,[result.link]);
+      notify(element.dataset.message,'success');
+      return;
+    }
     if (path === 'admin/check') { await showProfessional(body.id); notify(element.dataset.message,'success'); return; }
     if (path.startsWith('password/')) {
       const dialog = document.querySelector('#auth-dialog');
@@ -784,8 +947,8 @@ document.addEventListener('submit',async event => {
       notify(element.dataset.message,'success');
       return;
     }
-    const signedIn = ['login','register'].includes(path);
-    if (signedIn || ['account/name','account/profile','account/email/verify','account/email-notifications'].includes(path)) await refresh();
+    const signedIn = ['login','login/code','register'].includes(path);
+    if (signedIn || ['account/name','account/profile','account/email/verify','account/email-notifications','account/sign-in-code'].includes(path)) await refresh();
     if (signedIn && user.role === 'family') {
       const back = sessionStorage.getItem('foundingReturn');
       sessionStorage.removeItem('foundingReturn');
@@ -793,13 +956,16 @@ document.addEventListener('submit',async event => {
     }
     if (path === 'account/delete') { location.assign('/'); return; }
     if (path === 'notifications/read') { await notificationsView(); notify(element.dataset.message,'success'); return; }
-    if (path.startsWith('account/')) await accountSettings();
+    if (path.startsWith('account/')) {
+      await accountSettings();
+      if (result.recoveryCodes) showOnce('Your recovery codes','Each code signs you in once if you can’t get an email. Keep them somewhere safe. You won’t see them again.',result.recoveryCodes);
+    }
     else {
       const request = signedIn && user.role === 'family' ? afterAuth : undefined;
       const dialog = document.querySelector('#auth-dialog');
       dialog?.close();
       if (signedIn && dialog?.dataset.destination === 'updates') await notificationsView();
-      else if (request) openRequest(request.category,request.place,request.times);
+      else if (request) openRequest(request.category,request.place,request.times,undefined,request.plan);
       else if (signedIn && user.role === 'family') {
         if (location.pathname !== '/' || location.hash) {
           location.assign('/');
@@ -817,11 +983,24 @@ document.addEventListener('submit',async event => {
     if (error.isConnected) {
       error.textContent = failure.message;
       error.hidden = false;
+      if (failure.code === 'not_open') error.append(Object.assign(document.createElement('button'),{type:'button',className:'btn btn-secondary',textContent:'Join the waiting list',
+        onclick:async () => {
+          const {category:service,city,locality} = formBody(element);
+          try { await api('waiting-list/join',{category:service,city,locality}); await dashboard(); notify('You’re on the waiting list. We’ll tell you here when we open.','success'); }
+          catch (problem) { notify(problem.message,'error'); }
+        }}));
     } else notify(failure.message,'error');
   } finally { submit.disabled = false; }
 });
 
 function hashView() {
+  if (location.pathname === '/' && /^#team=[a-f0-9]{64}$/.test(location.hash)) {
+    const token = location.hash.slice(6);
+    history.replaceState(history.state, '', location.pathname);
+    if (user) notify('Sign out first, then open the invitation link again.','info');
+    else joinTeam(token);
+    return true;
+  }
   if (location.pathname === '/' && location.hash === '#updates') {
     // Consume the email link once so later navigation and sign-ins stay independent.
     history.replaceState(history.state, '', location.pathname + location.search);
@@ -838,7 +1017,7 @@ function hashView() {
   }
   if (location.hash.startsWith('#service/')) {
     const service = services.find(item => item.id === location.hash.slice(9));
-    if (service) render(servicePage(service));
+    if (service) render(servicePage(service,siteData()));
     return true;
   }
   if (location.hash === '#founding-signin' && !user) { auth(null); return true; }

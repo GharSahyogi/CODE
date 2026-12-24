@@ -9,8 +9,9 @@ import { knownLocalities, profileMatches, searchFilter, withAreas } from '../are
 const listed = 'p.approved=1 AND p.visible=1 AND p.directory_consent_at IS NOT NULL';
 
 // Checks that a family can ask for this professional, and explains what to change when they don't fit the request.
+export const listedPerson = (db, all, id) => withAreas(db, all(`SELECT p.*,u.name FROM professionals p JOIN users u ON u.id=p.user_id WHERE p.user_id=? AND ${listed}`, id))[0];
 export function requestedProfessional({ db, all }, id, service, wanted) {
-  const [person] = withAreas(db, all(`SELECT p.*,u.name FROM professionals p JOIN users u ON u.id=p.user_id WHERE p.user_id=? AND ${listed}`, id));
+  const person = listedPerson(db, all, id);
   if (!person) fail(409, 'This professional is no longer taking requests. Let our team choose someone, or pick another profile.');
   if (person.category !== service) fail(409, `${person.name} offers ${person.category.toLowerCase()}. Choose that service, or let our team choose someone.`);
   if (!areaMatches(person, wanted)) {
@@ -19,7 +20,7 @@ export function requestedProfessional({ db, all }, id, service, wanted) {
   if (!availabilityOverlaps(person, wanted)) {
     fail(409, `${person.name} is usually free ${whenText(person)}. Include one of those times, or let our team choose someone.`);
   }
-  return person.user_id;
+  return person;
 }
 
 export function directoryRoutes({ db, all }) {
@@ -32,7 +33,7 @@ export function directoryRoutes({ db, all }) {
       const offset = integer(body,'offset',1000000);
       // Area and availability rules live in src/areas.mjs; pilot volumes allow filtering after the SQL query.
       const matches = withAreas(db, all(`SELECT p.user_id AS id,u.name,p.category,p.city,p.locality,p.experience,p.skills,
-        p.availability,p.avail_days,p.avail_periods FROM professionals p JOIN users u ON u.id=p.user_id
+        p.availability,p.avail_days,p.avail_periods,p.openings_consent_at IS NOT NULL AS shares_openings FROM professionals p JOIN users u ON u.id=p.user_id
         WHERE ${listed} AND (?='' OR p.category=?)
         ORDER BY p.user_id DESC`, service, service), 'id').filter(profile => profileMatches(profile, wanted));
       const professionals = matches.slice(offset, offset + 12).map(({avail_days, avail_periods, ...profile}) => profile);

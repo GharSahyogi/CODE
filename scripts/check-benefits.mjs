@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
-import {chromium} from 'playwright';
+import { launch } from './browser.mjs';
 
 const email = 'admin@example.test';
 const password = 'Local-test-password-123';
@@ -11,7 +11,7 @@ await new Promise(resolve => server.listen(0,'127.0.0.1',resolve));
 const base = 'http://127.0.0.1:' + server.address().port;
 let browser;
 try {
-  browser = await chromium.launch({channel:'chrome'});
+  browser = await launch();
   const admin = await browser.newPage({viewport:{width:1440,height:960}});
   admin.setDefaultTimeout(7000);
   const post = async (path,data={}) => {

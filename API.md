@@ -158,3 +158,45 @@ Only the reporter and administrators can read a thread or reply. The other parti
 ## Professional checks
 
 `POST /api/v1/admin/check` (administrators) records one check: `{id, kind:'identity'|'address'|'references'|'police', outcome:'passed'|'problem', method, issued}`. `method` must be one listed in `public/checks.js`. `issued` (YYYY-MM-DD) is required for a passed police check, which expires 365 days later. `POST /api/v1/admin/review` with `approved:true` and `POST /api/v1/admin/connect` return 409 until every check is passed and current. Directory profiles, and family enquiries from `accepted` onwards, carry `checks:[{kind, checked_at}]`.
+
+## Administrator accounts
+
+- `POST /api/v1/admin/team/invite` with `{email}` returns a link that works once and expires after 48 hours. The colleague opens it and `POST /api/v1/team/join` creates the account. Only a hash of the link is stored.
+- `POST /api/v1/admin/team/remove` signs a colleague out and frees their address. Their name stays in the activity history. Nobody can remove themselves.
+- `POST /api/v1/account/sign-in-code` with `{enabled, password}` turns on an emailed code for administrators with a verified email, and returns eight single-use recovery codes. `POST /api/v1/login` then answers `{codeRequired:true, challenge, delivered}` without signing in, and `POST /api/v1/login/code` with `{challenge, code}` finishes. A code allows five wrong guesses. Recovery codes keep working if email fails. A colleague can turn the code off with `POST /api/v1/admin/team/reset-code`.
+
+## Business settings, policies, areas and plans
+
+Everything here starts empty or on its safest choice. Until an administrator fills something in, the public site and existing journeys do not change.
+
+- `POST /api/v1/admin/settings` reads and `/admin/settings/save` writes one group at a time: `business` (name, address, contact, complaints and registration details), `payments` (UPI ID and instructions), `booking` and `retention`.
+- `POST /api/v1/admin/policies` lists drafts of the privacy notice, terms, cancellation rules and complaints process. `gaps` names what is missing. `/admin/policies/publish` refuses while anything is missing, fills in the business details and freezes the text. Published versions are kept, with how many people accepted each.
+- `GET /api/v1/session` returns `policies`, the current terms and privacy notice. Send their ids as `policies` when registering, or to `POST /api/v1/policies/accept` later. Dashboards return the ones a person has not accepted.
+- `POST /api/v1/admin/areas/open` limits where a service is offered. With nothing listed, everywhere is open. A request from elsewhere returns 409 with `code:"not_open"`, and `POST /api/v1/waiting-list/join` adds the family to the waiting list. Opening an area tells the families waiting for it.
+- `POST /api/v1/admin/plans/save` and `/admin/plans/status` manage plans. Only published plans are public. `POST /api/v1/requirements` accepts an optional `plan`.
+
+## Agreements, payments and receipts
+
+- Amounts are stored as whole paise and accepted as rupees with up to two decimal places.
+- `POST /api/v1/admin/agreements/offer` copies the terms into an agreement for a connected family and professional. It is `offered` until the family answers with `POST /api/v1/agreements/answer`, then `active`, and `ended` once a last day is set. A plan can change later without changing the agreement.
+- Families see the price, the professional sees only what they are paid, and administrators see both.
+- `totals` is worked out the same way everywhere, by `public/agreement-terms.js`: a weekly or monthly price is charged from the first day of each period, and a price per visit once the visit is marked complete. There is no part-period charge.
+- `POST /api/v1/admin/payments/record` records money that has already moved. `POST /api/v1/payments/tell` lets a family report a payment, which counts once an administrator confirms it. Each recorded payment or refund gets a receipt number such as `GS/26-27/0001`, restarting on 1 April. Entries are never edited or deleted: `/admin/payments/void` marks a mistake as cancelled, with a reason the family can see, and keeps its number.
+- Online payment is off. `PAYMENT_PROVIDER` selects an adapter in `src/business/online-payments.mjs`; only a test one exists and it refuses to run on the live site. A payment counts only when the provider's signed message arrives at `POST /api/v1/payments/webhook`, once per message and order.
+
+## Open times and direct requests
+
+- `POST /api/v1/directory/search` accepts `days` or `periods` alone. Profiles return `shares_openings`.
+- `POST /api/v1/profile/openings` with `{enabled}` lets a professional share their open times. It is off until they turn it on, needs directory consent, and does not send the profile back for review.
+- `POST /api/v1/directory/openings` with `{id, duration_minutes}` returns hourly start times for the next 14 days, at least 24 hours ahead. It leaves out visits, live offers and time off without saying that anything was left out.
+- `POST /api/v1/requirements` accepts `start` with `professional` and `duration_minutes`. The time is checked again when the request is sent. It becomes a confirmed visit when that professional and the family are connected, if it is still free. If the team introduces somebody else, the time does not carry over.
+- The `booking` setting `review` starts as true: the team introduces every request. When false, a request that names a professional reaches them at once (`direct:1` on the introduction), and accepting connects them, provided their checks are complete. Requests that name nobody always come to the team.
+
+## Safety, visit records, reports and personal data
+
+- `POST /api/v1/safety/report` is for families and professionals, up to five a day. The reporter sees the status and shared notes. Private notes and the decision never leave the team, and nothing tells the other person. An urgent report also emails `ALERT_EMAIL`, without its contents.
+- `POST /api/v1/admin/attendance/correct` changes what a visit's record says, once the visit was due to start. The record before and after is kept, and both sides see the reason. This changes what is owed when the price is per visit.
+- `POST /api/v1/admin/reports/export` returns `{filename, content}` as CSV. Cells that begin like a formula are marked as text. Months and dates are in India. `POST /api/v1/admin/statements` and `/statements/mine` list a professional's completed visits with the pay agreed for them. They are records of work, not payslips.
+- `GET /api/v1/account/export` returns everything held about the signed-in person. Dashboards return every open request and the newest 20 closed ones: `POST /api/v1/requests/older` loads the rest.
+- `POST /api/v1/admin/retention` previews what the `retention` periods would clear, and `/admin/retention/clear` clears it if the numbers still match. Only what people wrote in old requests and support messages is removed.
+- `POST /api/v1/admin/checklist` says what is ready for opening. It reports whether a value is set, never the value.

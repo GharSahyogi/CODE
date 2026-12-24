@@ -122,7 +122,15 @@ export function searchFilter(body) {
     const inferred = inferArea(locality);
     if (inferred.city) [chosen, name] = [inferred.city, inferred.localities.join(', ')];
   }
-  return {city: chosen, locality: name, ...availability(body)};
+  return {city: chosen, locality: name, ...looseAvailability(body)};
+}
+// A search may name only days, or only times of day: the other is then any.
+function looseAvailability(body) {
+  const days = maskFrom(body.days, weekdays);
+  const periods = maskFrom(body.periods, dayParts);
+  if (days === null || periods === null) fail('Choose valid days and times of day.');
+  if (!days && !periods) return {avail_days: null, avail_periods: null};
+  return {avail_days: days || (1 << weekdays.length) - 1, avail_periods: periods || (1 << dayParts.length) - 1};
 }
 
 // Localities served by reviewed, open profiles in a city: suggestions for consistent spelling.

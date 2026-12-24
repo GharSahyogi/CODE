@@ -1,6 +1,12 @@
 const purposes = {
   password_reset: 'reset your GharSahyogi password',
-  email_verification: 'verify your GharSahyogi email address'
+  email_verification: 'verify your GharSahyogi email address',
+  sign_in: 'sign in to GharSahyogi'
+};
+const subjects = {
+  password_reset: 'Reset your GharSahyogi password',
+  email_verification: 'Verify your GharSahyogi email address',
+  sign_in: 'Your GharSahyogi sign-in code'
 };
 export function message({purpose, code, minutes}) {
   return `Your code to ${purposes[purpose]} is ${code}. It expires in ${minutes} minutes. ` +
@@ -49,9 +55,7 @@ function resendAdapter({
   return {
     name: 'resend',
     send({to, purpose, code, minutes}) {
-      const subject = purpose === 'password_reset'
-        ? 'Reset your GharSahyogi password' : 'Verify your GharSahyogi email address';
-      return email(to, subject, message({purpose, code, minutes}));
+      return email(to, subjects[purpose], message({purpose, code, minutes}));
     },
     sendNotice({to, subject, text}) { return email(to, subject, text); }
   };

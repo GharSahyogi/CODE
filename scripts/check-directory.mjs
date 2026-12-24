@@ -1,52 +1,13 @@
 // Browser check: a family finds someone in the staff directory, asks for them, and the team and the professional see it.
-// Set SHOTS to a folder to keep screenshots.
 import assert from 'node:assert/strict';
-import {createServer} from 'node:http';
-import {chromium} from 'playwright';
-import axe from 'axe-core';
-import {passChecks} from './pass-checks.mjs';
+import {start} from './harness.mjs';
 
-const password = 'Local-directory-test-123';
-Object.assign(process.env,{GHARS_TEST:'1',DB_PATH:':memory:',ADMIN_EMAIL:'admin@example.test',
-  ADMIN_PASSWORD:password,COOKIE_SECURE:'0',DELIVERY_PROVIDER:'stub'});
-const {handleRequest} = await import('../server.mjs');
-const server = createServer(handleRequest);
-await new Promise(resolve => server.listen(0,'127.0.0.1',resolve));
-const base = 'http://127.0.0.1:' + server.address().port;
-let browser;
+const {base,errors,session,professional,settled,section,stop} = await start();
 try {
-  browser = await chromium.launch({channel:'chrome'});
-  const errors = [];
-  async function session(name,role,width) {
-    const page = await (await browser.newContext({viewport:{width,height:850}})).newPage();
-    page.setDefaultTimeout(6000);
-    page.on('pageerror',error => errors.push(error.message));
-    await page.addInitScript(() => sessionStorage.setItem('locationPromptSeen','1'));
-    const post = async (path,data) => {
-      const response = await page.request.post(base+'/api/v1/'+path,{data});
-      assert.equal(response.status(),200,await response.text());
-      return response.json();
-    };
-    await post(role === 'admin' ? 'login' : 'register',{name,role,email:name.toLowerCase().replaceAll(' ','.')+'@example.test',password});
-    return {page,post};
-  }
-  // Every screen must fit its width and pass axe.
-  async function settled(page,name) {
-    await page.evaluate(() => document.fonts.ready);
-    if (process.env.SHOTS) await page.screenshot({path:`${process.env.SHOTS}/${name}-${page.viewportSize().width}.png`,fullPage:true});
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),name + ' is wider than the screen');
-    await page.evaluate(axe.source);
-    assert.deepEqual(await page.evaluate(async () => (await window.axe.run()).violations.map(v => v.id + ': ' + v.nodes.map(n => n.target).join(' | '))),[],name);
-  }
-  const admin = await session('admin','admin',1440);
+  const admin = await session('admin','admin');
   const people = {};
   for (const [name,days] of [['Asha Pillai',['mon','tue','wed','thu','fri']],['Rakesh Kumar',['sat','sun']],['Meena Joshi',[]]]) {
-    people[name] = await session(name,'professional',390);
-    await people[name].post('profile',{category:'Cooking',city:'pune',localities:['Baner','Aundh'],days,periods:days.length ? ['evening'] : [],experience:6,
-      skills:'Home cooking. Hindi and Marathi.',availability:'Evenings, with a day’s notice',charges:500,charges_unit:'visit',consent:true,visible:true,directoryConsent:true});
-    const {items:[{user_id:id}]} = await admin.post('admin/queue',{queue:'professionals',search:name});
-    await passChecks(admin.post,id);
-    await admin.post('admin/review',{id,approved:true});
+    people[name] = await professional(admin,name,{days,periods:days.length ? ['evening'] : []});
   }
   for (const width of [360,1440]) {
     const {page} = await session('Family '+width,'family',width);
@@ -94,7 +55,7 @@ try {
     await settled(page,'activity');
   }
   await admin.page.goto(base+'/#dashboard');
-  await admin.page.locator('[data-operations-section=Requests]').first().click();
+  await section(admin,'Requests');
   const asked = admin.page.locator('[data-operations-panel=Requests] .row').filter({hasText:'Asked for'});
   assert.match(await asked.locator('select option:checked').innerText(),/^Asha Pillai \(asked for\)/);
   await settled(admin.page,'admin');
@@ -104,10 +65,37 @@ try {
   await page.goto(base+'/#dashboard');
   await page.getByText('This family asked for you.').waitFor();
   await settled(page,'professional');
+  // The professional shares open times; a family picks one and the team connects them.
+  await page.getByRole('button',{name:'Share my open times'}).click();
+  await page.getByRole('button',{name:'Stop sharing open times'}).waitFor();
+  await settled(page,'sharing-times');
+  const {page:phone} = await session('Booking Family','family',360);
+  await phone.goto(base+'/#dashboard');
+  await phone.locator('.family-nav [data-action=directory]').click();
+  await phone.getByText('Only people free on certain days').click();
+  await phone.locator('.directory-days label.pick',{hasText:'Sat'}).click();
+  await phone.locator('.directory-card').filter({hasText:'Asha Pillai'}).waitFor({state:'detached'});
+  await settled(phone,'directory-by-day');
+  await phone.locator('.directory-days label.pick',{hasText:'Sat'}).click();
+  await phone.getByRole('button',{name:'Request Asha Pillai'}).click();
+  const wanted = phone.locator('form[data-api=requirements]');
+  const slot = wanted.locator('.open-time').nth(1);
+  const chosen = await slot.locator('input').getAttribute('value');
+  await slot.click();
+  await wanted.locator('[name=duration_minutes]').fill('90');
+  await wanted.locator('[name=duration_minutes]').blur();
+  await wanted.locator('.open-times').getByText('Open times for the next two weeks').waitFor();
+  await phone.waitForLoadState('networkidle');
+  assert.equal(await wanted.locator('.open-time input:checked').getAttribute('value'),chosen,'the choice survives a change of length');
+  await wanted.locator('[name=locality]').fill('Baner');
+  await wanted.locator('[name=schedule]').fill('One evening');
+  await wanted.locator('[name=budget]').fill('500');
+  await wanted.locator('[name=budget_unit]').selectOption('visit');
+  await wanted.locator('[type=checkbox][required]').check();
+  await settled(phone,'open-times');
+  await wanted.locator('[type=submit]').click();
+  await phone.getByText('First visit wanted').waitFor();
+  await settled(phone,'visit-wanted');
   assert.deepEqual(errors,[]);
   console.log('Finding, requesting and introducing a chosen professional passed');
-} finally {
-  await browser?.close();
-  server.closeAllConnections();
-  server.close();
-}
+} finally { await stop(); }

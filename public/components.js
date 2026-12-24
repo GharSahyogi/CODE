@@ -9,6 +9,10 @@ export const escape = value => String(value ?? '').replace(/[&<>"']/g, character
 export const money = value => new Intl.NumberFormat('en-IN', {
   style:'currency', currency:'INR', maximumFractionDigits:0
 }).format(value);
+// Plans, agreements and payments are stored in paise. Shows the paise only when there are some.
+export const paise = value => new Intl.NumberFormat('en-IN', {
+  style:'currency', currency:'INR', minimumFractionDigits:value % 100 ? 2 : 0, maximumFractionDigits:2
+}).format(value / 100);
 
 export const statuses = {
   submitted:'Submitted', requested:'Introduction requested', accepted:'Professional accepted',
@@ -130,3 +134,9 @@ export function formBody(element) {
   }
   return body;
 }
+
+// "the Terms of service and Privacy notice", linked.
+export const policyLinks = policies => 'the ' + policies.map(item => `<a href="${escape(item.path)}" target="_blank" rel="noopener">${escape(item.title)}</a>`).join(' and ');
+// Added to sign-up once the founder has published terms.
+export const policyConsent = policies => policies.length ? `<input type="hidden" name="policies" value="${policies.map(item => item.id).join(',')}">
+  <label class="consent"><input type="checkbox" required><span>I have read and accept ${policyLinks(policies)}.</span></label>` : '';

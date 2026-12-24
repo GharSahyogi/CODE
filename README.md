@@ -57,7 +57,41 @@ This app can run as a small single-instance demo. The SQLite database must live 
    Leave `PORT` to Railway. Configure `/healthz` as the service health-check path. On Railway, sign-in rate limits use the visitor address from the edge's `X-Real-IP` header automatically. Behind any other reverse proxy that sets `X-Real-IP` or appends `X-Forwarded-For`, set `TRUST_PROXY=1`; never set it when clients connect directly.
 4. Generate a public domain and verify that `/healthz` returns `{"status":"ok"}`. Test registration and the manual introduction workflow with synthetic data, then redeploy once to confirm the database persists.
 
-Do not enter real family or professional records into a public demo. Email verification is available but optional. The app has no public access gate or safeguarding workflow yet. Private support messages exist, but no response time or escalation policy is defined. Back up the volume before using any non-disposable records.
+Do not enter real family or professional records into a public demo. Email verification is available but optional. The app has no public access gate. Safety reports and support messages reach the team, but the site can't make sure someone answers them. Back up the volume before using any non-disposable records.
+
+## Running the business
+
+Sign in as an administrator and open **Launch checklist**. It shows what is ready, what is missing and where to fix it. Everything below starts empty or off, and nothing appears to the public until you fill it in.
+
+**Before you open**
+
+1. **Business details**: your legal name, address, contact details, who handles complaints, and how families pay you.
+2. **Policies**: read and edit the four drafts, replace each `[Decide: …]`, have a lawyer review them, then publish. A published version can't be edited. Write a new one instead, and people are asked to accept it.
+3. **Open areas**: list where each service is offered. Families elsewhere can join a waiting list.
+4. **Plans and prices**: write a plan, check it, then publish it to the service page.
+5. **Team**: invite at least one other administrator, and turn on a sign-in code in Account.
+
+**Each day**
+
+- Look for the yellow or red buttons at the top of the dashboard: safety concerns and payments to check.
+- **Requests**: introduce a professional. If the family asked for someone, they are already selected.
+- **Agreements**: once a family and professional are connected, prepare an agreement and send it. Nothing is owed until the family accepts.
+- **Payments**: when a family says they have paid, check your bank or UPI account, then confirm. The receipt appears for them at once. Recording a payment or refund never moves money.
+- A wrong payment entry is cancelled with a reason, not edited. Its receipt number stays in the records.
+
+**Each month**
+
+- **Reports**: see the month in numbers, download spreadsheets for your accountant, and check each professional's statement.
+- **Visit records**: settle visits that nobody marked complete, or that the two sides disagree about.
+
+**When something goes wrong**
+
+- **Safety**: urgent reports are also emailed to `ALERT_EMAIL`. Give each one an owner. Notes are private to the team unless you tick the box to share them. Record what you decided before closing it.
+- To stop a professional working, remove their approval, or report a problem with a check, which also cancels their upcoming visits.
+
+**Booking rules** (under Business details) decide whether your team reviews a request before a professional is asked. Leave it on unless you are sure.
+
+Online payment is not available yet. It needs a payment provider, its business verification, and an adapter in `src/business/online-payments.mjs`.
 
 ## Checks on professionals
 
@@ -105,12 +139,12 @@ To roll back a release that changed the database, deploy the previous release wi
 
 The administrator dashboard lets the team search family requests by service, locality or family details, filter by workflow status, and review recent profile, request, review and introduction actions. The checks each professional must pass are recorded there too.
 
-Run the existing workflow checks with `npm test`.
+Run the tests with `npm test`, the browser journeys with `npm run check:journeys`, and add `BROWSER=webkit` to run them in the engine behind Safari (`npx playwright install webkit` first).
 
 ## Current product boundaries
 
 - Matches require the same service and locality text, compared case-insensitively with repeated whitespace collapsed. No approximate or map-based location matching is used. The administrator reviews schedule, duties, skills and charges manually.
 - Family requests capture days, hours and frequency, plus service-specific duties or preferences. Professionals describe their skills, duties, languages and availability.
-- No clinical care, AI matching or production deployment are included.
-- The first locality, first launch category, safeguarding process and pricing model remain open decisions.
+- No clinical care or AI matching is included.
+- The first areas, prices, policies and who runs safety each day are the founder's to decide. The site has a place for each, and they start empty.
 - Do not present proposed pilot targets as completed outcomes.

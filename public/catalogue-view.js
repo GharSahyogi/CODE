@@ -1,3 +1,4 @@
+import { openText, planSection } from './site-data.js';
 import { services } from './services.js';
 import { escape } from './components.js';
 
@@ -94,7 +95,7 @@ const careGuidelines = {
   ]
 };
 
-export function servicePage(service) {
+export function servicePage(service, site = {}) {
   const name = escape(service.name.toLowerCase());
   return `<section class="subpage-hero is-haldi care-detail-hero">
     <div class="shell">
@@ -103,6 +104,7 @@ export function servicePage(service) {
         <h1>${escape(service.name)}</h1>
         <p class="service-lead">${escape(service.description)}</p>
         ${service.compare ? `<p class="service-compare">${escape(service.compare.text)} <a href="${serviceUrl(service.compare.id)}">See ${escape(services.find(item => item.id === service.compare.id).name.toLowerCase())}</a></p>` : ''}
+        ${openText(service, site) ? `<p class="open-areas">${escape(openText(service, site))}</p>` : ''}
         <button class="btn btn-primary hero-request" type="button" data-action="family" data-category="${escape(service.name)}">Request ${name}</button>
       </div>
       ${servicePhoto(service.id, {eager:true})}
@@ -112,6 +114,7 @@ export function servicePage(service) {
     <div class="care-detail-content">
       <nav class="page-links" aria-label="On this page">
         <a href="#care-scope">What’s covered</a>
+        ${planSection(service, site) ? '<a href="#care-plans">Plans and prices</a>' : ''}
         <a href="#care-guidelines">What to agree first</a>
         <a href="#care-trust">What to expect from us</a>
       </nav>
@@ -122,6 +125,7 @@ export function servicePage(service) {
           <article class="scope-card is-excluded"><h3>Outside this service</h3><ul>${service.excludes.map(duty => `<li>${escape(duty)}</li>`).join('')}</ul></article>
         </div>
       </section>
+      ${planSection(service, site)}
       <section id="care-guidelines" aria-labelledby="care-guidelines-title">
         <h2 id="care-guidelines-title">What to agree first</h2>
         <p class="muted">${escape(service.prepare)}</p>
@@ -134,7 +138,7 @@ export function servicePage(service) {
         <dl>
           <div><dt>Team review</dt><dd>Before an introduction, our team sees the professional’s original photo ID, confirms their address, contacts two references and sees a police verification document. Checks can’t guarantee how someone will behave, so meet in person before work begins.</dd></div>
           <div><dt>Your choice to connect</dt><dd>Our team reviews your needs and checks availability. An introduction moves forward after both sides agree.</dd></div>
-          <div><dt>Request fees and cancellation</dt><dd>Submitting a request is free. You can cancel it in Activity before you’re connected. Paid bookings and subscriptions are not open yet.</dd></div>
+          <div><dt>Request fees and cancellation</dt><dd>Submitting a request is free. You can cancel it in Activity before you’re connected. Nothing is owed until you accept an agreement that shows the price.</dd></div>
           <div><dt>Privacy</dt><dd>Share your locality, schedule and duties in the request. Keep exact addresses and sensitive details for a later conversation through an agreed channel.</dd></div>
         </dl>
         <nav aria-label="More about GharSahyogi"><a href="/how-it-works">How it works</a><a href="/privacy">Privacy</a><a href="/terms">Service terms</a><a href="/help">Help</a></nav>

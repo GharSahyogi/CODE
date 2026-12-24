@@ -4,6 +4,7 @@ import { fail, limitAuth, setCookie } from '../http.mjs';
 import { passwordHash, requireRole } from '../auth.mjs';
 import { categories, field } from '../validation.mjs';
 import { notifier } from '../notifications.mjs';
+import { endAgreements } from '../business/agreements.mjs';
 
 export function accountRoutes({ get, all, run, audit, transaction }) {
   const signedIn = user => { if (!user) fail(401, 'Sign in to manage your account.'); };
@@ -16,6 +17,7 @@ export function accountRoutes({ get, all, run, audit, transaction }) {
   function anonymise(account, password) {
     const id = account.id;
     closeVisits({get,all,run}, account, true);
+    endAgreements({all, run, notify:notices.notify}, account, 'The account was closed.');
     run(`UPDATE users SET email=?, name='Deleted account', password=?, email_verified_at=NULL, deleted_at=? WHERE id=?`,
       `deleted-${id}@deleted.invalid`, password, new Date().toISOString(), id);
     run("UPDATE support_messages SET message='Removed after account deletion' WHERE author_id=? OR request_id IN (SELECT id FROM support_requests WHERE reporter_id=?)",id,id);
@@ -26,6 +28,7 @@ export function accountRoutes({ get, all, run, audit, transaction }) {
     run('DELETE FROM sessions WHERE user_id=?', id);
     run('DELETE FROM verification_codes WHERE user_id=?', id);
     run('DELETE FROM notifications WHERE user_id=?', id);
+    run('DELETE FROM waiting_list WHERE user_id=?', id);
     run('UPDATE founding_invitations SET mobile=NULL, locality=NULL, household_reference=\'\' WHERE family_id=?', id);
     if (account.role === 'family') {
       for (const item of all(`SELECT e.professional_id, e.requirement_id FROM enquiries e JOIN requirements r ON r.id=e.requirement_id
@@ -39,7 +42,7 @@ export function accountRoutes({ get, all, run, audit, transaction }) {
         WHERE e.professional_id=? AND e.status IN ('accepted','family_accepted')`, id)) notices.notify(item.family_id, 'introduction_withdrawn', item.id);
       run(`UPDATE requirements SET status='submitted' WHERE id IN (SELECT requirement_id FROM enquiries WHERE professional_id=? AND status IN ${open})`, id);
       run(`UPDATE enquiries SET status='cancelled' WHERE professional_id=? AND status IN ${open}`, id);
-      run(`UPDATE professionals SET visible=0, approved=0, directory_consent_at=NULL, skills='', availability='' WHERE user_id=?`, id);
+      run(`UPDATE professionals SET visible=0, approved=0, directory_consent_at=NULL, openings_consent_at=NULL, skills='', availability='' WHERE user_id=?`, id);
       run('DELETE FROM professional_localities WHERE professional_id=?', id);
       run('UPDATE requirements SET requested_professional_id=NULL WHERE requested_professional_id=?', id);
     }

@@ -6,29 +6,37 @@ import { requireRole } from '../auth.mjs';
 import { integer } from '../validation.mjs';
 import { missingChecks } from '../checks.mjs';
 import { notifier } from '../notifications.mjs';
+import { bookRequested } from './visits.mjs';
 
 const active = new Set(['submitted', 'declined']);
 
-export function introductionRoutes({ db, get, all, run, audit, transaction }) {
+export function introductionRoutes(deps) {
+  const { db, get, all, run, audit, transaction } = deps;
   const notices = notifier({ get, all, run });
   function advance({ body, user }, connecting) {
     requireRole(user, connecting ? 'admin' : 'professional');
     const id = integer(body,'id',Number.MAX_SAFE_INTEGER);
-    const next = connecting ? 'connected' : body.status;
-    if (!connecting && !['accepted','declined'].includes(next)) fail(400, 'Choose accept or decline.');
+    if (!connecting && !['accepted','declined'].includes(body.status)) fail(400, 'Choose accept or decline.');
     transaction(() => {
       const enquiry = get('SELECT * FROM enquiries WHERE id=?', id);
       if (!enquiry || (!connecting && enquiry.professional_id !== user.id)) fail(404, 'Introduction unavailable.');
       if (enquiry.status !== (connecting ? 'family_accepted' : 'requested')) fail(409, 'This introduction has already changed.');
+      // A family that chose this person has already said yes, so accepting connects them.
+      const direct = !connecting && enquiry.direct === 1 && body.status === 'accepted';
+      const next = connecting || direct ? 'connected' : body.status;
       // Checks can expire, or a name can change, after the introduction was made.
-      if (connecting && missingChecks(all, enquiry.professional_id).length) fail(409, 'Finish this professional’s checks before connecting them with the family.');
+      if (next === 'connected' && missingChecks(all, enquiry.professional_id).length) {
+        fail(409, connecting ? 'Finish this professional’s checks before connecting them with the family.' : 'Our team needs to renew your checks before you can accept. Write to us in Support.');
+      }
       run('UPDATE enquiries SET status=? WHERE id=?', next, id);
       run('UPDATE requirements SET status=? WHERE id=?', next, enquiry.requirement_id);
       audit(user.id, 'introduction_' + next, id);
       const { family, professional } = notices.parties(id);
-      if (connecting) {
-        notices.notify(family, 'introduction_connected', id);
-        notices.notify(professional, 'introduction_connected', id);
+      if (next === 'connected') {
+        const kind = bookRequested(deps, id, user.id) ? 'visit_booked' : 'introduction_connected';
+        notices.notify(family, kind, id);
+        notices.notify(professional, kind, id);
+        if (direct) notices.admins('direct_connected', id);
       } else notices.notify(family, 'introduction_' + next, id);
     });
   }

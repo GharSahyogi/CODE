@@ -1,0 +1,255 @@
+// An agreement fixes what a family pays for a connected professional. The team offers it, and it starts only
+// when the family accepts. Payments are recorded against it, never edited: a mistake is cancelled with a reason.
+import { agreementTotals, indiaDate } from '../../public/agreement-terms.js';
+import { requireRole } from '../auth.mjs';
+import { fail } from '../http.mjs';
+import { paise } from '../money.mjs';
+import { notifier } from '../notifications.mjs';
+import { field, recordId } from '../validation.mjs';
+import { readTerms } from './plans.mjs';
+import { policiesToAccept } from './policies.mjs';
+
+export const pageSize = 20;
+export const methods = ['upi', 'bank', 'cash'];
+const payUnits = ['visit', 'hour', 'month'];
+
+export function dateOf(body, name, label) {
+  const value = body[name];
+  const time = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? Date.parse(value + 'T00:00:00Z') : NaN;
+  if (!Number.isFinite(time) || new Date(time).toISOString().slice(0, 10) !== value || value < '2020-01-01' || value > '2100-01-01') fail(400, `${label}: choose a date.`);
+  return value;
+}
+
+const columns = `a.id,a.enquiry_id,a.family_id,a.professional_id,a.plan_id,a.category,a.title,a.includes,a.visits,a.visit_minutes,a.price_paise,a.period,
+  a.notice_days,a.starts_on,a.ends_on,a.status,a.revision,a.end_reason,a.created_at,a.answered_at,p.name AS professional_name,
+  (SELECT count(*) FROM visits v JOIN enquiries e ON e.id=v.enquiry_id WHERE v.status='completed' AND (e.requirement_id=i.requirement_id
+    OR v.id IN (SELECT r.new_visit_id FROM visit_replacements r JOIN visits o ON o.id=r.visit_id JOIN enquiries oe ON oe.id=o.enquiry_id WHERE oe.requirement_id=i.requirement_id))
+    AND date((v.starts_at+19800000)/1000,'unixepoch')>=a.starts_on AND (a.ends_on IS NULL OR date((v.starts_at+19800000)/1000,'unixepoch')<=a.ends_on)) AS completed_visits`;
+const from = `FROM agreements a JOIN enquiries i ON i.id=a.enquiry_id JOIN users p ON p.id=a.professional_id JOIN users f ON f.id=a.family_id`;
+
+function withPayments(all, items, forTeam = false) {
+  return items.map(item => {
+    const payments = all(`SELECT id,kind,status,method,amount_paise,reference,paid_on,receipt_number,created_at,void_reason
+      ${forTeam ? ',(SELECT name FROM users WHERE id=recorded_by) AS recorded_by' : ''} FROM payments WHERE agreement_id=? ORDER BY id DESC`, item.id);
+    return { ...item, payments, totals:agreementTotals(item, payments) };
+  });
+}
+export const familyAgreements = (all, id) => withPayments(all, all(`SELECT ${columns} ${from} WHERE a.family_id=? AND a.status<>'withdrawn' ORDER BY a.status='offered' DESC,a.status='active' DESC,a.id DESC LIMIT 50`, id));
+// Professionals see what they are paid, never what the family pays.
+export const professionalAgreements = (all, id) => all(`SELECT a.id,a.enquiry_id,a.category,a.title,a.includes,a.visits,a.visit_minutes,a.starts_on,a.ends_on,a.status,a.pay_paise,a.pay_unit
+  FROM agreements a WHERE a.professional_id=? AND a.status IN ('active','ended') ORDER BY a.status='active' DESC,a.id DESC LIMIT 50`, id);
+
+// Used when an account closes. The records stay; the arrangement stops today.
+export function endAgreements({ all, run, notify }, user, reason) {
+  const mine = user.role === 'family' ? 'family_id' : 'professional_id';
+  const other = user.role === 'family' ? 'professional_id' : 'family_id';
+  for (const item of all(`SELECT id,status,${other} AS other FROM agreements WHERE ${mine}=? AND status IN ('offered','active')`, user.id)) {
+    run(`UPDATE agreements SET status=?,ends_on=?,end_reason=?,revision=revision+1 WHERE id=?`, item.status === 'active' ? 'ended' : 'withdrawn', indiaDate(), reason, item.id);
+    if (item.status === 'active') notify(item.other, 'agreement_ended', item.id);
+  }
+}
+
+// GS/26-27/0001. India's financial year starts on 1 April. Numbers are never reused or skipped.
+function nextNumber({ get, run }, kind, time) {
+  const [year, month] = indiaDate(time).split('-').map(Number);
+  const first = month >= 4 ? year : year - 1;
+  const series = `${kind === 'refund' ? 'GSR' : 'GS'}/${String(first).slice(2)}-${String(first + 1).slice(2)}`;
+  run(`INSERT INTO receipt_series(series,last) VALUES (?,1) ON CONFLICT(series) DO UPDATE SET last=last+1`, series);
+  return `${series}/${String(get('SELECT last FROM receipt_series WHERE series=?', series).last).padStart(4, '0')}`;
+}
+
+// Turns a payment into a numbered receipt that keeps the business and family details of the day.
+export function issueReceipt(deps, id, user, time) {
+  const { get, run, settings } = deps;
+  const payment = get(`SELECT p.*,f.name AS family FROM payments p JOIN agreements a ON a.id=p.agreement_id JOIN users f ON f.id=a.family_id WHERE p.id=?`, id);
+  run(`UPDATE payments SET status='recorded',receipt_number=?,issued_by=?,issued_to=?,recorded_by=?,recorded_at=? WHERE id=?`,
+    nextNumber(deps, payment.kind, time), JSON.stringify(settings.read('business')), payment.family, user?.id ?? null, time, id);
+}
+
+export function agreementRoutes(deps) {
+  const { get, all, run, transaction, audit, settings, now = Date.now } = deps;
+  const notices = notifier(deps);
+  const find = id => get('SELECT * FROM agreements WHERE id=?', id) ?? fail(404, 'Agreement unavailable.');
+  function payment(body) {
+    if (!methods.includes(body.method)) fail(400, 'Choose UPI, bank transfer or cash.');
+    const amount = paise(body, 'amount');
+    if (amount < 100) fail(400, 'Enter an amount of at least ₹1.');
+    const paid_on = dateOf(body, 'paid_on', 'Date paid');
+    if (paid_on > indiaDate(now())) fail(400, 'The date paid cannot be in the future.');
+    const reference = field(body, 'reference', 80, true);
+    if (body.method !== 'cash' && !reference) fail(400, 'Enter the transaction reference.');
+    return { method:body.method, amount, paid_on, reference };
+  }
+  const insert = (agreement, kind, status, item, user) => Number(run(`INSERT INTO payments(agreement_id,kind,status,method,amount_paise,reference,paid_on,created_by,created_at)
+    VALUES (?,?,?,?,?,?,?,?,?)`, agreement.id, kind, status, item.method, item.amount, item.reference, item.paid_on, user.id, now()).lastInsertRowid);
+  // The same UPI or bank reference twice is almost always a mistake.
+  function requireNew(item, except = 0) {
+    if (item.reference && get(`SELECT 1 FROM payments WHERE method=? AND reference=? COLLATE NOCASE AND status<>'void' AND id<>?`, item.method, item.reference, except)) {
+      fail(409, 'A payment with this reference is already recorded.');
+    }
+  }
+
+  return {
+    'POST /api/admin/agreements': ({ body, user }) => {
+      requireRole(user, 'admin');
+      const filter = body.filter ?? 'open';
+      const where = { open:`a.status IN ('offered','active')`, closed:`a.status IN ('ended','declined','withdrawn')` }[filter];
+      if (!where) fail(400, 'Choose a valid filter.');
+      const before = body.before === undefined ? Number.MAX_SAFE_INTEGER : recordId(body, 'before');
+      const rows = all(`SELECT ${columns},a.pay_paise,a.pay_unit,f.name AS family_name ${from} WHERE ${where} AND a.id<? ORDER BY a.id DESC LIMIT ?`, before, pageSize + 1);
+      const items = withPayments(all, rows.slice(0, pageSize), true);
+      return { items, filter, nextBefore:rows.length > pageSize ? items.at(-1).id : null,
+        plans: all(`SELECT id,category,name,includes,visits,visit_minutes,price_paise,period,notice_days FROM plans WHERE status<>'retired' ORDER BY category,name`),
+        // Connected introductions that still need an agreement.
+        ready: all(`SELECT e.id,r.id AS request_id,r.category,r.schedule,r.plan_id,f.name AS family_name,p.name AS professional_name
+          FROM enquiries e JOIN requirements r ON r.id=e.requirement_id JOIN users f ON f.id=r.family_id JOIN users p ON p.id=e.professional_id
+          WHERE e.status='connected' AND f.deleted_at IS NULL AND p.deleted_at IS NULL
+          AND NOT EXISTS (SELECT 1 FROM visit_replacements x JOIN visits v ON v.id=x.new_visit_id WHERE v.enquiry_id=e.id)
+          AND NOT EXISTS (SELECT 1 FROM agreements a WHERE a.enquiry_id=e.id AND a.status IN ('offered','active')) ORDER BY e.id DESC LIMIT 50`) };
+    },
+
+    'POST /api/admin/agreements/offer': ({ body, user }) => {
+      requireRole(user, 'admin');
+      const enquiry = recordId(body, 'enquiry');
+      const title = field(body, 'title', 80);
+      const terms = readTerms(body);
+      const starts_on = dateOf(body, 'starts_on', 'Start date');
+      const plan = body.plan === undefined || body.plan === '' ? null : recordId(body, 'plan');
+      const pay = body.pay === undefined || body.pay === '' ? null : paise(body, 'pay');
+      if (pay !== null && !payUnits.includes(body.pay_unit)) fail(400, 'Choose whether the professional is paid per visit, hour or month.');
+      transaction(() => {
+        const pair = get(`SELECT e.id,e.professional_id,r.family_id,r.category FROM enquiries e JOIN requirements r ON r.id=e.requirement_id
+          JOIN users f ON f.id=r.family_id JOIN users p ON p.id=e.professional_id
+          WHERE e.id=? AND e.status='connected' AND f.deleted_at IS NULL AND p.deleted_at IS NULL`, enquiry);
+        if (!pair) fail(404, 'Choose a connected family and professional.');
+        if (get("SELECT 1 FROM agreements WHERE enquiry_id=? AND status IN ('offered','active')", enquiry)) fail(409, 'There is already an agreement here. End or withdraw it first.');
+        if (plan && !get('SELECT 1 FROM plans WHERE id=? AND category=?', plan, pair.category)) fail(400, 'Choose a plan for this service.');
+        const id = Number(run(`INSERT INTO agreements(enquiry_id,family_id,professional_id,plan_id,category,title,includes,visits,visit_minutes,price_paise,period,notice_days,
+          starts_on,status,revision,pay_paise,pay_unit,created_by,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,'offered',1,?,?,?,?)`,
+          enquiry, pair.family_id, pair.professional_id, plan, pair.category, title, terms.includes, terms.visits, terms.visit_minutes, terms.price_paise, terms.period, terms.notice_days,
+          starts_on, pay, pay === null ? null : body.pay_unit, user.id, now()).lastInsertRowid);
+        audit(user.id, 'agreement_offered', id);
+        notices.notify(pair.family_id, 'agreement_offered', id);
+      });
+    },
+
+    'POST /api/admin/agreements/withdraw': ({ body, user }) => {
+      requireRole(user, 'admin');
+      const id = recordId(body);
+      transaction(() => {
+        const item = find(id);
+        if (item.status !== 'offered') fail(409, 'Only an offer that is waiting for an answer can be withdrawn.');
+        run("UPDATE agreements SET status='withdrawn',revision=revision+1 WHERE id=?", id);
+        audit(user.id, 'agreement_withdrawn', id);
+        notices.notify(item.family_id, 'agreement_withdrawn', id);
+      });
+    },
+
+    'POST /api/agreements/answer': ({ body, user }) => {
+      requireRole(user, 'family');
+      const id = recordId(body);
+      if (!['accept', 'decline'].includes(body.answer)) fail(400, 'Choose accept or decline.');
+      transaction(() => {
+        const item = find(id);
+        if (item.family_id !== user.id) fail(404, 'Agreement unavailable.');
+        if (item.status !== 'offered' || item.revision !== recordId(body, 'revision')) fail(409, 'This agreement changed. Refresh and read it again.');
+        const accept = body.answer === 'accept';
+        if (accept && policiesToAccept(all, user.id).length) fail(409, 'Please read and accept our terms first. They are at the top of your dashboard.');
+        run('UPDATE agreements SET status=?,answered_at=?,revision=revision+1 WHERE id=?', accept ? 'active' : 'declined', now(), id);
+        audit(user.id, accept ? 'agreement_accepted' : 'agreement_declined', id);
+        notices.admins(accept ? 'agreement_accepted' : 'agreement_declined', id);
+        if (accept) notices.notify(item.professional_id, 'agreement_started', id);
+      });
+    },
+
+    'POST /api/admin/agreements/end': ({ body, user }) => {
+      requireRole(user, 'admin');
+      const id = recordId(body);
+      const ends_on = dateOf(body, 'ends_on', 'Last day');
+      const reason = field(body, 'reason', 300);
+      transaction(() => {
+        const item = find(id);
+        if (item.status !== 'active') fail(409, 'Only an active agreement can be ended.');
+        if (ends_on < item.starts_on) fail(400, 'The last day cannot be before the start.');
+        run("UPDATE agreements SET status='ended',ends_on=?,end_reason=?,revision=revision+1 WHERE id=?", ends_on, reason, id);
+        audit(user.id, 'agreement_ended', id);
+        notices.notify(item.family_id, 'agreement_ended', id);
+        notices.notify(item.professional_id, 'agreement_ended', id);
+      });
+    },
+
+    'POST /api/admin/payments/record': ({ body, user }) => {
+      requireRole(user, 'admin');
+      const kind = body.kind ?? 'payment';
+      if (!['payment', 'refund'].includes(kind)) fail(400, 'Choose a payment or a refund.');
+      const item = payment(body);
+      transaction(() => {
+        const agreement = find(recordId(body, 'agreement'));
+        if (!['active', 'ended'].includes(agreement.status)) fail(409, 'Record payments once the family has accepted the agreement.');
+        requireNew(item);
+        if (kind === 'refund') {
+          const paid = get(`SELECT coalesce(sum(CASE kind WHEN 'payment' THEN amount_paise ELSE -amount_paise END),0) AS total FROM payments WHERE agreement_id=? AND status='recorded'`, agreement.id).total;
+          if (item.amount > paid) fail(409, 'You cannot refund more than this family has paid.');
+        }
+        const id = insert(agreement, kind, 'reported', item, user);
+        issueReceipt(deps, id, user, now());
+        audit(user.id, kind + '_recorded', id);
+        notices.notify(agreement.family_id, kind + '_recorded', id);
+      });
+    },
+
+    // A family says they have paid. The team checks the account before it counts.
+    'POST /api/payments/tell': ({ body, user }) => {
+      requireRole(user, 'family');
+      const item = payment(body);
+      transaction(() => {
+        const agreement = find(recordId(body, 'agreement'));
+        if (agreement.family_id !== user.id || !['active', 'ended'].includes(agreement.status)) fail(404, 'Agreement unavailable.');
+        requireNew(item);
+        if (get("SELECT count(*) AS n FROM payments WHERE agreement_id=? AND status='reported'", agreement.id).n >= 5) fail(409, 'We’re still checking your earlier payments. Write to Support if something is wrong.');
+        const id = insert(agreement, 'payment', 'reported', item, user);
+        notices.admins('payment_reported', id);
+      });
+    },
+
+    'POST /api/admin/payments/confirm': ({ body, user }) => {
+      requireRole(user, 'admin');
+      const id = recordId(body);
+      transaction(() => {
+        const item = get('SELECT p.*,a.family_id FROM payments p JOIN agreements a ON a.id=p.agreement_id WHERE p.id=?', id);
+        if (!item) fail(404, 'Payment unavailable.');
+        if (item.status !== 'reported') fail(409, 'This payment has already been dealt with.');
+        requireNew(item, id);
+        issueReceipt(deps, id, user, now());
+        audit(user.id, 'payment_recorded', id);
+        notices.notify(item.family_id, 'payment_recorded', id);
+      });
+    },
+
+    // Cancels a wrong entry. Its receipt number stays in the books, marked as cancelled.
+    'POST /api/admin/payments/void': ({ body, user }) => {
+      requireRole(user, 'admin');
+      const id = recordId(body);
+      const reason = field(body, 'reason', 300);
+      transaction(() => {
+        const item = get('SELECT p.*,a.family_id FROM payments p JOIN agreements a ON a.id=p.agreement_id WHERE p.id=?', id);
+        if (!item) fail(404, 'Payment unavailable.');
+        if (item.status === 'void') fail(409, 'This entry is already cancelled.');
+        const paid = get(`SELECT coalesce(sum(CASE kind WHEN 'payment' THEN amount_paise ELSE -amount_paise END),0) AS total FROM payments WHERE agreement_id=? AND status='recorded'`, item.agreement_id).total;
+        if (item.status === 'recorded' && item.kind === 'payment' && paid - item.amount_paise < 0) fail(409, 'Cancel the refund for this agreement first.');
+        run("UPDATE payments SET status='void',void_reason=?,voided_by=?,voided_at=? WHERE id=?", reason, user.id, now(), id);
+        audit(user.id, 'payment_cancelled', id);
+        notices.notify(item.family_id, 'payment_cancelled', id);
+      });
+    },
+
+    'POST /api/payments/receipt': ({ body, user }) => {
+      if (!user) fail(401, 'Sign in to see this receipt.');
+      const item = get(`SELECT p.id,p.kind,p.status,p.method,p.amount_paise,p.reference,p.paid_on,p.receipt_number,p.recorded_at,p.void_reason,p.issued_by,p.issued_to,
+        a.family_id,a.title,a.category,a.period,a.price_paise FROM payments p JOIN agreements a ON a.id=p.agreement_id WHERE p.id=? AND p.receipt_number IS NOT NULL`, recordId(body));
+      if (!item || (user.role !== 'admin' && item.family_id !== user.id)) fail(404, 'Receipt unavailable.');
+      const { family_id, issued_by, ...receipt } = item;
+      return { receipt:{ ...receipt, business:JSON.parse(issued_by) } };
+    }
+  };
+}

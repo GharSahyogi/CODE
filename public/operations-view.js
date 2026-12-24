@@ -1,7 +1,8 @@
+import { businessSections } from './business-sections.js';
 import {supportPanel} from './support.js';
 import { timeOffPanel } from './time-off.js';
 import { checks, checkState, checksLeft } from './checks.js';
-import { offerVisit, visitPanel, replacementPanel } from './visits.js';
+import { offerVisit, visitPanel, visitTime, replacementPanel } from './visits.js';
 import { escape, facts, rate, rateFields, visitLength, badge, row, panel, empty, field, category, form, action, area, availability, areaFields, availabilityFields, dateText } from './components.js';
 
 const requestFacts = item => [['Area', area(item)], ['Hours', escape(item.schedule)],
@@ -11,7 +12,11 @@ function enquiry(item, more = []) {
   return `<div class="entry-header"><h3>${escape(item.category)} <small>Request #${item.requirement_id}</small></h3>${badge(item.status)}</div>
     ${facts([...requestFacts(item), ...more])}`;
 }
-const askedForYou = item => item.asked_for ? '<p class="asked-for">This family asked for you.</p>' : '';
+const askedForYou = item => item.asked_for ? `<p class="asked-for">This family asked for you${item.requested_start && item.status === 'requested' ? `, with a first visit on ${visitTime(item.requested_start, item.duration_minutes)}. ${item.direct ? 'Accepting books it.' : 'It is booked if you both go ahead.'}` : '.'}</p>` : '';
+// Sharing open times is its own choice, so it can change without sending the profile back for review.
+const openTimesChoice = p => p.directory_consent_at ? form('profile/openings', `<input type="hidden" name="enabled" value="${p.openings_consent_at ? 'false' : 'true'}">
+  <p>${p.openings_consent_at ? 'Signed-in families can see your open times for the next two weeks, and ask for one.' : 'You can let signed-in families see your open times for the next two weeks and ask for one. They see only the times you’re free, never why a time is taken.'}</p>`,
+  p.openings_consent_at ? 'Stop sharing open times' : 'Share my open times', p.openings_consent_at ? 'Your open times are hidden.' : 'Families can now see your open times.') : '';
 
 const checkLabels = {passed:'Done', problem:'Problem found', expired:'Expired', needed:'Needed'};
 const recordOf = (records, check) => records?.find(item => item.kind === check.id);
@@ -88,7 +93,7 @@ export function professionalView(data, categories, {urgent = '', later = ''} = {
       <div><dt>Introductions</dt><dd>${p.visible ? 'Open to introductions' : 'Paused'}</dd></div>
       <div><dt>Staff directory</dt><dd>${p.visible && p.approved && p.directory_consent_at ? 'Listed in directory' : 'Hidden'}</dd></div>
     </dl>` : empty('Create a profile so the team can review your experience and availability.'))}
-    ${waiting ? '' : checkPanel}</div>
+    ${data.profile && p.directory_consent_at ? panel('Your open times', openTimesChoice(p)) : ''}${waiting ? '' : checkPanel}</div>
   </div>`;
 }
 
@@ -136,6 +141,17 @@ const descriptions = {
   visit_reschedule_requested:'Family requested a new visit time', replacement_requested:'Replacement requested', replacement_proposed:'Replacement proposed', replacement_accept:'Replacement accepted by professional', replacement_decline:'Replacement declined', replacement_confirmed:'Visit transferred to replacement', replacement_withdrawn:'Replacement withdrawn', visit_started:'Visit start recorded', visit_attendance_confirmed:'Family confirmed visit attendance', support_created:'Support request opened', support_replied:'Support reply added', support_resolved:'Support request resolved', visit_offered:'Visit time offered', visit_confirmed:'Visit confirmed', visit_moved:'Visit rescheduled',
   visit_cancelled:'Visit cancelled', visit_completed:'Visit marked complete', visit_withdrawn:'Visit offer closed',
   ...Object.fromEntries(checks.flatMap(check => [[`check_${check.id}_passed`, check.name + ' check recorded'], [`check_${check.id}_problem`, check.name + ' problem reported']])),
+  agreement_offered:'Agreement offered', agreement_withdrawn:'Agreement withdrawn', agreement_accepted:'Agreement accepted by family', agreement_declined:'Agreement declined by family', agreement_ended:'Agreement ended',
+  safety_reported:'Safety concern reported', safety_open:'Safety concern reopened', safety_looking:'Safety concern being looked into', safety_closed:'Safety concern closed', attendance_corrected:'Visit record corrected',
+  report_exported:'Spreadsheet downloaded', retention_cleared:'Old records cleared', account_exported:'Someone downloaded their own data', settings_launch:'Launch checklist updated',
+  openings_shared:'Open times shared', openings_hidden:'Open times hidden',
+  payment_recorded:'Payment recorded', refund_recorded:'Refund recorded', payment_cancelled:'Payment entry cancelled', settings_payments:'Payment details saved',
+  settings_business:'Business details saved', settings_booking:'Booking rules saved', settings_retention:'Retention periods saved',
+  policy_draft_saved:'Policy draft saved', policy_published:'Policy published', policy_accepted:'Policy accepted', area_opened:'Area opened', area_closed:'Area closed',
+  plan_saved:'Plan saved', plan_published:'Plan published', plan_draft:'Plan hidden', plan_retired:'Plan retired',
+  team_invited:'Administrator invited', team_invitation_revoked:'Administrator invitation cancelled', team_joined:'Administrator joined',
+  team_removed:'Administrator removed', team_sign_in_code_off:'Sign-in code turned off for a colleague',
+  sign_in_code_on:'Sign-in code turned on', sign_in_code_off:'Sign-in code turned off', recovery_code_used:'Signed in with a recovery code',
   profile_approved: 'Profile approved',
   profile_unapproved: 'Profile approval removed',
   professional_profile_saved: 'Profile saved',
@@ -194,7 +210,7 @@ const renderers = {
   Requests: item => row(
     `<div class="entry-header"><h3>${escape(item.category)}</h3>${badge(item.status)}</div>
     ${facts([['Family', `${escape(item.family_name)}, ${escape(item.family_email).replace('@', '<wbr>@')}`], ...requestFacts(item),
-      ['Budget', rate(item.budget, item.budget_unit)], ['Asked for', escape(item.requested_name)], ['Details', escape(item.details), 'long']])}
+      ['Budget', rate(item.budget, item.budget_unit)], ['Asked for', escape(item.requested_name)], ['First visit wanted', item.requested_start ? visitTime(item.requested_start, item.duration_minutes) : ''], ['Interested in', escape(item.plan_name)], ['Details', escape(item.details), 'long']])}
     ${item.matching ? `<div data-matches="${item.id}">${matching(item)}</div>` : ''}`),
   Professionals: p => row(
     `<div class="entry-header"><h3 tabindex="-1" data-professional="${p.user_id}">${escape(p.name)}</h3>${badge(p.approved ? 'Approved' : checksLeft(p.checks).length ? 'Checks needed' : 'Ready to approve')}</div>
@@ -248,7 +264,7 @@ export function operationsView(data, state) {
   ];
   return `<section class="workspace operations-workspace">
     <aside class="operations-sidebar"><nav aria-label="Operations queues">
-      ${sections.map(name => `<button class="btn btn-ghost" type="button" data-operations-section="${name}">${name}</button>`).join('')}
+      ${[...sections, ...Object.keys(businessSections)].map((name, index) => `<button class="btn btn-ghost${index === sections.length ? ' starts-group' : ''}" type="button" data-operations-section="${name}">${name}</button>`).join('')}
       <button class="btn btn-secondary" type="button" data-action="founding-admin">Founding 100 invitations</button>
     </nav></aside>
     <div class="operations-content">
@@ -258,6 +274,9 @@ export function operationsView(data, state) {
       </div>
       <div class="operations-counts">${metrics.map(([label, count, section, filter]) =>
         `<button type="button" class="btn btn-secondary" data-operations-section="${section}" data-operation-filter="${filter}"><strong>${count}</strong><span>${label}</span></button>`).join('')}</div>
+      ${counts.safety_open || counts.payments_to_check ? `<div class="team-alerts">
+        ${counts.safety_open ? `<button type="button" class="btn ${counts.safety_urgent ? 'btn-danger' : 'btn-haldi'}" data-operations-section="Safety">${counts.safety_urgent ? `${counts.safety_urgent} urgent safety ${counts.safety_urgent === 1 ? 'concern' : 'concerns'}` : `${counts.safety_open} open safety ${counts.safety_open === 1 ? 'concern' : 'concerns'}`}</button>` : ''}
+        ${counts.payments_to_check ? `<button type="button" class="btn btn-haldi" data-operations-section="Agreements">${counts.payments_to_check} ${counts.payments_to_check === 1 ? 'payment' : 'payments'} to check</button>` : ''}</div>` : ''}
       ${queuePanel('Requests', 'Family requests', '', 'Search requests', requestFilters, state)}
       ${queuePanel('Professionals', 'Professional profiles', '<p class="muted">Families can only be introduced to professionals who have passed every check. Look at original documents. Don’t record ID numbers or keep copies.</p>', 'Search profiles', profileFilters, state)}
       ${queuePanel('Introductions', 'Introductions', '', '', introFilters, state)}
@@ -267,6 +286,7 @@ export function operationsView(data, state) {
       ${supportPanel(data.support,'admin')}
       ${panel('Founding 100 registrations', foundingFeed(data.founding), 'data-operations-panel="Founding 100"')}
       ${panel('Recent activity', activityPage({activity:data.activity, hasMore:data.activityHasMore, nextBefore:data.activity.at(-1)?.id}), 'data-operations-panel="Activity"')}
+      ${Object.keys(businessSections).map(name => `<div class="business-section" data-operations-panel="${name}" aria-busy="true"></div>`).join('')}
     </div>
   </section>`;
 }

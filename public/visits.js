@@ -12,6 +12,9 @@ const when = visit => {
   return `${start}, ${clock.format(visit.starts_at)} – ${start === end ? '' : end + ', '}${clock.format(visit.ends_at)} IST`;
 };
 
+// "Mon, 28 Dec, 2026, 6:00 pm – 7:30 pm IST"
+export const visitTime = (start, minutes) => when({starts_at:start, ends_at:start + (minutes || 60) * 60_000});
+
 export function offerVisit(item) {
   const minimum = new Date(Date.now() + 330 * 60000).toISOString().slice(0,16);
   return `<details class="visit-offer"><summary>Offer a visit time</summary>
@@ -27,6 +30,7 @@ export function offerVisit(item) {
   </details>`;
 }
 
+const corrected = v => v.correction ? `<p>Corrected by our team: ${escape(v.correction)}</p>` : '';
 export function visitPanel(visits = [], role, history = true) {
   const admin = role === 'admin';
   const family = role === 'family';
@@ -86,6 +90,7 @@ export function visitPanel(visits = [], role, history = true) {
     if (role === 'professional' && v.status === 'confirmed' && v.ends_at <= now)
       buttons.push(action('Mark complete','visits/complete',v.id,'data-confirm="Confirm that you completed this visit?"','primary'));
     if(!admin) buttons.push(`<button class="btn btn-ghost" data-action="visit-support" data-id="${v.id}">Report an issue</button>`);
+    if(!admin) buttons.push(`<button class="btn btn-ghost" data-action="visit-safety" data-id="${v.id}">Report a safety concern</button>`);
     const labels = {offered:'Proposed',confirmed:'Confirmed',completed:'Completed',cancelled:'Cancelled',moved:'Rescheduled'};
     const status = v.time_off_conflict ? 'Needs attention' : v.status === 'confirmed' && v.ends_at <= now ? 'Awaiting completion' : labels[v.status];
     return `<article class="visit-card">
@@ -100,6 +105,7 @@ export function visitPanel(visits = [], role, history = true) {
       ${v.checked_in_at ? `<p>Start recorded by professional: ${escape(date.format(v.checked_in_at)+', '+clock.format(v.checked_in_at)+' IST')}</p>` : v.status==='completed' ? '<p>No visit start was recorded.</p>' : ''}
       ${v.completed_at ? `<p>Completion recorded by professional: ${escape(date.format(v.completed_at)+', '+clock.format(v.completed_at)+' IST')}</p>` : ''}
       ${v.status==='completed' ? `<p>${v.family_confirmed_at ? 'Family confirmed the visit took place.' : 'Awaiting family confirmation.'}</p>` : ''}
+      ${corrected(v)}
       <small>${[role !== 'professional' && 'With ' + escape(v.professional_name), `Request #${v.request_id}`, `Visit #${v.id}`,
         v.series_id && !proposed && `Weekly series #${v.series_id}`].filter(Boolean).join(', ')}</small></div>
       ${buttons.length ? `<div class="actions">${buttons.join('')}</div>` : ''}
@@ -107,7 +113,7 @@ export function visitPanel(visits = [], role, history = true) {
   }
   const body = confirmed.map(card).join('') + offers.map(card).join('') + needsConfirmation.map(card).join('') +
     (history && past.length ? `<details class="visit-history"><summary>Recent visit history</summary>${past.map(card).join('')}</details>` : '');
-  return panel('Visits', body ? (attention ? `<p class="time-off-warning">${attention} ${attention === 1 ? 'visit needs' : 'visits need'} attention due to professional availability.</p>` : '') + '<p class="muted">Pilot schedule. All times are in India. No payment is taken here.</p>' + body :
+  return panel('Visits', body ? (attention ? `<p class="time-off-warning">${attention} ${attention === 1 ? 'visit needs' : 'visits need'} attention due to professional availability.</p>` : '') + '<p class="muted">All times are in India.</p>' + body :
     empty('No visits scheduled yet.'), admin ? 'data-operations-panel="Visits"' : '');
 }
 

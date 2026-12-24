@@ -4,6 +4,25 @@
 // accounts; sendDueEmails() delivers the queue with retries. SMS and push can
 // fan out from notify() the same way later.
 const messages = {
+  agreement_offered: 'We’ve prepared an agreement for you, with the price and what it includes. Read it and decide.',
+  agreement_withdrawn: 'We withdrew an agreement that was waiting for your answer.',
+  agreement_accepted: 'A family accepted their agreement.',
+  agreement_declined: 'A family declined an agreement. Talk to them before offering another.',
+  agreement_started: 'A family accepted the arrangement with you. See the details on your dashboard.',
+  agreement_ended: 'An agreement has ended or has an end date. See your dashboard for the last day.',
+  payment_reported: 'A family says they have paid. Check the account, then confirm the payment.',
+  payment_recorded: 'We recorded your payment. Your receipt is ready.',
+  refund_recorded: 'We recorded a refund to you. The receipt is ready.',
+  payment_cancelled: 'We corrected an entry in your payments. See your agreement for the reason.',
+  safety_urgent: 'URGENT: someone reported a safety concern. Open Safety now.',
+  safety_reported: 'Someone reported a safety concern. Open Safety to read it.',
+  safety_updated: 'There is new information on a safety concern.',
+  safety_progress: 'There is an update on the safety concern you reported. Open Safety on your dashboard.',
+  attendance_corrected: 'Our team corrected the record of one of your visits. See your schedule for the reason.',
+  direct_request: 'A family chose you from the directory. Read their request, then accept or decline.',
+  direct_connected: 'A professional accepted a family who chose them. They are now connected.',
+  visit_booked: 'You’re connected, and the first visit is booked. Check your schedule.',
+  area_opened: 'We’re now open in an area you were waiting for. You can send your request.',
  support_created:'A private support request needs review. Open Support in your dashboard.',
  support_updated:'A private support request has an update. Open Support in your dashboard.',
  visit_reminder:'You have a confirmed visit within the next 24 hours. Check your schedule for the time and any updates.',
@@ -65,7 +84,7 @@ export function notifier({ get, all, run }) {
   return {
     notify,
     admins(kind, subject) {
-      for (const { id } of all("SELECT id FROM users WHERE role='admin'")) notify(id, kind, subject);
+      for (const { id } of all("SELECT id FROM users WHERE role='admin' AND deleted_at IS NULL")) notify(id, kind, subject);
     },
     // The family and professional on an introduction.
     parties(enquiryId) {

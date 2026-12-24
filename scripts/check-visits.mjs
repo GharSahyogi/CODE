@@ -5,7 +5,7 @@ import {passChecks} from './pass-checks.mjs';
 import {openDatabase} from '../src/db.mjs';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
-import {chromium} from 'playwright';
+import { launch } from './browser.mjs';
 import axe from 'axe-core';
 
 const testDirectory=mkdtempSync(join(tmpdir(),'gs-visits-'));
@@ -19,7 +19,7 @@ await new Promise(resolve => server.listen(0,'127.0.0.1',resolve));
 const base = 'http://127.0.0.1:' + server.address().port;
 let browser, attendanceDb;
 try {
-  browser = await chromium.launch({channel:'chrome'});
+  browser = await launch();
   const errors = [];
   async function session(name,role,width) {
     const page = await browser.newPage({viewport:{width,height:850}});
