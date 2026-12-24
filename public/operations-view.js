@@ -2,10 +2,14 @@ import {supportPanel} from './support.js';
 import { timeOffPanel } from './time-off.js';
 import { checks, checkState, checksLeft } from './checks.js';
 import { offerVisit, visitPanel, replacementPanel } from './visits.js';
-import { escape, rate, rateFields, scheduleText, badge, row, panel, empty, field, category, form, action, area, availability, areaFields, availabilityFields, dateText } from './components.js';
+import { escape, facts, rate, rateFields, visitLength, badge, row, panel, empty, field, category, form, action, area, availability, areaFields, availabilityFields, dateText } from './components.js';
 
-function enquiry(item) {
-  return `<h3>${escape(item.category)} · Request #${item.requirement_id}</h3>${badge(item.status)}<p>${area(item)} · ${scheduleText(item)}</p>${availability(item) ? `<p>Requested times: ${availability(item)}</p>` : ''}`;
+const requestFacts = item => [['Area', area(item)], ['Hours', escape(item.schedule)],
+  ['Each visit', visitLength(item.duration_minutes)], ['Requested times', availability(item)]];
+
+function enquiry(item, more = []) {
+  return `<div class="entry-header"><h3>${escape(item.category)} <small>Request #${item.requirement_id}</small></h3>${badge(item.status)}</div>
+    ${facts([...requestFacts(item), ...more])}`;
 }
 
 const checkLabels = {passed:'Done', problem:'Problem found', expired:'Expired', needed:'Needed'};
@@ -42,7 +46,8 @@ function reviewChecks(p) {
   }).join('')}</ul>`;
 }
 
-export function professionalView(data, categories) {
+// urgent and later are ready-made panels (visits, then time off and support) placed around the introductions.
+export function professionalView(data, categories, {urgent = '', later = ''} = {}) {
   const p = data.profile ?? {};
   const fields = category(p.category, categories) +
     areaFields({city:p.city, locality:p.localities?.length ? p.localities.join(', ') : p.locality ?? ''}, {multiple:true}) +
@@ -60,24 +65,29 @@ export function professionalView(data, categories) {
   const incoming = [...data.enquiries].sort((a, b) => Number(b.status === 'requested') - Number(a.status === 'requested'));
   const checkPanel = data.profile ? panel('Your checks', ownChecks(p.checks)) : '';
   const waiting = checksLeft(p.checks).length > 0;
-  return `<div class="professional-workspace">
-    ${waiting ? checkPanel : ''}
-    ${panel('Incoming introduction requests', incoming.map(item => row(enquiry(item) +
-      `<p>Family budget: ${rate(item.budget, item.budget_unit)}</p>` +
+  const editor = `<details class="panel profile-editor" ${data.profile ? '' : 'open'}><summary>${data.profile ? 'Edit profile' : 'Create profile'}</summary>
+      <p class="pilot-note">Saving profile details withdraws open time offers and returns your profile to Pending internal review. Confirmed visits stay on your schedule. Completed checks stay recorded, but changing your account name means showing your ID and police document again.</p>
+      ${form('profile', fields, 'Save profile', 'Profile saved for internal review.')}
+    </details>`;
+  const introductions = panel('Incoming introduction requests', incoming.map(item => row(
+      enquiry(item, [['Family budget', rate(item.budget, item.budget_unit)]]) +
       (item.status === 'connected' && p.approved && p.visible && p.category === item.category ? offerVisit(item) : '') +
       (item.status === 'requested' ? `<div class="actions">${action('Accept', 'enquiries/respond', item.id, 'data-status="accepted"', 'primary')}
         ${action('Decline', 'enquiries/respond', item.id, 'data-status="declined" data-confirm="Decline this introduction?"', 'danger')}</div>` : '')
-    )).join('') || empty('No introductions have been sent to you.'))}
-    ${panel('Profile status', data.profile ? `<dl class="profile-summary">
+    )).join('') || empty('No introductions have been sent to you. New requests will appear here once your profile is approved.'));
+  const answerFirst = incoming[0]?.status === 'requested';
+  return `<div class="professional-workspace">
+    <div class="pro-main">
+      ${data.profile ? '' : editor}${waiting ? checkPanel : ''}
+      ${answerFirst ? introductions + urgent : urgent + introductions}
+      ${later}${data.profile ? editor : ''}
+    </div>
+    <div class="pro-side">${panel('Profile status', data.profile ? `<dl class="profile-summary">
       <div><dt>Review</dt><dd>${p.approved ? 'Approved' : checksLeft(p.checks).length ? 'Waiting for checks' : 'Pending team review'}</dd></div>
       <div><dt>Introductions</dt><dd>${p.visible ? 'Open to introductions' : 'Paused'}</dd></div>
       <div><dt>Staff directory</dt><dd>${p.visible && p.approved && p.directory_consent_at ? 'Listed in directory' : 'Hidden'}</dd></div>
     </dl>` : empty('Create a profile so the team can review your experience and availability.'))}
-    ${waiting ? '' : checkPanel}
-    <details class="profile-editor" ${data.profile ? '' : 'open'}><summary>${data.profile ? 'Edit profile' : 'Create profile'}</summary>
-      <p class="pilot-note">Saving profile details withdraws open time offers and returns your profile to Pending internal review. Confirmed visits stay on your schedule. Completed checks stay recorded, but changing your account name means showing your ID and police document again.</p>
-      ${form('profile', fields, 'Save profile', 'Profile saved for internal review.')}
-    </details>
+    ${waiting ? '' : checkPanel}</div>
   </div>`;
 }
 
@@ -104,7 +114,7 @@ export function matching(item) {
   const { candidates, busy, pending, paused, otherAreas } = item.matching;
   if (candidates.length) return form('admin/introduce',
     `<input type="hidden" name="id" value="${item.id}"><label>Matching professional<select name="professional" required>${candidates.map(p =>
-      `<option value="${p.user_id}">${escape(p.name)} · ${availability(p) || escape(p.availability)} · ${rate(p.charges, p.charges_unit)}</option>`).join('')}</select></label>`,
+      `<option value="${p.user_id}">${escape(p.name)}, ${availability(p) || escape(p.availability)}, ${rate(p.charges, p.charges_unit)}</option>`).join('')}</select></label>`,
     'Request introduction', 'Introduction requested.') + controls;
   return `<div class="pilot-note"><p>No reviewed, open profiles match this service, city, locality and requested times.</p>
     ${busy ? `<p>${busy} same-area profiles are reviewed but not available at the requested times.</p>` : ''}
@@ -158,13 +168,13 @@ export function foundingFeed(founding) {
     ${recent.length ? recent.map(item => row(`
       <div class="entry-header">
         <div class="invitation-actions-row">
-          <h3>${escape(item.member_id)} · ${escape(item.family_name || 'Family')}</h3>
+          <h3>${escape(item.member_id)} <small>${escape(item.family_name || 'Family')}</small></h3>
           <span class="status" data-status="${item.coupon_used_at ? 'used' : 'active'}">${item.coupon_used_at ? 'Coupon used' : 'Coupon active'}</span>
         </div>
         <span class="coupon-pill">${escape(item.invite_coupon || item.coupon || '')}</span>
       </div>
-      <p>${escape(item.family_email || '')} · ${escape(item.mobile || '')} · ${escape(item.locality || '')}</p>
-      <p class="muted">Registered: ${escape(item.enrolled_at || 'Recently')} UTC · Physical card: ${escape(item.hamper_status)}${item.household_reference ? ` · Ref: ${escape(item.household_reference)}` : ''}</p>
+      ${facts([['Email', escape(item.family_email)], ['Mobile', escape(item.mobile)], ['Locality', escape(item.locality)],
+        ['Registered', escape(item.enrolled_at ? item.enrolled_at + ' UTC' : 'Recently')], ['Physical card', escape(item.hamper_status)], ['Reference', escape(item.household_reference)]])}
       <div class="actions">
         <button type="button" class="btn btn-secondary" data-admin-reset-coupon="${item.id}" data-confirm="Generate a fresh single-use coupon code for ${escape(item.member_id)}?">Reset coupon code</button>
       </div>
@@ -177,20 +187,19 @@ export const queues = { Requests: 'requests', Professionals: 'professionals', In
 const renderers = {
   Requests: item => row(
     `<div class="entry-header"><h3>${escape(item.category)}</h3>${badge(item.status)}</div>
-    <p>${area(item)} · ${scheduleText(item)} · ${rate(item.budget, item.budget_unit)} budget</p>
-    ${availability(item) ? `<p>Requested times: ${availability(item)}</p>` : ''}
-    <p>${escape(item.family_name)} · ${escape(item.family_email)}</p>
-    ${item.details ? `<p>${escape(item.details)}</p>` : ''}
+    ${facts([['Family', `${escape(item.family_name)}, ${escape(item.family_email).replace('@', '<wbr>@')}`], ...requestFacts(item),
+      ['Budget', rate(item.budget, item.budget_unit)], ['Details', escape(item.details), 'long']])}
     ${item.matching ? `<div data-matches="${item.id}">${matching(item)}</div>` : ''}`),
   Professionals: p => row(
     `<div class="entry-header"><h3 tabindex="-1" data-professional="${p.user_id}">${escape(p.name)}</h3>${badge(p.approved ? 'Approved' : checksLeft(p.checks).length ? 'Checks needed' : 'Ready to approve')}</div>
-    <p>${escape(p.category)} · ${area({...p, locality:p.localities.join(', ') || p.locality})} · ${p.experience} years · ${p.visible ? 'Open to introductions' : 'Paused'}</p>
-    <p>${escape(p.skills)} · ${availability(p) ? availability(p) + ' · ' : ''}${escape(p.availability)} · ${rate(p.charges, p.charges_unit)}</p>
+    ${facts([['Service', escape(p.category)], ['Serves', area({...p, locality:p.localities.join(', ') || p.locality})],
+      ['Experience', `${p.experience} years`], ['Introductions', p.visible ? 'Open to introductions' : 'Paused'],
+      ['Available', availability(p)], ['Availability notes', escape(p.availability)], ['Rate', rate(p.charges, p.charges_unit)], ['Skills', escape(p.skills), 'long']])}
     ${reviewChecks(p)}
     ${p.approved ? action('Remove approval', 'admin/review', p.user_id, 'data-approved="false" data-confirm="Remove approval? Open introductions and visit offers are withdrawn. Confirmed visits stay booked."')
       : checksLeft(p.checks).length ? `<p class="muted">Still needed before approval: ${checksLeft(p.checks).map(check => check.name).join(', ')}.</p>`
       : action('Approve profile', 'admin/review', p.user_id, 'data-approved="true"', 'primary')}`),
-  Introductions: item => row(enquiry(item) + `<p>${escape(item.professional_name)}</p>` +
+  Introductions: item => row(enquiry(item, [['Professional', escape(item.professional_name)]]) +
     (item.status === 'family_accepted' ? action('Mark as connected', 'admin/connect', item.id, '', 'primary') : ''))
 };
 
@@ -217,7 +226,7 @@ const queuePanel = (name, title, intro, search, filters, state) => panel(title, 
 
 export function activityPage(data) {
   const rows = data.activity.map(item => row(`<p><strong>${escape(descriptions[item.action] || item.action)}</strong></p>
-    <p>${escape(item.actor_name)} · Record #${escape(item.subject)}</p><small>${escape(item.created_at)} UTC</small>`)).join('');
+    <p>${escape(item.actor_name)}, record #${escape(item.subject)}</p><small>${escape(item.created_at)} UTC</small>`)).join('');
   return `<div data-activity-page tabindex="-1">${rows || empty('No operations activity yet.')}
     <div class="actions"><button class="btn btn-secondary" data-action="activity-latest">Latest activity</button>
     ${data.hasMore ? `<button class="btn btn-secondary" data-action="activity-older" data-before="${data.nextBefore}">Older activity</button>` : ''}</div></div>`;

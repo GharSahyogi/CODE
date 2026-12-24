@@ -20,7 +20,7 @@ export function timeOffPanel(items=[],admin=false) {
 
 export function timeOffPreview(data,body) {
   const list = (title,items) => items.length ? `<h3>${title}</h3><ul class="time-off-impact">${items.map(item=>
-    `<li><strong>${escape(item.category)} · Request #${item.request_id}</strong><br>${escape(range(item))}</li>`).join('')}</ul>` : '';
+    `<li><strong>${escape(item.category)}, request #${item.request_id}</strong><br>${escape(range(item))}</li>`).join('')}</ul>` : '';
   return `<h3>Review time off</h3><p>${escape(body.start.replace('T',' '))} – ${escape(body.end.replace('T',' '))} IST</p>
     ${data.confirmed.length ? '<p class="time-off-warning">Confirmed visits need attention. The family and admin will be notified. Arrange another time or cancel the affected visit.</p>' : ''}
     ${list('Confirmed visits needing attention',data.confirmed)}

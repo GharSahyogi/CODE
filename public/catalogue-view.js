@@ -8,6 +8,19 @@ const serviceIcons = {
   'elderly-care': 'heart-handshake'
 };
 
+// Illustrative images, cut square from the full pictures in /care. The value is the size in pixels and the description.
+const servicePhotos = {
+  babysitting: [480, 'Reading a picture book with a child at home'],
+  nanny: [430, 'Illustrative portrait of a smiling nanny'],
+  cooking: [480, 'Preparing fresh vegetables in a home kitchen'],
+  'elderly-care': [480, 'Sharing tea and conversation with an older adult']
+};
+
+export function servicePhoto(id, {described = true, eager = false} = {}) {
+  const [size, alt] = servicePhotos[id];
+  return `<span class="bowl-photo"><img src="/care/bowl-${id}.webp" width="${size}" height="${size}" alt="${described ? alt : ''}"${eager ? ' fetchpriority="high"' : ' loading="lazy"'}></span>`;
+}
+
 export const serviceUrl = id => '/services/' + id;
 export const serviceIcon = id => `<img src="/icons/${serviceIcons[id]}.svg" width="24" height="24" alt="">`;
 
@@ -17,44 +30,44 @@ export function findServices(query) {
     `${service.name} ${service.summary} ${service.keywords}`.toLocaleLowerCase('en-IN').includes(term));
 }
 
-export function serviceDirectory(heading = 'h2') {
-  const serviceHeading = heading === 'h1' ? 'h2' : 'h3';
-  const isStandalone = heading === 'h1';
-  const cards = `<div class="catalogue-grid" data-service-grid>
+// One row for each service: a menu to read down, with the limits next to what is included.
+// Pass attributes to make the list filterable; the homepage shows it as it is.
+export function serviceRows(heading, attributes = '') {
+  return `<div class="catalogue-grid"${attributes}>
     ${services.map(service => `<article class="catalogue-card" data-service="${service.id}">
+      ${servicePhoto(service.id)}
       <div class="catalogue-card-head">
-        <span class="offer-icon" data-service-icon="${service.id}">${serviceIcon(service.id)}</span>
-        <${serviceHeading}><a href="${serviceUrl(service.id)}">${escape(service.name)}</a></${serviceHeading}>
+        <${heading}><a href="${serviceUrl(service.id)}">${escape(service.name)}</a></${heading}>
         <p>${escape(service.summary)}</p>
       </div>
-      <div class="scope-mini">
-        <div><strong>Choose this for</strong><p>${escape(service.chooseFor)}</p></div>
-        <div><strong>What’s included</strong><p>${escape(service.includes[0])}</p></div>
-        <div><strong>Not included</strong><p>${escape(service.excludes[0])}</p></div>
-      </div>
-      <a class="btn btn-secondary" href="${serviceUrl(service.id)}">About ${escape(service.name.toLowerCase())}</a>
+      <dl class="scope-mini">
+        <div><dt>Choose this for</dt><dd>${escape(service.chooseFor)}</dd></div>
+        <div><dt>Can include</dt><dd>${escape(service.includes[0])}</dd></div>
+        <div><dt>Not included</dt><dd>${escape(service.excludes[0])}</dd></div>
+      </dl>
     </article>`).join('')}
-  </div>
-  <p class="empty-state" role="status" data-no-services hidden>No services match your search.</p>`;
+  </div>`;
+}
 
-  if (!isStandalone) {
-    return `<section class="service-directory-band" id="services"><div class="shell">${cards}</div></section>`;
-  }
+export function serviceDirectory(heading = 'h2') {
+  const list = `${serviceRows(heading === 'h1' ? 'h2' : 'h3', ' data-service-grid')}
+  <p class="empty-state" role="status" data-no-services hidden>No services match your search. Try cooking, childcare or elder care.</p>`;
+  if (heading !== 'h1') return `<section class="service-directory-band" id="services"><div class="shell">${list}</div></section>`;
 
-  return `<section class="subpage-hero">
+  return `<section class="subpage-hero is-haldi">
     <div class="shell">
       <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">Services</span></nav>
       <h1>Our services</h1>
       <p class="service-lead">Compare childcare, home cooking and non-medical elder care.</p>
       <form action="/services" class="catalogue-search-bar" role="search" aria-label="Service catalogue" data-catalogue-search>
-        <img src="/icons/search.svg" width="18" height="18" alt="">
-        <input type="search" name="q" aria-label="Filter services" placeholder="Filter services (e.g. cooking, nanny)">
+        <img src="/icons/search.svg" width="20" height="20" alt="">
+        <input type="search" name="q" aria-label="Filter services" placeholder="Try cooking or nanny">
         <button class="btn btn-primary" type="submit">Filter</button>
       </form>
     </div>
   </section>
   <section class="service-directory-band" id="services">
-    <div class="shell">${cards}</div>
+    <div class="shell">${list}</div>
   </section>`;
 }
 
@@ -82,38 +95,42 @@ const careGuidelines = {
 };
 
 export function servicePage(service) {
-  return `<section class="subpage-hero care-detail-hero">
+  const name = escape(service.name.toLowerCase());
+  return `<section class="subpage-hero is-haldi care-detail-hero">
     <div class="shell">
-      <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/services">Services</a><span aria-hidden="true">/</span><span aria-current="page">${escape(service.name)}</span></nav>
-      <div class="service-hero-head"><span class="offer-icon" data-service-icon="${service.id}">${serviceIcon(service.id)}</span><h1>${escape(service.name)}</h1></div>
-      <p class="service-lead">${escape(service.description)}</p>
-      ${service.compare ? `<p class="service-compare">${escape(service.compare.text)} <a href="${serviceUrl(service.compare.id)}">See ${escape(services.find(item => item.id === service.compare.id).name.toLowerCase())}</a></p>` : ''}
-      <nav class="hero-badges" aria-label="On this page">
-        <a class="hero-badge-chip" href="#care-scope">Service scope</a>
-        <a class="hero-badge-chip" href="#care-guidelines">Care guidelines</a>
-        <a class="hero-badge-chip" href="#care-trust">How introductions work</a>
-        <a class="hero-badge-chip" href="#care-request">Request care</a>
-      </nav>
+      <div>
+        <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/services">Services</a><span aria-hidden="true">/</span><span aria-current="page">${escape(service.name)}</span></nav>
+        <h1>${escape(service.name)}</h1>
+        <p class="service-lead">${escape(service.description)}</p>
+        ${service.compare ? `<p class="service-compare">${escape(service.compare.text)} <a href="${serviceUrl(service.compare.id)}">See ${escape(services.find(item => item.id === service.compare.id).name.toLowerCase())}</a></p>` : ''}
+        <button class="btn btn-primary hero-request" type="button" data-action="family" data-category="${escape(service.name)}">Request ${name}</button>
+      </div>
+      ${servicePhoto(service.id, {eager:true})}
     </div>
   </section>
   <div class="shell service-detail-body service-detail-grid">
     <div class="care-detail-content">
+      <nav class="page-links" aria-label="On this page">
+        <a href="#care-scope">What’s covered</a>
+        <a href="#care-guidelines">What to agree first</a>
+        <a href="#care-trust">What to expect from us</a>
+      </nav>
       <section id="care-scope" aria-labelledby="care-scope-title">
-        <h2 id="care-scope-title">Service scope</h2>
+        <h2 id="care-scope-title">What’s covered</h2>
         <div class="care-scope-grid">
-          <article class="scope-card is-included"><h3>What support can include</h3><ul>${service.includes.map(duty => `<li>${escape(duty)}</li>`).join('')}</ul></article>
+          <article class="scope-card is-included"><h3>Can include</h3><ul>${service.includes.map(duty => `<li>${escape(duty)}</li>`).join('')}</ul></article>
           <article class="scope-card is-excluded"><h3>Outside this service</h3><ul>${service.excludes.map(duty => `<li>${escape(duty)}</li>`).join('')}</ul></article>
         </div>
       </section>
       <section id="care-guidelines" aria-labelledby="care-guidelines-title">
-        <h2 id="care-guidelines-title">${escape(service.name)} guidelines</h2>
+        <h2 id="care-guidelines-title">What to agree first</h2>
         <p class="muted">${escape(service.prepare)}</p>
         <div class="care-guideline-list">
           ${careGuidelines[service.id].map(([title,copy]) => `<details><summary>${title}</summary><p>${copy}</p></details>`).join('')}
         </div>
       </section>
       <section id="care-trust" class="care-trust-panel" aria-labelledby="care-trust-title">
-        <h2 id="care-trust-title">What you can expect from us</h2>
+        <h2 id="care-trust-title">What to expect from us</h2>
         <dl>
           <div><dt>Team review</dt><dd>Before an introduction, our team sees the professional’s original photo ID, confirms their address, contacts two references and sees a police verification document. Checks can’t guarantee how someone will behave, so meet in person before work begins.</dd></div>
           <div><dt>Your choice to connect</dt><dd>Our team reviews your needs and checks availability. An introduction moves forward after both sides agree.</dd></div>
@@ -123,11 +140,11 @@ export function servicePage(service) {
         <nav aria-label="More about GharSahyogi"><a href="/how-it-works">How it works</a><a href="/privacy">Privacy</a><a href="/terms">Service terms</a><a href="/help">Help</a></nav>
       </section>
     </div>
-    <aside id="care-request" class="service-next care-request-card">
-      <h2>Request an introduction</h2>
+    <aside id="care-request" class="service-next care-request-card" aria-labelledby="care-request-title">
+      <h2 id="care-request-title">Request an introduction</h2>
       <p>Tell us where and when you need help and which duties matter to you.</p>
       <button class="btn btn-secondary request-area" type="button" data-request-area>Choose your request area</button>
-      <button class="btn btn-primary" type="button" data-action="family" data-category="${escape(service.name)}">Request ${escape(service.name.toLowerCase())}</button>
+      <button class="btn btn-haldi" type="button" data-action="family" data-category="${escape(service.name)}">Request ${name}</button>
       <small>No payment is collected when you request an introduction.</small>
     </aside>
   </div>`;

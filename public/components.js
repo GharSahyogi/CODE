@@ -22,6 +22,11 @@ export const empty = message => `<p class="muted">${escape(message)}</p>`;
 export const field = (label, name, value = '', type = 'text', extra = '') =>
   `<label>${label}<input name="${name}" type="${type}" value="${escape(value)}" ${extra}></label>`;
 
+// Labelled facts about a request or profile. Empty values are left out. Values must already be escaped.
+// Mark free text as 'long' to give it the full width.
+export const facts = pairs => `<dl class="facts">${pairs.filter(([, value]) => value).map(([label, value, size]) =>
+  `<div${size ? ` class="is-${size}"` : ''}><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>`;
+
 export function category(value, categories) {
   return `<label>Service<select name="category" required>
     <option value="">Choose a service</option>
@@ -59,15 +64,13 @@ export function rate(amount, unit) {
   return money(amount) + (rateUnits.includes(unit) ? ' per ' + unit : ' (period unspecified)');
 }
 
-export function scheduleText(request) {
-  const minutes = request.duration_minutes;
-  if (!minutes) return escape(request.schedule);
-  const duration = [minutes >= 60 && Math.floor(minutes / 60) + ' hr', minutes % 60 && minutes % 60 + ' min'];
-  return escape(request.schedule) + ' · ' + duration.filter(Boolean).join(' ') + ' per visit';
+export function visitLength(minutes) {
+  return [minutes >= 60 && Math.floor(minutes / 60) + ' hr', minutes % 60 && minutes % 60 + ' min'].filter(Boolean).join(' ');
 }
 
 export const area = item => escape(areaText(item));
-export const availability = item => escape(availabilityText(item));
+// "Mon, Tue · evening" reads as "Mon, Tue (evening)" on screen.
+export const availability = item => escape(availabilityText(item)).replace(/ · (.*)$/, ' ($1)');
 
 const checkDate = new Intl.DateTimeFormat('en-IN', {day:'numeric', month:'short', year:'numeric', timeZone:'Asia/Kolkata'});
 export const dateText = time => checkDate.format(time);
@@ -99,11 +102,13 @@ export function areaFields({city = '', locality = ''} = {}, {multiple = false, r
 
 export function availabilityFields({days = [], periods = []} = {}, legend = 'When is help needed?',
   hint = 'Introductions need an overlap with the professional’s availability.') {
-  const boxes = (name, choices, chosen) => choices.map(([value, label]) =>
-    `<label class="check"><input type="checkbox" name="${name}" value="${value}" data-multi ${chosen.includes(value) ? 'checked' : ''}> ${escape(label)}</label>`).join('');
+  const boxes = (name, choices, chosen) => choices.map(([value, label]) => {
+    const [title, hours] = label.split(' (');
+    return `<label class="pick"><input type="checkbox" name="${name}" value="${value}" data-multi ${chosen.includes(value) ? 'checked' : ''}><span>${escape(title)}${hours ? `<small>${escape(hours.slice(0, -1))}</small>` : ''}</span></label>`;
+  }).join('');
   return `<fieldset class="availability-fields"><legend>${legend}</legend>
-    <div class="check-group" role="group" aria-label="Days">${boxes('days', weekdays, days)}</div>
-    <div class="check-group" role="group" aria-label="Times of day">${boxes('periods', dayParts, periods)}</div>
+    <div class="day-picks" role="group" aria-label="Days">${boxes('days', weekdays, days)}</div>
+    <div class="time-picks" role="group" aria-label="Times of day">${boxes('periods', dayParts, periods)}</div>
     <small>Choose at least one day and one time of day. ${hint}</small>
   </fieldset>`;
 }

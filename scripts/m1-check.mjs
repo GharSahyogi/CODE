@@ -91,7 +91,7 @@ try {
         professionalView({enquiries:[]},categories)
       ].join('');
       await page.evaluate(html => {
-        document.querySelector('main').innerHTML = '<section class="workspace"><h1>Shared controls</h1>' + html + '</section>';
+        document.querySelector('main').innerHTML = '<section class="workspace"><header class="work-head"><div class="shell"><h1>Shared controls</h1></div></header><div class="shell work-body">' + html + '</div></section>';
       },gallery);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       assert.equal(await page.locator('main input[type=checkbox]:required').count(),2);
