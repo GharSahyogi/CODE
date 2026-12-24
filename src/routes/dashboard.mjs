@@ -1,4 +1,6 @@
 import {supportList} from '../support.mjs';
+import { policiesToAccept } from '../business/policies.mjs';
+import { familyAgreements, professionalAgreements } from '../business/agreements.mjs';
 import {replacementList} from '../replacements.mjs';
 import { timeOffList } from '../time-off.mjs';
 import { checkRecords, publicChecks } from '../checks.mjs';
@@ -9,7 +11,8 @@ import { fail } from '../http.mjs';
 import { adminCounts } from './operations.mjs';
 import { decoded, withAreas } from '../areas.mjs';
 
-export function dashboardRoutes({ db, get, all, founding }) {
+const payTo = settings => { const { upi_id, instructions } = settings.read('payments'); return { upi_id, instructions }; };
+export function dashboardRoutes({ db, get, all, founding, settings }) {
   // Families see completed checks once the professional has agreed to the introduction.
   function withChecks(items) {
     const shared = items.filter(item => ['accepted','family_accepted','connected'].includes(item.status));
@@ -35,18 +38,19 @@ export function dashboardRoutes({ db, get, all, founding }) {
     'GET /api/dashboard': async ({ user }) => {
       if (!user) fail(401, 'Sign in to view your dashboard.');
       const visits = schedule(all,user);
-      const requirements = `SELECT r.*, u.name AS family_name, asked.name AS requested_name FROM requirements r JOIN users u ON u.id=r.family_id
+      const requirements = `SELECT r.*, u.name AS family_name, asked.name AS requested_name, (SELECT p.name FROM plans p WHERE p.id=r.plan_id) AS plan_name FROM requirements r JOIN users u ON u.id=r.family_id
         LEFT JOIN users asked ON asked.id=r.requested_professional_id`;
       const enquiries = `SELECT e.*,r.category,r.city,r.locality,r.avail_days,r.avail_periods,r.schedule,r.budget,r.budget_unit,r.duration_minutes,u.name AS professional_name,
         coalesce(r.requested_professional_id=e.professional_id,0) AS asked_for
         FROM enquiries e JOIN requirements r ON r.id=e.requirement_id JOIN users u ON u.id=e.professional_id`;
+      const policies = policiesToAccept(all, user.id);
       if (user.role === 'family') return {
-        support:supportList({all},user), replacements:replacementList(all,user), visits,
+        policies, agreements:familyAgreements(all, user.id), payTo:payTo(settings), support:supportList({all},user), replacements:replacementList(all,user), visits,
         requirements: decorate(all(requirements + ' WHERE r.family_id=? ORDER BY r.id DESC', user.id)),
         enquiries: withChecks(all(enquiries + ' WHERE r.family_id=? ORDER BY e.id DESC', user.id))
       };
       if (user.role === 'professional') return {
-        support:supportList({all},user), replacements:replacementList(all,user), visits, timeOff:timeOffList(all,user),
+        policies, agreements:professionalAgreements(all, user.id), support:supportList({all},user), replacements:replacementList(all,user), visits, timeOff:timeOffList(all,user),
         profile: ownProfile(user.id),
         enquiries: all(enquiries + " WHERE e.professional_id=? AND e.status NOT IN ('cancelled') ORDER BY e.id DESC", user.id)
       };

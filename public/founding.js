@@ -1,11 +1,12 @@
 import { createApiClient } from './api-client.js';
-import { escape, facts } from './components.js';
+import { escape, facts, policyConsent } from './components.js';
 
 const api = createApiClient();
 const main = document.querySelector('#campaign');
 const invitation = new URLSearchParams(location.hash.slice(1)).get('invite');
 const titles = ['Welcome', 'Register', 'Benefits', 'What happens next'];
 let invitationBenefits = [];
+let policies = [];
 
 function benefitsScreen() {
   const items = member?.benefits || invitationBenefits;
@@ -91,7 +92,7 @@ function authPanel() {
       ${isRegister ? '<label>Your full name<input name="name" type="text" required maxlength="80" autocomplete="name" placeholder="Example: Ananya Sharma"></label>' : ''}
       <label>Email address<input name="email" type="email" required maxlength="254" autocomplete="email" placeholder="name@example.com"></label>
       <label>Password<input name="password" type="password" required minlength="12" maxlength="128" autocomplete="${isRegister ? 'new-password' : 'current-password'}">${isRegister ? '<small>Use at least 12 characters.</small>' : ''}</label>
-      ${isRegister ? claimFields : ''}
+      ${isRegister ? claimFields + policyConsent(policies) : ''}
       <p class="error" id="auth-error" role="alert" hidden></p>
       <button class="btn btn-primary" type="submit">${isRegister ? 'Register and claim my card' : 'Sign in'}</button>
     </form>
@@ -195,7 +196,7 @@ async function initialize() {
       invited = result.invited;
       invitationBenefits = result.benefits;
     }
-    ({ user: account } = await api('session'));
+    ({ user: account, policies = [] } = await api('session'));
     if (account?.role === 'family') member = await api('founding/membership', {});
     ready = true;
     render();

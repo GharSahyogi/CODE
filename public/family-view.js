@@ -2,6 +2,7 @@ import { servicePhoto, serviceUrl } from './catalogue-view.js';
 import { services } from './services.js';
 import { escape, facts, rate, rateFields, visitLength, usualWeek, badge, category, field, form, action, area, availability, areaFields, availabilityFields, checksDone } from './components.js';
 import { servesText } from './areas.js';
+import { planChoice, siteData } from './site-data.js';
 import { preferredArea } from './location.js';
 
 function progress(status) {
@@ -53,7 +54,7 @@ function requestCard(request, introductions) {
       const name = ['family_accepted','connected'].includes(item.status) ? escape(item.professional_name) : '';
       return `<div class="introduced">${name ? `<p><strong>${name}</strong></p>${checksDone(item.checks)}` : `<p>Introduction ${badge(item.status)}</p>`}</div>`;
     }).join('')}
-    ${facts([['You asked for', escape(request.requested_name)], ['Area', area(request)], ['Hours', escape(request.schedule)], ['Each visit', visitLength(request.duration_minutes)],
+    ${facts([['You asked for', escape(request.requested_name)], ['Plan', escape(request.plan_name)], ['Area', area(request)], ['Hours', escape(request.schedule)], ['Each visit', visitLength(request.duration_minutes)],
       ['Requested times', availability(request)], ['Budget', rate(request.budget, request.budget_unit)], ['Details', escape(request.details), 'long']])}
     <div class="family-service-actions">
       ${['connected','cancelled','declined'].includes(request.status) ? `<button class="btn btn-secondary" data-action="request-service" data-category="${escape(request.category)}" data-city="${escape(request.city || '')}" data-locality="${escape(request.locality)}">Request again</button>` : ''}
@@ -138,10 +139,11 @@ export function familyOverview(data) {
 export const requestNote = '<p class="pilot-note">Our team reviews your request before arranging an introduction. No payment is collected.</p>';
 
 // person: the directory profile the family is asking for, if any.
-export function requestView(service, categories, place = preferredArea(), times = {}, person = null) {
+export function requestView(service, categories, place = preferredArea(), times = {}, person = null, plan = '') {
   const presets = ['Weekdays 9am–1pm','Weekdays 4–8pm','Full-day routine','Weekend hours'];
   const fields = (person ? `<input type="hidden" name="professional" value="${person.id}">` : '') +
     category(service, categories) +
+    planChoice(siteData(), plan) +
     areaFields(place) +
     availabilityFields(times) +
     field('Exact hours and frequency','schedule','','text','required maxlength="180" placeholder="Example: Weekdays, 3–7 pm"') +

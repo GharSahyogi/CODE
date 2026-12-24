@@ -1,15 +1,92 @@
 // Administrator screens for running the business. Each section loads its own data when it is opened,
 // and reloads in place after a change (loadQueue in app.js).
+import { cities, cityName } from './areas.js';
+import { businessLabels } from './business-labels.js';
 import { escape, facts, field, form, panel, empty, row } from './components.js';
+import { fillPolicy, policyHtml, policyKinds } from './policy-text.js';
+import { planPrice, planTerms } from './site-data.js';
+import { services } from './services.js';
 
 const dateTime = new Intl.DateTimeFormat('en-IN', {timeZone:'Asia/Kolkata', dateStyle:'medium', timeStyle:'short'});
-const at = time => time ? dateTime.format(time) : '';
-const hidden = values => Object.entries(values).map(([name, value]) => `<input type="hidden" name="${name}" value="${escape(value)}">`).join('');
+export const at = time => time ? dateTime.format(time) : '';
+export const hidden = values => Object.entries(values).map(([name, value]) => `<input type="hidden" name="${name}" value="${escape(value)}">`).join('');
+export const area = (label, name, value, extra = '') => `<label>${label}<textarea name="${name}" ${extra}>${escape(value)}</textarea></label>`;
+export const choice = (label, name, options, chosen = '', extra = '') => `<label>${label}<select name="${name}" ${extra}>${options.map(([value, text]) =>
+  `<option value="${escape(value)}" ${String(value) === String(chosen) ? 'selected' : ''}>${escape(text)}</option>`).join('')}</select></label>`;
+const serviceOptions = services.map(service => [service.name, service.name]);
 
 // A single button that posts fixed values, with an optional question first.
 export function quickForm(path, values, label, message, {variant = 'secondary', confirm = ''} = {}) {
   return `<form class="quick-form" data-api="${path}" data-message="${escape(message)}" ${confirm ? `data-confirm="${escape(confirm)}"` : ''}>${hidden(values)}
     <p class="error" role="alert" hidden></p><button class="btn btn-${variant}" type="submit">${label}</button></form>`;
+}
+
+function details({business, payments}) {
+  const input = (name, extra = 'maxlength="120"', type = 'text') => field(businessLabels[name], name, business[name], type, extra);
+  return panel('Business details', `<p class="muted">Shown at the bottom of every page, and used in your policies. Anything left empty stays off the site.</p>
+    ${form('admin/settings/save', hidden({key:'business'}) + input('legal_name') + area(businessLabels.address, 'address', business.address, 'maxlength="300" rows="3"') +
+      `<div class="rate-fields">${input('phone', 'maxlength="40"', 'tel')}${input('email', 'maxlength="254"', 'email')}</div>` + input('support_hours', 'maxlength="120" placeholder="Example: Monday to Saturday, 9 am to 7 pm"') +
+      `<fieldset><legend>Complaints</legend><p class="muted">India’s consumer rules ask online businesses to name someone who handles complaints.</p>${input('complaints_name', 'maxlength="80"')}
+        <div class="rate-fields">${input('complaints_phone', 'maxlength="40"', 'tel')}${input('complaints_email', 'maxlength="254"', 'email')}</div></fieldset>
+      <fieldset><legend>Registration</legend><div class="rate-fields">${input('registration', 'maxlength="60"')}${input('tax_number', 'maxlength="30"')}</div></fieldset>`,
+      'Save business details', 'Business details saved.')}`) +
+    panel('How families pay you', `<p class="muted">Shown on an agreement once a family accepts it.</p>${form('admin/settings/save', hidden({key:'payments'}) +
+      field('UPI ID (optional)', 'upi_id', payments.upi_id, 'text', 'maxlength="100" autocomplete="off" placeholder="name@bank"') +
+      area('Instructions (optional)', 'instructions', payments.instructions, 'maxlength="500" rows="3" placeholder="Example: Pay by the 5th of each month. Add your name as the note."'), 'Save payment details', 'Payment details saved.')}`);
+}
+
+function policies({policies:list, business}) {
+  return `<p class="pilot-note">These drafts describe how the site works today. They are a starting point, not legal advice: ask a lawyer to review them before you publish, including for India’s data protection and consumer rules.</p>` +
+    list.map(item => {
+      const {title} = policyKinds[item.kind];
+      const [live] = item.versions;
+      return panel(title, `<p><span class="status" data-status="${live ? 'active' : 'pending'}">${live ? `Published ${at(live.published_at)}` : 'Not published'}</span></p>
+        <details><summary>${item.saved ? 'Edit the draft' : live ? 'Write a new version' : 'Open the starting draft'}</summary>
+          ${form('admin/policies/save', hidden({kind:item.kind, revision:item.revision}) + area('Text', 'body', item.body, 'required maxlength="12000" rows="18"') +
+            '<small>Start a heading with ## and a list item with a dash. Leave an empty line between paragraphs.</small>', 'Save draft', 'Draft saved.')}</details>
+        ${item.gaps.length ? `<div class="pilot-note"><p><strong>Before you can publish</strong></p><ul>${item.gaps.map(gap => `<li>${escape(gap.startsWith('{') ? `Add “${gap.slice(1, -1)}” in Business details` : gap.slice(1, -1))}</li>`).join('')}</ul></div>` : ''}
+        ${item.saved && !item.gaps.length ? `<details><summary>Read it as it will appear</summary><div class="editorial-prose policy-preview">${policyHtml(fillPolicy(item.body, business))}</div></details>
+          ${form('admin/policies/publish', hidden({kind:item.kind, revision:item.revision}) + '<label class="check"><input type="checkbox" name="approved" required> I have read this and approve it for the public site.</label>', 'Publish', title + ' published.')}` : ''}
+        ${item.versions.length ? `<details><summary>Published versions</summary><ul class="plain-list">${item.versions.map(version =>
+          `<li>${at(version.published_at)}, by ${escape(version.published_by)}. Accepted by ${version.accepted}.</li>`).join('')}</ul></details>` : ''}`);
+    }).join('');
+}
+
+function openAreas({areas, waiting}) {
+  const place = item => `${item.locality ? escape(item.locality) + ', ' : 'All of '}${escape(cityName(item.city) || 'an unlisted city')}`;
+  return panel('Open areas', `<p class="muted">${areas.length ? 'Families elsewhere are offered the waiting list.' : 'No areas are listed, so families anywhere can send a request. Once you add one, requests are limited to the areas you list.'}</p>
+    ${areas.map(item => row(`<div class="entry-header"><p><strong>${place(item)}</strong> for ${escape(item.category ? item.category.toLowerCase() : 'every service')}</p>
+      ${quickForm('admin/areas/close', {id:item.id}, 'Close', 'Area closed.', {confirm:'Close this area? Current requests and visits carry on.'})}</div>`)).join('')}`) +
+    panel('Open an area', form('admin/areas/open', choice('Service', 'category', [['', 'Every service'], ...serviceOptions]) +
+      choice('City', 'city', [['', 'Choose a city'], ...cities.map(city => [city.id, city.name])], '', 'required') +
+      field('Localities or PIN codes', 'localities', '', 'text', 'maxlength="1100" placeholder="Example: Baner, Aundh, 411045"') +
+      '<small>Separate them with commas. Leave empty to open the whole city. Families waiting there are told at once.</small>', 'Open area', 'Area opened.')) +
+    panel('Waiting list', waiting.length ? waiting.map(item => row(`<div class="entry-header"><p><strong>${escape(item.category)}</strong> in ${escape(item.locality)}${item.city ? ', ' + escape(cityName(item.city)) : ''}</p>
+      <p>${item.families} ${item.families === 1 ? 'family' : 'families'}</p></div>`)).join('') : empty('Nobody is waiting. When you limit your areas, demand from elsewhere appears here.'));
+}
+
+export function termsFields(plan = {}) {
+  return `<div class="rate-fields">${field('Price (₹)', 'price', plan.price_paise ? plan.price_paise / 100 : '', 'text', 'required inputmode="decimal" maxlength="12"')}
+      ${choice('For each', 'period', [['month', 'Month'], ['week', 'Week'], ['visit', 'Visit']], plan.period ?? 'month')}</div>
+    <div class="rate-fields">${field('Visits in that time (optional)', 'visits', plan.visits ?? '', 'number', 'min="1" max="60"')}
+      ${field('Minutes per visit (optional)', 'visit_minutes', plan.visit_minutes ?? '', 'number', 'min="1" max="1440"')}
+      ${field('Days of notice to stop (optional)', 'notice_days', plan.notice_days ?? '', 'number', 'min="1" max="90"')}</div>
+    ${area('What’s included, one per line (optional)', 'includes', plan.includes ?? '', 'maxlength="1200" rows="4"')}`;
+}
+
+function plans({plans:list}) {
+  const editor = (plan = {}) => form('admin/plans/save', hidden({id:plan.id ?? '', revision:plan.revision ?? 0}) + choice('Service', 'category', [['', 'Choose a service'], ...serviceOptions], plan.category, 'required') +
+    field('Name', 'name', plan.name, 'text', 'required maxlength="80" placeholder="Example: Weekday dinners"') + field('One-line summary (optional)', 'summary', plan.summary, 'text', 'maxlength="200"') + termsFields(plan),
+    plan.id ? 'Save changes' : 'Save as draft', 'Plan saved.');
+  const labels = {draft:['pending', 'Draft'], published:['active', 'On the site'], retired:['used', 'Retired']};
+  return panel('Plans and prices', `<p class="muted">Families see a plan only when you publish it. Changing a plan never changes an agreement that already exists.</p>
+    ${list.map(plan => row(`<div class="entry-header"><h3>${escape(plan.name)} <small>${escape(plan.category)}</small></h3><span class="status" data-status="${labels[plan.status][0]}">${labels[plan.status][1]}</span></div>
+      <p><strong>${planPrice(plan)}</strong>${planTerms(plan) ? `. ${escape(planTerms(plan))}.` : ''}</p>${plan.agreements ? `<p class="muted">${plan.agreements} active ${plan.agreements === 1 ? 'agreement' : 'agreements'}.</p>` : ''}
+      <details><summary>Edit</summary>${editor(plan)}</details>
+      <div class="actions">${plan.status === 'published' ? quickForm('admin/plans/status', {id:plan.id, status:'draft'}, 'Take off the site', 'Plan hidden.')
+        : quickForm('admin/plans/status', {id:plan.id, status:'published', revision:plan.revision}, 'Publish', 'Plan published.', {variant:'primary', confirm:`Publish “${plan.name}” at ${planPrice(plan)}? Families will see it on the ${plan.category} page.`})}
+        ${plan.status === 'draft' ? quickForm('admin/plans/status', {id:plan.id, status:'retired'}, 'Retire', 'Plan retired.') : ''}</div>`)).join('')}`) +
+    panel('Add a plan', editor());
 }
 
 function team({members, invitations}) {
@@ -25,6 +102,11 @@ function team({members, invitations}) {
       ${quickForm('admin/team/revoke', {id:item.id}, 'Cancel invitation', 'Invitation cancelled.')}`)).join('')}`);
 }
 
-export const businessSections = {
+// Agreements register themselves in business-sections.js, which also sets the order in the sidebar.
+export const settingsSections = {
+  'Plans and prices': {path:'admin/plans', render:plans},
+  'Open areas': {path:'admin/areas', render:openAreas},
+  Policies: {path:'admin/policies', render:policies},
+  'Business details': {path:'admin/settings', render:details},
   Team: {path:'admin/team', render:team}
 };

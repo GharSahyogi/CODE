@@ -1,4 +1,4 @@
-import { businessSections } from './business-view.js';
+import { businessSections } from './business-sections.js';
 import {supportPanel} from './support.js';
 import { timeOffPanel } from './time-off.js';
 import { checks, checkState, checksLeft } from './checks.js';
@@ -137,6 +137,11 @@ const descriptions = {
   visit_reschedule_requested:'Family requested a new visit time', replacement_requested:'Replacement requested', replacement_proposed:'Replacement proposed', replacement_accept:'Replacement accepted by professional', replacement_decline:'Replacement declined', replacement_confirmed:'Visit transferred to replacement', replacement_withdrawn:'Replacement withdrawn', visit_started:'Visit start recorded', visit_attendance_confirmed:'Family confirmed visit attendance', support_created:'Support request opened', support_replied:'Support reply added', support_resolved:'Support request resolved', visit_offered:'Visit time offered', visit_confirmed:'Visit confirmed', visit_moved:'Visit rescheduled',
   visit_cancelled:'Visit cancelled', visit_completed:'Visit marked complete', visit_withdrawn:'Visit offer closed',
   ...Object.fromEntries(checks.flatMap(check => [[`check_${check.id}_passed`, check.name + ' check recorded'], [`check_${check.id}_problem`, check.name + ' problem reported']])),
+  agreement_offered:'Agreement offered', agreement_withdrawn:'Agreement withdrawn', agreement_accepted:'Agreement accepted by family', agreement_declined:'Agreement declined by family', agreement_ended:'Agreement ended',
+  payment_recorded:'Payment recorded', refund_recorded:'Refund recorded', payment_cancelled:'Payment entry cancelled', settings_payments:'Payment details saved',
+  settings_business:'Business details saved', settings_booking:'Booking rules saved', settings_retention:'Retention periods saved',
+  policy_draft_saved:'Policy draft saved', policy_published:'Policy published', policy_accepted:'Policy accepted', area_opened:'Area opened', area_closed:'Area closed',
+  plan_saved:'Plan saved', plan_published:'Plan published', plan_draft:'Plan hidden', plan_retired:'Plan retired',
   team_invited:'Administrator invited', team_invitation_revoked:'Administrator invitation cancelled', team_joined:'Administrator joined',
   team_removed:'Administrator removed', team_sign_in_code_off:'Sign-in code turned off for a colleague',
   sign_in_code_on:'Sign-in code turned on', sign_in_code_off:'Sign-in code turned off', recovery_code_used:'Signed in with a recovery code',
@@ -198,7 +203,7 @@ const renderers = {
   Requests: item => row(
     `<div class="entry-header"><h3>${escape(item.category)}</h3>${badge(item.status)}</div>
     ${facts([['Family', `${escape(item.family_name)}, ${escape(item.family_email).replace('@', '<wbr>@')}`], ...requestFacts(item),
-      ['Budget', rate(item.budget, item.budget_unit)], ['Asked for', escape(item.requested_name)], ['Details', escape(item.details), 'long']])}
+      ['Budget', rate(item.budget, item.budget_unit)], ['Asked for', escape(item.requested_name)], ['Interested in', escape(item.plan_name)], ['Details', escape(item.details), 'long']])}
     ${item.matching ? `<div data-matches="${item.id}">${matching(item)}</div>` : ''}`),
   Professionals: p => row(
     `<div class="entry-header"><h3 tabindex="-1" data-professional="${p.user_id}">${escape(p.name)}</h3>${badge(p.approved ? 'Approved' : checksLeft(p.checks).length ? 'Checks needed' : 'Ready to approve')}</div>

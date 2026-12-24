@@ -2,6 +2,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { fail, limitAuth, limitInvitations, setCookie } from '../http.mjs';
 import { passwordHash, startSession } from '../auth.mjs';
 import { field, validEmail } from '../validation.mjs';
+import { acceptPolicies } from '../business/policies.mjs';
 
 export function authRoutes(deps) {
   const { get, run, founding, codes } = deps;
@@ -25,6 +26,7 @@ export function authRoutes(deps) {
         }
         account = get('SELECT * FROM users WHERE email=?', email);
         if (foundingRegistration) enrollment = founding.claim(body, account);
+        acceptPolicies(deps, account.id, body.policies, Date.now());
         return account;
       };
     } else {

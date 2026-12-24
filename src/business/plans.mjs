@@ -1,0 +1,67 @@
+// Plans the founder writes and publishes. Families see only published ones. An agreement copies the plan's terms,
+// so changing a plan never changes what an existing family agreed to.
+import { requireRole } from '../auth.mjs';
+import { fail } from '../http.mjs';
+import { category, field, integer } from '../validation.mjs';
+import { paise } from '../money.mjs';
+
+export const periods = ['visit', 'week', 'month'];
+const optional = (body, name, max, label) => {
+  if (body[name] === '' || body[name] == null) return null;
+  if (!/^\d{1,4}$/.test(String(body[name])) || Number(body[name]) < 1 || Number(body[name]) > max) fail(400, `${label}: enter a number from 1 to ${max}, or leave it empty.`);
+  return Number(body[name]);
+};
+// Shared by plans and agreements.
+export function readTerms(body) {
+  if (!periods.includes(body.period)) fail(400, 'Choose whether the price is per visit, week or month.');
+  const price = paise(body, 'price');
+  if (price < 100) fail(400, 'Enter a price of at least ₹1.');
+  const includes = field(body, 'includes', 1200, true).split('\n').map(line => line.trim().replace(/^-\s*/, '')).filter(Boolean).slice(0, 12).join('\n');
+  return { price_paise:price, period:body.period, includes, visits:optional(body, 'visits', 60, 'Visits'),
+    visit_minutes:optional(body, 'visit_minutes', 1440, 'Minutes per visit'), notice_days:optional(body, 'notice_days', 90, 'Days of notice') };
+}
+export const publishedPlans = all => all(`SELECT id,category,name,summary,includes,visits,visit_minutes,price_paise,period,notice_days
+  FROM plans WHERE status='published' ORDER BY category,price_paise,id`);
+
+export function planRoutes({ get, all, run, transaction, audit, now = Date.now }) {
+  return {
+    'POST /api/admin/plans': ({ user }) => {
+      requireRole(user, 'admin');
+      return { plans: all(`SELECT p.*,(SELECT count(*) FROM agreements a WHERE a.plan_id=p.id AND a.status='active') AS agreements
+        FROM plans p ORDER BY p.status='retired',p.category,p.id`) };
+    },
+    'POST /api/admin/plans/save': ({ body, user }) => {
+      requireRole(user, 'admin');
+      const service = category(body);
+      const name = field(body, 'name', 80);
+      const summary = field(body, 'summary', 200, true);
+      const terms = readTerms(body);
+      const id = body.id === undefined || body.id === '' ? null : integer(body, 'id', Number.MAX_SAFE_INTEGER);
+      transaction(() => {
+        if (id) {
+          const plan = get('SELECT * FROM plans WHERE id=?', id);
+          if (!plan) fail(404, 'Plan unavailable.');
+          if (plan.revision !== integer(body, 'revision', 1_000_000)) fail(409, 'Someone else changed this plan. Refresh before saving.');
+          run(`UPDATE plans SET category=?,name=?,summary=?,includes=?,visits=?,visit_minutes=?,price_paise=?,period=?,notice_days=?,revision=revision+1,updated_at=? WHERE id=?`,
+            service, name, summary, terms.includes, terms.visits, terms.visit_minutes, terms.price_paise, terms.period, terms.notice_days, now(), id);
+        } else {
+          run(`INSERT INTO plans(category,name,summary,includes,visits,visit_minutes,price_paise,period,notice_days,status,revision,updated_at) VALUES (?,?,?,?,?,?,?,?,?,'draft',1,?)`,
+            service, name, summary, terms.includes, terms.visits, terms.visit_minutes, terms.price_paise, terms.period, terms.notice_days, now());
+        }
+        audit(user.id, 'plan_saved', id ?? Number(get('SELECT max(id) AS id FROM plans').id));
+      });
+    },
+    'POST /api/admin/plans/status': ({ body, user }) => {
+      requireRole(user, 'admin');
+      const id = integer(body, 'id', Number.MAX_SAFE_INTEGER);
+      if (!['published', 'draft', 'retired'].includes(body.status)) fail(400, 'Choose publish, hide or retire.');
+      transaction(() => {
+        const plan = get('SELECT * FROM plans WHERE id=?', id);
+        if (!plan) fail(404, 'Plan unavailable.');
+        if (body.status === 'published' && plan.revision !== integer(body, 'revision', 1_000_000)) fail(409, 'This plan changed. Read it again before publishing.');
+        run('UPDATE plans SET status=?,updated_at=? WHERE id=?', body.status, now(), id);
+        audit(user.id, 'plan_' + body.status, id);
+      });
+    }
+  };
+}

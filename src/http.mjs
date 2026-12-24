@@ -3,8 +3,7 @@ import { gzipSync } from 'node:zlib';
 
 export function fail(status, message) { throw Object.assign(new Error(message), { status }); }
 
-export async function jsonBody(req) {
-  if (!/^application\/json(?:;|$)/i.test(req.headers['content-type'] || '')) fail(415, 'Send a JSON request.');
+export async function rawBody(req) {
   let bytes = 0;
   const chunks = [];
   for await (const chunk of req) {
@@ -12,8 +11,13 @@ export async function jsonBody(req) {
     if (bytes > 16384) fail(413, 'Request is too large.');
     chunks.push(chunk);
   }
+  return Buffer.concat(chunks).toString();
+}
+export async function jsonBody(req) {
+  if (!/^application\/json(?:;|$)/i.test(req.headers['content-type'] || '')) fail(415, 'Send a JSON request.');
+  const text = await rawBody(req);
   let value;
-  try { value = JSON.parse(Buffer.concat(chunks).toString()); }
+  try { value = JSON.parse(text); }
   catch { fail(400, 'Invalid JSON request.'); }
   if (!value || typeof value !== 'object' || Array.isArray(value)) fail(400, 'Invalid request.');
   return value;

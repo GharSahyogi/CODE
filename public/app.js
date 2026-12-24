@@ -7,11 +7,14 @@ import { describePlan, planComplete, readPlan } from './planner.js';
 import { createApiClient } from './api-client.js';
 import { services } from './services.js';
 import { foundingAdmin } from './founding-admin.js';
-import { escape, facts, field, form, panel, area, areaFields, checksDone, formBody, usualWeek } from './components.js';
+import { escape, facts, field, form, panel, area, areaFields, checksDone, formBody, usualWeek, policyConsent, policyLinks } from './components.js';
 import { findServices, serviceDirectory, serviceIcon, servicePage, serviceUrl } from './catalogue-view.js';
 import { localityPreference, preferredArea, setupLocation } from './location.js';
 import { familyActivity, familyNavigation, familyOverview, requestNote, requestView } from './family-view.js';
-import { businessSections } from './business-view.js';
+import { businessSections } from './business-sections.js';
+import { quickForm } from './business-view.js';
+import { familyAgreementPanels, professionalAgreementPanel, receiptView } from './agreements-view.js';
+import { siteData } from './site-data.js';
 import { matching, activityPage, foundingFeed, operationsView, professionalView, queues, renderQueue, updateOperations } from './operations-view.js';
 
 const api = createApiClient();
@@ -23,7 +26,7 @@ const search = document.querySelector('#header-search');
 const suggestions = document.querySelector('#service-suggestions');
 const searchStatus = document.querySelector('#search-status');
 const notice = document.querySelector('#notice');
-const operations = {section:'Requests',filters:{Requests:'all',Professionals:'all',Introductions:'all','Founding 100':'all'},search:{},offsets:{}};
+const operations = {section:'Requests',filters:{Requests:'all',Professionals:'all',Introductions:'all','Founding 100':'all'},search:{},offsets:{},business:{}};
 let queueRevision = 0;
 // Loads the visible operations queue page from the server.
 async function loadQueue() {
@@ -49,7 +52,7 @@ async function loadBusiness(name,revision) {
   const {path, render} = businessSections[name];
   target?.setAttribute('aria-busy','true');
   let content;
-  try { content = render(await api(path,{})); }
+  try { content = render(await api(path,operations.business[name] ?? {})); }
   catch (error) { content = panel(name,`<p class="error" role="alert">${escape(error.message)}</p>`); }
   if (revision !== queueRevision || !target?.isConnected) return;
   target.innerHTML = content;
@@ -78,6 +81,7 @@ async function showProfessional(id) {
 }
 let queueSearchTimer;
 let user;
+let policies = []; // Published terms that a new account accepts.
 let categories = services.map(item => item.name);
 let toastTimer;
 let afterAuth;
@@ -121,7 +125,7 @@ function renderServiceDestination(focusHeading) {
   const catalogue = location.pathname === '/services';
   search.value = new URLSearchParams(location.search).get('q') || '';
   closeSuggestions();
-  render(service ? servicePage(service) : catalogue ? serviceDirectory('h1') : landing, false);
+  render(service ? servicePage(service,siteData()) : catalogue ? serviceDirectory('h1') : landing, false);
   const {title, description, url, structured} = metadata(location.pathname);
   document.title = title;
   document.querySelector('meta[name="description"]').content = description;
@@ -234,7 +238,7 @@ function auth(role, existingDialog) {
     field('Email','email','','email','required maxlength="254" autocomplete="email"') +
     `<div class="password-field">${field('Password','password','','password',`required minlength="${register ? 12 : 1}" maxlength="128" autocomplete="${register ? 'new-password' : 'current-password'}"`)}
       <button type="button" class="btn btn-secondary" data-toggle-password aria-label="Show password">Show</button></div>` +
-    (register ? '<small>Use at least 12 characters.</small>' : '');
+    (register ? '<small>Use at least 12 characters.</small>' + policyConsent(policies) : '');
   const modes = [[null,'Sign in'],['family','Create family account'],['professional','Join as professional']];
   const dialog = existingDialog ?? document.createElement('dialog');
   dialog.id = 'auth-dialog';
@@ -269,6 +273,10 @@ function auth(role, existingDialog) {
     dialog.querySelector(register ? '[name="name"]' : '[name="email"]').focus();
   }
 }
+
+// Asks people who joined before these terms were published, without blocking anything.
+const policyReminder = waiting => waiting?.length ? panel('Please read our terms',`<p>We’ve published ${policyLinks(waiting)}. Please read ${waiting.length > 1 ? 'them' : 'it'} and tell us you accept.</p>
+  ${quickForm('policies/accept',{ids:waiting.map(item => item.id).join(',')},'I’ve read and accept','Thank you. Your acceptance was saved.',{variant:'primary'})}`,'data-your-turn') : '';
 
 // The second step for administrators who use a sign-in code.
 function signInCode(dialog,{challenge,delivered}) {
@@ -323,7 +331,7 @@ function recoverPassword(dialog, email = '', codeSent = false) {
 }
 
 async function refresh() {
-  ({user,categories} = await api('session'));
+  ({user,categories,policies = []} = await api('session'));
   nav.innerHTML = user
     ? `<span class="role-chip">${escape(user.name)}</span><button class="btn btn-secondary" data-action="dashboard">Dashboard</button><button class="btn btn-ghost" data-action="notifications" data-notification-count>Updates</button><button class="btn btn-ghost" data-action="account">Account</button><button class="btn btn-ghost" data-action="logout">Sign out</button>`
     : homeNavigation;
@@ -373,19 +381,19 @@ async function dashboard(view = 'dashboard') {
     await loadQueue();
   } else if (user.role === 'professional') {
     workspace(`Welcome, ${user.name}`,professionalView(data,categories,{
-      urgent:replacementPanel(data.replacements,'professional') + visitPanel(data.visits,'professional'),
+      urgent:policyReminder(data.policies) + replacementPanel(data.replacements,'professional') + visitPanel(data.visits,'professional') + professionalAgreementPanel(data),
       later:timeOffPanel(data.timeOff) + supportPanel(data.support,'professional',data.visits)
     }));
   } else {
     const activity = view === 'family-activity';
-    workspace(activity ? 'Your requests' : `Welcome, ${user.name}`, replacementPanel(data.replacements,'family') + visitPanel(data.visits,'family',activity) + (activity ? familyActivity(data) : familyOverview(data)) + supportPanel(data.support,'family',data.visits));
+    workspace(activity ? 'Your requests' : `Welcome, ${user.name}`, policyReminder(data.policies) + replacementPanel(data.replacements,'family') + familyAgreementPanels(data) + visitPanel(data.visits,'family',activity) + (activity ? familyActivity(data) : familyOverview(data)) + supportPanel(data.support,'family',data.visits));
     familyNavigation(main, view);
   }
 }
 
-function openRequest(category = '', place, times, person) {
+function openRequest(category = '', place, times, person, plan) {
   workspace(person ? 'Request ' + person.name : 'Request care',
-    requestView(category,categories,place?.city || place?.locality ? place : preferredArea(), times, person));
+    requestView(category,categories,place?.city || place?.locality ? place : preferredArea(), times, person, plan));
   familyNavigation(main,person ? 'directory' : 'dashboard');
 }
 
@@ -604,6 +612,24 @@ document.addEventListener('click', async event => {
     void loadQueue();
     return;
   }
+  // Filters and older pages inside a business section.
+  const view = event.target.closest('[data-business-filter],[data-business-before]');
+  if (view) {
+    const {businessFilter, businessBefore} = view.dataset;
+    operations.business[operations.section] = businessFilter ? {filter:businessFilter} : {...operations.business[operations.section],before:Number(businessBefore)};
+    await loadQueue();
+    main.querySelector(`[data-operations-panel="${operations.section}"] h2`)?.scrollIntoView({block:'center'});
+    return;
+  }
+  const plan = event.target.closest('[data-fill-plan]');
+  if (plan) {
+    const chosen = JSON.parse(plan.dataset.fillPlan);
+    const fields = plan.closest('details').querySelector('form').elements;
+    const values = {plan:chosen.id,title:chosen.name,price:chosen.price_paise / 100,period:chosen.period,visits:chosen.visits,visit_minutes:chosen.visit_minutes,notice_days:chosen.notice_days,includes:chosen.includes};
+    for (const [name, value] of Object.entries(values)) fields[name].value = value ?? '';
+    fields.title.focus();
+    return;
+  }
   const pager = event.target.closest('[data-queue-page]');
   if (pager) {
     const name = operations.section;
@@ -653,7 +679,7 @@ document.addEventListener('click', async event => {
   }
   button.disabled = true;
   try {
-    const {action: intent, category, city, locality, api: path, id, status, approved} = button.dataset;
+    const {action: intent, category, city, locality, plan, api: path, id, status, approved} = button.dataset;
     const wantsRequest = ['new-family-request','request-service','directory-request'].includes(intent) ||
       (intent === 'family' && (category || button.hasAttribute('data-open-request')));
     if(intent === 'visit-support') {
@@ -732,6 +758,12 @@ document.addEventListener('click', async event => {
       await api(path,{id,status,approved:approved === 'true'});
       await dashboard(main.querySelector('.family-activity') ? 'family-activity' : 'dashboard');
       notify(path === 'requirements/cancel' ? 'Request cancelled.' : 'Decision saved.','success');
+    } else if (intent === 'receipt') {
+      const {receipt} = await api('payments/receipt',{id:Number(id)});
+      workspace(receipt.kind === 'refund' ? 'Refund receipt' : 'Payment receipt',receiptView(receipt));
+      document.body.classList.toggle('customer-mode',user.role === 'family');
+    } else if (intent === 'print') {
+      window.print();
     } else if (intent === 'logout') {
       await api('logout',{});
       location.assign('/');
@@ -759,7 +791,7 @@ document.addEventListener('click', async event => {
       heading.focus();
       notify('Our team will choose who to ask.','info');
     }
-    else if (wantsRequest && user?.role === 'family') openRequest(category,{city,locality});
+    else if (wantsRequest && user?.role === 'family') openRequest(category,{city,locality},undefined,undefined,plan);
     else if (wantsRequest && user) notify('Sign in with a family account to request support.','info');
     else if (intent === 'professional' && user && user.role !== 'professional') notify('Sign out to create a professional account.','info');
     else if (intent === 'account' && user) await accountSettings();
@@ -781,7 +813,7 @@ document.addEventListener('click', async event => {
       results.focus();
     } else if (user) await dashboard(main.querySelector('.family-activity') ? 'family-activity' : 'dashboard');
     else {
-      afterAuth = wantsRequest ? {category,place:{city,locality}} : undefined;
+      afterAuth = wantsRequest ? {category,place:{city,locality},plan} : undefined;
       auth(intent === 'login' ? null : intent === 'professional' ? 'professional' : 'family');
     }
   } catch (error) { notify(error.message,'error'); }
@@ -874,7 +906,7 @@ document.addEventListener('submit',async event => {
       const dialog = document.querySelector('#auth-dialog');
       dialog?.close();
       if (signedIn && dialog?.dataset.destination === 'updates') await notificationsView();
-      else if (request) openRequest(request.category,request.place,request.times);
+      else if (request) openRequest(request.category,request.place,request.times,undefined,request.plan);
       else if (signedIn && user.role === 'family') {
         if (location.pathname !== '/' || location.hash) {
           location.assign('/');
@@ -892,6 +924,12 @@ document.addEventListener('submit',async event => {
     if (error.isConnected) {
       error.textContent = failure.message;
       error.hidden = false;
+      if (failure.code === 'not_open') error.append(Object.assign(document.createElement('button'),{type:'button',className:'btn btn-secondary',textContent:'Join the waiting list',
+        onclick:async () => {
+          const {category:service,city,locality} = formBody(element);
+          try { await api('waiting-list/join',{category:service,city,locality}); await dashboard(); notify('You’re on the waiting list. We’ll tell you here when we open.','success'); }
+          catch (problem) { notify(problem.message,'error'); }
+        }}));
     } else notify(failure.message,'error');
   } finally { submit.disabled = false; }
 });
@@ -920,7 +958,7 @@ function hashView() {
   }
   if (location.hash.startsWith('#service/')) {
     const service = services.find(item => item.id === location.hash.slice(9));
-    if (service) render(servicePage(service));
+    if (service) render(servicePage(service,siteData()));
     return true;
   }
   if (location.hash === '#founding-signin' && !user) { auth(null); return true; }

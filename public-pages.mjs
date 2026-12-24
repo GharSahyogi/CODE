@@ -1,29 +1,50 @@
+import { policyHtml, policyKinds } from './public/policy-text.js';
 import { metadata } from './public/metadata.js';
 import { escape } from './public/components.js';
 import { homepage } from './homepage.mjs';
 import { services } from './public/services.js';
 import { serviceDirectory, servicePage } from './public/catalogue-view.js';
 
-const information = {
+const pilotInformation = {
   '/how-it-works': ['How it works', 'How consent-first introductions work from request to connection.', '<ol class="step-list"><li><h2>Share what you need</h2><p>Choose a service and tell us your locality, schedule and the duties you need help with.</p></li><li><h2>We look for a match</h2><p>Our team compares your request with reviewed profiles that serve your area at those times. You can also browse professionals and ask for one yourself.</p></li><li><h2>You both decide</h2><p>The professional accepts or declines first. If they accept, you choose whether to connect.</p></li><li><h2>Agree the visits</h2><p>Once you’re connected, the professional offers a visit time and you confirm it. You can ask for a new time, request a replacement or cancel from your dashboard.</p></li></ol><p class="pilot-note">Before an introduction, our team sees the professional’s original photo ID, confirms their address, contacts two references and sees a police verification document. Checks can’t guarantee how someone will behave, so meet in person before work begins. No payment is collected for a request.</p><a class="btn btn-primary" href="/services">See our services</a>'],
   '/join': ['Join as a professional', 'Share your caregiving or cooking experience and set your own availability.', '<h2>Share your experience and availability</h2><p>Create a profile for babysitting, nanny services, cooking or non-medical elderly care. You choose whether to be considered for introductions and whether families can see your approved profile in the directory.</p><h2>What we need to check</h2><p>Before your first introduction, our team will ask to see your original photo ID, proof of where you live and a police verification document from the last 12 months. We’ll also contact two references. We don’t keep copies or ID numbers.</p><button class="btn btn-primary" data-action="professional">Create professional account</button>'],
   '/help': ['Help and contact', 'Check a request, or write privately to our support team.', '<h2>Check an existing request</h2><p>Sign in to see its latest status and any introduction that needs your decision.</p><h2>Write to our support team</h2><p>Families and professionals can message us from the Support section of their dashboard, about a visit, attendance or anything else. Replies appear there and in Updates.</p><p class="pilot-note">We don’t monitor messages for emergencies. If someone is in danger, call 112.</p><button class="btn btn-primary" data-action="login">Sign in to your account</button>'],
   '/privacy': ['Privacy information', 'How GharSahyogi handles account, request, and directory publication consent.', '<h2>Account and request data</h2><p>Accounts store your name, email and hashed password. Requests and profiles store the details you submit. Your optional family photo, birthday and preferences are saved to your account and are private. Support messages can be read by you and our team. Publishing a professional directory profile requires separate consent.</p><h2>Checks on professionals</h2><p>We record which checks our team completed, the type of document seen, the date and who checked it. We don’t store ID numbers or copies of documents. Families see that a check was completed and when, not which document was used. Deleting an account removes these records.</p><h2>Retention and deletion</h2><p>You can delete your account from Account settings. That removes your sign-in, contact details, profile and support messages. Past requests, introductions and visit records stay without your name. Backup copies can hold older data until they expire.</p><p>Retention periods and the privacy contact are pending approval.</p>'],
   '/terms': ['Service terms', 'Current boundaries for pilot requests, introductions, and non-medical care.', '<h2>Requests and introductions</h2><p>Our team coordinates introductions with consent from both sides. Elderly care is non-medical.</p><h2>Bookings and payments</h2><p>Subscription booking and payments are unavailable. Commercial terms, cancellation and replacement rules remain pending approval.</p>']
 };
-export const publicPaths = ['/', '/services', ...services.map(s => '/services/' + s.id), ...Object.keys(information)];
-export function publicPage(path, template) {
-  if (!publicPaths.includes(path)) return null;
+export const publicPaths = ['/', '/services', ...services.map(s => '/services/' + s.id), ...Object.keys(pilotInformation)];
+// Policies the founder has published replace the pilot wording, or add a page.
+const published = site => Object.fromEntries(Object.entries(site.policies ?? {}).map(([kind, policy]) => {
+  const { title, path, lead } = policyKinds[kind];
+  const since = new Intl.DateTimeFormat('en-IN', { dateStyle:'long', timeZone:'Asia/Kolkata' }).format(policy.published_at);
+  return [path, [title, lead, `<p class="muted">In effect since ${since}.</p>${policyHtml(policy.body)}`]];
+}));
+export const publicPagePaths = (site = {}) => [...new Set([...publicPaths, ...Object.keys(published(site))])];
+
+// Business details, policy links and the published data every page needs.
+function withSite(html, site) {
+  const { business = {}, policies = {}, plans = [], areas = [] } = site;
+  const contact = [business.legal_name, business.address, [business.phone, business.email].filter(Boolean).join(', '), business.support_hours,
+    business.registration && `Registration number ${business.registration}`, business.tax_number && `GST number ${business.tax_number}`].filter(Boolean);
+  if (contact.length) html = html.replace('One Platform.</p></div>', () => `One Platform.</p><address>${contact.map(line => `<span>${escape(line)}</span>`).join('')}</address></div>`);
+  const extra = Object.keys(policies).map(kind => policyKinds[kind]).filter(({ path }) => !publicPaths.includes(path));
+  if (extra.length) html = html.replace('<a href="/terms">Terms</a></nav>', () => `<a href="/terms">Terms</a>${extra.map(({ path, title }) => `<a href="${path}">${title}</a>`).join('')}</nav>`);
+  return html.replace('</head>', () => `<script type="application/json" id="site-data">${JSON.stringify({ plans, areas, ...(extra.length ? { pages: extra } : {}) }).replaceAll('<', '\\u003c')}</script></head>`);
+}
+
+export function publicPage(path, template, site = {}) {
+  if (!publicPagePaths(site).includes(path)) return null;
+  const information = { ...pilotInformation, ...published(site) };
   const service = services.find(s => path === '/services/' + s.id);
   const {title, description, url, structured} = metadata(path, information[path]);
-  let html = template.replace(/<title>.*?<\/title>/, `<title>${escape(title)}</title>`)
+  let html = withSite(template, site).replace(/<title>.*?<\/title>/, `<title>${escape(title)}</title>`)
     .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${escape(description)}">`)
     .replace('</head>', `<meta property="og:title" content="${escape(title)}">
   <meta property="og:type" content="website"><meta property="og:url" content="${url}">
   <link rel="canonical" href="${url}">
   <script type="application/ld+json">${JSON.stringify(structured).replaceAll('<', '\\u003c')}</script></head>`);
   if (path === '/') return html.replace('<!-- homepage -->', homepage());
-  let body = service ? servicePage(service) : serviceDirectory('h1');
+  let body = service ? servicePage(service, site) : serviceDirectory('h1');
   if (information[path]) {
     const [heading, lead, text] = information[path];
     body = `<section class="subpage-hero">
@@ -39,11 +60,11 @@ export function publicPage(path, template) {
       </div>
     </section>`;
   }
-  return html.replace(/<main id="main">[\s\S]*?<\/main>/, `<main id="main">${body}</main>`);
+  return html.replace(/<main id="main">[\s\S]*?<\/main>/, () => `<main id="main">${body}</main>`);
 }
 
-export function notFoundPage(template) {
-  return template.replace(/<title>.*?<\/title>/, '<title>Page not found | GharSahyogi</title>')
+export function notFoundPage(template, site = {}) {
+  return withSite(template, site).replace(/<title>.*?<\/title>/, '<title>Page not found | GharSahyogi</title>')
     .replace('</head>', '<meta name="robots" content="noindex"></head>')
     .replace(/<main id="main">[\s\S]*?<\/main>/, `<main id="main"><section class="subpage-hero"><div class="shell">
       <h1>We can’t find that page</h1><p class="service-lead">The link may be old or mistyped.</p>

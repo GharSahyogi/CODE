@@ -264,6 +264,65 @@ export const migrations = [
       CREATE TABLE recovery_codes(
         user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, code_hash TEXT NOT NULL, PRIMARY KEY(user_id, code_hash));`);
     }
+  }, {
+    // The founder's choices: business details, policies, where the business is open and what it costs.
+    // Everything starts empty, which keeps the public site as it was.
+    name:'business settings, policies, open areas and plans',
+    up(db) {
+      db.exec(`CREATE TABLE settings(key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL, updated_by INTEGER NOT NULL REFERENCES users(id));
+      CREATE TABLE policies(
+        id INTEGER PRIMARY KEY, kind TEXT NOT NULL CHECK(kind IN ('privacy','terms','cancellation','complaints')), body TEXT NOT NULL,
+        status TEXT NOT NULL CHECK(status IN ('draft','published')), revision INTEGER NOT NULL,
+        created_by INTEGER NOT NULL REFERENCES users(id), updated_at INTEGER NOT NULL, published_by INTEGER REFERENCES users(id), published_at INTEGER);
+      CREATE UNIQUE INDEX policy_draft ON policies(kind) WHERE status='draft';
+      CREATE TABLE policy_acceptances(
+        user_id INTEGER NOT NULL REFERENCES users(id), policy_id INTEGER NOT NULL REFERENCES policies(id),
+        accepted_at INTEGER NOT NULL, PRIMARY KEY(user_id, policy_id));
+      CREATE TABLE open_areas(
+        id INTEGER PRIMARY KEY, category TEXT NOT NULL DEFAULT '', city TEXT NOT NULL, locality TEXT NOT NULL DEFAULT '',
+        locality_key TEXT NOT NULL DEFAULT '', UNIQUE(category, city, locality_key));
+      CREATE TABLE waiting_list(
+        id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, category TEXT NOT NULL,
+        city TEXT NOT NULL, locality TEXT NOT NULL, locality_key TEXT NOT NULL, created_at INTEGER NOT NULL, told_at INTEGER,
+        UNIQUE(user_id, category, city, locality_key));
+      CREATE TABLE plans(
+        id INTEGER PRIMARY KEY, category TEXT NOT NULL, name TEXT NOT NULL, summary TEXT NOT NULL, includes TEXT NOT NULL,
+        visits INTEGER, visit_minutes INTEGER, price_paise INTEGER NOT NULL CHECK(price_paise>0),
+        period TEXT NOT NULL CHECK(period IN ('visit','week','month')), notice_days INTEGER,
+        status TEXT NOT NULL CHECK(status IN ('draft','published','retired')), revision INTEGER NOT NULL, updated_at INTEGER NOT NULL);`);
+      addColumnIfMissing(db, 'requirements', 'plan_id', 'INTEGER REFERENCES plans(id)');
+    }
+  }, {
+    // What each family agreed to pay, and what they have paid. Amounts are whole paise. Payments are never
+    // edited or deleted: a mistake is marked void and keeps its receipt number.
+    name:'agreements, payments and receipts',
+    up(db) {
+      db.exec(`CREATE TABLE agreements(
+        id INTEGER PRIMARY KEY, enquiry_id INTEGER NOT NULL REFERENCES enquiries(id), family_id INTEGER NOT NULL REFERENCES users(id),
+        professional_id INTEGER NOT NULL REFERENCES users(id), plan_id INTEGER REFERENCES plans(id), category TEXT NOT NULL,
+        title TEXT NOT NULL, includes TEXT NOT NULL, visits INTEGER, visit_minutes INTEGER, price_paise INTEGER NOT NULL CHECK(price_paise>0),
+        period TEXT NOT NULL CHECK(period IN ('visit','week','month')), notice_days INTEGER, starts_on TEXT NOT NULL, ends_on TEXT,
+        status TEXT NOT NULL CHECK(status IN ('offered','active','declined','withdrawn','ended')), revision INTEGER NOT NULL,
+        pay_paise INTEGER, pay_unit TEXT CHECK(pay_unit IN ('visit','hour','month')), end_reason TEXT,
+        created_by INTEGER NOT NULL REFERENCES users(id), created_at INTEGER NOT NULL, answered_at INTEGER);
+      CREATE UNIQUE INDEX agreement_open ON agreements(enquiry_id) WHERE status IN ('offered','active');
+      CREATE INDEX agreements_family ON agreements(family_id, id);
+      CREATE INDEX agreements_professional ON agreements(professional_id, id);
+      CREATE TABLE payments(
+        id INTEGER PRIMARY KEY, agreement_id INTEGER NOT NULL REFERENCES agreements(id),
+        kind TEXT NOT NULL CHECK(kind IN ('payment','refund')), status TEXT NOT NULL CHECK(status IN ('reported','recorded','void')),
+        method TEXT NOT NULL CHECK(method IN ('upi','bank','cash','online')), amount_paise INTEGER NOT NULL CHECK(amount_paise>0),
+        reference TEXT NOT NULL, paid_on TEXT NOT NULL, receipt_number TEXT UNIQUE, issued_by TEXT, issued_to TEXT,
+        created_by INTEGER NOT NULL REFERENCES users(id), created_at INTEGER NOT NULL,
+        recorded_by INTEGER REFERENCES users(id), recorded_at INTEGER, void_reason TEXT, voided_by INTEGER REFERENCES users(id), voided_at INTEGER);
+      CREATE INDEX payments_agreement ON payments(agreement_id, id);
+      CREATE INDEX payments_date ON payments(paid_on) WHERE status='recorded';
+      CREATE TABLE receipt_series(series TEXT PRIMARY KEY, last INTEGER NOT NULL);
+      CREATE TABLE payment_orders(
+        id INTEGER PRIMARY KEY, provider TEXT NOT NULL, provider_order TEXT NOT NULL, agreement_id INTEGER NOT NULL REFERENCES agreements(id),
+        amount_paise INTEGER NOT NULL, created_at INTEGER NOT NULL, paid_at INTEGER, UNIQUE(provider, provider_order));
+      CREATE TABLE payment_events(provider TEXT NOT NULL, event_id TEXT NOT NULL, received_at INTEGER NOT NULL, PRIMARY KEY(provider, event_id));`);
+    }
   }
 ];
 

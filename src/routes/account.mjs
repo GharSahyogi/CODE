@@ -4,6 +4,7 @@ import { fail, limitAuth, setCookie } from '../http.mjs';
 import { passwordHash, requireRole } from '../auth.mjs';
 import { categories, field } from '../validation.mjs';
 import { notifier } from '../notifications.mjs';
+import { endAgreements } from '../business/agreements.mjs';
 
 export function accountRoutes({ get, all, run, audit, transaction }) {
   const signedIn = user => { if (!user) fail(401, 'Sign in to manage your account.'); };
@@ -16,6 +17,7 @@ export function accountRoutes({ get, all, run, audit, transaction }) {
   function anonymise(account, password) {
     const id = account.id;
     closeVisits({get,all,run}, account, true);
+    endAgreements({all, run, notify:notices.notify}, account, 'The account was closed.');
     run(`UPDATE users SET email=?, name='Deleted account', password=?, email_verified_at=NULL, deleted_at=? WHERE id=?`,
       `deleted-${id}@deleted.invalid`, password, new Date().toISOString(), id);
     run("UPDATE support_messages SET message='Removed after account deletion' WHERE author_id=? OR request_id IN (SELECT id FROM support_requests WHERE reporter_id=?)",id,id);

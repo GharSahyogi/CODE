@@ -4,6 +4,17 @@
 // accounts; sendDueEmails() delivers the queue with retries. SMS and push can
 // fan out from notify() the same way later.
 const messages = {
+  agreement_offered: 'We’ve prepared an agreement for you, with the price and what it includes. Read it and decide.',
+  agreement_withdrawn: 'We withdrew an agreement that was waiting for your answer.',
+  agreement_accepted: 'A family accepted their agreement.',
+  agreement_declined: 'A family declined an agreement. Talk to them before offering another.',
+  agreement_started: 'A family accepted the arrangement with you. See the details on your dashboard.',
+  agreement_ended: 'An agreement has ended or has an end date. See your dashboard for the last day.',
+  payment_reported: 'A family says they have paid. Check the account, then confirm the payment.',
+  payment_recorded: 'We recorded your payment. Your receipt is ready.',
+  refund_recorded: 'We recorded a refund to you. The receipt is ready.',
+  payment_cancelled: 'We corrected an entry in your payments. See your agreement for the reason.',
+  area_opened: 'We’re now open in an area you were waiting for. You can send your request.',
  support_created:'A private support request needs review. Open Support in your dashboard.',
  support_updated:'A private support request has an update. Open Support in your dashboard.',
  visit_reminder:'You have a confirmed visit within the next 24 hours. Check your schedule for the time and any updates.',

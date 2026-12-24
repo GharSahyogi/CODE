@@ -5,6 +5,7 @@ import { bootstrapAdmin } from './src/auth.mjs';
 import { fail } from './src/http.mjs';
 import { createApi } from './src/api.mjs';
 import { servePublic } from './src/static.mjs';
+import { createSite } from './src/business/site.mjs';
 import { foundingCampaign } from './founding.mjs';
 import { createDelivery } from './src/delivery.mjs';
 import { sendDueEmails } from './src/notifications.mjs';
@@ -36,6 +37,7 @@ catch (error) {
 }
 const founding = foundingCampaign(database.db, database.transaction);
 await bootstrapAdmin(database);
+const site = createSite(database);
 const api = createApi({ ...database, founding, delivery, report });
 
 // Delivers queued notification emails. Tests call it directly.
@@ -76,13 +78,13 @@ export async function handleRequest(req, res) {
       if (req.headers['sec-fetch-site'] === 'cross-site') fail(403, 'Cross-site requests are unavailable.');
       res.end(JSON.stringify(await api(req,res,path)));
     } else {
-      servePublic(req, res, path);
+      servePublic(req, res, path, site);
     }
   } catch (error) {
     res.statusCode = error.status || 500;
     res.setHeader('Content-Type','application/json; charset=utf-8');
     if (!error.status) void report(error, `${req.method} ${path}`);
-    res.end(JSON.stringify({ error: error.status ? error.message : 'Something went wrong. Please try again.' }));
+    res.end(JSON.stringify({ error: error.status ? error.message : 'Something went wrong. Please try again.', ...(error.code && error.status ? { code: error.code } : {}) }));
   }
 }
 if (process.env.GHARS_TEST !== '1') {

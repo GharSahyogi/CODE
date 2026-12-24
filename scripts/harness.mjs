@@ -18,7 +18,8 @@ export async function start(settings = {}) {
   const errors = [];
 
   async function page(width) {
-    const context = await browser.newContext({viewport:{width, height:850}, timezoneId:'Asia/Kolkata', locale:'en-IN'});
+    const context = await browser.newContext({viewport:{width, height:850}, timezoneId:'Asia/Kolkata', locale:'en-IN',
+      reducedMotion:'reduce'}); // Colours are checked at rest, not halfway through a transition.
     const tab = await context.newPage();
     tab.setDefaultTimeout(6000);
     tab.on('pageerror', error => errors.push(error.message));
@@ -49,6 +50,18 @@ export async function start(settings = {}) {
     await admin.post('admin/review', {id, approved:true});
     return {...person, id};
   }
+  // Takes a family's request to a connected introduction.
+  async function connect(admin, family, person, request = {}) {
+    await family.post('requirements', {category:'Cooking', city:'pune', locality:'Baner', days:['mon', 'tue', 'wed', 'thu', 'fri'], periods:['evening'], schedule:'Weekdays, 6 pm',
+      budget:9000, budget_unit:'month', details:'', ...request});
+    const {id} = (await family.get('dashboard')).requirements[0];
+    await admin.post('admin/introduce', {id, professional:person.id});
+    const enquiry = (await person.get('dashboard')).enquiries.find(item => item.requirement_id === id).id;
+    await person.post('enquiries/respond', {id:enquiry, status:'accepted'});
+    await family.post('family/respond', {id:enquiry, status:'accepted'});
+    await admin.post('admin/connect', {id:enquiry});
+    return {request:id, enquiry};
+  }
   // Every screen must fit its width, pass axe and keep controls big enough to tap.
   async function settled(tab, name, {full = true} = {}) {
     await tab.evaluate(() => document.fonts.ready);
@@ -71,5 +84,5 @@ export async function start(settings = {}) {
     server.closeAllConnections();
     server.close();
   }
-  return {...app, base, engine, errors, page, session, professional, settled, section, stop};
+  return {...app, base, engine, errors, page, session, professional, connect, settled, section, stop};
 }

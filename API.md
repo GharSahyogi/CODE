@@ -164,3 +164,22 @@ Only the reporter and administrators can read a thread or reply. The other parti
 - `POST /api/v1/admin/team/invite` with `{email}` returns a link that works once and expires after 48 hours. The colleague opens it and `POST /api/v1/team/join` creates the account. Only a hash of the link is stored.
 - `POST /api/v1/admin/team/remove` signs a colleague out and frees their address. Their name stays in the activity history. Nobody can remove themselves.
 - `POST /api/v1/account/sign-in-code` with `{enabled, password}` turns on an emailed code for administrators with a verified email, and returns eight single-use recovery codes. `POST /api/v1/login` then answers `{codeRequired:true, challenge, delivered}` without signing in, and `POST /api/v1/login/code` with `{challenge, code}` finishes. A code allows five wrong guesses. Recovery codes keep working if email fails. A colleague can turn the code off with `POST /api/v1/admin/team/reset-code`.
+
+## Business settings, policies, areas and plans
+
+Everything here starts empty or on its safest choice. Until an administrator fills something in, the public site and existing journeys do not change.
+
+- `POST /api/v1/admin/settings` reads and `/admin/settings/save` writes one group at a time: `business` (name, address, contact, complaints and registration details), `payments` (UPI ID and instructions), `booking` and `retention`.
+- `POST /api/v1/admin/policies` lists drafts of the privacy notice, terms, cancellation rules and complaints process. `gaps` names what is missing. `/admin/policies/publish` refuses while anything is missing, fills in the business details and freezes the text. Published versions are kept, with how many people accepted each.
+- `GET /api/v1/session` returns `policies`, the current terms and privacy notice. Send their ids as `policies` when registering, or to `POST /api/v1/policies/accept` later. Dashboards return the ones a person has not accepted.
+- `POST /api/v1/admin/areas/open` limits where a service is offered. With nothing listed, everywhere is open. A request from elsewhere returns 409 with `code:"not_open"`, and `POST /api/v1/waiting-list/join` adds the family to the waiting list. Opening an area tells the families waiting for it.
+- `POST /api/v1/admin/plans/save` and `/admin/plans/status` manage plans. Only published plans are public. `POST /api/v1/requirements` accepts an optional `plan`.
+
+## Agreements, payments and receipts
+
+- Amounts are stored as whole paise and accepted as rupees with up to two decimal places.
+- `POST /api/v1/admin/agreements/offer` copies the terms into an agreement for a connected family and professional. It is `offered` until the family answers with `POST /api/v1/agreements/answer`, then `active`, and `ended` once a last day is set. A plan can change later without changing the agreement.
+- Families see the price, the professional sees only what they are paid, and administrators see both.
+- `totals` is worked out the same way everywhere, by `public/agreement-terms.js`: a weekly or monthly price is charged from the first day of each period, and a price per visit once the visit is marked complete. There is no part-period charge.
+- `POST /api/v1/admin/payments/record` records money that has already moved. `POST /api/v1/payments/tell` lets a family report a payment, which counts once an administrator confirms it. Each recorded payment or refund gets a receipt number such as `GS/26-27/0001`, restarting on 1 April. Entries are never edited or deleted: `/admin/payments/void` marks a mistake as cancelled, with a reason the family can see, and keeps its number.
+- Online payment is off. `PAYMENT_PROVIDER` selects an adapter in `src/business/online-payments.mjs`; only a test one exists and it refuses to run on the live site. A payment counts only when the provider's signed message arrives at `POST /api/v1/payments/webhook`, once per message and order.
