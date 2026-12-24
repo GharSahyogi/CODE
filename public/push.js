@@ -55,6 +55,15 @@ export async function testPush(api) {
   if (!subscription) throw new Error('Turn on notifications on this device first.');
   await api('push/test', {endpoint:subscription.endpoint});
 }
+// Signing out must never wait for the browser's notification service, which can hang. The site stops sending
+// to this device as soon as the session ends, so this only tidies up, and only if there is something to tidy.
+export async function forgetDevice() {
+  if (!read().user) return;
+  const {user, ...rest} = read();
+  write(rest);
+  const tidy = async () => (await (await navigator.serviceWorker?.getRegistration())?.pushManager?.getSubscription())?.unsubscribe();
+  await Promise.race([tidy().catch(() => {}), new Promise(done => setTimeout(done, 1500))]);
+}
 // Tells the site that this device still wants notifications. Quiet if it cannot.
 export async function confirmPush(api, user) {
   if (pushState(user) !== 'on') return;

@@ -17,7 +17,7 @@ import { businessSections } from './business-sections.js';
 import { quickForm } from './business-view.js';
 import { familyAgreementPanels, professionalAgreementPanel, receiptView } from './agreements-view.js';
 import { siteData } from './site-data.js';
-import { confirmPush, notNow, pushInvitation, pushSettings, startWorker, testPush, turnOff, turnOn } from './push.js';
+import { confirmPush, forgetDevice, notNow, pushInvitation, pushSettings, startWorker, testPush, turnOff, turnOn } from './push.js';
 import { matching, activityPage, foundingFeed, operationsView, professionalView, queues, renderQueue, updateOperations } from './operations-view.js';
 
 const api = createApiClient();
@@ -835,9 +835,8 @@ document.addEventListener('click', async event => {
       button.closest('.push-invitation').remove();
       notify('You can turn them on later in Account.','info');
     } else if (intent === 'logout') {
-      // Whoever uses this device next should not get these messages.
-      await turnOff(api).catch(() => {});
       await api('logout',{});
+      await forgetDevice();
       location.assign('/');
     } else if (intent === 'founding-admin' && user?.role === 'admin') await foundingAdmin(workspace);
     else if (['activity-latest','activity-older'].includes(intent) && user?.role === 'admin') {
