@@ -3,19 +3,24 @@ import { requireRole } from '../auth.mjs';
 import { notifier } from '../notifications.mjs';
 import { category, field, integer, rateUnit, visitDuration } from '../validation.mjs';
 import { requestArea } from '../areas.mjs';
+import { requestedProfessional } from './directory.mjs';
 
-export function requirementRoutes({ get, all, run, audit, transaction }) {
+export function requirementRoutes({ db, get, all, run, audit, transaction }) {
   const notices = notifier({ get, all, run });
   return {
     'POST /api/requirements': ({ body, user }) => {
       requireRole(user, 'family');
       const area = requestArea(body);
+      const service = category(body);
       transaction(() => {
-        const result = run(`INSERT INTO requirements(family_id,category,city,locality,avail_days,avail_periods,schedule,budget,details,budget_unit,duration_minutes)
-          VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
-          user.id, category(body), area.city, area.locality, area.avail_days, area.avail_periods, field(body,'schedule',180),
+        // Optional: the person the family found in the directory.
+        const requested = body.professional === undefined || body.professional === '' ? null
+          : requestedProfessional({ db, all }, integer(body,'professional',Number.MAX_SAFE_INTEGER), service, area);
+        const result = run(`INSERT INTO requirements(family_id,category,city,locality,avail_days,avail_periods,schedule,budget,details,budget_unit,duration_minutes,requested_professional_id)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
+          user.id, service, area.city, area.locality, area.avail_days, area.avail_periods, field(body,'schedule',180),
           integer(body,'budget',1000000), field(body,'details',1200,true),
-          rateUnit(body,'budget_unit'), visitDuration(body));
+          rateUnit(body,'budget_unit'), visitDuration(body), requested);
         audit(user.id,'requirement_submitted',result.lastInsertRowid);
         notices.admins('requirement_submitted', Number(result.lastInsertRowid));
       });

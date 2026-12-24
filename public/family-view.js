@@ -1,6 +1,7 @@
 import { servicePhoto, serviceUrl } from './catalogue-view.js';
 import { services } from './services.js';
-import { escape, facts, rate, rateFields, visitLength, badge, category, field, form, action, area, availability, areaFields, availabilityFields, checksDone } from './components.js';
+import { escape, facts, rate, rateFields, visitLength, usualWeek, badge, category, field, form, action, area, availability, areaFields, availabilityFields, checksDone } from './components.js';
+import { servesText } from './areas.js';
 import { preferredArea } from './location.js';
 
 function progress(status) {
@@ -22,11 +23,24 @@ const nextSteps = {
   cancelled: 'This request was cancelled.'
 };
 
+// Names the person the family asked for while they wait to hear back from them.
+function nextStep(request, introductions) {
+  const own = introductions.filter(item => item.requirement_id === request.id);
+  if (request.requested_name && request.status === 'submitted' && !own.length) {
+    return `Our team is reviewing your request for ${escape(request.requested_name)}.`;
+  }
+  if (request.status === 'requested' && own.some(item => item.asked_for && item.status === 'requested')) {
+    return `We’re waiting for ${escape(request.requested_name)} to respond.`;
+  }
+  return nextSteps[request.status] ?? '';
+}
+
 function requestCard(request, introductions) {
   const attached = introductions.filter(item => item.requirement_id === request.id && item.status !== 'cancelled');
+  const next = nextStep(request, introductions);
   return `<article class="request-entry">
     <div class="entry-header"><h3>${escape(request.category)}</h3>${badge(request.status)}</div>
-    ${nextSteps[request.status] ? `<p class="family-next-step">${nextSteps[request.status]}</p>` : ''}
+    ${next ? `<p class="family-next-step">${next}</p>` : ''}
     ${progress(request.status)}
     ${attached.map(item => {
       if (item.status === 'accepted') return `<div class="decision">
@@ -39,7 +53,7 @@ function requestCard(request, introductions) {
       const name = ['family_accepted','connected'].includes(item.status) ? escape(item.professional_name) : '';
       return `<div class="introduced">${name ? `<p><strong>${name}</strong></p>${checksDone(item.checks)}` : `<p>Introduction ${badge(item.status)}</p>`}</div>`;
     }).join('')}
-    ${facts([['Area', area(request)], ['Hours', escape(request.schedule)], ['Each visit', visitLength(request.duration_minutes)],
+    ${facts([['You asked for', escape(request.requested_name)], ['Area', area(request)], ['Hours', escape(request.schedule)], ['Each visit', visitLength(request.duration_minutes)],
       ['Requested times', availability(request)], ['Budget', rate(request.budget, request.budget_unit)], ['Details', escape(request.details), 'long']])}
     <div class="family-service-actions">
       ${['connected','cancelled','declined'].includes(request.status) ? `<button class="btn btn-secondary" data-action="request-service" data-category="${escape(request.category)}" data-city="${escape(request.city || '')}" data-locality="${escape(request.locality)}">Request again</button>` : ''}
@@ -83,7 +97,7 @@ export function familyOverview(data) {
     </section>
     ${latest ? `<section class="family-current" ${waiting.has(latest.id) ? 'data-your-turn' : ''}><div class="entry-header"><h2>Current request</h2>${badge(latest.status)}</div>
       <p><strong>${escape(latest.category)}</strong> in ${area(latest)}</p>
-      <p>${nextSteps[latest.status] || ''}</p>
+      <p>${nextStep(latest, data.enquiries)}</p>
       <button class="btn ${waiting.has(latest.id) ? 'btn-primary' : 'btn-secondary'}" data-action="family-activity">${waiting.has(latest.id) ? 'Review introduction' : 'Track requests'}</button>
     </section>` : `<section class="family-current"><h2>${lastService ? 'Need care again?' : 'Your activity'}</h2>
       <p>${lastService ? `Start another ${escape(lastService.category.toLowerCase())} request.` : 'Track your requests and review introductions here.'}</p>
@@ -121,9 +135,13 @@ export function familyOverview(data) {
   <div class="family-resources"><a href="/help">Help with your requests</a><a href="/founding-100#step=2">Founding 100 membership</a></div>`;
 }
 
-export function requestView(service, categories, place = preferredArea(), times = {}) {
+export const requestNote = '<p class="pilot-note">Our team reviews your request before arranging an introduction. No payment is collected.</p>';
+
+// person: the directory profile the family is asking for, if any.
+export function requestView(service, categories, place = preferredArea(), times = {}, person = null) {
   const presets = ['Weekdays 9am–1pm','Weekdays 4–8pm','Full-day routine','Weekend hours'];
-  const fields = category(service, categories) +
+  const fields = (person ? `<input type="hidden" name="professional" value="${person.id}">` : '') +
+    category(service, categories) +
     areaFields(place) +
     availabilityFields(times) +
     field('Exact hours and frequency','schedule','','text','required maxlength="180" placeholder="Example: Weekdays, 3–7 pm"') +
@@ -133,7 +151,12 @@ export function requestView(service, categories, place = preferredArea(), times 
     rateFields('budget') +
     '<label>Duties or preferences<textarea name="details" maxlength="1200"></textarea><small>For care, describe non-medical duties. Leave out names, home addresses and medical details.</small></label>';
   return `<div class="request-editor" id="customer-request">
-    <p class="pilot-note">Our team reviews your request before arranging an introduction. No payment is collected.</p>
+    ${person ? `<div class="requested-person" data-requested-person>
+      <p><strong>${escape(person.name)}</strong> serves ${escape(servesText(person))}.</p>
+      ${usualWeek(person)}
+      <p>Our team reviews your request, then asks ${escape(person.name)}. If they can’t take it, we’ll look for someone else. No payment is collected.</p>
+      <button type="button" class="btn btn-secondary" data-action="any-professional">Let our team choose instead</button>
+    </div>` : requestNote}
     ${form('requirements',fields,'Submit request','Request submitted.')}
   </div>`;
 }

@@ -1,26 +1,16 @@
 import { services } from './services.js';
-import { weekdays, dayParts } from './areas.js';
+import { weekdays, dayParts, whenText } from './areas.js';
 import { escape } from './components.js';
 
 // The homepage week planner, drawn as a masala dabba with one bowl for each day. Days and times of day use the same ids as a care request,
 // so the choice carries straight into the request form.
 const start = {category:'Cooking', days:['mon','tue','wed','thu','fri'], periods:['evening']};
 const partLabel = label => label.match(/^(.*?) \((.*)\)$/).slice(1);
-const pick = (choices, chosen) => choices.filter(([id]) => chosen.includes(id)).map(([id]) => id);
-
-const list = words => words.length < 2 ? words.join('') : words.slice(0, -1).join(', ') + ' and ' + words.at(-1);
-const fullDays = {mon:'Mondays', tue:'Tuesdays', wed:'Wednesdays', thu:'Thursdays', fri:'Fridays', sat:'Saturdays', sun:'Sundays'};
 
 export function describePlan({category, days, periods}) {
-  const chosen = pick(weekdays, days);
-  const parts = pick(dayParts, periods);
-  if (!chosen.length) return 'Choose at least one day.';
-  if (!parts.length) return 'Choose at least one time of day.';
-  const key = chosen.join();
-  const when = chosen.length === 7 ? 'every day' : key === 'mon,tue,wed,thu,fri' ? 'on weekdays'
-    : key === 'sat,sun' ? 'at weekends' : 'on ' + list(chosen.map(id => fullDays[id]));
-  const time = parts.length === dayParts.length ? 'at any time' : list(parts.map(id => id === 'night' ? 'at night' : 'in the ' + id));
-  return `${category} ${when}, ${time}.`;
+  if (!days.length) return 'Choose at least one day.';
+  if (!periods.length) return 'Choose at least one time of day.';
+  return `${category} ${whenText({days, periods})}.`;
 }
 
 export const planComplete = plan => Boolean(plan.days.length && plan.periods.length);

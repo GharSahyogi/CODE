@@ -23,3 +23,5 @@ jobs:
         run: node scripts/check-benefits.mjs
       - if: matrix.node == 24
         run: node scripts/check-visits.mjs
+      - if: matrix.node == 24
+        run: node scripts/check-directory.mjs

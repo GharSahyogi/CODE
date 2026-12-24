@@ -7,10 +7,10 @@ import { describePlan, planComplete, readPlan } from './planner.js';
 import { createApiClient } from './api-client.js';
 import { services } from './services.js';
 import { foundingAdmin } from './founding-admin.js';
-import { escape, facts, field, form, panel, area, areaFields, checksDone, formBody } from './components.js';
+import { escape, facts, field, form, panel, area, areaFields, checksDone, formBody, usualWeek } from './components.js';
 import { findServices, serviceDirectory, serviceIcon, servicePage, serviceUrl } from './catalogue-view.js';
 import { localityPreference, preferredArea, setupLocation } from './location.js';
-import { familyActivity, familyNavigation, familyOverview, requestView } from './family-view.js';
+import { familyActivity, familyNavigation, familyOverview, requestNote, requestView } from './family-view.js';
 import { matching, activityPage, foundingFeed, operationsView, professionalView, queues, renderQueue, updateOperations } from './operations-view.js';
 
 const api = createApiClient();
@@ -54,6 +54,7 @@ let toastTimer;
 let afterAuth;
 let directoryOffset = 0;
 let directoryRevision = 0;
+let directoryPeople = []; // The profiles on screen, so a request can name one.
 let directoryQuery = {category:'',city:'',locality:''};
 const localityOptions = new Map();
 
@@ -325,9 +326,10 @@ async function dashboard(view = 'dashboard') {
   }
 }
 
-function openRequest(category = '', place, times) {
-  workspace('Request care',requestView(category,categories,place?.city || place?.locality ? place : preferredArea(), times));
-  familyNavigation(main,'dashboard');
+function openRequest(category = '', place, times, person) {
+  workspace(person ? 'Request ' + person.name : 'Request care',
+    requestView(category,categories,place?.city || place?.locality ? place : preferredArea(), times, person));
+  familyNavigation(main,person ? 'directory' : 'dashboard');
 }
 
 async function accountSettings() {
@@ -453,12 +455,14 @@ async function directory(reset = true) {
     const data = await api('directory/search',{...directoryQuery,offset:directoryOffset});
     if (!results.isConnected || revision !== directoryRevision) return;
     count.textContent = data.total ? `Showing ${directoryOffset + 1}–${directoryOffset + data.professionals.length} of ${data.total} profiles` : 'No profiles match these filters.';
+    directoryPeople = data.professionals;
     results.innerHTML = data.professionals.map(p => `<article class="directory-card">
       <div class="entry-header"><h2>${escape(p.name)}</h2><strong>${escape(p.category)}</strong></div>
       <p>${escape(p.skills)}</p>
-      ${facts([['Experience', `${p.experience} years`], ['Serves', area({...p,locality:p.localities.join(', ') || p.locality})], ['Availability shared by professional', escape(p.availability)]])}
+      ${usualWeek(p)}
+      ${facts([['Experience', `${p.experience} years`], ['Serves', area({...p,locality:p.localities.join(', ') || p.locality})], ['Availability notes', escape(p.availability), 'long']])}
       ${checksDone(p.checks)}
-      <button class="btn btn-secondary" data-action="directory-request" data-category="${escape(p.category)}" data-city="${escape(p.city || '')}" data-locality="${escape(directoryQuery.locality || (p.city ? p.localities[0] : p.locality) || '')}">Request support in this area</button>
+      <button class="btn btn-secondary" data-action="request-professional" data-id="${p.id}">Request ${escape(p.name)}</button>
       </article>`).join('') || `<div class="directory-empty"><p>Try another area or send a request so our team can help you look.</p>
       <button class="btn btn-secondary" data-action="directory-request" data-category="${escape(directoryQuery.category)}" data-city="${escape(directoryQuery.city)}" data-locality="${escape(directoryQuery.locality)}">Request care</button></div>`;
     previous.hidden = directoryOffset === 0;
@@ -678,6 +682,20 @@ document.addEventListener('click', async event => {
       }
     }
     else if (intent === 'refresh-dashboard' && user?.role === 'admin') { await dashboard(); notify('Dashboard refreshed.','success'); }
+    else if (intent === 'request-professional' && user?.role === 'family') {
+      const person = directoryPeople.find(item => item.id === Number(id));
+      // The family's own locality is left for them to fill in: the professional may serve several.
+      if (person) openRequest(person.category,{city:person.city,locality:directoryQuery.locality},undefined,person);
+    } else if (intent === 'any-professional') {
+      const editor = button.closest('.request-editor');
+      editor.querySelector('[name="professional"]').remove();
+      editor.querySelector('.error').hidden = true;
+      button.closest('[data-requested-person]').outerHTML = requestNote;
+      const heading = main.querySelector('h1');
+      heading.textContent = 'Request care';
+      heading.focus();
+      notify('Our team will choose who to ask.','info');
+    }
     else if (wantsRequest && user?.role === 'family') openRequest(category,{city,locality});
     else if (wantsRequest && user) notify('Sign in with a family account to request support.','info');
     else if (intent === 'professional' && user && user.role !== 'professional') notify('Sign out to create a professional account.','info');

@@ -1503,6 +1503,9 @@
           },
           "403": {
             "$ref": "#/components/responses/E403"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
           }
         }
       }
@@ -4023,6 +4026,11 @@
           "details": {
             "type": "string",
             "maxLength": 1200
+          },
+          "professional": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Optional. The directory profile ID of the professional the family is asking for. The team still makes the introduction."
           }
         },
         "required": [

@@ -35,8 +35,10 @@ export function dashboardRoutes({ db, get, all, founding }) {
     'GET /api/dashboard': async ({ user }) => {
       if (!user) fail(401, 'Sign in to view your dashboard.');
       const visits = schedule(all,user);
-      const requirements = `SELECT r.*, u.name AS family_name FROM requirements r JOIN users u ON u.id=r.family_id`;
-      const enquiries = `SELECT e.*,r.category,r.city,r.locality,r.avail_days,r.avail_periods,r.schedule,r.budget,r.budget_unit,r.duration_minutes,u.name AS professional_name
+      const requirements = `SELECT r.*, u.name AS family_name, asked.name AS requested_name FROM requirements r JOIN users u ON u.id=r.family_id
+        LEFT JOIN users asked ON asked.id=r.requested_professional_id`;
+      const enquiries = `SELECT e.*,r.category,r.city,r.locality,r.avail_days,r.avail_periods,r.schedule,r.budget,r.budget_unit,r.duration_minutes,u.name AS professional_name,
+        coalesce(r.requested_professional_id=e.professional_id,0) AS asked_for
         FROM enquiries e JOIN requirements r ON r.id=e.requirement_id JOIN users u ON u.id=e.professional_id`;
       if (user.role === 'family') return {
         support:supportList({all},user), replacements:replacementList(all,user), visits,

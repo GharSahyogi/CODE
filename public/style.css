@@ -440,6 +440,17 @@ details.panel > summary { padding-block: 0; }
 .directory-card { display: grid; align-content: start; gap: 16px; padding: clamp(20px, 2.6vw, 30px); border-radius: var(--surface); background: var(--white); }
 .directory-card h2 { font-size: var(--step2); }
 .directory-card .btn { justify-self: start; align-self: end; }
+/* Someone's usual week: a filled bowl is a day they are free. */
+.usual-week { display: grid; gap: 10px; }
+.usual-week > * { margin: 0; }
+.usual-week p:first-child { display: grid; grid-template-columns: repeat(7, minmax(0, 40px)); gap: 5px; }
+.usual-week span { display: grid; place-items: center; aspect-ratio: 1; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--steel-200); color: var(--muted); font-size: .82rem; font-weight: 600; }
+.usual-week [data-free] { background: var(--leaf); box-shadow: none; color: var(--white); }
+.requested-person { display: grid; gap: 16px; justify-items: start; padding: clamp(20px, 3vw, 32px); border-radius: var(--surface); background: var(--steel-100); }
+.requested-person > * { max-width: 62ch; margin: 0; }
+.requested-person .usual-week { width: 100%; }
+.requested-person .btn { --fill: var(--white); }
+.asked-for { font-weight: 650; }
 .directory-empty { display: grid; justify-items: start; gap: 14px; grid-column: 1 / -1; padding: 28px; border-radius: var(--surface); background: var(--steel-100); }
 
 /* ---------- Visits, time off, support ---------- */
