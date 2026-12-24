@@ -36,6 +36,11 @@ test('business details are checked, escaped and shown everywhere', async () => {
   assert.ok(footer.includes('Test &lt;b&gt;&amp; Sons&lt;/b&gt; $&amp; Co'));
   assert.ok(footer.includes('help@example.test'));
   assert.equal((await call('admin/settings', {}, admin)).business.unknown, undefined);
+  assert.match(await page('/help'), /<h2>Contact us<\/h2><p>help@example\.test<\/p>/);
+  assert.ok(!(await page('/how-it-works')).includes('goes straight to them'));
+  await call('admin/settings/save', {key:'booking', review:false}, admin);
+  assert.ok((await page('/how-it-works')).includes('goes straight to them'));
+  await call('admin/settings/save', {key:'booking', review:true}, admin);
 });
 
 test('a policy is published only when it is complete, and is then frozen', async () => {

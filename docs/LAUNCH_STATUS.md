@@ -1,21 +1,39 @@
 # Launch status
 
-See [the plan](LAUNCH_PLAN.md). Updated after each step.
+See [the plan](LAUNCH_PLAN.md) and [how to run the business](../README.md#running-the-business). Updated 25 December 2026.
 
-| Step | State |
-| --- | --- |
-| 1. Safe to run every day | Not started |
-| 2. Launch checklist for administrators | Not started |
-| 3. Business details and policies | Not started |
-| 4. Where the business is open | Not started |
-| 5. Plans and prices | Not started |
-| 6. Agreements, payments and receipts | Not started |
-| 7. Booking a professional directly | Started: families can ask for a particular professional |
-| 8. When something goes wrong | Not started. Support messages and attendance disputes exist |
-| 9. Running the books | Not started |
-| 10. People's data | Not started. Account deletion exists |
-| 11. Final pass | Not started |
+Every step is built and tested. Nothing new shows to the public until it is filled in or switched on.
 
-## For the founder
+| Step | State | How to turn it on |
+| --- | --- | --- |
+| 1. Safe to run every day | Built. Monitors get an answer, browser checks run in Safari's engine | Team, and Account for sign-in codes |
+| 2. Launch checklist | Built | Launch checklist |
+| 3. Business details and policies | Built, with four drafts to review | Business details, Policies |
+| 4. Where the business is open | Built, with a waiting list | Open areas. With none listed, everywhere is open |
+| 5. Plans and prices | Built | Plans and prices |
+| 6. Agreements, payments and receipts | Built for UPI, bank and cash | Agreements |
+| 6b. Online payment | Interface and tests only. No provider is connected | Needs a provider, its verification, and an adapter |
+| 7. Booking a professional directly | Built | Professionals share open times from their dashboard. Booking rules decide if your team reviews first |
+| 8. Safety and visit corrections | Built | Always on |
+| 9. Running the books | Built | Reports |
+| 10. People's data | Built | People's data for retention. Downloads are in each person's Account |
 
-Nothing yet. This list fills in as steps finish.
+## For the founder, in this order
+
+1. **Railway**: confirm `RESEND_API_KEY`, `ALERT_EMAIL` and `COOKIE_SECURE=1` are set, and turn on volume backups. The checklist shows the first three.
+2. **Business details**: fill in the page. If you are not registered yet, talk to an accountant first.
+3. **Decide the rules**: notice for changing a visit, what is refunded and how fast, how long data is kept, and whether professionals are employed by you or introduced by you. The policy drafts list each one.
+4. **Policies**: put those decisions in, ask a lawyer to review all four, then publish.
+5. **Areas and prices**: list the first areas and publish at least one plan.
+6. **People**: recruit and check the first professionals, invite a second administrator, and agree who watches Safety and Support each day.
+7. **Phones**: try a full request on a real iPhone and Android phone.
+8. **Monitoring**: point an outside uptime monitor at `/healthz`.
+9. **Later**: choose a payment provider, and decide whether this repository should stay public.
+
+## Known limits
+
+- One server and one database file. This is fine for a first city. Move to PostgreSQL before running more than one server.
+- A weekly or monthly price is charged in full from the first day of each period. There is no part-period charge, so settle those with a refund or a new agreement.
+- Statements use booked visit lengths and show monthly pay for a full month. They are not payslips.
+- Updates are in the app and by email. There are no text messages or phone notifications.
+- The site is in English only.

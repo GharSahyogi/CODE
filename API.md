@@ -191,3 +191,12 @@ Everything here starts empty or on its safest choice. Until an administrator fil
 - `POST /api/v1/directory/openings` with `{id, duration_minutes}` returns hourly start times for the next 14 days, at least 24 hours ahead. It leaves out visits, live offers and time off without saying that anything was left out.
 - `POST /api/v1/requirements` accepts `start` with `professional` and `duration_minutes`. The time is checked again when the request is sent. It becomes a confirmed visit when that professional and the family are connected, if it is still free. If the team introduces somebody else, the time does not carry over.
 - The `booking` setting `review` starts as true: the team introduces every request. When false, a request that names a professional reaches them at once (`direct:1` on the introduction), and accepting connects them, provided their checks are complete. Requests that name nobody always come to the team.
+
+## Safety, visit records, reports and personal data
+
+- `POST /api/v1/safety/report` is for families and professionals, up to five a day. The reporter sees the status and shared notes. Private notes and the decision never leave the team, and nothing tells the other person. An urgent report also emails `ALERT_EMAIL`, without its contents.
+- `POST /api/v1/admin/attendance/correct` changes what a visit's record says, once the visit was due to start. The record before and after is kept, and both sides see the reason. This changes what is owed when the price is per visit.
+- `POST /api/v1/admin/reports/export` returns `{filename, content}` as CSV. Cells that begin like a formula are marked as text. Months and dates are in India. `POST /api/v1/admin/statements` and `/statements/mine` list a professional's completed visits with the pay agreed for them. They are records of work, not payslips.
+- `GET /api/v1/account/export` returns everything held about the signed-in person. Dashboards return every open request and the newest 20 closed ones: `POST /api/v1/requests/older` loads the rest.
+- `POST /api/v1/admin/retention` previews what the `retention` periods would clear, and `/admin/retention/clear` clears it if the numbers still match. Only what people wrote in old requests and support messages is removed.
+- `POST /api/v1/admin/checklist` says what is ready for opening. It reports whether a value is set, never the value.

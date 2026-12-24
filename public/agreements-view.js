@@ -1,5 +1,5 @@
 // Agreements, payments and receipts, as the family, the professional and the team see them.
-import { indiaDate } from './agreement-terms.js';
+import { agreementTotals, indiaDate } from './agreement-terms.js';
 import { at, choice, hidden, quickForm, termsFields } from './business-view.js';
 import { empty, escape, facts, field, form, paise, panel, row } from './components.js';
 import { planPrice, planTerms, siteData } from './site-data.js';
@@ -35,11 +35,16 @@ const paymentFields = (balance = 0) => `<div class="rate-fields">${field('Amount
     ${field('Date paid', 'paid_on', indiaDate(), 'date', `required max="${indiaDate()}"`)}</div>
   ${field('Transaction reference (not needed for cash)', 'reference', '', 'text', 'maxlength="80" autocomplete="off"')}`;
 
+// An agreement can start before it is accepted, so say what that means today.
+function dueOnAccepting(item) {
+  const {due} = agreementTotals({...item, status:'active'}, []);
+  return due ? `If you accept today, ${paise(due)} is due for the time since ${day(item.starts_on)}.` : `The first payment is due ${item.period === 'visit' ? 'after your first visit' : 'on ' + day(item.starts_on)}.`;
+}
 export function familyAgreementPanels({agreements = [], payTo = {}}) {
   const offers = agreements.filter(item => item.status === 'offered').map(item => panel('An agreement for you to read', `
     <p><strong>${escape(item.title)}</strong> with ${escape(item.professional_name)}</p>
     ${facts([['Price', planPrice(item)], ['Terms', escape(planTerms(item))], ['Starts', day(item.starts_on)]])}${lines(item.includes)}
-    <p>Nothing starts, and nothing is owed, until you accept.${(siteData().pages ?? []).filter(page => page.path === '/cancellation').map(page => ` Read our rules on <a href="${page.path}" target="_blank" rel="noopener">cancellations and refunds</a>.`).join('')}</p>
+    <p>Nothing starts, and nothing is owed, until you accept. ${dueOnAccepting(item)}${(siteData().pages ?? []).filter(page => page.path === '/cancellation').map(page => ` Read our rules on <a href="${page.path}" target="_blank" rel="noopener">cancellations and refunds</a>.`).join('')}</p>
     <div class="actions">${quickForm('agreements/answer', {id:item.id, revision:item.revision, answer:'accept'}, 'Accept', 'Agreement accepted.', {variant:'primary', confirm:`Accept “${item.title}” at ${planPrice(item)}, starting ${day(item.starts_on)}?`})}
       ${quickForm('agreements/answer', {id:item.id, revision:item.revision, answer:'decline'}, 'Decline', 'Agreement declined.', {confirm:'Decline this agreement?'})}</div>`, 'data-your-turn')).join('');
   const current = agreements.filter(item => ['active', 'ended'].includes(item.status));

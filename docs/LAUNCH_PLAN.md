@@ -11,7 +11,7 @@ The first version of the business does not need online payments. The team can ag
 ## Working rules
 
 - Read `PRODUCT_PLAN.md`, `API.md`, `docs/OPEN_DECISIONS.md` and `docs/ASSUMPTIONS.md` first. Keep the stack: Node 24, SQLite, plain JavaScript modules, no framework, no inline styles or scripts.
-- One focused branch and pull request for each numbered step below, cut from the latest `main`. Merge only when every GitHub check passes. Merging to `main` deploys the live site, so check `/healthz` and the main public pages after each merge, and stop merging if anything is wrong.
+- Merging to `main` deploys the live site, so the founder decides when that happens. Merge only when every GitHub check passes, then check `/healthz` and the main public pages.
 - Migrations only add. Never edit or reorder one that has shipped, and never drop or rewrite existing data.
 - New features stay off, or visible to administrators only, until a setting turns them on. Existing journeys must keep working unchanged.
 - Every step has tests for permissions, validation and state changes, an entry in `docs/openapi.json` and `API.md`, and a browser check at 360 and 1440 pixels with axe where it adds screens.

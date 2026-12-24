@@ -1,5 +1,7 @@
 # Open decisions
 
+The site now has a place for most of these, and each starts empty or off. See [launch status](LAUNCH_STATUS.md) for the order to settle them in.
+
 - Launch cities, localities and actual employee coverage.
 - Approved prices, subscription hours, frequency, duration and inclusions.
 - Cancellation, replacement, refunds and entitlement rules.
