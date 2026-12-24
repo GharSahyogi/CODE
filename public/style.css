@@ -598,6 +598,13 @@ details.panel > summary { padding-block: 0; }
 .footer-grid nav a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
 .footer-grid nav a:hover { text-decoration: underline; text-decoration-color: var(--haldi); text-decoration-thickness: 3px; }
 
+/* ---------- Running the business ---------- */
+.business-section { display: grid; gap: 20px; }
+.business-section[hidden] { display: none; }
+.quick-form { display: inline-grid; gap: 8px; }
+.quick-form .btn { justify-self: start; }
+.shown-once { display: grid; gap: 6px; margin: 18px 0; padding: 16px 20px; border-radius: var(--field); background: var(--steel-100); list-style: none; font-weight: 650; overflow-wrap: anywhere; }
+
 /* ---------- Larger screens ---------- */
 .service-island { display: none; }
 @media (min-width: 640px) {
@@ -611,6 +618,7 @@ details.panel > summary { padding-block: 0; }
   .operations-workspace { grid-template-columns: 236px minmax(0, 1fr); }
   .operations-sidebar nav { position: sticky; top: var(--header); flex-direction: column; gap: 4px; padding: 28px 16px; }
   .operations-sidebar .btn-secondary { margin-top: 18px; }
+  .operations-sidebar .starts-group { margin-top: 18px; }
   .operations-content > * { max-width: 1120px; }
   [data-queue-list] .check-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

@@ -1,3 +1,4 @@
+import { businessSections } from './business-view.js';
 import {supportPanel} from './support.js';
 import { timeOffPanel } from './time-off.js';
 import { checks, checkState, checksLeft } from './checks.js';
@@ -136,6 +137,9 @@ const descriptions = {
   visit_reschedule_requested:'Family requested a new visit time', replacement_requested:'Replacement requested', replacement_proposed:'Replacement proposed', replacement_accept:'Replacement accepted by professional', replacement_decline:'Replacement declined', replacement_confirmed:'Visit transferred to replacement', replacement_withdrawn:'Replacement withdrawn', visit_started:'Visit start recorded', visit_attendance_confirmed:'Family confirmed visit attendance', support_created:'Support request opened', support_replied:'Support reply added', support_resolved:'Support request resolved', visit_offered:'Visit time offered', visit_confirmed:'Visit confirmed', visit_moved:'Visit rescheduled',
   visit_cancelled:'Visit cancelled', visit_completed:'Visit marked complete', visit_withdrawn:'Visit offer closed',
   ...Object.fromEntries(checks.flatMap(check => [[`check_${check.id}_passed`, check.name + ' check recorded'], [`check_${check.id}_problem`, check.name + ' problem reported']])),
+  team_invited:'Administrator invited', team_invitation_revoked:'Administrator invitation cancelled', team_joined:'Administrator joined',
+  team_removed:'Administrator removed', team_sign_in_code_off:'Sign-in code turned off for a colleague',
+  sign_in_code_on:'Sign-in code turned on', sign_in_code_off:'Sign-in code turned off', recovery_code_used:'Signed in with a recovery code',
   profile_approved: 'Profile approved',
   profile_unapproved: 'Profile approval removed',
   professional_profile_saved: 'Profile saved',
@@ -248,7 +252,7 @@ export function operationsView(data, state) {
   ];
   return `<section class="workspace operations-workspace">
     <aside class="operations-sidebar"><nav aria-label="Operations queues">
-      ${sections.map(name => `<button class="btn btn-ghost" type="button" data-operations-section="${name}">${name}</button>`).join('')}
+      ${[...sections, ...Object.keys(businessSections)].map((name, index) => `<button class="btn btn-ghost${index === sections.length ? ' starts-group' : ''}" type="button" data-operations-section="${name}">${name}</button>`).join('')}
       <button class="btn btn-secondary" type="button" data-action="founding-admin">Founding 100 invitations</button>
     </nav></aside>
     <div class="operations-content">
@@ -267,6 +271,7 @@ export function operationsView(data, state) {
       ${supportPanel(data.support,'admin')}
       ${panel('Founding 100 registrations', foundingFeed(data.founding), 'data-operations-panel="Founding 100"')}
       ${panel('Recent activity', activityPage({activity:data.activity, hasMore:data.activityHasMore, nextBefore:data.activity.at(-1)?.id}), 'data-operations-panel="Activity"')}
+      ${Object.keys(businessSections).map(name => `<div class="business-section" data-operations-panel="${name}" aria-busy="true"></div>`).join('')}
     </div>
   </section>`;
 }

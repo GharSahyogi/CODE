@@ -20,8 +20,20 @@ jobs:
       - if: matrix.node == 24
         run: npm run check:m1
       - if: matrix.node == 24
-        run: node scripts/check-benefits.mjs
-      - if: matrix.node == 24
-        run: node scripts/check-visits.mjs
-      - if: matrix.node == 24
-        run: node scripts/check-directory.mjs
+        run: npm run check:journeys
+  # The engine behind Safari and every browser on an iPhone.
+  safari:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      BROWSER: webkit
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps webkit
+      - run: npm run check:m1
+      - run: npm run check:journeys

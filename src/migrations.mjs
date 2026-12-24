@@ -250,6 +250,20 @@ export const migrations = [
     // A family can ask for someone they found in the staff directory. The team still makes the introduction.
     name:'requested professional',
     up(db) { addColumnIfMissing(db, 'requirements', 'requested_professional_id', 'INTEGER REFERENCES users(id)'); }
+  }, {
+    // Administrators can invite colleagues and ask for an emailed code at sign-in (src/business/team.mjs).
+    name:'team invitations and sign-in codes',
+    up(db) {
+      addColumnIfMissing(db, 'users', 'sign_in_code', 'INTEGER NOT NULL DEFAULT 0');
+      db.exec(`CREATE TABLE team_invitations(
+        id INTEGER PRIMARY KEY, token_hash TEXT NOT NULL UNIQUE, email TEXT NOT NULL, expires INTEGER NOT NULL,
+        created_by INTEGER NOT NULL REFERENCES users(id), used_by INTEGER REFERENCES users(id), revoked_at INTEGER);
+      CREATE TABLE sign_in_challenges(
+        token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        code_hash TEXT, attempts INTEGER NOT NULL DEFAULT 0, expires INTEGER NOT NULL);
+      CREATE TABLE recovery_codes(
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, code_hash TEXT NOT NULL, PRIMARY KEY(user_id, code_hash));`);
+    }
   }
 ];
 

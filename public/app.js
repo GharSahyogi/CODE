@@ -11,6 +11,7 @@ import { escape, facts, field, form, panel, area, areaFields, checksDone, formBo
 import { findServices, serviceDirectory, serviceIcon, servicePage, serviceUrl } from './catalogue-view.js';
 import { localityPreference, preferredArea, setupLocation } from './location.js';
 import { familyActivity, familyNavigation, familyOverview, requestNote, requestView } from './family-view.js';
+import { businessSections } from './business-view.js';
 import { matching, activityPage, foundingFeed, operationsView, professionalView, queues, renderQueue, updateOperations } from './operations-view.js';
 
 const api = createApiClient();
@@ -27,8 +28,9 @@ let queueRevision = 0;
 // Loads the visible operations queue page from the server.
 async function loadQueue() {
   const name = operations.section;
-  if (!queues[name]) return;
   const revision = ++queueRevision;
+  if (businessSections[name]) return loadBusiness(name,revision);
+  if (!queues[name]) return;
   const list = main.querySelector(`[data-operations-panel="${name}"] [data-queue-list]`);
   list?.setAttribute('aria-busy','true');
   try {
@@ -41,6 +43,33 @@ async function loadQueue() {
     const count = main.querySelector(`[data-operations-panel="${name}"] [data-queue-count]`);
     if (count) count.textContent = error.message;
   }
+}
+async function loadBusiness(name,revision) {
+  const target = main.querySelector(`[data-operations-panel="${name}"]`);
+  const {path, render} = businessSections[name];
+  target?.setAttribute('aria-busy','true');
+  let content;
+  try { content = render(await api(path,{})); }
+  catch (error) { content = panel(name,`<p class="error" role="alert">${escape(error.message)}</p>`); }
+  if (revision !== queueRevision || !target?.isConnected) return;
+  target.innerHTML = content;
+  target.removeAttribute('aria-busy');
+}
+// Something that is shown once, such as an invitation link or recovery codes.
+function showOnce(title,intro,lines) {
+  const dialog = document.createElement('dialog');
+  dialog.setAttribute('aria-labelledby','once-title');
+  dialog.innerHTML = `<div class="entry-header"><h2 id="once-title">${escape(title)}</h2></div><p>${escape(intro)}</p>
+    <ul class="shown-once">${lines.map(line => `<li>${escape(line)}</li>`).join('')}</ul>
+    <div class="actions"><button type="button" class="btn btn-primary" data-copy>Copy</button><button type="button" class="btn btn-secondary" data-done>I’ve saved this</button></div>`;
+  dialog.querySelector('[data-copy]').onclick = async event => {
+    try { await navigator.clipboard.writeText(lines.join('\n')); event.target.textContent = 'Copied'; }
+    catch { event.target.textContent = 'Select the text to copy it'; }
+  };
+  dialog.querySelector('[data-done]').onclick = () => dialog.close();
+  dialog.addEventListener('close',() => dialog.remove());
+  document.body.append(dialog);
+  dialog.showModal();
 }
 // Reloads the queue in place so the reviewer can carry on with the same person.
 async function showProfessional(id) {
@@ -241,6 +270,34 @@ function auth(role, existingDialog) {
   }
 }
 
+// The second step for administrators who use a sign-in code.
+function signInCode(dialog,{challenge,delivered}) {
+  dialog.innerHTML = `<div class="auth-main">
+    <div class="entry-header"><h1 id="auth-title">Enter your code</h1><button type="button" class="btn btn-ghost modal-close">Close</button></div>
+    <p>${delivered ? 'We emailed you a 6-digit code. It expires in 10 minutes. You can use a recovery code instead.' : 'We couldn’t email a code just now. Enter one of your recovery codes.'}</p>
+    ${form('login/code',`<input type="hidden" name="challenge" value="${escape(challenge)}">` +
+      field('Code','code','','text','required maxlength="20" autocomplete="one-time-code" autocapitalize="none" spellcheck="false"'),'Sign in','Signed in.')}
+    <button type="button" class="btn btn-ghost" data-back-to-sign-in>Back to sign in</button></div>`;
+  dialog.querySelector('.modal-close').onclick = () => dialog.close();
+  dialog.querySelector('[data-back-to-sign-in]').onclick = () => auth(null,dialog);
+  dialog.querySelector('[name="code"]').focus();
+}
+
+// Opened from an administrator invitation link (/#team=…). The token stays out of server logs and history.
+function joinTeam(token) {
+  auth(null);
+  const dialog = document.querySelector('#auth-dialog');
+  dialog.innerHTML = `<div class="auth-main">
+    <div class="entry-header"><h1 id="auth-title">Join the GharSahyogi team</h1><button type="button" class="btn btn-ghost modal-close">Close</button></div>
+    <p>Set up your administrator account. You sign in with the email this link was made for.</p>
+    ${form('team/join',`<input type="hidden" name="token" value="${escape(token)}">` +
+      field('Your name','name','','text','required maxlength="80" autocomplete="name"') +
+      field('Password','password','','password','required minlength="12" maxlength="128" autocomplete="new-password"') +
+      '<small>Use at least 12 characters.</small>','Create account','Account ready. Sign in to continue.')}</div>`;
+  dialog.querySelector('.modal-close').onclick = () => dialog.close();
+  dialog.querySelector('[name="name"]').focus();
+}
+
 // Two steps in the sign-in dialog: request a code by email, then enter it with a new password.
 function recoverPassword(dialog, email = '', codeSent = false) {
   const emailField = field('Email','email',email,'email','required maxlength="254" autocomplete="email"');
@@ -363,6 +420,12 @@ async function accountSettings() {
         form('account/email/send-code','','Send code','Code sent. Check your email.') +
         form('account/email/verify',field('6-digit code','code','','text','required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code"'),
           'Verify email','Email verified.'))}
+    ${account.role === 'admin' ? panel('Sign-in code',(account.sign_in_code
+        ? '<p>Signing in needs a code from your email, or a recovery code.</p>'
+        : `<p>Ask for an emailed code as well as your password when you sign in.${account.email_verified ? '' : ' Verify your email first.'}</p>`) +
+      (account.sign_in_code || account.email_verified ? form('account/sign-in-code',`<input type="hidden" name="enabled" value="${account.sign_in_code ? 'false' : 'true'}">` +
+        field('Your password','password','','password','required maxlength="128" autocomplete="current-password"'),
+        account.sign_in_code ? 'Turn off sign-in code' : 'Turn on sign-in code',account.sign_in_code ? 'Sign-in code turned off.' : 'Sign-in code turned on.') : '')) : ''}
     ${panel('Update emails', (account.email_notifications
       ? `<p>We email you a copy of each update${account.email_verified ? '' : ' once your email address is verified'}.</p>`
       : '<p>Update emails are off. You will still see updates in GharSahyogi.</p>') +
@@ -746,6 +809,7 @@ document.addEventListener('submit',async event => {
   }
   if (!element.matches('form[data-api]')) return;
   event.preventDefault();
+  if (element.dataset.confirm && !window.confirm(element.dataset.confirm)) return;
   const submit = element.querySelector('button[type="submit"]');
   const error = element.querySelector('.error');
   const body = formBody(element);
@@ -753,7 +817,7 @@ document.addEventListener('submit',async event => {
   error.hidden = true;
   try {
     const path = element.dataset.api;
-    if (path === 'account/email-notifications') body.enabled = body.enabled === 'true';
+    if (['account/email-notifications','account/sign-in-code'].includes(path)) body.enabled = body.enabled === 'true';
     if (path === 'account/profile') {
       const { photoFile, removePhoto } = body;
       delete body.photoFile;
@@ -775,7 +839,15 @@ document.addEventListener('submit',async event => {
       body.confirmed = JSON.parse(body.confirmed);
       body.offered = JSON.parse(body.offered);
     }
-    await api(path,body);
+    const result = await api(path,body);
+    if (result.codeRequired) { signInCode(document.querySelector('#auth-dialog'),result); return; }
+    if (path === 'team/join') { auth(null,document.querySelector('#auth-dialog')); notify(element.dataset.message,'success'); return; }
+    if (user?.role === 'admin' && businessSections[operations.section] && element.closest('.business-section')) {
+      await loadQueue();
+      if (result.link) showOnce('Invitation link',`Send this link to ${body.email}. It works once and expires after ${result.hours} hours. You won’t see it again.`,[result.link]);
+      notify(element.dataset.message,'success');
+      return;
+    }
     if (path === 'admin/check') { await showProfessional(body.id); notify(element.dataset.message,'success'); return; }
     if (path.startsWith('password/')) {
       const dialog = document.querySelector('#auth-dialog');
@@ -784,8 +856,8 @@ document.addEventListener('submit',async event => {
       notify(element.dataset.message,'success');
       return;
     }
-    const signedIn = ['login','register'].includes(path);
-    if (signedIn || ['account/name','account/profile','account/email/verify','account/email-notifications'].includes(path)) await refresh();
+    const signedIn = ['login','login/code','register'].includes(path);
+    if (signedIn || ['account/name','account/profile','account/email/verify','account/email-notifications','account/sign-in-code'].includes(path)) await refresh();
     if (signedIn && user.role === 'family') {
       const back = sessionStorage.getItem('foundingReturn');
       sessionStorage.removeItem('foundingReturn');
@@ -793,7 +865,10 @@ document.addEventListener('submit',async event => {
     }
     if (path === 'account/delete') { location.assign('/'); return; }
     if (path === 'notifications/read') { await notificationsView(); notify(element.dataset.message,'success'); return; }
-    if (path.startsWith('account/')) await accountSettings();
+    if (path.startsWith('account/')) {
+      await accountSettings();
+      if (result.recoveryCodes) showOnce('Your recovery codes','Each code signs you in once if you can’t get an email. Keep them somewhere safe. You won’t see them again.',result.recoveryCodes);
+    }
     else {
       const request = signedIn && user.role === 'family' ? afterAuth : undefined;
       const dialog = document.querySelector('#auth-dialog');
@@ -822,6 +897,13 @@ document.addEventListener('submit',async event => {
 });
 
 function hashView() {
+  if (location.pathname === '/' && /^#team=[a-f0-9]{64}$/.test(location.hash)) {
+    const token = location.hash.slice(6);
+    history.replaceState(history.state, '', location.pathname);
+    if (user) notify('Sign out first, then open the invitation link again.','info');
+    else joinTeam(token);
+    return true;
+  }
   if (location.pathname === '/' && location.hash === '#updates') {
     // Consume the email link once so later navigation and sign-ins stay independent.
     history.replaceState(history.state, '', location.pathname + location.search);

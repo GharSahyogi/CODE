@@ -158,3 +158,9 @@ Only the reporter and administrators can read a thread or reply. The other parti
 ## Professional checks
 
 `POST /api/v1/admin/check` (administrators) records one check: `{id, kind:'identity'|'address'|'references'|'police', outcome:'passed'|'problem', method, issued}`. `method` must be one listed in `public/checks.js`. `issued` (YYYY-MM-DD) is required for a passed police check, which expires 365 days later. `POST /api/v1/admin/review` with `approved:true` and `POST /api/v1/admin/connect` return 409 until every check is passed and current. Directory profiles, and family enquiries from `accepted` onwards, carry `checks:[{kind, checked_at}]`.
+
+## Administrator accounts
+
+- `POST /api/v1/admin/team/invite` with `{email}` returns a link that works once and expires after 48 hours. The colleague opens it and `POST /api/v1/team/join` creates the account. Only a hash of the link is stored.
+- `POST /api/v1/admin/team/remove` signs a colleague out and frees their address. Their name stays in the activity history. Nobody can remove themselves.
+- `POST /api/v1/account/sign-in-code` with `{enabled, password}` turns on an emailed code for administrators with a verified email, and returns eight single-use recovery codes. `POST /api/v1/login` then answers `{codeRequired:true, challenge, delivered}` without signing in, and `POST /api/v1/login/code` with `{challenge, code}` finishes. A code allows five wrong guesses. Recovery codes keep working if email fails. A colleague can turn the code off with `POST /api/v1/admin/team/reset-code`.

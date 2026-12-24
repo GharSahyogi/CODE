@@ -48,6 +48,7 @@ export function pruneExpired(now = Date.now()) {
   database.transaction(() => {
     database.run('DELETE FROM sessions WHERE expires<=?', now);
     database.run('DELETE FROM verification_codes WHERE expires<=?', now);
+    database.run('DELETE FROM sign_in_challenges WHERE expires<=?', now);
   });
 }
 
@@ -59,6 +60,8 @@ export async function handleRequest(req, res) {
   let path = '';
   try {
     path = new URL(req.url, 'http://localhost').pathname;
+    // Uptime monitors and link checkers ask for the headers only. Node leaves out the body.
+    if (req.method === 'HEAD' && !path.startsWith('/api/')) req.method = 'GET';
     if (req.method === 'GET' && path === '/healthz') {
       const result = database.get('SELECT 1 AS healthy');
       if (result.healthy !== 1) fail(503, 'Service is not ready.');

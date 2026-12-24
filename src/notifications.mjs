@@ -65,7 +65,7 @@ export function notifier({ get, all, run }) {
   return {
     notify,
     admins(kind, subject) {
-      for (const { id } of all("SELECT id FROM users WHERE role='admin'")) notify(id, kind, subject);
+      for (const { id } of all("SELECT id FROM users WHERE role='admin' AND deleted_at IS NULL")) notify(id, kind, subject);
     },
     // The family and professional on an introduction.
     parties(enquiryId) {

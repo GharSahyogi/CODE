@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { mkdir, writeFile } from 'node:fs/promises';
-import { chromium } from 'playwright';
+import { launch } from './browser.mjs';
 import axe from 'axe-core';
 import { badge, panel, row, action, empty, statuses } from '../public/components.js';
 import { requestView } from '../public/family-view.js';
@@ -34,7 +34,7 @@ try {
       await writeFile(out + '/performance.json', JSON.stringify(results,null,2));
     } finally { await chrome.kill(); }
   } else {
-    browser = await chromium.launch({channel:'chrome'});
+    browser = await launch();
     for (const width of [360,1440]) {
       const page = await browser.newPage({viewport:{width,height:960}});
       page.setDefaultTimeout(6000);

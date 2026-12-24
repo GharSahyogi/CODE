@@ -16,14 +16,16 @@ import { introductionRoutes } from './routes/introductions.mjs';
 import { recoveryRoutes } from './routes/recovery.mjs';
 import { notificationRoutes } from './routes/notifications.mjs';
 import { operationsRoutes } from './routes/operations.mjs';
+import { signInCodes, teamRoutes } from './business/team.mjs';
 
 // Each route module returns { 'METHOD /api/path': handler }. A handler receives
 // { req, res, body, user, session, mobileAuth }. A POST handler that returns
 // nothing responds with { ok: true }.
 export const routeModules = [catalogRoutes, accountRoutes, authRoutes, dashboardRoutes, directoryRoutes,
-  requirementRoutes, professionalRoutes, introductionRoutes, recoveryRoutes, notificationRoutes, operationsRoutes, visitRoutes, timeOffRoutes, replacementRoutes, supportRoutes, checkRoutes];
+  requirementRoutes, professionalRoutes, introductionRoutes, recoveryRoutes, notificationRoutes, operationsRoutes, visitRoutes, timeOffRoutes, replacementRoutes, supportRoutes, checkRoutes, teamRoutes];
 
-export function createApi(deps) {
+export function createApi(given) {
+  const deps = { ...given, codes: signInCodes(given) };
   const routes = new Map();
   for (const module of routeModules) {
     for (const [key, handler] of Object.entries(module(deps))) {

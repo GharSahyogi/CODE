@@ -14,6 +14,7 @@ const assets = new Map([
   ['/time-off.js', ['time-off.js','text/javascript; charset=utf-8']],
   ['/visits.js', ['visits.js','text/javascript; charset=utf-8']],
   ['/family-view.js', ['family-view.js','text/javascript; charset=utf-8']],
+  ['/business-view.js', ['business-view.js','text/javascript; charset=utf-8']],
   ['/operations-view.js', ['operations-view.js','text/javascript; charset=utf-8']],
   ['/logo.webp', ['logo.webp','image/webp']],
   ['/icons/baby.svg', ['icons/baby.svg','image/svg+xml']],
