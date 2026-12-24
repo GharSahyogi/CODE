@@ -28,6 +28,7 @@ export function accountRoutes({ get, all, run, audit, transaction }) {
     run('DELETE FROM sessions WHERE user_id=?', id);
     run('DELETE FROM verification_codes WHERE user_id=?', id);
     run('DELETE FROM notifications WHERE user_id=?', id);
+    run('DELETE FROM waiting_list WHERE user_id=?', id);
     run('UPDATE founding_invitations SET mobile=NULL, locality=NULL, household_reference=\'\' WHERE family_id=?', id);
     if (account.role === 'family') {
       for (const item of all(`SELECT e.professional_id, e.requirement_id FROM enquiries e JOIN requirements r ON r.id=e.requirement_id

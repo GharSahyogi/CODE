@@ -36,7 +36,7 @@ export function covers(row, start, end) {
 export function schedule(all, user, now = Date.now()) {
   const filter = {professional:'e.professional_id=?', family:'r.family_id=?', admin:'1=1'}[user.role];
   const ids = user.role === 'admin' ? [] : [user.id];
-  const select = `SELECT v.*,CASE WHEN v.status='confirmed' THEN ${timeOffConflict} ELSE 0 END AS time_off_conflict,r.id AS request_id,r.category,r.locality,p.name AS professional_name
+  const select = `SELECT v.*,CASE WHEN v.status='confirmed' THEN ${timeOffConflict} ELSE 0 END AS time_off_conflict,(SELECT c.reason FROM attendance_corrections c WHERE c.visit_id=v.id ORDER BY c.id DESC LIMIT 1) AS correction,r.id AS request_id,r.category,r.locality,p.name AS professional_name
     ${join} JOIN users p ON p.id=e.professional_id WHERE ${filter} AND `;
   return [
     ...all(select + `(v.status='confirmed' OR (${liveOffer})) ORDER BY v.starts_at`, ...ids, now),

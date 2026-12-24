@@ -171,6 +171,8 @@ export function teamRoutes(deps) {
         if (!run(`UPDATE users SET email=?,password=?,deleted_at=?,email_verified_at=NULL WHERE id=? AND role='admin' AND deleted_at IS NULL`,
           `removed-${id}@deleted.invalid`, unusable, new Date(now()).toISOString(), id).changes) fail(404, 'Administrator unavailable.');
         removeCodes(id);
+        // Links they sent out stop working too.
+        run('UPDATE team_invitations SET revoked_at=? WHERE created_by=? AND used_by IS NULL AND revoked_at IS NULL', now(), id);
         for (const table of ['sessions', 'verification_codes', 'notifications']) run(`DELETE FROM ${table} WHERE user_id=?`, id);
         audit(user.id, 'team_removed', id);
       });

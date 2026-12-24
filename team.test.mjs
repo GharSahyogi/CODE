@@ -56,6 +56,17 @@ test('an administrator invites a colleague with a single-use link', async () => 
   await call('admin/team/invite', {email:'new@example.test'}, owner);
 });
 
+test('removing an administrator cancels the invitations they sent', async () => {
+  const {link} = await call('admin/team/invite', {email:'helper@example.test'}, owner);
+  const join = {name:'Helper', password};
+  await call('team/join', {...join, token:new URL(link).hash.slice(6)});
+  const helper = (await call('login', {email:'helper@example.test', password})).cookie;
+  const {link:later} = await call('admin/team/invite', {email:'friend@example.test'}, helper);
+  const {members} = await call('admin/team', {}, owner);
+  await call('admin/team/remove', {id:members.find(item => item.name === 'Helper').id}, owner);
+  await call('team/join', {name:'Friend', password, token:new URL(later).hash.slice(6)}, undefined, 404);
+});
+
 test('sign-in codes: email, recovery codes and limits', async () => {
   await call('account/sign-in-code', {enabled:true, password}, owner, 409); // The email is not verified yet.
   await call('account/email/send-code', {}, owner);

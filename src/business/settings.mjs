@@ -44,6 +44,11 @@ const definitions = {
     start: { review: true },
     read: body => ({ review: yes(body.review) })
   },
+  // What the founder has confirmed outside the site (Launch checklist).
+  launch: {
+    start: {},
+    read: body => Object.fromEntries(['lawyer', 'accountant', 'monitor', 'volume_backups', 'phones', 'support_cover'].map(step => [step, body[step] === true]))
+  },
   retention: {
     start: { requests: null, support: null },
     read: body => ({ requests: months(body.requests), support: months(body.support) })

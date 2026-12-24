@@ -11,7 +11,8 @@ import { foundingAdmin } from './founding-admin.js';
 import { escape, facts, field, form, panel, area, areaFields, checksDone, formBody, usualWeek, policyConsent, policyLinks } from './components.js';
 import { findServices, serviceDirectory, serviceIcon, servicePage, serviceUrl } from './catalogue-view.js';
 import { localityPreference, preferredArea, setupLocation } from './location.js';
-import { familyActivity, familyNavigation, familyOverview, openTimesList, requestNote, requestView } from './family-view.js';
+import { familyActivity, familyNavigation, familyOverview, olderRequestsButton, openTimesList, requestCards, requestNote, requestView } from './family-view.js';
+import { safetyPanel, statementView } from './care-view.js';
 import { businessSections } from './business-sections.js';
 import { quickForm } from './business-view.js';
 import { familyAgreementPanels, professionalAgreementPanel, receiptView } from './agreements-view.js';
@@ -185,6 +186,11 @@ function workspace(title, content) {
     <div class="shell work-body">${content}</div></section>`);
 }
 
+function download(name,content,type) {
+  const url = URL.createObjectURL(new Blob([content],{type}));
+  Object.assign(document.createElement('a'),{href:url,download:name}).click();
+  setTimeout(() => URL.revokeObjectURL(url),10_000);
+}
 function closeSuggestions() {
   suggestions.hidden = true;
   searchStatus.textContent = '';
@@ -383,11 +389,11 @@ async function dashboard(view = 'dashboard') {
   } else if (user.role === 'professional') {
     workspace(`Welcome, ${user.name}`,professionalView(data,categories,{
       urgent:policyReminder(data.policies) + replacementPanel(data.replacements,'professional') + visitPanel(data.visits,'professional') + professionalAgreementPanel(data),
-      later:timeOffPanel(data.timeOff) + supportPanel(data.support,'professional',data.visits)
+      later:timeOffPanel(data.timeOff) + supportPanel(data.support,'professional',data.visits) + safetyPanel(data)
     }));
   } else {
     const activity = view === 'family-activity';
-    workspace(activity ? 'Your requests' : `Welcome, ${user.name}`, policyReminder(data.policies) + replacementPanel(data.replacements,'family') + familyAgreementPanels(data) + visitPanel(data.visits,'family',activity) + (activity ? familyActivity(data) : familyOverview(data)) + supportPanel(data.support,'family',data.visits));
+    workspace(activity ? 'Your requests' : `Welcome, ${user.name}`, policyReminder(data.policies) + replacementPanel(data.replacements,'family') + familyAgreementPanels(data) + visitPanel(data.visits,'family',activity) + (activity ? familyActivity(data) : familyOverview(data)) + supportPanel(data.support,'family',data.visits) + safetyPanel(data));
     familyNavigation(main, view);
   }
 }
@@ -459,9 +465,10 @@ async function accountSettings() {
         account.email_notifications ? 'Update emails turned off.' : 'Update emails turned on.'))}
     ${panel('Signed-in devices',deviceList(sessions) + (sessions.some(item => !item.current)
       ? form('account/revoke-sessions','','Sign out all other devices','Other sessions signed out.') : ''))}
+    ${account.role === 'admin' ? '' : panel('Your data','<p>Download a copy of what we hold about you: your details, requests, visits, agreements, messages and updates.</p><button type="button" class="btn btn-secondary" data-action="export-data">Download my data</button>')}
     ${account.role === 'admin' ? '' : panel('Delete account',
       `<p>This signs you out everywhere and removes your sign-in, contact details${family ? ', profile and photo' : ' and profile details'}. 
-      Open ${family ? 'requests are cancelled' : 'introductions are withdrawn'}. Open visit offers and upcoming visits are cancelled. Past requests, introductions and visit records stay without your name. This cannot be undone.</p>` +
+      Open ${family ? 'requests are cancelled' : 'introductions are withdrawn'}. Open visit offers and upcoming visits are cancelled. Past requests, introductions and visit records stay without your name. Agreements end today. Receipts keep the name they were issued to, and safety reports are kept. This cannot be undone.</p>` +
       form('account/delete',
         field('Your password','password','','password','required maxlength="128" autocomplete="current-password"') +
         field('Type DELETE to confirm','confirm','','text','required pattern="DELETE" autocomplete="off"'),
@@ -704,7 +711,14 @@ document.addEventListener('click', async event => {
     const {action: intent, category, city, locality, plan, api: path, id, status, approved} = button.dataset;
     const wantsRequest = ['new-family-request','request-service','directory-request'].includes(intent) ||
       (intent === 'family' && (category || button.hasAttribute('data-open-request')));
-    if(intent === 'visit-support') {
+    if (intent === 'visit-safety') {
+      const target = main.querySelector('[data-safety-panel]');
+      const editor = target.querySelector('form[data-api="safety/report"]');
+      editor.closest('details').open = true;
+      if ([...editor.elements.visit?.options ?? []].some(option => option.value === id)) editor.elements.visit.value = id;
+      target.scrollIntoView({behavior:'smooth'});
+      editor.elements.kind.focus();
+    } else if(intent === 'visit-support') {
       const target=main.querySelector('[data-support-panel]');
       const editor=target.querySelector('form[data-api="support/create"]');
       editor.closest('details').open=true;editor.elements.visit.value=id;editor.elements.kind.value='visit';
@@ -784,6 +798,14 @@ document.addEventListener('click', async event => {
       const {receipt} = await api('payments/receipt',{id:Number(id)});
       workspace(receipt.kind === 'refund' ? 'Refund receipt' : 'Payment receipt',receiptView(receipt));
       document.body.classList.toggle('customer-mode',user.role === 'family');
+    } else if (intent === 'older-requests') {
+      const {requirements, olderRequests} = await api('requests/older',{before:Number(button.dataset.before)});
+      main.querySelector('[data-older-requests]').insertAdjacentHTML('beforeend',requestCards(requirements));
+      button.outerHTML = olderRequests ? olderRequestsButton(olderRequests) : '';
+    } else if (intent === 'export-data') {
+      const data = await api('account/export');
+      download(`gharsahyogi-my-data-${data.exported_at.slice(0,10)}.json`,JSON.stringify(data,null,2),'application/json');
+      notify('Your data was downloaded.','success');
     } else if (intent === 'print') {
       window.print();
     } else if (intent === 'logout') {
@@ -851,6 +873,13 @@ document.addEventListener('submit',async event => {
     await applyDirectoryFilters(element);
     return;
   }
+  // Looks something up in a business section without changing anything.
+  if (element.matches('[data-visit-lookup],[data-month-lookup]')) {
+    event.preventDefault();
+    operations.business[operations.section] = element.matches('[data-visit-lookup]') ? {visit:Number(element.elements.visit.value)} : {month:element.elements.month.value};
+    await loadQueue();
+    return;
+  }
   if (element.matches('[data-planner]')) {
     event.preventDefault();
     const plan = readPlan(element);
@@ -896,6 +925,12 @@ document.addEventListener('submit',async event => {
       body.offered = JSON.parse(body.offered);
     }
     const result = await api(path,body);
+    if (result.statement) {
+      const target = (element.closest('details') ?? element.parentElement).querySelector('[data-statement]');
+      target.innerHTML = statementView(result.statement);
+      return;
+    }
+    if (result.filename) { download(result.filename,result.content,'text/csv'); notify(element.dataset.message,'success'); return; }
     if (result.codeRequired) { signInCode(document.querySelector('#auth-dialog'),result); return; }
     if (path === 'team/join') { auth(null,document.querySelector('#auth-dialog')); notify(element.dataset.message,'success'); return; }
     if (user?.role === 'admin' && businessSections[operations.section] && element.closest('.business-section')) {

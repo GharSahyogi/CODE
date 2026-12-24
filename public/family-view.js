@@ -65,6 +65,8 @@ function requestCard(request, introductions) {
   </article>`;
 }
 
+export const olderRequestsButton = before => `<button type="button" class="btn btn-secondary" data-action="older-requests" data-before="${before}">Show older requests</button>`;
+export const requestCards = (requests, introductions = []) => requests.map(item => requestCard(item, introductions)).join('');
 export function familyActivity(data) {
   const waiting = new Set(data.enquiries.filter(item => item.status === 'accepted').map(item => item.requirement_id));
   const closed = new Set(['connected', 'cancelled', 'declined']);
@@ -79,7 +81,8 @@ export function familyActivity(data) {
       ${cards(inProgress) || '<p class="muted">No requests in progress.</p>'}
     </section>
     <section class="family-section request-register"><h2>Past requests</h2>
-      ${cards(history) || '<p class="muted">Your past requests will appear here.</p>'}
+      <div data-older-requests>${cards(history) || '<p class="muted">Your past requests will appear here.</p>'}</div>
+      ${data.olderRequests ? olderRequestsButton(data.olderRequests) : ''}
     </section>
   </div>`;
 }

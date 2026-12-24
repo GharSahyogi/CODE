@@ -37,7 +37,10 @@ function searchClause(text, columns) {
 export const adminCounts = get => get(`SELECT
   (SELECT count(*) FROM requirements WHERE status NOT IN ${closed}) AS open_requests,
   (SELECT count(*) FROM professionals WHERE approved=0) AS profiles_to_review,
-  (SELECT count(*) FROM enquiries WHERE status='family_accepted') AS ready_to_connect`);
+  (SELECT count(*) FROM enquiries WHERE status='family_accepted') AS ready_to_connect,
+  (SELECT count(*) FROM incidents WHERE status<>'closed') AS safety_open,
+  (SELECT count(*) FROM incidents WHERE status<>'closed' AND urgency='urgent') AS safety_urgent,
+  (SELECT count(*) FROM payments WHERE status='reported') AS payments_to_check`);
 
 export function operationsRoutes({ db, get, all }) {
   // Mirrors the client's former matching panel: candidates plus reasons when there are none.

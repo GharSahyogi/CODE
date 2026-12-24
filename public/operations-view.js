@@ -142,6 +142,8 @@ const descriptions = {
   visit_cancelled:'Visit cancelled', visit_completed:'Visit marked complete', visit_withdrawn:'Visit offer closed',
   ...Object.fromEntries(checks.flatMap(check => [[`check_${check.id}_passed`, check.name + ' check recorded'], [`check_${check.id}_problem`, check.name + ' problem reported']])),
   agreement_offered:'Agreement offered', agreement_withdrawn:'Agreement withdrawn', agreement_accepted:'Agreement accepted by family', agreement_declined:'Agreement declined by family', agreement_ended:'Agreement ended',
+  safety_reported:'Safety concern reported', safety_open:'Safety concern reopened', safety_looking:'Safety concern being looked into', safety_closed:'Safety concern closed', attendance_corrected:'Visit record corrected',
+  report_exported:'Spreadsheet downloaded', retention_cleared:'Old records cleared', account_exported:'Someone downloaded their own data', settings_launch:'Launch checklist updated',
   openings_shared:'Open times shared', openings_hidden:'Open times hidden',
   payment_recorded:'Payment recorded', refund_recorded:'Refund recorded', payment_cancelled:'Payment entry cancelled', settings_payments:'Payment details saved',
   settings_business:'Business details saved', settings_booking:'Booking rules saved', settings_retention:'Retention periods saved',
@@ -272,6 +274,9 @@ export function operationsView(data, state) {
       </div>
       <div class="operations-counts">${metrics.map(([label, count, section, filter]) =>
         `<button type="button" class="btn btn-secondary" data-operations-section="${section}" data-operation-filter="${filter}"><strong>${count}</strong><span>${label}</span></button>`).join('')}</div>
+      ${counts.safety_open || counts.payments_to_check ? `<div class="team-alerts">
+        ${counts.safety_open ? `<button type="button" class="btn ${counts.safety_urgent ? 'btn-danger' : 'btn-haldi'}" data-operations-section="Safety">${counts.safety_urgent ? `${counts.safety_urgent} urgent safety ${counts.safety_urgent === 1 ? 'concern' : 'concerns'}` : `${counts.safety_open} open safety ${counts.safety_open === 1 ? 'concern' : 'concerns'}`}</button>` : ''}
+        ${counts.payments_to_check ? `<button type="button" class="btn btn-haldi" data-operations-section="Agreements">${counts.payments_to_check} ${counts.payments_to_check === 1 ? 'payment' : 'payments'} to check</button>` : ''}</div>` : ''}
       ${queuePanel('Requests', 'Family requests', '', 'Search requests', requestFilters, state)}
       ${queuePanel('Professionals', 'Professional profiles', '<p class="muted">Families can only be introduced to professionals who have passed every check. Look at original documents. Don’t record ID numbers or keep copies.</p>', 'Search profiles', profileFilters, state)}
       ${queuePanel('Introductions', 'Introductions', '', '', introFilters, state)}

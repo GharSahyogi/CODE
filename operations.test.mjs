@@ -75,5 +75,5 @@ test('administrators page, filter and search queues on the server', async () => 
   assert.equal((await queue({queue:'introductions', filter:'ready'})).total, 0);
 
   const {counts} = (await call('dashboard', undefined, admin)).result;
-  assert.deepEqual(counts, {open_requests:23, profiles_to_review:0, ready_to_connect:0});
+  assert.deepEqual(counts, {open_requests:23, profiles_to_review:0, ready_to_connect:0, safety_open:0, safety_urgent:0, payments_to_check:0});
 });

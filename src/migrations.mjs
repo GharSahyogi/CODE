@@ -332,6 +332,24 @@ export const migrations = [
       // 1 when the family's request went straight to the professional, without the team introducing them.
       addColumnIfMissing(db, 'enquiries', 'direct', 'INTEGER NOT NULL DEFAULT 0');
     }
+  }, {
+    name:'safety concerns and attendance corrections',
+    up(db) {
+      db.exec(`CREATE TABLE incidents(
+        id INTEGER PRIMARY KEY, reporter_id INTEGER NOT NULL REFERENCES users(id), visit_id INTEGER REFERENCES visits(id), kind TEXT NOT NULL,
+        urgency TEXT NOT NULL CHECK(urgency IN ('urgent','standard')), status TEXT NOT NULL CHECK(status IN ('open','looking','closed')),
+        owner_id INTEGER REFERENCES users(id), outcome TEXT, version INTEGER NOT NULL, created_at INTEGER NOT NULL, closed_at INTEGER);
+      CREATE INDEX incidents_status ON incidents(status, id);
+      CREATE INDEX incidents_reporter ON incidents(reporter_id, id);
+      CREATE TABLE incident_notes(
+        id INTEGER PRIMARY KEY, incident_id INTEGER NOT NULL REFERENCES incidents(id), author_id INTEGER NOT NULL REFERENCES users(id),
+        note TEXT NOT NULL, shared INTEGER NOT NULL, created_at INTEGER NOT NULL);
+      CREATE INDEX incident_notes_incident ON incident_notes(incident_id, id);
+      CREATE TABLE attendance_corrections(
+        id INTEGER PRIMARY KEY, visit_id INTEGER NOT NULL REFERENCES visits(id), before TEXT NOT NULL, after TEXT NOT NULL,
+        reason TEXT NOT NULL, corrected_by INTEGER NOT NULL REFERENCES users(id), created_at INTEGER NOT NULL);
+      CREATE INDEX corrections_visit ON attendance_corrections(visit_id, id);`);
+    }
   }
 ];
 

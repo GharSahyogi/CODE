@@ -19,6 +19,7 @@ const assets = new Map([
   ['/site-data.js', ['site-data.js','text/javascript; charset=utf-8']],
   ['/agreement-terms.js', ['agreement-terms.js','text/javascript; charset=utf-8']],
   ['/agreements-view.js', ['agreements-view.js','text/javascript; charset=utf-8']],
+  ['/care-view.js', ['care-view.js','text/javascript; charset=utf-8']],
   ['/business-sections.js', ['business-sections.js','text/javascript; charset=utf-8']],
   ['/business-view.js', ['business-view.js','text/javascript; charset=utf-8']],
   ['/operations-view.js', ['operations-view.js','text/javascript; charset=utf-8']],

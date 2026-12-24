@@ -124,6 +124,11 @@ test('plans are drafts until published and appear on their service page', async 
   assert.equal((await call('dashboard', undefined, family)).requirements[0].plan_name, 'Weekday dinners');
   assert.equal((await call('admin/queue', {queue:'requests'}, admin)).items[0].plan_name, 'Weekday dinners');
   await call('admin/plans/save', {...plan, id:saved.id, revision:0}, admin, 409);
+  // Text from the settings cannot break out of the page or its data.
+  await call('admin/plans/save', {...plan, id:saved.id, revision:1, name:'</script><img src=x onerror=alert(1)>'}, admin);
+  const hostile = await page('/services/cooking');
+  assert.ok(!hostile.includes('</script><img') && !hostile.includes('<img src=x'));
+  assert.ok(hostile.includes('\\u003c/script>'));
   await call('admin/plans/status', {id:saved.id, status:'draft'}, admin);
   assert.ok(!(await page('/services/cooking')).includes('Weekday dinners'));
 });
