@@ -45,8 +45,17 @@ export function operationsRoutes({ db, get, all }) {
     const sameService = professionals.filter(p => p.category === request.category);
     const sameArea = sameService.filter(p => areaMatches(p, request));
     const candidates = sameArea.filter(p => p.approved && p.visible && availabilityOverlaps(p, request));
+    // Whoever the family asked for comes first, unless they were already introduced for this request.
+    const asked = request.requested_professional_id;
+    let requested = null;
+    if (asked) {
+      const index = candidates.findIndex(p => p.user_id === asked);
+      requested = get('SELECT 1 FROM enquiries WHERE requirement_id=? AND professional_id=?', request.id, asked) ? 'introduced'
+        : index < 0 ? 'unavailable' : 'available';
+      if (requested === 'available') candidates.unshift(...candidates.splice(index, 1));
+    }
     return {
-      offset, moreMatches: candidates.length > offset + 25,
+      requested, offset, moreMatches: candidates.length > offset + 25,
       candidates: candidates.slice(offset, offset + 25).map(p => ({ user_id: p.user_id, name: p.name, availability: p.availability, days: p.days, periods: p.periods,
         charges: p.charges, charges_unit: p.charges_unit })),
       busy: sameArea.filter(p => p.approved && p.visible && !candidates.includes(p)).length,
@@ -62,7 +71,8 @@ export function operationsRoutes({ db, get, all }) {
       const text = searchClause(search, ['r.category','r.city','r.locality','u.name','u.email','r.schedule','r.details']);
       const from = `FROM requirements r JOIN users u ON u.id=r.family_id WHERE ${where} AND ${text.sql}`;
       const total = get(`SELECT count(*) AS total ${from}`, ...text.params).total;
-      const items = all(`SELECT r.*, u.name AS family_name, u.email AS family_email ${from} ORDER BY r.id DESC LIMIT ? OFFSET ?`,
+      const items = all(`SELECT r.*, u.name AS family_name, u.email AS family_email,
+        (SELECT asked.name FROM users asked WHERE asked.id=r.requested_professional_id) AS requested_name ${from} ORDER BY r.id DESC LIMIT ? OFFSET ?`,
         ...text.params, pageSize, offset).map(row => ({ ...row, ...decoded(row) }));
       const needing = items.filter(item => ['submitted', 'declined'].includes(item.status));
       if (needing.length) {
@@ -88,7 +98,7 @@ export function operationsRoutes({ db, get, all }) {
         WHERE ${introductionFilters[filter]} AND ${text.sql}`;
       const total = get(`SELECT count(*) AS total ${from}`, ...text.params).total;
       const items = all(`SELECT e.*, r.category, r.city, r.locality, r.avail_days, r.avail_periods, r.schedule, r.budget, r.budget_unit,
-        r.duration_minutes, u.name AS professional_name ${from}
+        r.duration_minutes, u.name AS professional_name, coalesce(r.requested_professional_id=e.professional_id,0) AS asked_for ${from}
         ORDER BY e.status='family_accepted' DESC, e.id DESC LIMIT ? OFFSET ?`, ...text.params, pageSize, offset);
       return { items, total };
     }
@@ -100,11 +110,12 @@ export function operationsRoutes({ db, get, all }) {
       requireRole(user, 'admin');
       const id = integer(body, 'id', Number.MAX_SAFE_INTEGER);
       const offset = integer(body, 'offset', 1000000);
-      const request = get("SELECT * FROM requirements WHERE id=? AND status IN ('submitted','declined')", id);
+      const request = get(`SELECT r.*, (SELECT asked.name FROM users asked WHERE asked.id=r.requested_professional_id) AS requested_name
+        FROM requirements r WHERE r.id=? AND r.status IN ('submitted','declined')`, id);
       if (!request) fail(404, 'Request unavailable.');
       const professionals = withAreas(db, all(`SELECT p.*,u.name FROM professionals p JOIN users u ON u.id=p.user_id
         WHERE u.deleted_at IS NULL AND p.category=? ORDER BY p.user_id DESC`, request.category));
-      return {id, matching:matching({...request,...decoded(request)}, professionals, offset)};
+      return {id, requested_professional_id:request.requested_professional_id, requested_name:request.requested_name, matching:matching({...request,...decoded(request)}, professionals, offset)};
     },
     'POST /api/admin/queue': ({ body, user }) => {
       requireRole(user, 'admin');

@@ -35,6 +35,15 @@ Only internally reviewed, visible profiles with explicit directory consent appea
 
 `POST /api/v1/profile` accepts `directoryConsent:true` to opt in; omission or false withdraws it. Existing profiles default to no directory consent. Saving a profile requires renewed internal review before listing.
 
+### Asking for a professional
+
+`POST /api/v1/requirements` accepts an optional `professional`: the `id` of a directory profile. It returns 409, saves nothing and explains what to change unless that person is listed, offers the requested service, serves the area and has overlapping weekly availability. People who are not listed all get the same answer, whatever the reason. Asking does not introduce anyone or reserve a time: an administrator still makes the introduction, and both sides still decide.
+
+- Families see `requested_professional_id` and `requested_name` on their own requests.
+- `POST /api/v1/admin/queue` and `/admin/matches` return `requested_name` and `matching.requested`: `available` (listed first in `candidates`), `introduced` (already introduced for this request), `unavailable`, or `null` when nobody was asked for.
+- Introductions carry `asked_for` (1 or 0). Other professionals are not told that a family asked for someone else.
+- Deleting a professional's account removes them from requests that asked for them.
+
 ## Account settings endpoints
 
 These endpoints require a cookie or bearer session and accept POST JSON:

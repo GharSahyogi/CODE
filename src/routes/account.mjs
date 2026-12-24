@@ -41,6 +41,7 @@ export function accountRoutes({ get, all, run, audit, transaction }) {
       run(`UPDATE enquiries SET status='cancelled' WHERE professional_id=? AND status IN ${open}`, id);
       run(`UPDATE professionals SET visible=0, approved=0, directory_consent_at=NULL, skills='', availability='' WHERE user_id=?`, id);
       run('DELETE FROM professional_localities WHERE professional_id=?', id);
+      run('UPDATE requirements SET requested_professional_id=NULL WHERE requested_professional_id=?', id);
     }
     audit(id, 'account_deleted', id);
   }

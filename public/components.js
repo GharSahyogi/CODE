@@ -1,6 +1,6 @@
 import { rateUnits } from './services.js';
 import { checks } from './checks.js';
-import { cities, weekdays, dayParts, areaText, availabilityText } from './areas.js';
+import { cities, weekdays, dayParts, areaText, availabilityText, whenText } from './areas.js';
 
 export const escape = value => String(value ?? '').replace(/[&<>"']/g, character => ({
   '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
@@ -71,6 +71,14 @@ export function visitLength(minutes) {
 export const area = item => escape(areaText(item));
 // "Mon, Tue · evening" reads as "Mon, Tue (evening)" on screen.
 export const availability = item => escape(availabilityText(item)).replace(/ · (.*)$/, ' ($1)');
+
+// The days and times someone is usually free, as a row of bowls. Left out when they haven't said.
+export function usualWeek(item) {
+  const when = whenText(item);
+  if (!when) return '';
+  return `<div class="usual-week"><p aria-hidden="true">${weekdays.map(([id, label]) => `<span${item.days.includes(id) ? ' data-free' : ''}>${label}</span>`).join('')}</p>
+    <p>Usually free ${when}.</p></div>`;
+}
 
 const checkDate = new Intl.DateTimeFormat('en-IN', {day:'numeric', month:'short', year:'numeric', timeZone:'Asia/Kolkata'});
 export const dateText = time => checkDate.format(time);

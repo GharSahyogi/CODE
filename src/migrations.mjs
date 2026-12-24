@@ -246,6 +246,10 @@ export const migrations = [
         checked_at INTEGER NOT NULL, expires_at INTEGER, checked_by INTEGER NOT NULL REFERENCES users(id),
         PRIMARY KEY(professional_id, kind));`);
     }
+  }, {
+    // A family can ask for someone they found in the staff directory. The team still makes the introduction.
+    name:'requested professional',
+    up(db) { addColumnIfMissing(db, 'requirements', 'requested_professional_id', 'INTEGER REFERENCES users(id)'); }
   }
 ];
 

@@ -68,6 +68,20 @@ export function availabilityText(item) {
   return label(days, weekdays) + ' · ' + label(parts, dayParts).toLocaleLowerCase('en-IN');
 }
 
+const inWords = words => words.length < 2 ? words.join('') : words.slice(0, -1).join(', ') + ' and ' + words.at(-1);
+const everyWeek = {mon:'Mondays', tue:'Tuesdays', wed:'Wednesdays', thu:'Thursdays', fri:'Fridays', sat:'Saturdays', sun:'Sundays'};
+
+// Day and time ids as part of a sentence: "on weekdays, in the evening". Empty when either is missing.
+export function whenText({days = [], periods = []}) {
+  const chosen = weekdays.map(([id]) => id).filter(id => days.includes(id));
+  const parts = dayParts.map(([id]) => id).filter(id => periods.includes(id));
+  if (!chosen.length || !parts.length) return '';
+  const key = chosen.join();
+  const on = chosen.length === 7 ? 'every day' : key === 'mon,tue,wed,thu,fri' ? 'on weekdays'
+    : key === 'sat,sun' ? 'at weekends' : 'on ' + inWords(chosen.map(id => everyWeek[id]));
+  return on + ', ' + (parts.length === dayParts.length ? 'at any time' : inWords(parts.map(id => id === 'night' ? 'at night' : 'in the ' + id)));
+}
+
 // Profile: {city, locality, localities:[names]}. Wanted: {city, locality}.
 // Structured on both sides: same city, and the wanted locality is one the professional serves
 // (a city-only search matches every locality in that city). Otherwise fall back to comparing area text.
@@ -86,4 +100,7 @@ export function availabilityOverlaps(a, b) {
   return (a.avail_days & b.avail_days) !== 0 && (a.avail_periods & b.avail_periods) !== 0;
 }
 
+// "Baner and Aundh in Pune". Profiles saved before cities existed only have their area text.
+export const servesText = ({city, locality, localities}) => localities?.length
+  ? inWords(localities) + (city ? ' in ' + cityName(city) : '') : areaText({city, locality});
 export const areaText = item => [item.locality, item.city && cityName(item.city)].filter(Boolean).join(', ');

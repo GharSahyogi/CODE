@@ -11,6 +11,7 @@ function enquiry(item, more = []) {
   return `<div class="entry-header"><h3>${escape(item.category)} <small>Request #${item.requirement_id}</small></h3>${badge(item.status)}</div>
     ${facts([...requestFacts(item), ...more])}`;
 }
+const askedForYou = item => item.asked_for ? '<p class="asked-for">This family asked for you.</p>' : '';
 
 const checkLabels = {passed:'Done', problem:'Problem found', expired:'Expired', needed:'Needed'};
 const recordOf = (records, check) => records?.find(item => item.kind === check.id);
@@ -70,7 +71,7 @@ export function professionalView(data, categories, {urgent = '', later = ''} = {
       ${form('profile', fields, 'Save profile', 'Profile saved for internal review.')}
     </details>`;
   const introductions = panel('Incoming introduction requests', incoming.map(item => row(
-      enquiry(item, [['Family budget', rate(item.budget, item.budget_unit)]]) +
+      enquiry(item, [['Family budget', rate(item.budget, item.budget_unit)]]) + askedForYou(item) +
       (item.status === 'connected' && p.approved && p.visible && p.category === item.category ? offerVisit(item) : '') +
       (item.status === 'requested' ? `<div class="actions">${action('Accept', 'enquiries/respond', item.id, 'data-status="accepted"', 'primary')}
         ${action('Decline', 'enquiries/respond', item.id, 'data-status="declined" data-confirm="Decline this introduction?"', 'danger')}</div>` : '')
@@ -111,12 +112,17 @@ export function matching(item) {
   const controls = (offset ? page('Previous matches', Math.max(0,offset-25)) : '') +
     (moreMatches ? page('More matching professionals', offset+25) : '');
   if (offset && !item.matching.candidates.length) return '<p>No further matches.</p>' + controls;
-  const { candidates, busy, pending, paused, otherAreas } = item.matching;
-  if (candidates.length) return form('admin/introduce',
+  const { candidates, busy, pending, paused, otherAreas, requested } = item.matching;
+  const asked = escape(item.requested_name);
+  const note = offset ? '' : {
+    introduced: `<p class="asked-for">${asked} has already been introduced for this request.</p>`,
+    unavailable: `<p class="asked-for">${asked} can’t be introduced right now. Their profile may be paused, in review, or no longer match this request.</p>`
+  }[requested] ?? '';
+  if (candidates.length) return note + form('admin/introduce',
     `<input type="hidden" name="id" value="${item.id}"><label>Matching professional<select name="professional" required>${candidates.map(p =>
-      `<option value="${p.user_id}">${escape(p.name)}, ${availability(p) || escape(p.availability)}, ${rate(p.charges, p.charges_unit)}</option>`).join('')}</select></label>`,
+      `<option value="${p.user_id}">${escape(p.name)}${requested === 'available' && p.user_id === item.requested_professional_id ? ' (asked for)' : ''}, ${availability(p) || escape(p.availability)}, ${rate(p.charges, p.charges_unit)}</option>`).join('')}</select></label>`,
     'Request introduction', 'Introduction requested.') + controls;
-  return `<div class="pilot-note"><p>No reviewed, open profiles match this service, city, locality and requested times.</p>
+  return note + `<div class="pilot-note"><p>No reviewed, open profiles match this service, city, locality and requested times.</p>
     ${busy ? `<p>${busy} same-area profiles are reviewed but not available at the requested times.</p>` : ''}
     ${pending ? `<p>${pending} same-area profiles awaiting review.</p><button class="btn btn-secondary" data-operations-section="Professionals" data-operation-filter="pending">Review profiles</button>` : ''}
     ${paused ? `<p>${paused} same-area profiles paused.</p>` : ''}
@@ -188,7 +194,7 @@ const renderers = {
   Requests: item => row(
     `<div class="entry-header"><h3>${escape(item.category)}</h3>${badge(item.status)}</div>
     ${facts([['Family', `${escape(item.family_name)}, ${escape(item.family_email).replace('@', '<wbr>@')}`], ...requestFacts(item),
-      ['Budget', rate(item.budget, item.budget_unit)], ['Details', escape(item.details), 'long']])}
+      ['Budget', rate(item.budget, item.budget_unit)], ['Asked for', escape(item.requested_name)], ['Details', escape(item.details), 'long']])}
     ${item.matching ? `<div data-matches="${item.id}">${matching(item)}</div>` : ''}`),
   Professionals: p => row(
     `<div class="entry-header"><h3 tabindex="-1" data-professional="${p.user_id}">${escape(p.name)}</h3>${badge(p.approved ? 'Approved' : checksLeft(p.checks).length ? 'Checks needed' : 'Ready to approve')}</div>
@@ -199,7 +205,7 @@ const renderers = {
     ${p.approved ? action('Remove approval', 'admin/review', p.user_id, 'data-approved="false" data-confirm="Remove approval? Open introductions and visit offers are withdrawn. Confirmed visits stay booked."')
       : checksLeft(p.checks).length ? `<p class="muted">Still needed before approval: ${checksLeft(p.checks).map(check => check.name).join(', ')}.</p>`
       : action('Approve profile', 'admin/review', p.user_id, 'data-approved="true"', 'primary')}`),
-  Introductions: item => row(enquiry(item, [['Professional', escape(item.professional_name)]]) +
+  Introductions: item => row(enquiry(item, [['Professional', escape(item.professional_name) + (item.asked_for ? ' (asked for by the family)' : '')]]) +
     (item.status === 'family_accepted' ? action('Mark as connected', 'admin/connect', item.id, '', 'primary') : ''))
 };
 
