@@ -91,6 +91,18 @@ try {
   assert.equal(JSON.parse(readFileSync(await mine.path(),'utf8')).account.name,'Meera Shah');
   await settled(family.page,'your-data');
 
+  // Every section of the dashboard on a phone, with some records in it.
+  await admin.page.setViewportSize({width:360,height:800});
+  await admin.page.goto(base+'/');
+  await admin.page.goto(base+'/#dashboard');
+  await admin.page.locator('.operations-sidebar').waitFor();
+  const names = await admin.page.locator('.operations-sidebar [data-operations-section]').evaluateAll(buttons => buttons.map(button => button.dataset.operationsSection));
+  assert.ok(names.length > 18);
+  for (const name of names) {
+    await section(admin,name);
+    await settled(admin.page,'phone-'+name.toLowerCase().replace(/[^a-z0-9]+/g,'-'));
+  }
+
   assert.deepEqual(errors,[]);
   console.log('Safety, visit records, reports, personal data and the checklist passed');
 } finally {

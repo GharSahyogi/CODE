@@ -2,7 +2,7 @@
 // so changing a plan never changes what an existing family agreed to.
 import { requireRole } from '../auth.mjs';
 import { fail } from '../http.mjs';
-import { category, field, integer } from '../validation.mjs';
+import { category, field, integer, recordId } from '../validation.mjs';
 import { paise } from '../money.mjs';
 
 export const periods = ['visit', 'week', 'month'];
@@ -36,7 +36,7 @@ export function planRoutes({ get, all, run, transaction, audit, now = Date.now }
       const name = field(body, 'name', 80);
       const summary = field(body, 'summary', 200, true);
       const terms = readTerms(body);
-      const id = body.id === undefined || body.id === '' ? null : integer(body, 'id', Number.MAX_SAFE_INTEGER);
+      const id = body.id === undefined || body.id === '' ? null : recordId(body);
       transaction(() => {
         if (id) {
           const plan = get('SELECT * FROM plans WHERE id=?', id);
@@ -53,7 +53,7 @@ export function planRoutes({ get, all, run, transaction, audit, now = Date.now }
     },
     'POST /api/admin/plans/status': ({ body, user }) => {
       requireRole(user, 'admin');
-      const id = integer(body, 'id', Number.MAX_SAFE_INTEGER);
+      const id = recordId(body);
       if (!['published', 'draft', 'retired'].includes(body.status)) fail(400, 'Choose publish, hide or retire.');
       transaction(() => {
         const plan = get('SELECT * FROM plans WHERE id=?', id);

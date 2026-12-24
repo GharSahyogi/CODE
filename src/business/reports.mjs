@@ -3,7 +3,7 @@ import { agreementTotals, indiaDate } from '../../public/agreement-terms.js';
 import { areaText } from '../../public/areas.js';
 import { requireRole } from '../auth.mjs';
 import { fail } from '../http.mjs';
-import { integer } from '../validation.mjs';
+import { recordId } from '../validation.mjs';
 import { dateOf } from './agreements.mjs';
 
 const india = 330 * 60_000;
@@ -96,7 +96,7 @@ export function reportRoutes({ get, all, audit, now = Date.now }) {
     },
     'POST /api/admin/statements': ({ body, user }) => {
       requireRole(user, 'admin');
-      const id = integer(body, 'professional', Number.MAX_SAFE_INTEGER);
+      const id = recordId(body, 'professional');
       const person = get("SELECT id,name FROM users WHERE id=? AND role='professional'", id);
       if (!person) fail(404, 'Professional unavailable.');
       return { statement:{ ...statement(all, id, monthOf(body)), name:person.name } };

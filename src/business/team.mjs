@@ -2,7 +2,7 @@
 import { randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { digest, passwordHash, requireRole, startSession, verifyPassword } from '../auth.mjs';
 import { fail, limitAuth, limitInvitations } from '../http.mjs';
-import { field, integer, validEmail } from '../validation.mjs';
+import { field, recordId, validEmail } from '../validation.mjs';
 
 const hour = 3_600_000;
 export const invitationHours = 48;
@@ -137,7 +137,7 @@ export function teamRoutes(deps) {
 
     'POST /api/admin/team/revoke': ({ body, user }) => {
       requireRole(user, 'admin');
-      const id = integer(body, 'id', Number.MAX_SAFE_INTEGER);
+      const id = recordId(body);
       transaction(() => {
         if (!run(`UPDATE team_invitations SET revoked_at=? WHERE id=? AND ${pending}`, now(), id, now()).changes) fail(409, 'This invitation is no longer open.');
         audit(user.id, 'team_invitation_revoked', id);
@@ -164,7 +164,7 @@ export function teamRoutes(deps) {
     // Keeps the name, so the history of who did what still reads correctly.
     'POST /api/admin/team/remove': async ({ body, user }) => {
       requireRole(user, 'admin');
-      const id = integer(body, 'id', Number.MAX_SAFE_INTEGER);
+      const id = recordId(body);
       if (id === user.id) fail(400, 'Ask another administrator to remove you.');
       const unusable = await passwordHash(randomBytes(32).toString('hex'));
       transaction(() => {
@@ -181,7 +181,7 @@ export function teamRoutes(deps) {
     // For a colleague who has lost both their email and their recovery codes.
     'POST /api/admin/team/reset-code': ({ body, user }) => {
       requireRole(user, 'admin');
-      const id = integer(body, 'id', Number.MAX_SAFE_INTEGER);
+      const id = recordId(body);
       if (id === user.id) fail(400, 'Change your own sign-in code in Account settings.');
       transaction(() => {
         if (!get("SELECT 1 FROM users WHERE id=? AND role='admin' AND deleted_at IS NULL AND sign_in_code=1", id)) fail(409, 'Sign-in codes are already off for this person.');

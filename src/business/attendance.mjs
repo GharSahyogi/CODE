@@ -4,7 +4,7 @@ import { requireRole } from '../auth.mjs';
 import { fail } from '../http.mjs';
 import { notifier } from '../notifications.mjs';
 import { indiaTime } from '../time-off.mjs';
-import { field, integer } from '../validation.mjs';
+import { field, recordId } from '../validation.mjs';
 
 const fields = ['status', 'checked_in_at', 'completed_at', 'family_confirmed_at'];
 const pick = visit => Object.fromEntries(fields.map(name => [name, visit[name]]));
@@ -18,7 +18,7 @@ export function attendanceRoutes(deps) {
     'POST /api/admin/attendance': ({ body, user }) => {
       requireRole(user, 'admin');
       if (body.visit === undefined || body.visit === '') return { visit:null };
-      const visit = find(integer(body, 'visit', Number.MAX_SAFE_INTEGER));
+      const visit = find(recordId(body, 'visit'));
       return { visit, corrections:all(`SELECT c.before,c.after,c.reason,c.created_at,u.name AS corrected_by FROM attendance_corrections c JOIN users u ON u.id=c.corrected_by WHERE c.visit_id=? ORDER BY c.id DESC`, visit.id)
         .map(item => ({ ...item, before:JSON.parse(item.before), after:JSON.parse(item.after) })) };
     },
@@ -28,7 +28,7 @@ export function attendanceRoutes(deps) {
       const reason = field(body, 'reason', 400);
       if (!['happened', 'missed'].includes(body.outcome)) fail(400, 'Choose whether the visit happened.');
       transaction(() => {
-        const visit = find(integer(body, 'visit', Number.MAX_SAFE_INTEGER));
+        const visit = find(recordId(body, 'visit'));
         if (!['confirmed', 'completed', 'cancelled'].includes(visit.status)) fail(409, 'Only a visit that was booked can be corrected.');
         if (visit.starts_at > now()) fail(409, 'This visit hasn’t started yet.');
         let after = { status:'cancelled', checked_in_at:null, completed_at:null, family_confirmed_at:null };

@@ -3,7 +3,7 @@ import { requireRole } from '../auth.mjs';
 import { decoded, withAreas } from '../areas.mjs';
 import { fail } from '../http.mjs';
 import { notificationMessage } from '../notifications.mjs';
-import { integer } from '../validation.mjs';
+import { integer, recordId } from '../validation.mjs';
 import { ownConcerns } from './safety.mjs';
 import { familyAgreements, professionalAgreements } from './agreements.mjs';
 import { policyKinds } from '../../public/policy-text.js';
@@ -60,7 +60,7 @@ export function peopleDataRoutes(deps) {
     },
     'POST /api/requests/older': ({ body, user }) => {
       requireRole(user, 'family');
-      const before = integer(body, 'before', Number.MAX_SAFE_INTEGER);
+      const before = recordId(body, 'before');
       const rows = all(`SELECT r.*,asked.name AS requested_name,(SELECT p.name FROM plans p WHERE p.id=r.plan_id) AS plan_name FROM requirements r LEFT JOIN users asked ON asked.id=r.requested_professional_id
         WHERE r.family_id=? AND r.status IN ${closedRequests} AND r.id<? ORDER BY r.id DESC LIMIT ?`, user.id, before, olderPage + 1);
       const requirements = rows.slice(0, olderPage).map(row => ({ ...row, ...decoded(row) }));

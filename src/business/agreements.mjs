@@ -5,7 +5,7 @@ import { requireRole } from '../auth.mjs';
 import { fail } from '../http.mjs';
 import { paise } from '../money.mjs';
 import { notifier } from '../notifications.mjs';
-import { field, integer } from '../validation.mjs';
+import { field, recordId } from '../validation.mjs';
 import { readTerms } from './plans.mjs';
 import { policiesToAccept } from './policies.mjs';
 
@@ -69,7 +69,6 @@ export function issueReceipt(deps, id, user, time) {
 export function agreementRoutes(deps) {
   const { get, all, run, transaction, audit, settings, now = Date.now } = deps;
   const notices = notifier(deps);
-  const idOf = (body, name = 'id') => integer(body, name, Number.MAX_SAFE_INTEGER);
   const find = id => get('SELECT * FROM agreements WHERE id=?', id) ?? fail(404, 'Agreement unavailable.');
   function payment(body) {
     if (!methods.includes(body.method)) fail(400, 'Choose UPI, bank transfer or cash.');
@@ -96,7 +95,7 @@ export function agreementRoutes(deps) {
       const filter = body.filter ?? 'open';
       const where = { open:`a.status IN ('offered','active')`, closed:`a.status IN ('ended','declined','withdrawn')` }[filter];
       if (!where) fail(400, 'Choose a valid filter.');
-      const before = body.before === undefined ? Number.MAX_SAFE_INTEGER : idOf(body, 'before');
+      const before = body.before === undefined ? Number.MAX_SAFE_INTEGER : recordId(body, 'before');
       const rows = all(`SELECT ${columns},a.pay_paise,a.pay_unit,f.name AS family_name ${from} WHERE ${where} AND a.id<? ORDER BY a.id DESC LIMIT ?`, before, pageSize + 1);
       const items = withPayments(all, rows.slice(0, pageSize), true);
       return { items, filter, nextBefore:rows.length > pageSize ? items.at(-1).id : null,
@@ -111,11 +110,11 @@ export function agreementRoutes(deps) {
 
     'POST /api/admin/agreements/offer': ({ body, user }) => {
       requireRole(user, 'admin');
-      const enquiry = idOf(body, 'enquiry');
+      const enquiry = recordId(body, 'enquiry');
       const title = field(body, 'title', 80);
       const terms = readTerms(body);
       const starts_on = dateOf(body, 'starts_on', 'Start date');
-      const plan = body.plan === undefined || body.plan === '' ? null : idOf(body, 'plan');
+      const plan = body.plan === undefined || body.plan === '' ? null : recordId(body, 'plan');
       const pay = body.pay === undefined || body.pay === '' ? null : paise(body, 'pay');
       if (pay !== null && !payUnits.includes(body.pay_unit)) fail(400, 'Choose whether the professional is paid per visit, hour or month.');
       transaction(() => {
@@ -136,7 +135,7 @@ export function agreementRoutes(deps) {
 
     'POST /api/admin/agreements/withdraw': ({ body, user }) => {
       requireRole(user, 'admin');
-      const id = idOf(body);
+      const id = recordId(body);
       transaction(() => {
         const item = find(id);
         if (item.status !== 'offered') fail(409, 'Only an offer that is waiting for an answer can be withdrawn.');
@@ -148,12 +147,12 @@ export function agreementRoutes(deps) {
 
     'POST /api/agreements/answer': ({ body, user }) => {
       requireRole(user, 'family');
-      const id = idOf(body);
+      const id = recordId(body);
       if (!['accept', 'decline'].includes(body.answer)) fail(400, 'Choose accept or decline.');
       transaction(() => {
         const item = find(id);
         if (item.family_id !== user.id) fail(404, 'Agreement unavailable.');
-        if (item.status !== 'offered' || item.revision !== idOf(body, 'revision')) fail(409, 'This agreement changed. Refresh and read it again.');
+        if (item.status !== 'offered' || item.revision !== recordId(body, 'revision')) fail(409, 'This agreement changed. Refresh and read it again.');
         const accept = body.answer === 'accept';
         if (accept && policiesToAccept(all, user.id).length) fail(409, 'Please read and accept our terms first. They are at the top of your dashboard.');
         run('UPDATE agreements SET status=?,answered_at=?,revision=revision+1 WHERE id=?', accept ? 'active' : 'declined', now(), id);
@@ -165,7 +164,7 @@ export function agreementRoutes(deps) {
 
     'POST /api/admin/agreements/end': ({ body, user }) => {
       requireRole(user, 'admin');
-      const id = idOf(body);
+      const id = recordId(body);
       const ends_on = dateOf(body, 'ends_on', 'Last day');
       const reason = field(body, 'reason', 300);
       transaction(() => {
@@ -185,7 +184,7 @@ export function agreementRoutes(deps) {
       if (!['payment', 'refund'].includes(kind)) fail(400, 'Choose a payment or a refund.');
       const item = payment(body);
       transaction(() => {
-        const agreement = find(idOf(body, 'agreement'));
+        const agreement = find(recordId(body, 'agreement'));
         if (!['active', 'ended'].includes(agreement.status)) fail(409, 'Record payments once the family has accepted the agreement.');
         requireNew(item);
         if (kind === 'refund') {
@@ -204,7 +203,7 @@ export function agreementRoutes(deps) {
       requireRole(user, 'family');
       const item = payment(body);
       transaction(() => {
-        const agreement = find(idOf(body, 'agreement'));
+        const agreement = find(recordId(body, 'agreement'));
         if (agreement.family_id !== user.id || !['active', 'ended'].includes(agreement.status)) fail(404, 'Agreement unavailable.');
         requireNew(item);
         if (get("SELECT count(*) AS n FROM payments WHERE agreement_id=? AND status='reported'", agreement.id).n >= 5) fail(409, 'We’re still checking your earlier payments. Write to Support if something is wrong.');
@@ -215,7 +214,7 @@ export function agreementRoutes(deps) {
 
     'POST /api/admin/payments/confirm': ({ body, user }) => {
       requireRole(user, 'admin');
-      const id = idOf(body);
+      const id = recordId(body);
       transaction(() => {
         const item = get('SELECT p.*,a.family_id FROM payments p JOIN agreements a ON a.id=p.agreement_id WHERE p.id=?', id);
         if (!item) fail(404, 'Payment unavailable.');
@@ -230,7 +229,7 @@ export function agreementRoutes(deps) {
     // Cancels a wrong entry. Its receipt number stays in the books, marked as cancelled.
     'POST /api/admin/payments/void': ({ body, user }) => {
       requireRole(user, 'admin');
-      const id = idOf(body);
+      const id = recordId(body);
       const reason = field(body, 'reason', 300);
       transaction(() => {
         const item = get('SELECT p.*,a.family_id FROM payments p JOIN agreements a ON a.id=p.agreement_id WHERE p.id=?', id);
@@ -247,7 +246,7 @@ export function agreementRoutes(deps) {
     'POST /api/payments/receipt': ({ body, user }) => {
       if (!user) fail(401, 'Sign in to see this receipt.');
       const item = get(`SELECT p.id,p.kind,p.status,p.method,p.amount_paise,p.reference,p.paid_on,p.receipt_number,p.recorded_at,p.void_reason,p.issued_by,p.issued_to,
-        a.family_id,a.title,a.category,a.period,a.price_paise FROM payments p JOIN agreements a ON a.id=p.agreement_id WHERE p.id=? AND p.receipt_number IS NOT NULL`, idOf(body));
+        a.family_id,a.title,a.category,a.period,a.price_paise FROM payments p JOIN agreements a ON a.id=p.agreement_id WHERE p.id=? AND p.receipt_number IS NOT NULL`, recordId(body));
       if (!item || (user.role !== 'admin' && item.family_id !== user.id)) fail(404, 'Receipt unavailable.');
       const { family_id, issued_by, ...receipt } = item;
       return { receipt:{ ...receipt, business:JSON.parse(issued_by) } };

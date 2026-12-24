@@ -1,7 +1,7 @@
 import { fail } from '../http.mjs';
 import { requireRole } from '../auth.mjs';
 import { notifier } from '../notifications.mjs';
-import { category, field, integer, rateUnit, visitDuration } from '../validation.mjs';
+import { category, field, integer, rateUnit, recordId, visitDuration } from '../validation.mjs';
 import { requestArea } from '../areas.mjs';
 import { requestedProfessional } from './directory.mjs';
 import { requireOpenArea } from '../business/open-areas.mjs';
@@ -28,11 +28,11 @@ export function requirementRoutes({ db, get, all, run, audit, transaction, setti
       transaction(() => {
         requireOpenArea(get, service, area);
         // Optional: the published plan the family is interested in.
-        const plan = body.plan === undefined || body.plan === '' ? null : integer(body,'plan',Number.MAX_SAFE_INTEGER);
+        const plan = body.plan === undefined || body.plan === '' ? null : recordId(body, 'plan');
         if (plan && !get("SELECT 1 FROM plans WHERE id=? AND category=? AND status='published'", plan, service)) fail(409, 'That plan is no longer offered for this service. Choose another, or leave it open.');
         // Optional: the person the family found in the directory.
         const requested = body.professional === undefined || body.professional === '' ? null
-          : requestedProfessional({ db, all }, integer(body,'professional',Number.MAX_SAFE_INTEGER), service, area);
+          : requestedProfessional({ db, all }, recordId(body, 'professional'), service, area);
         if (start) {
           if (!requested?.openings_consent_at) fail(409, 'Choose a professional who shares their open times first.');
           if (!isOpen(all, requested, start, start + duration * 60_000, now())) fail(409, 'That time has just gone, or is no longer open. Choose another.');
@@ -59,7 +59,7 @@ export function requirementRoutes({ db, get, all, run, audit, transaction, setti
 
     'POST /api/requirements/cancel': ({ body, user }) => {
       requireRole(user, 'family');
-      const id = integer(body,'id',Number.MAX_SAFE_INTEGER);
+      const id = recordId(body);
       transaction(() => {
         if (!run("UPDATE requirements SET status='cancelled' WHERE id=? AND family_id=? AND status NOT IN ('connected','cancelled')", id, user.id).changes) {
           fail(409, 'This request cannot be cancelled.');

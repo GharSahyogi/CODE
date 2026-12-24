@@ -27,7 +27,7 @@ import { checklistRoutes } from './business/checklist.mjs';
 import { peopleDataRoutes } from './business/people-data.mjs';
 import { reportRoutes } from './business/reports.mjs';
 import { safetyRoutes } from './business/safety.mjs';
-import { integer } from './validation.mjs';
+import { recordId } from './validation.mjs';
 import { agreementRoutes } from './business/agreements.mjs';
 import { onlinePaymentRoutes, paymentProvider, paymentWebhook } from './business/online-payments.mjs';
 
@@ -41,7 +41,7 @@ export const routeModules = [catalogRoutes, accountRoutes, authRoutes, dashboard
 
 export function createApi(given) {
   const deps = { ...given, codes: signInCodes(given), settings: settingsStore(given), payments: given.payments === undefined ? paymentProvider() : given.payments };
-  deps.listedPerson = body => listedPerson(given.db, given.all, integer(body, 'id', Number.MAX_SAFE_INTEGER));
+  deps.listedPerson = body => listedPerson(given.db, given.all, recordId(body));
   const webhook = paymentWebhook(deps);
   const routes = new Map();
   for (const module of routeModules) {

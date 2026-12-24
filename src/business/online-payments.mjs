@@ -6,7 +6,7 @@ import { requireRole } from '../auth.mjs';
 import { fail } from '../http.mjs';
 import { paise } from '../money.mjs';
 import { notifier } from '../notifications.mjs';
-import { integer } from '../validation.mjs';
+import { recordId } from '../validation.mjs';
 import { issueReceipt } from './agreements.mjs';
 import { indiaDate } from '../../public/agreement-terms.js';
 
@@ -42,7 +42,7 @@ export function onlinePaymentRoutes(deps) {
     'POST /api/payments/online': async ({ body, user }) => {
       requireRole(user, 'family');
       if (!provider) fail(409, 'Online payment isn’t available yet.');
-      const agreement = get("SELECT * FROM agreements WHERE id=? AND family_id=? AND status='active'", integer(body, 'agreement', Number.MAX_SAFE_INTEGER), user.id);
+      const agreement = get("SELECT * FROM agreements WHERE id=? AND family_id=? AND status='active'", recordId(body, 'agreement'), user.id);
       if (!agreement) fail(404, 'Agreement unavailable.');
       const amount = paise(body, 'amount');
       if (amount < 100) fail(400, 'Enter an amount of at least ₹1.');

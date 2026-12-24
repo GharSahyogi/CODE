@@ -15,6 +15,12 @@ export function integer(body, name, max) {
   if (!Number.isSafeInteger(value) || value < 0 || value > max) fail(400, 'Check the ' + name + ' field.');
   return value;
 }
+// The number of a saved record: a whole number from 1, never blank or zero.
+export function recordId(body, name = 'id') {
+  const value = body[name];
+  if (!['string', 'number'].includes(typeof value) || !/^[1-9]\d{0,14}$/.test(String(value))) fail(400, 'Choose a valid record.');
+  return Number(value);
+}
 export function rateUnit(body, key) {
   if (!(key in body)) return null;
   if (!rateUnits.includes(body[key])) fail(400, 'Choose a valid rate period.');

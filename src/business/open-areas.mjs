@@ -4,7 +4,7 @@ import { requireRole } from '../auth.mjs';
 import { requestArea } from '../areas.mjs';
 import { fail } from '../http.mjs';
 import { notifier } from '../notifications.mjs';
-import { category, integer } from '../validation.mjs';
+import { category, recordId } from '../validation.mjs';
 
 const covers = `(category='' OR category=?) AND city=? AND (locality_key='' OR locality_key=?)`;
 
@@ -67,7 +67,7 @@ export function openAreaRoutes(deps) {
 
     'POST /api/admin/areas/close': ({ body, user }) => {
       requireRole(user, 'admin');
-      const id = integer(body, 'id', Number.MAX_SAFE_INTEGER);
+      const id = recordId(body);
       transaction(() => {
         if (!run('DELETE FROM open_areas WHERE id=?', id).changes) fail(404, 'Area unavailable.');
         audit(user.id, 'area_closed', id);
