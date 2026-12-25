@@ -14,6 +14,7 @@ import { findServices, serviceDirectory, serviceIcon, servicePage, serviceUrl } 
 import { localityPreference, preferredArea, setupLocation } from './location.js';
 import { familyActivity, familyNavigation, familyOverview, olderRequestsButton, openTimesList, requestCards, requestNote, requestView } from './family-view.js';
 import { safetyPanel, statementView } from './care-view.js';
+import { copyResult, downloadCopy, returnCopy } from './copies-view.js';
 import { businessSections } from './business-sections.js';
 import { quickForm } from './business-view.js';
 import { routinePanel } from './routines-view.js';
@@ -988,6 +989,21 @@ document.addEventListener('submit',async event => {
     if (path === 'time-off/save') {
       body.confirmed = JSON.parse(body.confirmed);
       body.offered = JSON.parse(body.offered);
+    }
+    if (path === 'admin/copies/make') {
+      const copy = await downloadCopy(body);
+      download(`gharsahyogi-${new Date().toISOString().slice(0,10)}.gsbackup`,copy,'application/octet-stream');
+      await loadQueue();
+      notify(element.dataset.message,'success');
+      return;
+    }
+    if (path === 'admin/copies/return') {
+      const target = element.parentElement.querySelector('[data-copy-result]');
+      target.innerHTML = '';
+      target.innerHTML = copyResult(await returnCopy(body));
+      element.reset();
+      notify(element.dataset.message,'success');
+      return;
     }
     const result = await api(path,body);
     if (result.statement) {

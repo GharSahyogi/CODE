@@ -155,6 +155,7 @@ const descriptions = {
   routine_offered:'Regular visits suggested', routine_accepted:'Regular visits accepted by family', routine_declined:'Regular visits declined by family', routine_withdrawn:'Regular visits withdrawn', routine_ended:'Last day set for regular visits',
   phone_notifications_on:'Turned on phone notifications', phone_notifications_off:'Turned off phone notifications',
   safety_reported:'Safety concern reported', safety_open:'Safety concern reopened', safety_looking:'Safety concern being looked into', safety_closed:'Safety concern closed', attendance_corrected:'Visit record corrected',
+  copy_downloaded:'Backup of the whole site downloaded', copy_checked:'Backup checked', copy_returned:'Backup put on the server',
   report_exported:'Spreadsheet downloaded', retention_cleared:'Old records cleared', account_exported:'Someone downloaded their own data', settings_launch:'Launch checklist updated',
   openings_shared:'Open times shared', openings_hidden:'Open times hidden',
   payment_recorded:'Payment recorded', refund_recorded:'Refund recorded', payment_cancelled:'Payment entry cancelled', settings_payments:'Payment details saved',

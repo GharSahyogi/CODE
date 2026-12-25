@@ -190,7 +190,10 @@ The server keeps verified copies of the database in `backups` beside it (`/data/
 - `daily-…` once a day, keeping seven.
 - `upgrade-…` before a release changes the database, keeping three. If this copy fails, startup stops and the data is left alone.
 
-These copies are on the same volume as the database. Also turn on Railway's scheduled volume backups (service settings, Backups tab), and remember that deleting the volume deletes those too. Copies contain personal data and can include accounts that were deleted afterwards.
+These copies are on the same volume as the database, so they are lost with it. Two things cover that:
+
+- **A copy you keep.** In **Backups**, choose a passphrase and download the whole database as one encrypted file. Do this weekly. Keep the file away from the server, and the passphrase apart from the file: it can’t be reset. Use **Check a backup** the first time to see that both work. The team is reminded two weeks after the last download, and told whenever someone downloads one.
+- **Railway’s own.** Turn on Railway's scheduled volume backups (service settings, Backups tab), and remember that deleting the volume deletes those too. Copies contain personal data and can include accounts that were deleted afterwards.
 
 To restore:
 
@@ -201,6 +204,14 @@ To restore:
 Everyone is signed out, unsent update emails are dropped, and anything saved after the copy was made is lost, so repeat any account deletions requested since then. The replaced database is kept as `replaced-….sqlite`; delete it once you no longer need it. The restore runs once per value. To repeat the same one, add a label, for example `latest@2`.
 
 To roll back a release that changed the database, deploy the previous release with `RESTORE_BACKUP` set to the matching `upgrade-…` copy. The previous release must already include this backup feature; anything older cannot restore the copy or open the upgraded database.
+
+### If the server is lost
+
+1. Deploy the site again with an empty volume, and set `ADMIN_EMAIL` and `ADMIN_PASSWORD`. This makes a temporary administrator.
+2. Sign in, open **Backups**, choose your file, enter its passphrase, and tick **Also put it on this server**.
+3. Set `RESTORE_BACKUP` to the name it shows and redeploy. Sign in with your usual password, then remove the variable.
+
+`npm run check:journeys` rehearses this each time: it destroys a server's disk and brings the site back from the file. `latest` never picks a backup that was put back by hand.
 
 ## Try the manual introduction flow
 

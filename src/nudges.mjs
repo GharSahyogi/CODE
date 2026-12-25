@@ -39,6 +39,8 @@ const waiting = [
   { kind:'team_payment_waiting', after:24, sql:"SELECT p.id AS subject,p.created_at AS since FROM payments p WHERE p.status='reported'" },
   { kind:'team_support_waiting', after:24, sql:`SELECT s.id AS subject,m.created_at AS since FROM support_requests s JOIN support_messages m ON m.id=(SELECT max(x.id) FROM support_messages x WHERE x.request_id=s.id)
     JOIN users u ON u.id=m.author_id WHERE s.status='open' AND u.role<>'admin'` },
+  // Only for teams that have started keeping their own copies.
+  { kind:'team_copy_due', after:0, sql:"SELECT max(id) AS subject,unixepoch(max(created_at))*1000+14*86400000 AS since FROM audit WHERE action='copy_downloaded' HAVING max(id) IS NOT NULL" },
   { kind:'team_safety_waiting', after:1, every:4, anytime:true, sql:"SELECT i.id AS subject,i.created_at AS since FROM incidents i WHERE i.status<>'closed' AND i.urgency='urgent' AND i.owner_id IS NULL" }
 ];
 export const nudgeKinds = waiting.map(item => item.kind);

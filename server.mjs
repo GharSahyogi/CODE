@@ -83,7 +83,12 @@ export async function handleRequest(req, res) {
       res.setHeader('Cache-Control','no-store');
       res.setHeader('Content-Type','application/json; charset=utf-8');
       if (req.headers['sec-fetch-site'] === 'cross-site') fail(403, 'Cross-site requests are unavailable.');
-      res.end(JSON.stringify(await api(req,res,path)));
+      const result = await api(req,res,path);
+      if (Buffer.isBuffer(result)) {
+        res.setHeader('Content-Type','application/octet-stream');
+        res.setHeader('Content-Disposition','attachment');
+        res.end(result);
+      } else res.end(JSON.stringify(result));
     } else {
       servePublic(req, res, path, site);
     }

@@ -836,6 +836,11 @@ details.panel > summary { padding-block: 0; }
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
 }
 
+/* ---------- Backups ---------- */
+.file-name { overflow-wrap: anywhere; font-weight: 650; }
+small.file-name { display: block; font-weight: 400; }
+[data-copy-result]:not(:empty) { margin-top: 24px; display: grid; gap: 12px; }
+
 /* ---------- Cover ---------- */
 .cover th, .cover td { padding: 8px 10px; text-align: center; font-variant-numeric: tabular-nums; }
 .cover tbody th { text-align: left; }

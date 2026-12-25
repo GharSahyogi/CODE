@@ -250,3 +250,11 @@ Everything here starts empty or on its safest choice. Until an administrator fil
 ## Duties in a request
 
 - `/requirements` accepts `detailsShown:true` when the form has told the family that a professional reads `details` before accepting. Professionals then get `details` with the introduction and with a replacement visit. Without it they get an empty string and `details_private:1`.
+
+## Backups kept elsewhere
+
+Administrators only.
+
+- `POST /api/v1/admin/copies` returns `last` (when one was last downloaded) and `here` (those on the server).
+- `POST /api/v1/admin/copies/make` takes `passphrase`, `again` and the account `password`, and returns an encrypted file, not JSON. Sessions, codes and devices are left out.
+- `POST /api/v1/admin/copies/return` takes `application/octet-stream`: four bytes with the length of the JSON (big-endian), the JSON `{password, passphrase, keep}`, then the file. It checks the file. With `keep:true` it also stores it for `RESTORE_BACKUP`. It never replaces live data itself.

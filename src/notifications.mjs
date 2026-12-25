@@ -72,6 +72,8 @@ const messages = {
   routine_ending: 'Your regular visits now have a last day. See your dashboard.',
   routine_answer_waiting: 'Regular visits are still waiting for your answer. Check the days and time, then accept or decline.',
   feedback_waiting: 'How is it going? Tell our team on your dashboard. Only we will read it.',
+  copy_downloaded: 'An administrator downloaded a backup of the whole site. If you didn’t expect this, talk to your team and open Activity.',
+  team_copy_due: 'It’s two weeks since anyone downloaded a backup. Open Backups and keep a new one somewhere safe.',
   feedback_unhappy: 'A family says things could be better. Open Feedback and call them.',
   check_expiring: 'One of your checks runs out soon. Get a new document ready, so your visits can carry on. Your dashboard shows which one.',
   team_check_expiring: 'A professional’s check runs out soon. Open Professionals, Renewal due, and arrange a new one.',

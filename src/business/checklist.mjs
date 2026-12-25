@@ -26,6 +26,8 @@ export function checklistRoutes({ get, all, settings, delivery, databasePath = p
       const plans = count("SELECT count(*) AS n FROM plans WHERE status='published'");
       const [newest] = databasePath === ':memory:' ? [] : listSnapshots(backupFolder(databasePath)).filter(item => item.kind === 'daily');
       const recent = Boolean(newest && now() - newest.time < 2 * 86_400_000);
+      const downloaded = get("SELECT max(created_at) AS at FROM audit WHERE action='copy_downloaded'").at;
+      const copied = downloaded ? Date.parse(downloaded.replace(' ', 'T') + 'Z') : 0;
       const item = (id, done, title, detail, section) => ({ id, done:Boolean(done), title, detail, ...(section ? { section } : {}) });
       return {
         groups:[
@@ -42,6 +44,7 @@ export function checklistRoutes({ get, all, settings, delivery, databasePath = p
             item('email', delivery?.name === 'resend', 'Sending email', delivery?.name === 'resend' ? 'Connected to Resend.' : 'Set RESEND_API_KEY in Railway, or nobody can reset a password or get updates.'),
             item('alerts', env.ALERT_EMAIL?.trim(), 'Problem alerts', env.ALERT_EMAIL?.trim() ? 'An address is set for problems and urgent safety concerns.' : 'Set ALERT_EMAIL in Railway. Urgent safety concerns are emailed there too.'),
             item('backups', recent, 'Daily backup', recent ? 'The last copy is less than two days old.' : 'No recent copy was found. Check the deploy log.'),
+            item('copy', copied && now() - copied < 15 * 86_400_000, 'A backup kept somewhere else', copied ? (now() - copied < 15 * 86_400_000 ? 'Downloaded in the last two weeks.' : 'The last download is more than two weeks old.') : 'Every backup is on the same disk as the site. Download one and keep it safe.', 'Backups'),
             item('secure', env.COOKIE_SECURE === '1', 'Secure sign-in', env.COOKIE_SECURE === '1' ? 'Sign-ins are only sent over HTTPS.' : 'Set COOKIE_SECURE to 1 in Railway.'),
             item('team', admins > 1, 'More than one administrator', admins > 1 ? `${admins} people can run the site.` : 'If you lose access, nobody else can help families. Invite someone you trust.', 'Team'),
             item('codes', withCodes === admins, 'Sign-in codes for the team', withCodes === admins ? 'Everyone uses one.' : `${withCodes} of ${admins} administrators use one. Turn it on in Account.`)] }
