@@ -33,10 +33,13 @@ function overMonth(plan, visits) {
   return {visits:plan.visits ? plan.visits * times : null, cost:Math.round(plan.price_paise * times)};
 }
 // The published plan for this service that fits what was chosen. Months differ by a few days, so plans within half a week's
-// visits fit equally well, and the one that costs least over the month comes first.
+// visits fit equally well, and the one that costs least over the month comes first. A price for each visit fits any number of
+// visits, so it is suggested only when the service has no weekly or monthly plan.
 export function closestPlan(plans = [], category, visits) {
   const halfWeek = visits / weeksInMonth / 2;
-  const ranked = plans.filter(plan => plan.category === category).map(plan => {
+  const offered = plans.filter(plan => plan.category === category);
+  const regular = offered.filter(plan => plan.period !== 'visit');
+  const ranked = (regular.length ? regular : offered).map(plan => {
     const month = overMonth(plan, visits);
     return {plan, cost:month.cost, away:month.visits === null ? Number.MAX_VALUE : Math.max(0, Math.abs(month.visits - visits) - halfWeek)};
   });
