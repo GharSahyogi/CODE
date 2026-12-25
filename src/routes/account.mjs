@@ -18,13 +18,14 @@ export function accountRoutes({ get, all, run, audit, transaction }) {
     const id = account.id;
     closeVisits({get,all,run}, account, true);
     endAgreements({all, run, notify:notices.notify}, account, 'The account was closed.');
-    run(`UPDATE users SET email=?, name='Deleted account', password=?, email_verified_at=NULL, language=NULL, phone=NULL, link_only=0, deleted_at=? WHERE id=?`,
+    run(`UPDATE users SET email=?, name='Deleted account', password=?, email_verified_at=NULL, language=NULL, phone=NULL, phone_verified_at=NULL, link_only=0, deleted_at=? WHERE id=?`,
       `deleted-${id}@deleted.invalid`, password, new Date().toISOString(), id);
     run("UPDATE support_messages SET message='Removed after account deletion' WHERE author_id=? OR request_id IN (SELECT id FROM support_requests WHERE reporter_id=?)",id,id);
     run("UPDATE support_requests SET status='resolved',version=version+1 WHERE reporter_id=?",id);
     run('DELETE FROM professional_time_off WHERE professional_id=?', id);
     run('DELETE FROM professional_checks WHERE professional_id=?', id);
     run('DELETE FROM family_profiles WHERE user_id=?', id);
+    run('DELETE FROM identities WHERE user_id=?', id);
     run('DELETE FROM sessions WHERE user_id=?', id);
     run('DELETE FROM verification_codes WHERE user_id=?', id);
     run('DELETE FROM notifications WHERE user_id=?', id);
@@ -115,6 +116,7 @@ export function accountRoutes({ get, all, run, audit, transaction }) {
       limitAuth(req, user.id);
       const account = get('SELECT password FROM users WHERE id=?', user.id);
       if (user.link_only) fail(409, 'Add an email first.');
+      if (!user.password_set) fail(409, 'You don’t have a password yet. Ask for a code to choose one.');
       const current = typeof body.currentPassword === 'string' ? body.currentPassword : '';
       const next = typeof body.newPassword === 'string' ? body.newPassword : '';
       if (current.length > 128 || !current || next.length < 12 || next.length > 128) fail(400, 'Enter your current password and a new password of 12–128 characters.');
@@ -162,8 +164,8 @@ export function accountRoutes({ get, all, run, audit, transaction }) {
       if (user.role === 'admin') fail(403, 'Administrator accounts cannot be deleted here.');
       if (body.confirm !== 'DELETE') fail(400, 'Type DELETE to confirm.');
       const account = get('SELECT id, role, password FROM users WHERE id=?', user.id);
-      // People who joined with a link have no password to enter.
-      if (!user.link_only) {
+      // People who joined with a link, a number, Google or Apple may have no password to enter.
+      if (!user.link_only && user.password_set) {
         const current = typeof body.password === 'string' ? body.password : '';
         if (!current || current.length > 128) fail(400, 'Enter your password.');
         const candidate = await passwordHash(current, account.password.split(':')[0]);
@@ -186,6 +188,9 @@ export function accountRoutes({ get, all, run, audit, transaction }) {
       signedIn(user);
       const phone = phoneNumber(body.phone);
       transaction(() => {
+        if (!phone && user.link_only && get('SELECT phone_verified_at FROM users WHERE id=?', user.id).phone_verified_at && !get('SELECT 1 FROM identities WHERE user_id=?', user.id)) {
+          fail(409, 'You sign in with this number. Add an email first, or you couldn’t get back in.');
+        }
         run('UPDATE users SET phone=? WHERE id=?', phone || null, user.id);
         if (!phone) {
           run('UPDATE professionals SET phone_consent_at=NULL WHERE user_id=?', user.id);

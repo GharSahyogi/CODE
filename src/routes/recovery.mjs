@@ -100,7 +100,13 @@ export function recoveryRoutes({get, run, transaction, audit, delivery, limit = 
       const account = get('SELECT id FROM users WHERE email=?', email);
       const reset = account && transaction(() => {
         if (!consume(account.id, 'password_reset', code)) return false;
-        run(`UPDATE users SET password=?, email_verified_at=coalesce(email_verified_at,?) WHERE id=?`,
+        // Until now anyone could have opened this account with someone else's address. Its owner is here, so any
+        // other way in that was added before has to go.
+        if (!get('SELECT email_verified_at FROM users WHERE id=?', account.id).email_verified_at) {
+          run('DELETE FROM identities WHERE user_id=?', account.id);
+          run('UPDATE users SET phone_verified_at=NULL WHERE id=?', account.id);
+        }
+        run(`UPDATE users SET password=?, password_set=1, email_verified_at=coalesce(email_verified_at,?) WHERE id=?`,
           hash, new Date(now()).toISOString(), account.id);
         run('DELETE FROM sessions WHERE user_id=?', account.id);
         audit(account.id, 'password_reset_completed', account.id);

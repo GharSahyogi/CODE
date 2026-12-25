@@ -23,6 +23,7 @@ Every step is built and tested. Nothing new shows to the public until it is fill
 | After the plan: regular visits | Built. The same days every week, accepted once and booked four weeks ahead until someone stops them | Professionals use it from a connected introduction. The team can do it for them |
 | After the plan: money | Built. Who owes what and since when, paying from a UPI app, reminders, and records of paying professionals | Add your UPI ID in Business details. Reminders are off until you choose them in Money |
 | After the plan: feedback | Built. Families tell the team how it is going, privately | Always on |
+| After the plan: Google, Apple and mobile number sign-in | Built and tested against stand-ins, not the real services | Each needs an account with that company ([README](../README.md#google-apple-and-mobile-number-sign-in)) |
 | After the plan: a bad day | Built. An encrypted backup to keep elsewhere, and a rehearsed way back from nothing | Download the first one in Backups, then one each week |
 | After the plan: cover | Built. Shows where you are short of people | Always on, for the team only |
 
@@ -46,7 +47,7 @@ Every step is built and tested. Nothing new shows to the public until it is fill
 - Regular visits do not know about public holidays. Cancel those days one at a time, or have the professional add time off before those weeks are booked.
 - The site can't see your bank account. It opens the family's UPI app and keeps records, and your team checks that the money arrived.
 - Statements use booked visit lengths and show monthly pay for a full month. They are not payslips.
-- Updates are in the app, by email, and as phone notifications for people who turn them on. There are no text messages.
+- Updates are in the app, by email, and as phone notifications for people who turn them on. The only text messages are sign-in codes, once a provider is set up.
 - iPhones show notifications only after the site is added to the Home Screen. That is Apple's rule.
 - Mobile numbers are not checked with a code, so a mistyped number is only found when you call. The site does not send WhatsApp messages or texts itself.
 - Families and professionals can use the site in Hindi. Policies and terms, the Founding 100 pages, and plan names and descriptions are only in English. Other languages are not available yet.

@@ -115,6 +115,20 @@ The day after a first finished visit, and then about once a month, a family is a
 
 The area, days, hours, budget and the duties a family writes, including food allergies. The request form tells families this. Requests sent before 25 December 2026 keep their duties with your team, and the professional is told to ask you.
 
+## Google, Apple and mobile number sign-in
+
+Each one is off until its values are set as Railway service variables, and appears by itself after the next deploy. Keep the values in Railway only. Administrators always use their email, password and code.
+
+| Way | What you need | Variables |
+| --- | --- | --- |
+| Google | A Google Cloud project with an OAuth consent screen, published, and an OAuth client of type Web application. Redirect address: `https://gharsahyogi.in/sign-in/google/return` | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` |
+| Apple | A paid Apple Developer membership, an App ID, a Services ID for the website and a Sign in with Apple key. Return address: `https://gharsahyogi.in/sign-in/apple/return` | `APPLE_CLIENT_ID` (the Services ID), `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` (the whole key file; line breaks may be written as `\n`) |
+| Mobile number | An MSG91 account, and DLT registration of your business, sender name and message, which Indian rules require. Then an OTP template containing `##OTP##` | `MSG91_AUTH_KEY`, `MSG91_TEMPLATE_ID`. `SMS_DAILY_LIMIT` caps texts a day (200 unless set) |
+
+- Google or Apple opens an existing account by itself only when that company runs the mailbox and the email was already confirmed here. Otherwise the person signs in with their password and adds it from **Account**.
+- A mobile number signs someone in only after they enter a code sent to it. Numbers typed into a form or by the team don't count. Texts go to Indian numbers only, five a day each. A number not used here for 90 days is refused, because networks reuse numbers.
+- Some people hide their email with Apple. To reach them, register your sending address with Apple's private email relay.
+
 ## Cover
 
 Open **Cover** before you promise a service somewhere, and before you approve time off. For each service and place it shows how many checked people are free at each time of the week, after regular visits are taken off. The ones that need attention come first: nobody works there, a request has no one, or families have regular visits at a time when nobody could step in. Time off and single visits are not counted, so check those when you arrange a replacement.
