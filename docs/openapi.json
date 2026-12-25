@@ -8875,6 +8875,13 @@
           "start": {
             "type": "string",
             "description": "Optional first visit, YYYY-MM-DDTHH:MM in India. Needs professional and duration_minutes, and must be one of that person's open times."
+          },
+          "detailsShown": {
+            "type": [
+              "boolean",
+              "string"
+            ],
+            "description": "Send true only when the family has been told that a professional will read the details before accepting. Otherwise only the team sees them."
           }
         },
         "required": [

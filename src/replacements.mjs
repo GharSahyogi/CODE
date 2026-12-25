@@ -7,7 +7,7 @@ const join=`FROM visit_replacements x JOIN visits v ON v.id=x.visit_id JOIN enqu
 const active=`x.status IN ('requested','proposed','accepted') AND v.status='confirmed' AND v.starts_at>?`;
 export function replacementList(all,user,now=Date.now()) {
  const filter=user.role==='admin'?'1=1':user.role==='family'?'r.family_id=?':'x.professional_id=?';
- return all(`SELECT x.*,v.starts_at,v.ends_at,r.category,r.locality,u.name AS professional_name,p.experience,p.skills,p.charges,p.charges_unit ${join}
+ return all(`SELECT x.*,${user.role==='professional'?"CASE WHEN r.details_shared=1 THEN r.details ELSE '' END":"''"} AS details,v.starts_at,v.ends_at,r.category,r.locality,u.name AS professional_name,p.experience,p.skills,p.charges,p.charges_unit ${join}
  LEFT JOIN users u ON u.id=x.professional_id LEFT JOIN professionals p ON p.user_id=x.professional_id WHERE ${active} AND ${filter} ORDER BY v.starts_at`,now,...(user.role==='admin'?[]:[user.id]));
 }
 export function replacementRoutes(deps) {

@@ -18,6 +18,8 @@ import { lateCount } from '../business/books.mjs';
 import { decoded, withAreas } from '../areas.mjs';
 
 const payTo = settings => { const { upi_id, instructions } = settings.read('payments'); return { upi_id, instructions }; };
+// What a professional may read of a request, while it concerns them.
+const duties = "CASE WHEN r.details_shared=1 AND e.status<>'declined' THEN r.details ELSE '' END";
 export function dashboardRoutes({ db, get, all, founding, settings }) {
   // Families see completed checks once the professional has agreed to the introduction.
   function withChecks(items) {
@@ -66,7 +68,7 @@ export function dashboardRoutes({ db, get, all, founding, settings }) {
       if (user.role === 'professional') return {
         policies, safety:ownConcerns(all, user.id), agreements:professionalAgreements(all, user.id), support:supportList({all},user), replacements:replacementList(all,user), visits, routines:routineList(all,user), timeOff:timeOffList(all,user),
         profile: ownProfile(user.id),
-        enquiries: all(enquiries + " WHERE e.professional_id=? AND e.status NOT IN ('cancelled') ORDER BY e.status IN ('requested','accepted','family_accepted') DESC,e.id DESC LIMIT 100", user.id)
+        enquiries: all(enquiries.replace('SELECT e.*,', `SELECT e.*,${duties} AS details,(r.details_shared=0 AND r.details<>'') AS details_private,`) + " WHERE e.professional_id=? AND e.status NOT IN ('cancelled') ORDER BY e.status IN ('requested','accepted','family_accepted') DESC,e.id DESC LIMIT 100", user.id)
       };
       // Queues are paged through POST /api/admin/queue (src/routes/operations.mjs).
       const activityRows = all(`SELECT a.id,a.action,a.subject,a.created_at,u.name AS actor_name

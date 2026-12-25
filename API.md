@@ -246,3 +246,7 @@ Everything here starts empty or on its safest choice. Until an administrator fil
 ## Cover
 
 - `POST /api/v1/admin/cover` (administrators) returns `places`: `{category, city, locality, people, families, open, waiting, free, booked, alone, short}`. `free` has 28 counts, Monday morning first, four parts to a day. `booked` and `alone` are positions in it.
+
+## Duties in a request
+
+- `/requirements` accepts `detailsShown:true` when the form has told the family that a professional reads `details` before accepting. Professionals then get `details` with the introduction and with a replacement visit. Without it they get an empty string and `details_private:1`.

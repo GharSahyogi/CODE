@@ -428,6 +428,11 @@ export const migrations = [
       CREATE INDEX feedback_by_pair ON feedback(enquiry_id, created_at);
       CREATE INDEX feedback_open ON feedback(id) WHERE score<>'good' AND handled_at IS NULL;`);
     }
+  },
+  {
+    // Families were not told that a professional would read their duties before this, so older requests stay with the team.
+    name: 'duties shown to professionals',
+    up(db) { db.exec('ALTER TABLE requirements ADD COLUMN details_shared INTEGER NOT NULL DEFAULT 0'); }
   }
 ];
 

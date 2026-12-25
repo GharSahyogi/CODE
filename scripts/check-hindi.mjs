@@ -113,6 +113,7 @@ try {
   await phone.locator('form[data-api=requirements] .error').getByText('Asha Pillai के काम के इलाके: Baner और Aundh, पुणे।').waitFor();
   await phone.locator('[name=locality]').last().fill('Baner');
   await phone.locator('.open-time').nth(1).click();
+  await phone.locator('[name=details]').fill('No peanuts please');
   await phone.locator('form[data-api=requirements] [type=submit]').click();
   await phone.getByText('रिक्वेस्ट भेज दी गई।').waitFor();
   const request = (await get('dashboard')).requirements.find(item => item.status === 'submitted');
@@ -123,6 +124,7 @@ try {
   await dashboard(pro);
   await pro.getByRole('heading',{name:'नमस्ते, Asha Pillai'}).waitFor();
   await pro.getByRole('button',{name:'मंज़ूर है'}).waitFor();
+  await pro.getByText('No peanuts please',{exact:true}).waitFor(); // Read before accepting.
   await check(pro,'professional-dashboard',['Asha Pillai','Evenings']);
   const [asked] = (await asha.get('dashboard')).enquiries;
   await asha.post('enquiries/respond',{id:asked.id,status:'accepted'});
