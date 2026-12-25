@@ -186,7 +186,7 @@ function render() {
     heading.tabIndex = -1;
     heading.focus({ preventScroll: true });
   }
-  window.scrollTo({ top: 0 });
+  window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
 async function initialize() {
@@ -216,16 +216,16 @@ function downloadCard() {
   const number = Number(id.slice(3));
   const dots = Array.from({ length: 100 }, (_, index) => {
     const own = index + 1 === number;
-    return `<circle cx="${666 + (index % 10) * 34}" cy="${172 + Math.floor(index / 10) * 34}" r="${own ? 16 : 10}" fill="${own ? '#ffc629' : '#2b6650'}"/>`;
+    return `<circle cx="${666 + (index % 10) * 34}" cy="${172 + Math.floor(index / 10) * 34}" r="${own ? 16 : 10}" fill="${own ? '#dfa368' : '#d2e2e9'}"/>`;
   }).join('');
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1050" height="650" viewBox="0 0 1050 650" font-family="Anek Latin, Arial, sans-serif">
-    <rect width="1050" height="650" rx="48" fill="#064b32"/>
+    <rect x="2" y="2" width="1046" height="646" rx="48" fill="#ffffff" stroke="#d2e2e9" stroke-width="4"/>
     ${dots}
-    <text x="72" y="112" fill="#ffffff" font-size="32" font-weight="700">GharSahyogi Founding 100</text>
-    <text x="66" y="350" fill="#ffc629" font-size="140" font-weight="800" letter-spacing="-2">${escape(id)}</text>
-    <text x="72" y="${name.length > 22 ? 500 : 496}" fill="#ffffff" font-size="${name.length > 22 ? 30 : 46}" font-weight="700">${escape(name)}</text>
-    <text x="72" y="542" fill="#d3dbdb" font-size="26">${escape(locality)}</text>
-    <text x="72" y="584" fill="#d3dbdb" font-size="24">Lifetime founding member</text>
+    <text x="72" y="112" fill="#2b4654" font-size="32" font-weight="700">GharSahyogi Founding 100</text>
+    <text x="66" y="350" fill="#2b4654" font-size="140" font-weight="600" letter-spacing="-1">${escape(id)}</text>
+    <text x="72" y="${name.length > 22 ? 500 : 496}" fill="#2b4654" font-size="${name.length > 22 ? 30 : 46}" font-weight="700">${escape(name)}</text>
+    <text x="72" y="542" fill="#52687a" font-size="26">${escape(locality)}</text>
+    <text x="72" y="584" fill="#52687a" font-size="24">Lifetime founding member</text>
   </svg>`;
   const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
   const link = document.createElement('a');

@@ -9,10 +9,10 @@ import { createApiClient } from './api-client.js';
 import { services } from './services.js';
 import { dayParts, weekdays } from './areas.js';
 import { foundingAdmin } from './founding-admin.js';
-import { escape, own, facts, field, form, panel, area, areaFields, checksDone, formBody, usualWeek, policyConsent, policyLinks } from './components.js';
+import { escape, own, facts, field, form, panel, area, areaFields, checksDone, formBody, usualWeek, policyConsent, policyLinks, columns } from './components.js';
 import { findServices, serviceDirectory, serviceIcon, servicePage, serviceUrl } from './catalogue-view.js';
 import { localityPreference, preferredArea, setupLocation } from './location.js';
-import { familyActivity, familyNavigation, familyOverview, olderRequestsButton, openTimesList, requestCards, requestNote, requestView } from './family-view.js';
+import { familyActivity, familyNavigation, familyOverview, familyGuides, olderRequestsButton, openTimesList, requestCards, requestNote, requestView } from './family-view.js';
 import { safetyPanel, statementView } from './care-view.js';
 import { copyResult, downloadCopy, returnCopy } from './copies-view.js';
 import { businessSections } from './business-sections.js';
@@ -190,9 +190,15 @@ function updateRequestArea() {
   }
 }
 
+// People who ask for less movement are taken straight there.
+const calmly = matchMedia('(prefers-reduced-motion: no-preference)');
+const glide = () => calmly.matches ? 'smooth' : 'instant';
 function render(content, focus = true) {
+  const before = main.querySelector('h1')?.textContent;
   document.body.classList.remove('customer-mode','operations-mode');
   main.innerHTML = content;
+  // A different page fades in. The same page with fresh details just changes.
+  if (calmly.matches && main.querySelector('h1')?.textContent !== before) main.animate({opacity:[0,1]},{duration:300,easing:'ease-out'});
   updateServiceIsland();
   updateRequestArea();
   if (!focus) return;
@@ -428,11 +434,12 @@ async function dashboard(view = 'dashboard') {
   } else if (user.role === 'professional') {
     workspace(`Welcome, ${user.name}`,professionalView(data,categories,{user,
       urgent:pushInvitation(user) + policyReminder(data.policies) + replacementPanel(data.replacements,'professional') + routinePanel(data.routines,'professional') + visitPanel(data.visits,'professional') + professionalAgreementPanel(data),
-      later:timeOffPanel(data.timeOff) + supportPanel(data.support,'professional',data.visits) + safetyPanel(data)
+      later:timeOffPanel(data.timeOff), help:supportPanel(data.support,'professional',data.visits) + safetyPanel(data)
     }));
   } else {
     const activity = view === 'family-activity';
-    workspace(activity ? 'Your requests' : `Welcome, ${user.name}`, (activity ? '' : pushInvitation(user)) + policyReminder(data.policies) + replacementPanel(data.replacements,'family') + familyAgreementPanels(data) + routinePanel(data.routines,'family') + placePanel(data.visits,data.lastPlace,user) + (data.requirements.length ? phoneInvitation(user) : '') + feedbackPanel(data.feedbackDue) + visitPanel(data.visits,'family',activity) + (activity ? familyActivity(data) : familyOverview(data)) + supportPanel(data.support,'family',data.visits) + safetyPanel(data));
+    workspace(activity ? 'Your requests' : `Welcome, ${user.name}`, columns(policyReminder(data.policies) + replacementPanel(data.replacements,'family') + familyAgreementPanels(data) + routinePanel(data.routines,'family') + placePanel(data.visits,data.lastPlace,user) + feedbackPanel(data.feedbackDue) + visitPanel(data.visits,'family',activity) + (activity ? familyActivity(data) : familyOverview(data)),
+      (data.requirements.length ? phoneInvitation(user) : '') + (activity ? '' : pushInvitation(user)) + supportPanel(data.support,'family',data.visits) + safetyPanel(data), activity ? '' : familyGuides()));
     familyNavigation(main, view);
   }
 }
@@ -518,14 +525,15 @@ async function accountSettings() {
         field('Type DELETE to confirm','confirm','','text','required pattern="DELETE" autocomplete="off"'),
         'Delete my account','Your account was deleted.'))}
   </div>`;
+  const banner = `<div class="account-profile-banner"><div class="account-avatar">${photo}</div>
+      <div><h2>${own(account.name)}</h2><p>${escape(account.email)}</p></div></div>`;
   workspace(family ? 'Your profile' : 'Account settings', family
-    ? `<div class="account-profile-banner"><div class="account-avatar">${photo}</div>
-      <div><h2>${own(account.name)}</h2><p>${escape(account.email)}</p></div></div>
-      <div class="account-layout">${panel('Personal details','<p class="muted">Your photo, birthday and preferences are private to your account.</p>' + profileForm)}
+    ? `${banner}
+      <div class="settings">${panel('Personal details','<p class="muted">Your photo, birthday and preferences are private to your account.</p>' + profileForm)}
         ${phonePanel(account)}
         ${panel('Your care area','<p>Set the area you use to browse professionals and request care.</p><button type="button" class="btn btn-secondary" data-request-area>Choose your request area</button>')}</div>
       <details class="account-security-details"><summary>Sign-in and security</summary>${security}</details>`
-    : `<p>${escape(account.email)}</p>${panel('Your name',form('account/name',nameField,'Save name','Name updated.'))}${account.role === 'admin' ? '' : phonePanel(account)}${security}`);
+    : `${banner}<div class="settings">${panel('Your name',form('account/name',nameField,'Save name','Name updated.'))}${account.role === 'admin' ? '' : phonePanel(account)}</div>${security}`);
   if (family) familyNavigation(main,'account');
 }
 
@@ -762,13 +770,13 @@ document.addEventListener('click', async event => {
       const editor = target.querySelector('form[data-api="safety/report"]');
       editor.closest('details').open = true;
       if ([...editor.elements.visit?.options ?? []].some(option => option.value === id)) editor.elements.visit.value = id;
-      target.scrollIntoView({behavior:'smooth'});
+      target.scrollIntoView({behavior:glide()});
       editor.elements.kind.focus();
     } else if(intent === 'visit-support') {
       const target=main.querySelector('[data-support-panel]');
       const editor=target.querySelector('form[data-api="support/create"]');
       editor.closest('details').open=true;editor.elements.visit.value=id;editor.elements.kind.value='visit';
-      target.scrollIntoView({behavior:'smooth'});editor.elements.message.focus();
+      target.scrollIntoView({behavior:glide()});editor.elements.message.focus();
     } else if(path === 'support/filter'  || path === 'support/older') {
       const data=await api('support/list',{filter:button.dataset.filter,...(path==='support/older'?{before:Number(button.dataset.before)}:{})});
       const target=button.closest('[data-support-panel]');
@@ -1061,7 +1069,7 @@ document.addEventListener('submit',async event => {
     }
     if(path.startsWith('support/')) {
       main.querySelector('[data-operations-section="Support"]')?.click();
-      main.querySelector('[data-support-panel]')?.scrollIntoView({behavior:'smooth'});
+      main.querySelector('[data-support-panel]')?.scrollIntoView({behavior:glide()});
     }
     notify(element.dataset.message,'success');
   } catch (failure) {
