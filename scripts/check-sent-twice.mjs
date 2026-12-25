@@ -15,10 +15,12 @@ async function dropAnswer(tab, path) {
 }
 
 try {
-  const admin = await session('admin', 'admin');
+  // In Safari's engine requests go through the background worker, where a test can't drop them.
+  const direct = {serviceWorkers:'block'};
+  const admin = await session('admin', 'admin', 1440, direct);
   await publishPlan(admin);
   const asha = await professional(admin, 'Asha Pillai');
-  const family = await session('Meera Shah', 'family', 390);
+  const family = await session('Meera Shah', 'family', 390, direct);
   const tab = family.page;
   const wanted = async () => (await family.get('dashboard')).requirements.length;
   const form = tab.locator('form[data-api=requirements]');
