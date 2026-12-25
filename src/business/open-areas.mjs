@@ -1,4 +1,5 @@
-// Where each service is offered. With nothing listed every area is open, as before this existed.
+// Where each service is offered: everywhere, or only in the listed areas. Listing an area limits the service to the list,
+// and it stays limited when the last area is closed, so an empty list then means closed. Only the team opens everywhere again.
 import { cityName, localityKey, servesText } from '../../public/areas.js';
 import { requireRole } from '../auth.mjs';
 import { requestArea } from '../areas.mjs';
@@ -8,8 +9,14 @@ import { category, recordId } from '../validation.mjs';
 
 const covers = `(category='' OR category=?) AND city=? AND (locality_key='' OR locality_key=?)`;
 
+// Until the team first lists or closes an area there is no setting, and the list itself decides.
+export function areasLimited(get) {
+  const saved = get("SELECT value FROM settings WHERE key='coverage'");
+  return saved ? JSON.parse(saved.value).limited : Boolean(get('SELECT 1 FROM open_areas LIMIT 1'));
+}
+
 export function areaOpen(get, service, { city, locality }) {
-  if (!get('SELECT 1 FROM open_areas LIMIT 1')) return true;
+  if (!areasLimited(get)) return true;
   return Boolean(get(`SELECT 1 FROM open_areas WHERE ${covers}`, service, city ?? '', localityKey(locality)));
 }
 
@@ -48,10 +55,13 @@ export function openAreaList(all) {
 export function openAreaRoutes(deps) {
   const { get, all, run, transaction, audit, now = Date.now } = deps;
   const notices = notifier(deps);
+  const limit = (limited, user) => run(`INSERT INTO settings(key,value,updated_at,updated_by) VALUES ('coverage',?,?,?)
+    ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at,updated_by=excluded.updated_by`, JSON.stringify({ limited }), now(), user.id);
   return {
     'POST /api/admin/areas': ({ user }) => {
       requireRole(user, 'admin');
       return {
+        limited: areasLimited(get),
         areas: all('SELECT id,category,city,locality FROM open_areas ORDER BY city,locality,category'),
         waiting: all(`SELECT category,city,min(locality) AS locality,count(*) AS families FROM waiting_list WHERE told_at IS NULL
           GROUP BY category,city,locality_key ORDER BY families DESC,city,locality LIMIT 100`)
@@ -67,6 +77,7 @@ export function openAreaRoutes(deps) {
       if (areas.some(area => !area.city || !cityName(area.city))) fail(400, 'Choose a listed city.');
       transaction(() => {
         for (const area of areas) run('INSERT OR IGNORE INTO open_areas(category,city,locality,locality_key) VALUES (?,?,?,?)', service, area.city, area.locality, localityKey(area.locality));
+        limit(true, user);
         tellWaiting(deps, notices, now());
         audit(user.id, 'area_opened', user.id);
       });
@@ -77,7 +88,20 @@ export function openAreaRoutes(deps) {
       const id = recordId(body);
       transaction(() => {
         if (!run('DELETE FROM open_areas WHERE id=?', id).changes) fail(404, 'Area unavailable.');
+        limit(true, user);
         audit(user.id, 'area_closed', id);
+      });
+    },
+
+    // limited: only the listed areas, which may be none. Otherwise everywhere, whatever is listed.
+    'POST /api/admin/areas/limit': ({ body, user }) => {
+      requireRole(user, 'admin');
+      if (![true, false, 'true', 'false'].includes(body.limited)) fail(400, 'Choose yes or no.');
+      const limited = String(body.limited) === 'true';
+      transaction(() => {
+        limit(limited, user);
+        if (!limited) tellWaiting(deps, notices, now());
+        audit(user.id, limited ? 'areas_limited' : 'areas_everywhere', user.id);
       });
     },
 

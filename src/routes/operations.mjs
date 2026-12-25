@@ -2,6 +2,7 @@
 // screen stays fast as records grow. Matching suggestions for requests that
 // need an introduction are computed here with the same rules the introduce
 // route enforces.
+import { chosenPlan } from '../business/plans.mjs';
 import { areaMatches, availabilityOverlaps, areaText } from '../../public/areas.js';
 import { fail } from '../http.mjs';
 import { emailOf, requireRole } from '../auth.mjs';
@@ -77,7 +78,7 @@ export function operationsRoutes({ db, get, all }) {
       const total = get(`SELECT count(*) AS total ${from}`, ...text.params).total;
       const items = all(`SELECT r.*, u.name AS family_name, ${emailOf('u')} AS family_email, u.phone AS family_phone,
         (SELECT asked.name FROM users asked WHERE asked.id=r.requested_professional_id) AS requested_name,
-        (SELECT p.name FROM plans p WHERE p.id=r.plan_id) AS plan_name ${from} ORDER BY r.id DESC LIMIT ? OFFSET ?`,
+        ${chosenPlan} ${from} ORDER BY r.id DESC LIMIT ? OFFSET ?`,
         ...text.params, pageSize, offset).map(row => ({ ...row, ...decoded(row) }));
       const needing = items.filter(item => ['submitted', 'declined'].includes(item.status));
       if (needing.length) {

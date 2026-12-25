@@ -56,11 +56,15 @@ function policies({policies:list, business}) {
     }).join('');
 }
 
-function openAreas({areas, waiting}) {
+function openAreas({areas, waiting, limited}) {
   const place = item => `${item.locality ? escape(item.locality) + ', ' : 'All of '}${escape(cityName(item.city) || 'an unlisted city')}`;
-  return panel('Open areas', `<p class="muted">${areas.length ? 'Families elsewhere are offered the waiting list.' : 'No areas are listed, so families anywhere can send a request. Once you add one, requests are limited to the areas you list.'}</p>
+  return panel('Open areas', `<p class="muted">${!limited ? 'Open everywhere: families in any area can subscribe. Once you open an area below, only the areas you list are open.'
+      : areas.length ? 'Only these areas are open. Families elsewhere are offered the waiting list.' : '<strong>Closed everywhere.</strong> Nobody can start a subscription until you open an area. Families are offered the waiting list.'}</p>
     ${areas.map(item => row(`<div class="entry-header"><p><strong>${place(item)}</strong> for ${escape(item.category ? item.category.toLowerCase() : 'every service')}</p>
-      ${quickForm('admin/areas/close', {id:item.id}, 'Close', 'Area closed.', {confirm:'Close this area? Current requests and visits carry on.'})}</div>`)).join('')}`) +
+      ${quickForm('admin/areas/close', {id:item.id}, 'Close', 'Area closed.', {confirm:areas.length === 1 && limited
+        ? 'This is your only open area. Closing it stops new subscriptions everywhere until you open another. Current subscriptions and visits carry on. Close it?' : 'Close this area? Current requests and visits carry on.'})}</div>`)).join('')}
+    ${limited ? quickForm('admin/areas/limit', {limited:false}, 'Open everywhere', 'Open everywhere.', {confirm:'Let families in any area subscribe, not only the ones you list?'})
+      : quickForm('admin/areas/limit', {limited:true}, 'Open only listed areas', 'Only listed areas are open.', {confirm:areas.length ? 'Open only the areas you list?' : 'No areas are listed, so this stops new subscriptions everywhere until you open one. Continue?'})}`) +
     panel('Open an area', form('admin/areas/open', choice('Service', 'category', [['', 'Every service'], ...serviceOptions]) +
       choice('City', 'city', [['', 'Choose a city'], ...cities.map(city => [city.id, city.name])], '', 'required') +
       field('Localities or PIN codes', 'localities', '', 'text', 'maxlength="1100" placeholder="Example: Baner, Aundh, 411045"') +

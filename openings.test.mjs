@@ -130,3 +130,30 @@ test('the directory can be searched by days or times alone', async () => {
   assert.ok(!(await names({periods:['night']})).includes('Sunday Cook'));
   await call('directory/search', {offset:0, days:['someday']}, family, 400);
 });
+
+test('a first visit is never before the day a family wants to start', async () => {
+  const { call, care, join, professional, signInAdmin } = await import('./scripts/test-app.mjs');
+  const { indiaDate } = await import('./public/agreement-terms.js');
+  const { bookRequested } = await import('./src/routes/visits.mjs');
+  const admin = await signInAdmin();
+  const cook = await professional(admin, 'Start Date Cook');
+  await call('profile/openings', { enabled:true }, cook.cookie);
+  const from = indiaDate(Date.now() + 6 * 86_400_000);
+  for (const review of [true, false]) {
+    await call('admin/settings/save', { key:'booking', review }, admin);
+    const family = await join(`Start Date Family ${review}`, 'family');
+    const open = async extra => (await call('directory/openings', { id:cook.id, duration_minutes:60, ...extra }, family)).days;
+    const [early] = await open();
+    const [day] = await open({ from });
+    assert.ok(early.date < from && day.date >= from);
+    const send = (chosen, status) => call('requirements', { ...care, professional:cook.id, duration_minutes:60, start_on:day.date, start:`${chosen.date}T${chosen.times[0]}` }, family, status);
+    await send(early, 400);
+    await send(day, 200);
+    const [saved] = (await call('dashboard', undefined, family)).requirements;
+    assert.equal(indiaDate(saved.requested_start), day.date);
+  }
+  await call('admin/settings/save', { key:'booking', review:true }, admin);
+  // Requests saved before this was checked are not booked early either.
+  const start = Date.now() + 86_400_000;
+  assert.equal(bookRequested({ get:() => ({ requested_start:start, start_on:indiaDate(start + 3 * 86_400_000) }) }, 1, 1), false);
+});

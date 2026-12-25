@@ -101,6 +101,13 @@ export function stopRoutines(deps, enquiry, ends_on, now = Date.now()) {
   for (const routine of deps.all("SELECT * FROM routines WHERE enquiry_id=? AND status='active' AND (ends_on IS NULL OR ends_on>?)", enquiry, ends_on)) setLastDay(deps, routine, ends_on, now);
 }
 
+// When an agreement is cancelled before its first day: nothing between this pair is left booked or on offer.
+export function stopEverything(deps, enquiry, now = Date.now()) {
+  deps.run("UPDATE routines SET status='withdrawn' WHERE enquiry_id=? AND status='offered'", enquiry);
+  deps.run("UPDATE routines SET status='ended',ends_on=? WHERE enquiry_id=? AND status='active'", indiaDate(now), enquiry);
+  deps.run("UPDATE visits SET status='cancelled' WHERE enquiry_id=? AND status IN ('offered','confirmed') AND starts_at>?", enquiry, now);
+}
+
 export function routineRoutes(deps) {
   const { get, all, run, transaction, audit, now = Date.now } = deps;
   const notices = notifier(deps);

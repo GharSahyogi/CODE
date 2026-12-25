@@ -1,3 +1,4 @@
+import { chosenPlan } from '../business/plans.mjs';
 import {supportList} from '../support.mjs';
 import { policiesToAccept } from '../business/policies.mjs';
 import { familyAgreements, professionalAgreements } from '../business/agreements.mjs';
@@ -46,7 +47,7 @@ export function dashboardRoutes({ db, get, all, founding, settings }) {
     'GET /api/dashboard': async ({ user }) => {
       if (!user) fail(401, 'Sign in to view your dashboard.');
       const visits = withPlaces(all,user,schedule(all,user));
-      const requirements = `SELECT r.*, u.name AS family_name, asked.name AS requested_name, (SELECT p.name FROM plans p WHERE p.id=r.plan_id) AS plan_name FROM requirements r JOIN users u ON u.id=r.family_id
+      const requirements = `SELECT r.*, u.name AS family_name, asked.name AS requested_name, ${chosenPlan} FROM requirements r JOIN users u ON u.id=r.family_id
         LEFT JOIN users asked ON asked.id=r.requested_professional_id`;
       const enquiries = `SELECT e.*,r.category,r.city,r.locality,r.avail_days,r.avail_periods,r.schedule,r.budget,r.budget_unit,r.duration_minutes,r.plan_id,r.start_on,u.name AS professional_name,
         coalesce(r.requested_professional_id=e.professional_id,0) AS asked_for,

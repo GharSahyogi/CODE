@@ -22,7 +22,9 @@ export function readTerms(body) {
   return { price_paise:price, period:body.period, includes, visits:optional(body, 'visits', 60, 'Visits'),
     visit_minutes:optional(body, 'visit_minutes', 1440, 'Minutes per visit'), notice_days:optional(body, 'notice_days', 90, 'Days of notice') };
 }
-export const publishedPlans = all => all(`SELECT id,category,name,summary,includes,visits,visit_minutes,price_paise,period,notice_days
+// The plan a request was made for, as it was that day. r is the request. Requests from before this was kept use the plan's name now.
+export const chosenPlan = `coalesce(json_extract(r.plan_terms,'$.name'),(SELECT p.name FROM plans p WHERE p.id=r.plan_id)) AS plan_name,json_extract(r.plan_terms,'$.price_paise') AS plan_price_paise`;
+export const publishedPlans = all => all(`SELECT id,revision,category,name,summary,includes,visits,visit_minutes,price_paise,period,notice_days
   FROM plans WHERE status='published' ORDER BY category,price_paise,id`);
 
 export function planRoutes(deps) {

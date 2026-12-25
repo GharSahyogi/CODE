@@ -86,6 +86,13 @@
                       "items": {
                         "$ref": "#/components/schemas/Service"
                       }
+                    },
+                    "plans": {
+                      "type": "array",
+                      "description": "Published plans. Send revision back as plan_revision with /requirements.",
+                      "items": {
+                        "type": "object"
+                      }
                     }
                   }
                 }
@@ -4396,6 +4403,9 @@
                       "items": {
                         "type": "object"
                       }
+                    },
+                    "limited": {
+                      "type": "boolean"
                     }
                   }
                 }
@@ -5080,7 +5090,8 @@
           "409": {
             "$ref": "#/components/responses/E409"
           }
-        }
+        },
+        "description": "Before starts_on, any earlier ends_on cancels it as a family would: ends_on becomes today, nothing is owed and every booked visit is cancelled."
       }
     },
     "/agreements/answer": {
@@ -5156,7 +5167,7 @@
         ],
         "summary": "Cancel an active subscription",
         "x-role": "family",
-        "description": "The last day is today plus the notice in the accepted terms. Regular visits stop after it.",
+        "description": "The last day is today plus the notice in the accepted terms. Regular visits stop after it. Before starts_on it stops at once: ends_on is today, nothing is owed and every booked visit is cancelled.",
         "requestBody": {
           "required": true,
           "content": {
@@ -5675,6 +5686,11 @@
                   },
                   "duration_minutes": {
                     "type": "integer"
+                  },
+                  "from": {
+                    "type": "string",
+                    "format": "date",
+                    "description": "Leave out earlier days."
                   }
                 },
                 "required": [
@@ -9414,6 +9430,55 @@
           }
         }
       }
+    },
+    "/admin/areas/limit": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Offer services everywhere, or only in the listed areas",
+        "x-role": "admin",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "limited": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "limited"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          }
+        },
+        "description": "Listing or closing an area also limits the service to the list. With limited:true and an empty list, everywhere is closed."
+      }
     }
   },
   "components": {
@@ -9927,6 +9992,13 @@
             "type": "string",
             "format": "date",
             "description": "Optional. The day the family would like to start, from today onwards in India."
+          },
+          "plan_revision": {
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The revision of the plan the family saw. 409 with code plan_changed if it is out of date."
           }
         },
         "required": [

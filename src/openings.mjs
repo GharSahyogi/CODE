@@ -3,7 +3,7 @@
 import { dayParts, weekdays } from '../public/areas.js';
 import { requireRole } from './auth.mjs';
 import { fail } from './http.mjs';
-import { visitDuration } from './validation.mjs';
+import { dateOf, visitDuration } from './validation.mjs';
 import { covers } from './routes/visits.mjs';
 
 const hour = 3_600_000;
@@ -19,7 +19,8 @@ const busySql = `SELECT v.starts_at,v.ends_at FROM visits v JOIN enquiries e ON 
 const busyTimes = (all, id, now) => all(busySql, id, now, now, id, now);
 const free = (busy, start, end) => busy.every(item => item.starts_at >= end || item.ends_at <= start);
 
-export function openTimes(all, profile, minutes, now) {
+// from: leave out days before this date in India, when a family wants to start later.
+export function openTimes(all, profile, minutes, now, from = '') {
   if (!profile.avail_days || !profile.avail_periods) return [];
   const busy = busyTimes(all, profile.user_id, now);
   const length = minutes * 60_000;
@@ -29,6 +30,7 @@ export function openTimes(all, profile, minutes, now) {
   for (let start = first; start < until; start += hour) {
     if (!covers(profile, start, start + length) || !free(busy, start, start + length)) continue;
     const local = localTime(start);
+    if (local.slice(0, 10) < from) continue;
     if (!days.has(local.slice(0, 10))) days.set(local.slice(0, 10), []);
     days.get(local.slice(0, 10)).push(local.slice(11));
   }
@@ -57,7 +59,8 @@ export function openingRoutes({ get, all, run, transaction, audit, listedPerson,
       const minutes = visitDuration(body) ?? 60;
       const person = listedPerson(body);
       if (!person?.openings_consent_at) fail(404, 'Open times aren’t shared for this professional.');
-      return { minutes, days:openTimes(all, person, minutes, now()) };
+      const from = body.from === undefined || body.from === '' ? '' : dateOf(body, 'from', 'Start date');
+      return { minutes, days:openTimes(all, person, minutes, now(), from) };
     },
     // Separate from the profile, so changing it does not send the profile back for review.
     'POST /api/profile/openings': ({ body, user }) => {

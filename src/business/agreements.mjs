@@ -7,7 +7,7 @@ import { fail } from '../http.mjs';
 import { paise } from '../money.mjs';
 import { notifier } from '../notifications.mjs';
 import { dateOf, field, recordId } from '../validation.mjs';
-import { stopRoutines } from '../routines.mjs';
+import { stopEverything, stopRoutines } from '../routines.mjs';
 import { readTerms } from './plans.mjs';
 import { policiesToAccept } from './policies.mjs';
 
@@ -110,11 +110,11 @@ export function agreementRoutes(deps) {
       return { items, filter, nextBefore:rows.length > pageSize ? items.at(-1).id : null,
         plans: all(`SELECT id,category,name,includes,visits,visit_minutes,price_paise,period,notice_days FROM plans WHERE status<>'retired' ORDER BY category,name`),
         // Connected introductions that still need an agreement.
-        ready: all(`SELECT e.id,r.id AS request_id,r.category,r.schedule,r.plan_id,f.name AS family_name,p.name AS professional_name
+        ready: all(`SELECT e.id,r.id AS request_id,r.category,r.schedule,r.plan_id,r.plan_terms,f.name AS family_name,p.name AS professional_name
           FROM enquiries e JOIN requirements r ON r.id=e.requirement_id JOIN users f ON f.id=r.family_id JOIN users p ON p.id=e.professional_id
           WHERE e.status='connected' AND f.deleted_at IS NULL AND p.deleted_at IS NULL
           AND NOT EXISTS (SELECT 1 FROM visit_replacements x JOIN visits v ON v.id=x.new_visit_id WHERE v.enquiry_id=e.id)
-          AND NOT EXISTS (SELECT 1 FROM agreements a WHERE a.enquiry_id=e.id AND a.status IN ('offered','active')) ORDER BY e.id DESC LIMIT 50`) };
+          AND NOT EXISTS (SELECT 1 FROM agreements a WHERE a.enquiry_id=e.id AND a.status IN ('offered','active')) ORDER BY e.id DESC LIMIT 50`).map(({ plan_terms, ...item }) => ({ ...item, chosen:plan_terms ? JSON.parse(plan_terms) : null })) };
     },
 
     'POST /api/admin/agreements/offer': ({ body, user }) => {
@@ -179,9 +179,12 @@ export function agreementRoutes(deps) {
         const item = find(id);
         if (item.family_id !== user.id) fail(404, 'Agreement unavailable.');
         if (item.status !== 'active' || item.revision !== recordId(body, 'revision')) fail(409, 'This subscription changed. Refresh and read it again.');
-        const ends_on = lastDayAfterNotice(item, indiaDate(now()));
+        // Before the first day there is nothing to give notice on, so it stops at once and nothing is owed.
+        const today = indiaDate(now());
+        const early = today < item.starts_on;
+        const ends_on = early ? today : lastDayAfterNotice(item, today);
         run("UPDATE agreements SET status='ended',ends_on=?,end_reason=?,revision=revision+1 WHERE id=?", ends_on, 'Cancelled by the family', id);
-        stopRoutines(deps, item.enquiry_id, ends_on, now());
+        if (early) stopEverything(deps, item.enquiry_id, now()); else stopRoutines(deps, item.enquiry_id, ends_on, now());
         audit(user.id, 'agreement_cancelled', id);
         notices.admins('agreement_cancelled', id);
         notices.notify(item.family_id, 'agreement_ended', id);
@@ -192,14 +195,19 @@ export function agreementRoutes(deps) {
     'POST /api/admin/agreements/end': ({ body, user }) => {
       requireRole(user, 'admin');
       const id = recordId(body);
-      const ends_on = dateOf(body, 'ends_on', 'Last day');
+      const chosen = dateOf(body, 'ends_on', 'Last day');
       const reason = field(body, 'reason', 300);
       transaction(() => {
         const item = find(id);
         if (item.status !== 'active') fail(409, 'Only an active agreement can be ended.');
-        if (ends_on < item.starts_on) fail(400, 'The last day cannot be before the start.');
+        // The same rule as when a family cancels before the first day.
+        const today = indiaDate(now());
+        const early = chosen < item.starts_on && today < item.starts_on;
+        if (chosen < item.starts_on && !early) fail(400, 'The last day cannot be before the start.');
+        const ends_on = early ? today : chosen;
         run("UPDATE agreements SET status='ended',ends_on=?,end_reason=?,revision=revision+1 WHERE id=?", ends_on, reason, id);
-        if (body.stopVisits === true) stopRoutines(deps, item.enquiry_id, ends_on, now());
+        if (early) stopEverything(deps, item.enquiry_id, now());
+        else if (body.stopVisits === true) stopRoutines(deps, item.enquiry_id, ends_on, now());
         audit(user.id, 'agreement_ended', id);
         notices.notify(item.family_id, 'agreement_ended', id);
         notices.notify(item.professional_id, 'agreement_ended', id);

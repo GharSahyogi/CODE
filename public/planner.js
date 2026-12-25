@@ -1,6 +1,6 @@
 import { services } from './services.js';
 import { weekdays, dayParts, whenText } from './areas.js';
-import { escape, own } from './components.js';
+import { escape, own, paise } from './components.js';
 import { planPrice, planTerms } from './site-data.js';
 
 // The homepage plan builder, drawn as the wall calendar where many homes already tick off the days their help comes.
@@ -37,20 +37,34 @@ export function readPlan(form) {
   return {category:data.get('category'), days:data.getAll('days'), periods:data.getAll('periods'), plan:data.get('plan') || ''};
 }
 
-// The published plan for this service whose visits are nearest to what was ticked.
-export function closestPlan(plans = [], category, visits) {
-  const away = plan => plan.visits ? Math.abs(plan.visits - visits) : Infinity;
-  return plans.filter(plan => plan.category === category).sort((a, b) => away(a) - away(b) || a.price_paise - b.price_paise)[0] ?? null;
+// What a plan gives and costs over the month on the calendar, so weekly, monthly and per-visit prices can be compared.
+// weeks: how many of the family's own weeks fit in it, counted from the days they ticked. A month with five Mondays has more.
+function overMonth(plan, visits, weeks) {
+  if (plan.period === 'visit') return {visits, cost:plan.price_paise * visits};
+  const times = plan.period === 'week' ? weeks : 1;
+  return {visits:plan.visits ? plan.visits * times : null, cost:Math.round(plan.price_paise * times)};
+}
+// The published plan for this service that fits what was ticked. Months differ by a few days, so plans within half a week's
+// visits fit equally well, and the one that costs least over the month comes first.
+export function closestPlan(plans = [], category, visits, weekly = visits * 7 / 30.4) {
+  const weeks = weekly ? visits / weekly : 0;
+  const ranked = plans.filter(plan => plan.category === category).map(plan => {
+    const month = overMonth(plan, visits, weeks);
+    return {plan, cost:month.cost, away:month.visits === null ? Number.MAX_VALUE : Math.max(0, Math.abs(month.visits - visits) - weekly / 2)};
+  });
+  return ranked.sort((a, b) => a.away - b.away || a.cost - b.cost)[0]?.plan ?? null;
 }
 
 function result(choice, plans, month) {
   const visits = visitsIn(choice, month);
-  const plan = planComplete(choice) ? closestPlan(plans, choice.category, visits) : null;
+  const weekly = choice.days.length * choice.periods.length;
+  const plan = planComplete(choice) ? closestPlan(plans, choice.category, visits, weekly) : null;
   return `<div role="status"><p data-plan-summary>${escape(describePlan(choice))}</p>
       ${visits ? `<p class="planner-count">${visits} ${visits === 1 ? 'visit' : 'visits'} in ${month.name}</p>` : ''}</div>
     ${plan ? `<input type="hidden" name="plan" value="${plan.id}">
       <div class="planner-plan"><p>Closest plan: <strong>${own(plan.name)}</strong></p>
         <p class="plan-price">${planPrice(plan)}</p>
+        ${plan.period === 'month' ? '' : `<p>About ${paise(Math.round(overMonth(plan, visits, visits / weekly).cost / 100) * 100)} in ${month.name}</p>`}
         ${planTerms(plan) ? `<p class="muted">${escape(planTerms(plan))}</p>` : ''}</div>
       <div class="actions"><button class="btn btn-primary" type="submit">Choose this plan</button><a class="btn btn-ghost" href="/plans">Compare all plans</a></div>`
     : `<div class="planner-plan"><p>${plans.some(item => item.category === choice.category) ? 'Tick the days and times to see your plan.' : 'Prices for this service aren’t published yet.'}</p></div>

@@ -44,6 +44,12 @@ test('names and unknown sentences are never half translated', () => {
   for (const text of ['Please come to the house on Monday', 'She was kind, and on time', 'Visit us in the morning', 'x'.repeat(5000), 'With '.repeat(500)]) assert.equal(inHindi(text), text);
 });
 
+test('changed plans, start dates and early cancelling read correctly in Hindi', () => {
+  for (const text of ['About ₹6,300 in January 2027', 'No open times from your start date in the next two weeks. Continue without one, and agree a time together.', 'Cancelled before it started',
+    'No open times of this length in the next two weeks. Continue without one, and agree a time together.', 'It hasn’t started yet, so it stops at once and you owe nothing. Any visits already booked are cancelled.',
+    'Cancel this subscription before it starts? You owe nothing.']) assert.doesNotMatch(inHindi(text), /[A-Za-z]{2}/, text);
+});
+
 test('translations keep every gap and are stable', () => {
   const gaps = text => [...text.matchAll(/\{[=~#]?(\d)\}/g)].map(match => match[1]).sort().join();
   for (const [english, hindi] of Object.entries(patterns)) assert.equal(gaps(hindi), gaps(english), english);

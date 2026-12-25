@@ -433,6 +433,7 @@ export const lines = {
 export const patterns = {
   '{#0} visits in {1}':'{1} में {0} विज़िट',
   '{#0} visit in {1}':'{1} में {0} विज़िट',
+  'About {0} in {1}':'{1} में लगभग {0}',
   'About {0} a visit':'हर विज़िट लगभग {0}',
   '₹{#0}':'₹{0}',
   'From ₹{#0} per {1}':'₹{0} प्रति {1} से',
@@ -480,6 +481,11 @@ export const patterns = {
   'Your code to reset your GharSahyogi password is {=0}. It expires in {#1} minutes. If you did not ask for it, ignore this message.':'GharSahyogi पासवर्ड बदलने का आपका कोड {0} है। यह {1} मिनट तक चलेगा। अगर आपने नहीं मँगाया, तो इसे अनदेखा करें।', 'Your code to verify your GharSahyogi email address is {=0}. It expires in {#1} minutes. If you did not ask for it, ignore this message.':'GharSahyogi ईमेल की पुष्टि का आपका कोड {0} है। यह {1} मिनट तक चलेगा। अगर आपने नहीं मँगाया, तो इसे अनदेखा करें।', 'Open your updates: {=0}':'अपने अपडेट देखें: {0}'
 };
 Object.assign(lines, {
+  // Plan changes, first visits and cancelling early
+  'This plan changed while you were choosing. Check the new terms above, then confirm again.':'आपके चुनते समय यह प्लान बदल गया। ऊपर नई शर्तें देखें, फिर दोबारा पक्का करें।', 'Visits on this plan have a set length. Choose the plan again.':'इस प्लान में विज़िट का समय तय है। प्लान फिर से चुनें।',
+  'Choose a first visit on or after your start date.':'पहली विज़िट शुरू होने की तारीख या उसके बाद की चुनें।', 'No open times from your start date in the next two weeks.':'अगले दो हफ़्तों में आपकी शुरू की तारीख से कोई खाली समय नहीं है।', 'No open times of this length in the next two weeks.':'अगले दो हफ़्तों में इतना लंबा समय खाली नहीं है।',
+  'Continue without one, and agree a time together.':'बिना समय चुने आगे बढ़ें और मिलकर समय तय करें।', 'It hasn’t started yet, so it stops at once and you owe nothing.':'यह अभी शुरू नहीं हुआ है, इसलिए तुरंत बंद हो जाएगा और आपको कुछ नहीं देना है।', 'Any visits already booked are cancelled.':'पहले से बुक विज़िट रद्द हो जाएँगी।',
+  'Cancelled before it started':'शुरू होने से पहले रद्द', 'You owe nothing.':'आपको कुछ नहीं देना है।', 'Cancel this subscription before it starts?':'शुरू होने से पहले यह सब्सक्रिप्शन रद्द करें?',
   // Help page form, area check
   '(opens in a new tab)':'(नए टैब में खुलेगा)', 'Enter a 6-digit PIN code, such as 411045, or the name of your locality.':'6 अंकों का पिन कोड लिखें, जैसे 411045, या अपने इलाके का नाम लिखें।',
   'Write to us, with or without an account.':'हमें लिखें, अकाउंट हो या न हो।', 'Send us a message':'हमें संदेश भेजें', 'You don’t need an account.':'इसके लिए अकाउंट ज़रूरी नहीं है।', 'If you have an account':'अगर आपका अकाउंट है',

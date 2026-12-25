@@ -9,6 +9,10 @@ export const indiaDate = (time = Date.now()) => new Date(time + 330 * 60_000).to
 // The last day if a family cancels today: today itself, plus any notice it agreed to.
 export const lastDayAfterNotice = ({ notice_days }, today = indiaDate()) => new Date(Date.parse(today + 'T00:00:00Z') + (notice_days ?? 0) * day).toISOString().slice(0, 10);
 
+// Cancelled before its first day: nothing was ever owed and no notice applies. Its last day is the day it was cancelled,
+// which is before it was due to start, so no week, month or visit falls inside it.
+export const neverStarted = ({ status, starts_on, ends_on }) => status === 'ended' && Boolean(ends_on) && ends_on < starts_on;
+
 // How many weeks or months have started, counting the first day. A month that starts on the 31st renews on
 // the last day of a shorter month.
 export function periodsStarted({ period, starts_on, ends_on }, today = indiaDate()) {
