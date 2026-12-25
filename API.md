@@ -242,3 +242,7 @@ Everything here starts empty or on its safest choice. Until an administrator fil
 
 - `POST /api/v1/feedback/give` (family): `{enquiry, score:'good'|'mixed'|'bad', comment}`, for a pair listed in `feedbackDue` on the dashboard. At most once in 30 days for each pair.
 - `POST /api/v1/admin/feedback` (administrators): `{filter:'open'|'all', before}`. `/admin/feedback/done` takes `{id, outcome}`.
+
+## Cover
+
+- `POST /api/v1/admin/cover` (administrators) returns `places`: `{category, city, locality, people, families, open, waiting, free, booked, alone, short}`. `free` has 28 counts, Monday morning first, four parts to a day. `booked` and `alone` are positions in it.

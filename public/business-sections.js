@@ -4,6 +4,7 @@ import { settingsSections } from './business-view.js';
 import { careSections } from './care-view.js';
 import { peopleSections } from './people-view.js';
 import { moneySections } from './money-view.js';
+import { coverSections } from './cover-view.js';
 import { feedbackSections } from './feedback-view.js';
 
 export const businessSections = {
@@ -11,6 +12,7 @@ export const businessSections = {
   Agreements: {path:'admin/agreements', render:agreementsSection},
   ...moneySections,
   ...feedbackSections,
+  ...coverSections,
   ...peopleSections,
   ...careSections.after,
   ...settingsSections,

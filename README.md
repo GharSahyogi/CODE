@@ -111,6 +111,10 @@ Open **Money** to see who owes you, how much and since when, with the longest fi
 
 The day after a first finished visit, and then about once a month, a family is asked "How is it going?" on their dashboard. Only your team reads the answer. It is not a review, and the professional never sees it. When the answer is not "Going well", your team is told and the dashboard shows who needs a call. Open **Feedback**, call them, and write down what was done.
 
+## Cover
+
+Open **Cover** before you promise a service somewhere, and before you approve time off. For each service and place it shows how many checked people are free at each time of the week, after regular visits are taken off. The ones that need attention come first: nobody works there, a request has no one, or families have regular visits at a time when nobody could step in. Time off and single visits are not counted, so check those when you arrange a replacement.
+
 ## Regular visits
 
 For help on the same days every week, such as a cook from Monday to Friday, the professional opens **Set regular days** on a connected introduction and picks the days, time and first day. For someone who would rather do it by phone, your team does it under **Introductions**, Connected, after agreeing the days with them.
