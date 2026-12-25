@@ -169,7 +169,7 @@ export function requestView(service, categories, place = preferredArea(), times 
     field(person?.shares_openings ? 'Minutes per visit' : 'Minutes per visit (optional)','duration_minutes',person?.shares_openings ? 60 : '','number','min="1" max="1440" step="1" placeholder="Example: 90"') +
     rateFields('budget') +
     (phone ? '' : phoneField('', siteData().phone) + '<small>For our team to call you about this request. Nobody else sees it unless you choose to show it.</small>') +
-    '<label>Duties or preferences<textarea name="details" maxlength="1200"></textarea><small>For care, describe non-medical duties. Leave out names, home addresses and medical details.</small></label>';
+    '<input type="hidden" name="detailsShown" value="true"><label>Duties or preferences<textarea name="details" maxlength="1200"></textarea><small>Describe the duties, and any food allergies. Leave out names, home addresses and other medical details. A professional you ask for, or that we introduce, reads this before accepting.</small></label>';
   return `<div class="request-editor" id="customer-request">
     ${person ? `<div class="requested-person" data-requested-person>
       <p><strong>${own(person.name)}</strong> serves ${escape(servesText(person))}.</p>

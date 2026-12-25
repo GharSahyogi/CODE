@@ -4,7 +4,7 @@ import { Readable } from 'node:stream';
 import { passChecks } from './pass-checks.mjs';
 
 export const password = 'Local-pilot-password-123';
-Object.assign(process.env, {GHARS_TEST:'1', DB_PATH:':memory:', COOKIE_SECURE:'0', DELIVERY_PROVIDER:'stub',
+Object.assign(process.env, {GHARS_TEST:'1', DB_PATH:process.env.TEST_DB || ':memory:', COOKIE_SECURE:'0', DELIVERY_PROVIDER:'stub',
   ADMIN_EMAIL:'admin@example.test', ADMIN_PASSWORD:password});
 const app = await import('../server.mjs');
 export const { delivery, handleRequest } = app;

@@ -41,11 +41,13 @@ export function requirementRoutes({ db, get, all, run, audit, transaction, setti
           if (get(`SELECT 1 FROM visits v JOIN enquiries e ON e.id=v.enquiry_id JOIN requirements r ON r.id=e.requirement_id
             WHERE r.family_id=? AND r.category=? AND v.status='confirmed' AND v.starts_at<? AND v.ends_at>?`, user.id, service, start + duration * 60_000, start)) fail(409, 'You already have a visit at that time. Choose another.');
         }
-        const result = run(`INSERT INTO requirements(family_id,category,city,locality,avail_days,avail_periods,schedule,budget,details,budget_unit,duration_minutes,requested_professional_id,plan_id,requested_start)
-          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        const result = run(`INSERT INTO requirements(family_id,category,city,locality,avail_days,avail_periods,schedule,budget,details,budget_unit,duration_minutes,requested_professional_id,plan_id,requested_start,details_shared)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
           user.id, service, area.city, area.locality, area.avail_days, area.avail_periods, field(body,'schedule',180),
           integer(body,'budget',1000000), field(body,'details',1200,true),
-          rateUnit(body,'budget_unit'), duration, requested?.user_id ?? null, plan, start);
+          rateUnit(body,'budget_unit'), duration, requested?.user_id ?? null, plan, start,
+          // Only a form that tells the family who will read their duties sends this.
+          [true, 'true'].includes(body.detailsShown) ? 1 : 0);
         const id = Number(result.lastInsertRowid);
         if (phone) run('UPDATE users SET phone=? WHERE id=?', phone, user.id);
         audit(user.id,'requirement_submitted',id);

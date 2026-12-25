@@ -26,7 +26,7 @@ We use this information to introduce families and professionals, arrange visits,
 ## Who sees it
 
 - Our team, to run the service.
-- The family or professional you are introduced to, but only what they need for the introduction and visits. A professional sees a family’s name and address only while a visit is booked. Mobile numbers are shown to the other side only if you choose that, and only while a visit is booked.
+- The family or professional you are introduced to, but only what they need for the introduction and visits. A professional reads the duties in a request before accepting it. A professional sees a family’s name and address only while a visit is booked. Mobile numbers are shown to the other side only if you choose that, and only while a visit is booked.
 - Families who are signed in can see a professional’s profile if that professional agreed to be in the directory.
 - Companies that host the site and send our emails, who act for us.
 - If you turn on notifications, your browser’s own service delivers them. Each message is encrypted, so that service can’t read it.

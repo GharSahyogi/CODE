@@ -6,7 +6,7 @@ import { phoneChoice, phoneField } from './people-view.js';
 import { routineForm, teamRoutines } from './routines-view.js';
 import { siteData } from './site-data.js';
 import { offerVisit, visitPanel, visitTime, replacementPanel } from './visits.js';
-import { escape, facts, rate, rateFields, visitLength, badge, row, panel, empty, field, category, form, action, area, availability, areaFields, availabilityFields, dateText, phoneLink } from './components.js';
+import { escape, own, facts, rate, rateFields, visitLength, badge, row, panel, empty, field, category, form, action, area, availability, areaFields, availabilityFields, dateText, phoneLink } from './components.js';
 
 const requestFacts = item => [['Area', area(item)], ['Hours', escape(item.schedule)],
   ['Each visit', visitLength(item.duration_minutes)], ['Requested times', availability(item)]];
@@ -80,7 +80,8 @@ export function professionalView(data, categories, {urgent = '', later = '', use
       ${form('profile', fields, 'Save profile', 'Profile saved for internal review.')}
     </details>`;
   const introductions = panel('Incoming introduction requests', incoming.map(item => row(
-      enquiry(item, [['Family budget', rate(item.budget, item.budget_unit)]]) + askedForYou(item) +
+      enquiry(item, [['Family budget', rate(item.budget, item.budget_unit)], ['Duties or preferences', own(item.details), 'long']]) +
+      (item.details_private ? '<p class="muted">The family wrote about duties. Ask our team about them before you start.</p>' : '') + askedForYou(item) +
       (item.status === 'connected' && p.approved && p.visible && p.category === item.category ? routineForm(item, data.routines) + offerVisit(item) : '') +
       (item.status === 'requested' ? `<div class="actions">${action('Accept', 'enquiries/respond', item.id, 'data-status="accepted"', 'primary')}
         ${action('Decline', 'enquiries/respond', item.id, 'data-status="declined" data-confirm="Decline this introduction?"', 'danger')}</div>` : '')
