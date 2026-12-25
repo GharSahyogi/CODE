@@ -101,7 +101,7 @@ test('older updates stay scoped and stable as new messages arrive', async () => 
   const admin = (await call('login', {email:'admin@example.test', password})).cookie;
   const family = await signUp('history', 'family');
   const submit = () => call('requirements', {category:'Cooking', locality:'Sector 56', schedule:'Weekdays',
-    budget:1, budget_unit:'month', details:''}, family);
+    budget:1, budget_unit:'month', details:'', again:true}, family);
   const initial = (await call('notifications', undefined, admin)).result.unread;
   for (let i = 0; i < 31; i++) await submit();
   const first = (await call('notifications', undefined, admin)).result;

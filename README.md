@@ -79,6 +79,7 @@ Sign in as an administrator and open **Launch checklist**. It shows what is read
 - **Payments**: when a family says they have paid, check your bank or UPI account, then confirm. The receipt appears for them at once. Recording a payment or refund never moves money.
 - Turn on notifications on your own phone (Account), so you hear about requests, payments and urgent safety concerns at once.
 - You are reminded once about a request with no introduction, a reported payment or a support message after a day, and an unanswered introduction after two. An urgent safety concern with no owner repeats every four hours, day and night.
+- If the connection drops while you record a payment, press the button again: it won't be saved twice. You are asked before a second cash payment of the same amount on the same day is saved.
 - A wrong payment entry is cancelled with a reason, not edited. Its receipt number stays in the records.
 
 - **Help messages**: answer people who wrote from the Help page without an account. Reply by email or phone, then mark the message as answered.

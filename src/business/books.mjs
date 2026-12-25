@@ -2,6 +2,7 @@
 // Everything here is a record. Nothing on this site moves money.
 import { indiaDate } from '../../public/agreement-terms.js';
 import { requireRole } from '../auth.mjs';
+import { askFirst, attempts, wantsAnother } from '../attempts.mjs';
 import { fail } from '../http.mjs';
 import { paise } from '../money.mjs';
 import { notifier } from '../notifications.mjs';
@@ -56,6 +57,7 @@ export const payoutsFor = (all, professional, month, forTeam = false) => all(`SE
 export function bookRoutes(deps) {
   const { get, all, run, transaction, audit, settings, now = Date.now } = deps;
   const notices = notifier(deps);
+  const sent = attempts({ get, run, now });
   return {
     'POST /api/admin/money': ({ body, user }) => {
       requireRole(user, 'admin');
@@ -84,6 +86,7 @@ export function bookRoutes(deps) {
     // Written down after the money has been sent some other way.
     'POST /api/admin/payouts/record': ({ body, user }) => {
       requireRole(user, 'admin');
+      if (sent.done(user, 'payout', body)) return;
       const { month } = monthOf(body);
       if (!methods.includes(body.method)) fail(400, 'Choose UPI, bank transfer or cash.');
       const amount = paise(body, 'amount');
@@ -97,6 +100,10 @@ export function bookRoutes(deps) {
         const person = get("SELECT id,name FROM users WHERE id=? AND role='professional' AND deleted_at IS NULL", recordId(body, 'professional'));
         if (!person) fail(404, 'Professional unavailable.');
         if (reference && get("SELECT 1 FROM payouts WHERE method=? AND reference=? COLLATE NOCASE AND status<>'void'", body.method, reference)) fail(409, 'A payment with this reference is already recorded.');
+        if (body.method === 'cash' && !wantsAnother(body) && get("SELECT 1 FROM payouts WHERE professional_id=? AND month=? AND method='cash' AND amount_paise=? AND paid_on=? AND status<>'void'", person.id, month, amount, paid_on)) {
+          askFirst('You already recorded a cash payment of this amount to them on this date. Is this a second one?');
+        }
+        sent.keep(user, 'payout', body);
         const id = Number(run('INSERT INTO payouts(professional_id,month,amount_paise,method,reference,paid_on,paid_to,created_by,created_at) VALUES (?,?,?,?,?,?,?,?,?)',
           person.id, month, amount, body.method, reference, paid_on, person.name, user.id, now()).lastInsertRowid);
         audit(user.id, 'payout_recorded', id);

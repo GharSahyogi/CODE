@@ -1,3 +1,6 @@
+import { localityKey } from '../../public/areas.js';
+import { closedRequests } from '../business/people-data.mjs';
+import { askFirst, attempts, wantsAnother } from '../attempts.mjs';
 import { fail } from '../http.mjs';
 import { requireRole } from '../auth.mjs';
 import { notifier } from '../notifications.mjs';
@@ -14,9 +17,11 @@ const planChanged = message => { throw Object.assign(new Error(message), { statu
 
 export function requirementRoutes({ db, get, all, run, audit, transaction, settings, now = Date.now }) {
   const notices = notifier({ get, all, run });
+  const sent = attempts({ get, run, now });
   return {
     'POST /api/requirements': ({ body, user }) => {
       requireRole(user, 'family');
+      if (sent.done(user, 'requirements', body)) return;
       const area = requestArea(body);
       const service = category(body);
       // A subscription names a published plan, which brings its own price and visit length.
@@ -54,6 +59,11 @@ export function requirementRoutes({ db, get, all, run, audit, transaction, setti
           if (get(`SELECT 1 FROM visits v JOIN enquiries e ON e.id=v.enquiry_id JOIN requirements r ON r.id=e.requirement_id
             WHERE r.family_id=? AND r.category=? AND v.status='confirmed' AND v.starts_at<? AND v.ends_at>?`, user.id, service, start + duration * 60_000, start)) fail(409, 'You already have a visit at that time. Choose another.');
         }
+        // The same plan for the same home and times, while the first is still being arranged, is nearly always a mistake.
+        if (!wantsAnother(body) && all(`SELECT locality,schedule FROM requirements WHERE family_id=? AND category=? AND city IS ? AND plan_id IS ? AND avail_days IS ? AND avail_periods IS ?
+          AND requested_professional_id IS ? AND status NOT IN ${closedRequests}`, user.id, service, area.city, plan?.id ?? null, area.avail_days, area.avail_periods, requested?.user_id ?? null)
+          // Older clients describe the days only in words, so there the words have to match too.
+          .some(row => localityKey(row.locality) === localityKey(area.locality) && (area.avail_days || row.schedule === String(body.schedule ?? '').trim()))) askFirst('You already asked for this, and we’re arranging it. Do you want a second one?');
         const result = run(`INSERT INTO requirements(family_id,category,city,locality,avail_days,avail_periods,schedule,budget,details,budget_unit,duration_minutes,requested_professional_id,plan_id,requested_start,start_on,plan_terms,details_shared)
           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
           user.id, service, area.city, area.locality, area.avail_days, area.avail_periods, field(body,'schedule',180),
@@ -63,6 +73,7 @@ export function requirementRoutes({ db, get, all, run, audit, transaction, setti
           // Only a form that tells the family who will read their duties sends this.
           [true, 'true'].includes(body.detailsShown) ? 1 : 0);
         const id = Number(result.lastInsertRowid);
+        sent.keep(user, 'requirements', body);
         if (phone) run('UPDATE users SET phone=? WHERE id=?', phone, user.id);
         audit(user.id,'requirement_submitted',id);
         notices.admins('requirement_submitted', id);

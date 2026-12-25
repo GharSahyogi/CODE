@@ -109,7 +109,7 @@ test('requests outside open areas are offered the waiting list', async () => {
   await call('admin/plans/status', {id:plan.id, status:'retired'}, admin);
   assert.ok((await call('notifications', undefined, family)).notifications.some(item => item.kind === 'area_opened'));
   assert.deepEqual((await call('admin/areas', {}, admin)).waiting, []);
-  await call('requirements', care, family);
+  await call('requirements', {...care, again:true}, family);
 
   // Closing the last area closes the service. Only the team opens it everywhere again.
   for (const {id} of (await call('admin/areas', {}, admin)).areas) await call('admin/areas/close', {id}, admin);
@@ -122,7 +122,7 @@ test('requests outside open areas are offered the waiting list', async () => {
   await call('admin/areas/limit', {limited:'maybe'}, admin, 400);
   await call('admin/areas/limit', {limited:false}, admin);
   assert.ok(!(await page('/services/cooking')).includes('Not open yet'));
-  await call('requirements', care, family);
+  await call('requirements', {...care, again:true}, family);
 });
 
 test('money is exact', () => {

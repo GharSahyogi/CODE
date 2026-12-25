@@ -5263,6 +5263,14 @@
                   "paid_on": {
                     "type": "string",
                     "format": "date"
+                  },
+                  "attempt": {
+                    "type": "string",
+                    "description": "16 to 64 letters, digits or dashes, new for each thing to save. Send the same one when trying again: what was already saved is not saved twice."
+                  },
+                  "again": {
+                    "type": "boolean",
+                    "description": "Save it although it looks like a second one (409 with code repeat)."
                   }
                 },
                 "required": [
@@ -5321,6 +5329,10 @@
                 "properties": {
                   "id": {
                     "type": "integer"
+                  },
+                  "again": {
+                    "type": "boolean",
+                    "description": "Save it although it looks like a second one (409 with code repeat)."
                   }
                 },
                 "required": [
@@ -5456,6 +5468,14 @@
                   "paid_on": {
                     "type": "string",
                     "format": "date"
+                  },
+                  "attempt": {
+                    "type": "string",
+                    "description": "16 to 64 letters, digits or dashes, new for each thing to save. Send the same one when trying again: what was already saved is not saved twice."
+                  },
+                  "again": {
+                    "type": "boolean",
+                    "description": "Save it although it looks like a second one (409 with code repeat)."
                   }
                 },
                 "required": [
@@ -8128,6 +8148,14 @@
                   },
                   "reference": {
                     "type": "string"
+                  },
+                  "attempt": {
+                    "type": "string",
+                    "description": "16 to 64 letters, digits or dashes, new for each thing to save. Send the same one when trying again: what was already saved is not saved twice."
+                  },
+                  "again": {
+                    "type": "boolean",
+                    "description": "Save it although it looks like a second one (409 with code repeat)."
                   }
                 },
                 "required": [
@@ -10070,6 +10098,14 @@
               "string"
             ],
             "description": "The revision of the plan the family saw. Required with plan. 409 with code plan_changed if it is missing or out of date."
+          },
+          "attempt": {
+            "type": "string",
+            "description": "16 to 64 letters, digits or dashes, new for each thing to save. Send the same one when trying again: what was already saved is not saved twice."
+          },
+          "again": {
+            "type": "boolean",
+            "description": "Save it although it looks like a second one (409 with code repeat)."
           }
         },
         "required": [

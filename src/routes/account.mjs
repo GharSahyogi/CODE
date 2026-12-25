@@ -26,6 +26,7 @@ export function accountRoutes({ get, all, run, audit, transaction }) {
     run('DELETE FROM professional_checks WHERE professional_id=?', id);
     run('DELETE FROM family_profiles WHERE user_id=?', id);
     run('DELETE FROM identities WHERE user_id=?', id);
+    run('DELETE FROM attempts WHERE user_id=?', id);
     run('DELETE FROM sessions WHERE user_id=?', id);
     run('DELETE FROM verification_codes WHERE user_id=?', id);
     run('DELETE FROM notifications WHERE user_id=?', id);

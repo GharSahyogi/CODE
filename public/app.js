@@ -1017,6 +1017,7 @@ document.addEventListener('click', async event => {
   finally { button.disabled = false; }
 });
 
+const savedOnce = ['requirements','payments/tell','admin/payments/record','admin/payouts/record'];
 document.addEventListener('submit',async event => {
   const element = event.target;
   if (element.matches('[data-directory-form]')) {
@@ -1061,6 +1062,9 @@ document.addEventListener('submit',async event => {
   error.hidden = true;
   try {
     const path = element.dataset.api;
+    // The same number goes with every try, so what was already saved is not saved twice (src/attempts.mjs).
+    if (savedOnce.includes(path)) body.attempt = element.dataset.attempt ??= crypto.randomUUID();
+    if (element.dataset.again) { body.again = true; delete element.dataset.again; }
     if (['account/email-notifications','account/sign-in-code','profile/openings','profile/phone'].includes(path)) body.enabled = body.enabled === 'true';
     if (path === 'account/profile') {
       const { photoFile, removePhoto } = body;
@@ -1172,8 +1176,12 @@ document.addEventListener('submit',async event => {
     notify(element.dataset.message,'success');
   } catch (failure) {
     if (error.isConnected) {
-      error.textContent = failure.message;
+      // Without an answer nobody knows whether it was saved. Sending it again is safe.
+      const unsure = savedOnce.includes(element.dataset.api) && (!failure.status || failure.status >= 500);
+      error.textContent = unsure ? 'We didn’t get an answer, so we can’t tell if this was saved. Try again: it won’t be saved twice.' : failure.message;
       error.hidden = false;
+      if (failure.code === 'repeat') error.append(Object.assign(document.createElement('button'),{type:'button',className:'btn btn-secondary',textContent:'Yes, add a second one',
+        onclick:() => { element.dataset.again = 'true'; element.requestSubmit(submit); }}));
       if (failure.code === 'plan_changed') await showNewTerms(element);
       if (failure.code === 'not_open') error.append(Object.assign(document.createElement('button'),{type:'button',className:'btn btn-secondary',textContent:'Join the waiting list',
         onclick:async () => {

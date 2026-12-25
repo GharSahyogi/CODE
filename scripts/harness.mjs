@@ -17,8 +17,9 @@ export async function start(settings = {}) {
   const browser = await launch();
   const errors = [];
 
-  async function page(width) {
-    const context = await browser.newContext({viewport:{width, height:850}, timezoneId:'Asia/Kolkata', locale:'en-IN',
+  // options: anything else the browser context needs, such as serviceWorkers.
+  async function page(width, options = {}) {
+    const context = await browser.newContext({...options, viewport:{width, height:850}, timezoneId:'Asia/Kolkata', locale:'en-IN',
       reducedMotion:'reduce'}); // Colours are checked at rest, not halfway through a transition.
     const tab = await context.newPage();
     tab.setDefaultTimeout(6000);
@@ -27,8 +28,8 @@ export async function start(settings = {}) {
     await tab.addInitScript(() => sessionStorage.setItem('locationPromptSeen', '1'));
     return tab;
   }
-  async function session(name, role, width = 1440) {
-    const tab = await page(width);
+  async function session(name, role, width = 1440, options = {}) {
+    const tab = await page(width, options);
     const post = async (path, data = {}, status = 200) => {
       const response = await tab.request.post(base + '/api/v1/' + path, {data});
       assert.equal(response.status(), status, path + ': ' + await response.text());

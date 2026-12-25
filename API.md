@@ -243,6 +243,11 @@ Everything here starts empty or on its safest choice. Until an administrator fil
 - `POST /api/v1/feedback/give` (family): `{enquiry, score:'good'|'mixed'|'bad', comment}`, for a pair listed in `feedbackDue` on the dashboard. At most once in 30 days for each pair.
 - `POST /api/v1/admin/feedback` (administrators): `{filter:'open'|'all', before}`. `/admin/feedback/done` takes `{id, outcome}`.
 
+## Sending something twice
+
+- `/requirements`, `/payments/tell`, `/admin/payments/record` and `/admin/payouts/record` accept `attempt`: 16 to 64 letters, digits or dashes, new for each thing to save. When no answer came back, send the same body with the same `attempt`. If it was already saved, the answer is the same as the first time and nothing is saved again. A different body with that `attempt` gets 409. Kept for seven days.
+- These also answer 409 with `code:"repeat"` when something looks like a second copy: the same subscription while the first is being arranged, or the same amount of cash on the same day. Ask the person, then send `again:true`. `/admin/payments/confirm` does this for cash too.
+
 ## Messages from the Help page
 
 - `POST /api/v1/contact/send` (no account needed): `{name, contact, message}`. `contact` is an email or a mobile number. At most five a minute from one address.
