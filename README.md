@@ -136,6 +136,8 @@ People choose to turn on notifications for each device. They use the open Web Pu
 
 Families and professionals are reminded once, between 8 am and 9 pm in India, when an introduction, an agreement or a visit time has waited a day for their answer. Anything older than a week is left for your team. Reminders are listed in `src/nudges.mjs`.
 
+Professionals are also reminded a month and a week before a check runs out, and when a finished visit is not marked complete. Your team hears about expiring checks too, and about work that has started with no agreement. "Visit started" and "visit completed" are not emailed for regular visits, because that would be two emails a day. They still appear in the app and as phone notifications. A visit during time off that nobody moved is cancelled a day later.
+
 People who use the site at least once a week stay signed in for up to 90 days. Administrators sign in every week.
 
 ## Hindi

@@ -5,6 +5,8 @@ import { clash, datesOf, fillRoutines, horizonDays, routineList, routineRoutes }
 import { closeVisits, schedule, visitRoutes } from './src/routes/visits.mjs';
 import { queueVisitReminders } from './src/visit-reminders.mjs';
 import { queueNudges } from './src/nudges.mjs';
+import { closeMissedVisits } from './src/time-off.mjs';
+import { notifier } from './src/notifications.mjs';
 
 const hour = 3_600_000;
 const day = 24 * hour;
@@ -235,4 +237,44 @@ test('daily visits do not flood anyone', () => {
   quiet.pass(3 * hour);
   queueNudges(quiet, quiet.now());
   assert.deepEqual(quiet.told('visit_place_waiting'), [2]);
+});
+
+test('forgotten visits, expiring checks and work without an agreement are each raised in time', () => {
+  const site = world();
+  site.accept();
+  site.run("INSERT INTO professional_checks(professional_id,kind,outcome,method,checked_at,expires_at,checked_by) VALUES (3,'police','passed','x',1,?,1)", site.now() + 32 * day);
+  const nudge = () => { queueNudges(site, site.now()); queueNudges(site, site.now()); };
+  nudge();
+  assert.deepEqual([site.told('check_expiring'), site.told('visit_finish_waiting')], [[], []]);
+  site.pass(4 * day); // Tuesday noon: Monday's visit is over and not marked complete.
+  nudge();
+  assert.deepEqual([site.told('check_expiring'), site.told('team_check_expiring'), site.told('visit_finish_waiting'), site.told('team_no_agreement')], [[3], [1], [3], []]);
+  site.call('visits/complete', 'cook', { id:site.get('SELECT id FROM visits ORDER BY starts_at').id });
+  nudge();
+  assert.deepEqual([site.told('visit_finish_waiting'), site.told('team_no_agreement')], [[3], []], 'a day has not passed');
+  site.pass(8 * hour);
+  nudge();
+  assert.deepEqual(site.told('team_no_agreement'), [1]);
+  site.pass(22 * day - 8 * hour);
+  nudge();
+  assert.deepEqual(site.told('check_expiring'), [3, 3], 'and again in the last week');
+});
+
+test('a visit in time off that nobody moved is closed, and daily visits are not emailed', () => {
+  const site = world();
+  site.accept();
+  site.run('INSERT INTO professional_time_off(professional_id,starts_at,ends_at) VALUES (3,?,?)', Date.parse('2027-01-04T00:00:00+05:30'), Date.parse('2027-01-05T00:00:00+05:30'));
+  site.pass(4 * day);
+  assert.equal(closeMissedVisits(site, site.now()), 0, 'there is a day to put it right');
+  site.pass(day);
+  assert.equal(closeMissedVisits(site, site.now()), 1);
+  assert.equal(site.dates(1, 'cancelled')[0], '2027-01-04T18:00');
+  site.run("UPDATE users SET email_verified_at='x' WHERE id=2");
+  const emails = () => site.get('SELECT count(*) AS n FROM email_outbox').n;
+  const before = emails();
+  const single = Number(site.run("INSERT INTO visits(enquiry_id,starts_at,ends_at,status) VALUES (1,1,2,'completed')").lastInsertRowid);
+  notifier(site).notify(2, 'visit_completed', site.get('SELECT id FROM visits WHERE routine_id=1').id);
+  assert.equal(emails(), before);
+  notifier(site).notify(2, 'visit_completed', single);
+  assert.equal(emails(), before + 1, 'a single visit still is');
 });

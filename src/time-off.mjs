@@ -14,6 +14,16 @@ export const timeOffConflict = `EXISTS (SELECT 1 FROM professional_time_off t
   WHERE t.professional_id=e.professional_id AND t.withdrawn_at IS NULL
   AND t.starts_at<v.ends_at AND t.ends_at>v.starts_at)`;
 
+// A visit in time off that nobody moved did not happen. It is closed a day later, unless it was marked complete.
+export function closeMissedVisits({all,run,audit,transaction},now=Date.now()) {
+  return transaction(()=>{
+    const missed = all(`SELECT v.id,e.professional_id FROM visits v JOIN enquiries e ON e.id=v.enquiry_id
+      WHERE v.status='confirmed' AND v.checked_in_at IS NULL AND v.ends_at<=? AND ${timeOffConflict}`,now-86400000);
+    for (const visit of missed) { run("UPDATE visits SET status='cancelled' WHERE id=?",visit.id); audit(visit.professional_id,'visit_cancelled',visit.id); }
+    return missed.length;
+  });
+}
+
 export function timeOffList(all,user,now=Date.now()) {
   if (user.role === 'family') return [];
   return all(`SELECT t.id,t.starts_at,t.ends_at,u.name AS professional_name

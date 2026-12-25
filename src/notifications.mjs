@@ -71,6 +71,10 @@ const messages = {
   routine_declined: 'A family declined the regular visits. You can suggest other days or another time.',
   routine_ending: 'Your regular visits now have a last day. See your dashboard.',
   routine_answer_waiting: 'Regular visits are still waiting for your answer. Check the days and time, then accept or decline.',
+  check_expiring: 'One of your checks runs out soon. Get a new document ready, so your visits can carry on. Your dashboard shows which one.',
+  team_check_expiring: 'A professional’s check runs out soon. Open Professionals, Renewal due, and arrange a new one.',
+  visit_finish_waiting: 'You have a finished visit that is not marked complete. Mark it on your dashboard, so it counts.',
+  team_no_agreement: 'A professional has started working for a family with no agreement. Open Agreements to prepare one.',
   visit_place_saved: 'A family added or changed the address for a visit. Open your dashboard to see it.',
   visit_place_waiting: 'Your visit is booked. Add the address, so the professional knows where to come.',
   visit_cancelled: 'A scheduled visit was cancelled. Check your dashboard.',
@@ -98,13 +102,17 @@ export const sayIn = language => language === 'hi' ? inHindi : text => text;
 // Minutes to wait before each retry after a failed send.
 export const retryMinutes = [1, 5, 30, 120];
 
+// Regular visits would mean two or more emails a day, so these stay in the app and on the phone.
+const everyday = new Set(['visit_started', 'visit_completed', 'visit_attendance_confirmed']);
+
 export function notifier({ get, all, run }) {
   function notify(userId, kind, subject) {
     if (!Object.hasOwn(messages, kind)) throw new Error('Unknown notification kind ' + kind);
     const now = Date.now();
     const { lastInsertRowid } = run('INSERT INTO notifications(user_id,kind,subject,created_at) VALUES (?,?,?,?)', userId, kind, subject, now);
     // Only to addresses their owner has proved, so a mistyped email never receives them.
-    if (get(`SELECT 1 FROM users WHERE id=? AND email_notifications=1 AND email_verified_at IS NOT NULL AND deleted_at IS NULL`, userId)) {
+    const quiet = everyday.has(kind) && get('SELECT 1 FROM visits WHERE id=? AND routine_id IS NOT NULL', subject);
+    if (!quiet && get(`SELECT 1 FROM users WHERE id=? AND email_notifications=1 AND email_verified_at IS NOT NULL AND deleted_at IS NULL`, userId)) {
       run('INSERT INTO email_outbox(notification_id,next_attempt_at) VALUES (?,?)', lastInsertRowid, now);
     }
     // A copy for each device that asked for notifications (src/push.mjs).

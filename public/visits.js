@@ -142,7 +142,7 @@ export function visitPanel(visits = [], role, history = true) {
   // Several finished visits are settled with one press.
   const together = (items,title,path,label,question) => items.length < 2 ? '' : `<div class="visit-together"><h3>${title}</h3><ul>${items.map(v => `<li>${escape(v.category)}, ${escape(when(v))}</li>`).join('')}</ul>
     <button type="button" class="btn btn-primary" data-api="${path}" data-ids="${items.map(v => v.id).join(',')}" data-confirm="${question}">${label}</button></div>`;
-  const finished = role === 'professional' ? confirmed.filter(v => v.ends_at <= now) : [];
+  const finished = role === 'professional' ? confirmed.filter(v => v.ends_at <= now && !v.time_off_conflict) : [];
   const settle = together(finished,'Finished visits','visits/complete',`Mark all ${finished.length} complete`,`Confirm that you completed these ${finished.length} visits?`) +
     together(needsConfirmation,'Did these visits happen?','visits/confirm-attendance',`Yes, all ${needsConfirmation.length} happened`,`Confirm that these ${needsConfirmation.length} visits took place?`);
   const single = needsConfirmation.length < 2 ? needsConfirmation.map(card).join('') : `<details class="visit-more"><summary>Look at each one</summary>${needsConfirmation.map(card).join('')}</details>`;
