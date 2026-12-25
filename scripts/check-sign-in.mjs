@@ -23,7 +23,9 @@ async function stand(tab) {
   await tab.route('https://accounts.google.com/**', route => {
     const asked = new URL(route.request().url()).searchParams;
     nonces.google = asked.get('nonce');
-    return route.fulfill({status:302, headers:{location:`${asked.get('redirect_uri')}?${new URLSearchParams(people.google.cancel ? {error:'access_denied', state:asked.get('state')} : {code:'c', state:asked.get('state')})}`}});
+    const back = `${asked.get('redirect_uri')}?${new URLSearchParams(people.google.cancel ? {error:'access_denied', state:asked.get('state')} : {code:'c', state:asked.get('state')})}`;
+    // Safari's engine can't be given a redirect here, so the page moves on by itself.
+    return route.fulfill({contentType:'text/html', body:`<script>location.replace(${JSON.stringify(back)})</script>`});
   });
   await tab.route('https://appleid.apple.com/**', route => {
     const asked = new URL(route.request().url()).searchParams;
