@@ -2,6 +2,7 @@
 // something forgotten for more than a week needs a person to look at it, not another message.
 // An urgent safety concern without an owner is different: it repeats, day and night.
 import { notifier } from './notifications.mjs';
+import { timeOffConflict } from './time-off.mjs';
 
 const hour = 3_600_000;
 const india = 330 * 60_000;
@@ -16,6 +17,16 @@ const waiting = [
   { kind:'agreement_waiting', after:24, sql:"SELECT a.id AS subject,a.family_id AS person,a.created_at AS since FROM agreements a WHERE a.status='offered'" },
   { kind:'visit_answer_waiting', after:24, sql:`SELECT v.id AS subject,r.family_id AS person,${since('visit_offered', 'v.id')} AS since FROM visits v JOIN enquiries e ON e.id=v.enquiry_id JOIN requirements r ON r.id=e.requirement_id
     WHERE v.status='offered' AND (v.series_id IS NULL OR v.series_id=v.id) AND v.starts_at>:now` },
+  // A month and a week before a check runs out. round tells one renewal from the next.
+  ...['check_expiring', 'team_check_expiring'].map(kind => ({ kind, after:0, sql:`SELECT c.professional_id AS subject,${kind === 'check_expiring' ? 'c.professional_id' : 'NULL'} AS person,c.expires_at-d.days*86400000 AS since,c.expires_at/86400000*100+d.days AS round
+    FROM professional_checks c JOIN professionals p ON p.user_id=c.professional_id AND p.approved=1 JOIN (SELECT 30 AS days UNION SELECT 7) d WHERE c.outcome='passed' AND c.expires_at>:now` })),
+  // The latest one for each professional, so a busy day is one message. Time off explains the others.
+  { kind:'visit_finish_waiting', after:12, sql:`SELECT v.id AS subject,e.professional_id AS person,max(v.ends_at) AS since FROM visits v JOIN enquiries e ON e.id=v.enquiry_id
+    WHERE v.status='confirmed' AND v.ends_at<=:now AND NOT ${timeOffConflict} GROUP BY e.professional_id` },
+  // Replacements settle under the first professional's agreement.
+  { kind:'team_no_agreement', after:24, sql:`SELECT e.id AS subject,min(v.ends_at) AS since FROM visits v JOIN enquiries e ON e.id=v.enquiry_id WHERE v.status='completed'
+    AND NOT EXISTS (SELECT 1 FROM agreements a WHERE a.enquiry_id=e.id AND a.status<>'declined' AND a.status<>'withdrawn')
+    AND NOT EXISTS (SELECT 1 FROM visit_replacements x JOIN visits n ON n.id=x.new_visit_id WHERE n.enquiry_id=e.id) GROUP BY e.id` },
   { kind:'routine_answer_waiting', after:24, sql:"SELECT t.id AS subject,r.family_id AS person,t.created_at AS since FROM routines t JOIN enquiries e ON e.id=t.enquiry_id JOIN requirements r ON r.id=e.requirement_id WHERE t.status='offered'" },
   // Once for each request, if a visit is booked and the family has not said where it is.
   { kind:'visit_place_waiting', after:2, sql:`SELECT r.id AS subject,r.family_id AS person,max(coalesce(${since('visit_confirmed', 'v.id')},(SELECT t.accepted_at FROM routines t WHERE t.id=v.routine_id))) AS since FROM visits v JOIN enquiries e ON e.id=v.enquiry_id JOIN requirements r ON r.id=e.requirement_id
@@ -37,10 +48,10 @@ export function queueNudges(deps, now = Date.now()) {
     for (const { kind, after, every, anytime, sql } of waiting) {
       if (!anytime && !daytime(now)) continue;
       const query = db.prepare(sql);
-      for (const { subject, person, since:start } of sql.includes(':now') ? query.all({ now }) : query.all()) {
+      for (const { subject, person, since:start, round:given } of sql.includes(':now') ? query.all({ now }) : query.all()) {
         const age = now - start;
         if (!start || age < after * hour || age > 7 * 24 * hour) continue;
-        const round = every ? Math.floor((age / hour - after) / every) : 0;
+        const round = given ?? (every ? Math.floor((age / hour - after) / every) : 0);
         if (!run('INSERT OR IGNORE INTO nudges(kind,subject,round,sent_at) VALUES (?,?,?,?)', kind, subject, round, now).changes) continue;
         if (person) notices.notify(person, kind, subject); else notices.admins(kind, subject);
         queued++;
