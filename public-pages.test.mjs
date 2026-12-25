@@ -153,6 +153,8 @@ test('weekly, monthly and per-visit plans are compared over the same month', asy
   const full = offer(6, 'month', 21, 6000);
   assert.equal(closestPlan([single, weekly, full], 'Cooking', 22).id, 6);
   assert.equal(closestPlan([single, weekly], 'Cooking', 22).id, 2);
+  assert.equal(closestPlan([offer(8, 'visit', null, 10), full], 'Cooking', 22).id, 6, 'a single visit is not suggested in place of a monthly plan');
+  assert.equal(closestPlan([single], 'Cooking', 22).id, 3);
   assert.equal(closestPlan([offer(7, 'month', null, 10), full], 'Cooking', 22).id, 6, 'a plan that names no visits comes last');
   assert.match(planner({plans:[weekly]}), /₹1,500 per week<\/p>\s*<p>About ₹6,500 a month/);
   assert.doesNotMatch(planner({plans:[full]}), /<p>About/);

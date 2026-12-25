@@ -26,8 +26,8 @@ export const services = [
   {id:'elderly-care',name:'Elderly care',icon:'♡',summary:'Companionship and practical everyday help.',
     chooseFor:'An older parent who would like company or a hand at home',
     description:'Non-medical support for older adults, with a clear routine and an agreed family contact.',
-    includes:['Companionship and conversation','Help with agreed everyday routines','Updates to the designated family contact'],
-    excludes:['Nursing, medication administration or clinical care','Emergency response or specialist mobility assistance'],
+    includes:['Companionship, conversation, walks, reading, games and hobbies','On a daily living plan, help with bathing, dressing, grooming, toileting, eating and moving around','Updates to the designated family contact'],
+    excludes:['Nursing, medication administration or clinical care','Emergency response or specialist mobility assistance','Hospital and appointment visits, which are coming soon'],
     prepare:'Describe the non-medical tasks, hours and languages needed. Agree emergency contacts before service begins.',
     keywords:'senior companionship older adults elder care बुज़ुर्ग बुज़ुर्गों की देखभाल माता पिता'}
 ];
