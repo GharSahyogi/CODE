@@ -15,7 +15,8 @@ export function createSite(database) {
       plans: publishedPlans(database.all),
       areas: openAreaList(database.all),
       direct: !booking.review,
-      phone: booking.phone
+      phone: booking.phone,
+      retention: Object.fromEntries(Object.entries(settings.read('retention')).filter(([, value]) => value))
     };
   };
 }

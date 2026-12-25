@@ -36,7 +36,8 @@ test('business details are checked, escaped and shown everywhere', async () => {
   assert.ok(footer.includes('Test &lt;b&gt;&amp; Sons&lt;/b&gt; $&amp; Co'));
   assert.ok(footer.includes('help@example.test'));
   assert.equal((await call('admin/settings', {}, admin)).business.unknown, undefined);
-  assert.match(await page('/help'), /<h2>Contact us<\/h2><p>help@example\.test<\/p>/);
+  assert.match(await page('/help'), /<h2>Contact us<\/h2><p><a href="mailto:help@example\.test">help@example\.test<\/a><\/p>/);
+  assert.match(await page('/privacy'), /You can also reach us at <a href="mailto:help@example\.test">/);
   assert.ok(!(await page('/how-it-works')).includes('we ask them straight away'));
   await call('admin/settings/save', {key:'booking', review:false}, admin);
   assert.ok((await page('/how-it-works')).includes('we ask them straight away'));

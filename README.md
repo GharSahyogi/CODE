@@ -81,6 +81,8 @@ Sign in as an administrator and open **Launch checklist**. It shows what is read
 - You are reminded once about a request with no introduction, a reported payment or a support message after a day, and an unanswered introduction after two. An urgent safety concern with no owner repeats every four hours, day and night.
 - A wrong payment entry is cancelled with a reason, not edited. Its receipt number stays in the records.
 
+- **Help messages**: answer people who wrote from the Help page without an account. Reply by email or phone, then mark the message as answered.
+
 **Each month**
 
 - **Reports**: see the month in numbers, download spreadsheets for your accountant, and check each professional's statement.

@@ -1,5 +1,5 @@
 import { createApiClient } from './api-client.js';
-import { escape, facts, policyConsent } from './components.js';
+import { escape, facts, policyConsent, privacyLink } from './components.js';
 
 const api = createApiClient();
 const main = document.querySelector('#campaign');
@@ -75,7 +75,7 @@ function opening({ title, lead = '', actions = '', aside = '' }) {
 const claimFields = `<label>Invitation code<input class="coupon-input" name="coupon" required maxlength="20" autocomplete="off" autocapitalize="characters" placeholder="Code on your invitation"></label>
   <label>Mobile number<input name="mobile" type="tel" inputmode="tel" pattern="[6-9][0-9]{9}" maxlength="10" required autocomplete="tel-national"></label>
   <label>Locality or sector<input name="locality" maxlength="100" required autocomplete="address-level3" placeholder="Example: Sector 56, Gurugram"></label>
-  <label class="consent"><input type="checkbox" required><span>I agree to be contacted about my membership and physical card. <a href="/privacy">Privacy notice</a></span></label>`;
+  <label class="consent"><input type="checkbox" required><span>I agree to be contacted about my membership and physical card.</span></label>${privacyLink}`;
 
 function authPanel() {
   const isRegister = authTab === 'register';

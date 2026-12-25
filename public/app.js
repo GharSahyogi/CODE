@@ -4,7 +4,7 @@ import { visitPanel, replacementPanel, replacementCandidates } from './visits.js
 import { metadata } from './metadata.js';
 import { setupHomepage, homeNavigation } from './homepage.js';
 import { languageLink, matchAccount, say, setupLanguage, startLanguage } from './language.js';
-import { describePlan, planComplete, readPlan } from './planner.js';
+import { describePlan, planComplete, readPlan, restorePlan } from './planner.js';
 import { createApiClient } from './api-client.js';
 import { services } from './services.js';
 import { dayParts, weekdays } from './areas.js';
@@ -20,6 +20,7 @@ import { businessSections } from './business-sections.js';
 import { quickForm } from './business-view.js';
 import { routinePanel } from './routines-view.js';
 import { payDialog } from './money-view.js';
+import { contactSent } from './contact-view.js';
 import { feedbackPanel } from './feedback-view.js';
 import { linkDialog, linkMessage, phoneInvitation, phonePanel, placePanel } from './people-view.js';
 import { familyAgreementPanels, professionalAgreementPanel, receiptView } from './agreements-view.js';
@@ -33,6 +34,7 @@ const main = document.querySelector('#main');
 const nav = document.querySelector('#nav');
 const landing = main.innerHTML;
 setupHomepage(main, nav);
+restorePlan(main, siteData());
 setupLanguage(api, () => user);
 const search = document.querySelector('#header-search');
 const suggestions = document.querySelector('#service-suggestions');
@@ -109,6 +111,7 @@ let signIn = {google:false, apple:false, phone:false};
 let policies = []; // Published terms that a new account accepts.
 let categories = services.map(item => item.name);
 let toastTimer;
+let plannerProblem = ''; // What the message on screen says is missing from the homepage planner.
 let afterAuth;
 let directoryOffset = 0;
 let directoryRevision = 0;
@@ -118,6 +121,7 @@ const localityOptions = new Map();
 
 function notify(message, type = 'info') {
   clearTimeout(toastTimer);
+  plannerProblem = '';
   notice.hidden = false;
   notice.dataset.type = type;
   notice.querySelector('[data-notice-icon]').textContent = {success:'✓', error:'!', info:'i'}[type];
@@ -199,6 +203,7 @@ function render(content, focus = true) {
   const before = main.querySelector('h1')?.textContent;
   document.body.classList.remove('customer-mode','operations-mode');
   main.innerHTML = content;
+  restorePlan(main, siteData());
   // A different page fades in. The same page with fresh details just changes.
   if (calmly.matches && main.querySelector('h1')?.textContent !== before) main.animate({opacity:[0,1]},{duration:300,easing:'ease-out'});
   updateServiceIsland();
@@ -269,15 +274,18 @@ search.form.addEventListener('submit',event => {
 
 function auth(role, existingDialog = document.querySelector('#auth-dialog')) {
   const register = Boolean(role);
+  // Moving between signing in and creating an account keeps the name and email. The password is typed again.
+  const typed = name => existingDialog?.querySelector(`form [name="${name}"]`)?.value ?? existingDialog?.dataset[name] ?? '';
   const title = register ? (role === 'family' ? 'Create family account' : 'Join as professional') : 'Sign in';
-  const fields = (register ? `<input type="hidden" name="role" value="${role}">${field('Your name','name','','text','required maxlength="80" autocomplete="name"')}` : '') +
-    field('Email','email','','email','required maxlength="254" autocomplete="email"') +
+  const fields = (register ? `<input type="hidden" name="role" value="${role}">${field('Your name','name',typed('name'),'text','required maxlength="80" autocomplete="name"')}` : '') +
+    field('Email','email',typed('email'),'email','required maxlength="254" autocomplete="email"') +
     `<div class="password-field">${field('Password','password','','password',`required minlength="${register ? 12 : 1}" maxlength="128" autocomplete="${register ? 'new-password' : 'current-password'}"`)}
       <button type="button" class="btn btn-secondary" data-toggle-password aria-label="Show password">Show</button></div>` +
     (register ? '<small>Use at least 12 characters.</small>' + policyConsent(policies) : '');
   const modes = [[null,'Sign in'],['family','Create family account'],['professional','Join as professional']];
   const dialog = existingDialog ?? document.createElement('dialog');
   dialog.id = 'auth-dialog';
+  dialog.dataset.name = typed('name'); // Signing in has no field for it.
   dialog.className = 'auth-dialog';
   dialog.setAttribute('aria-labelledby','auth-title');
   dialog.innerHTML = `<div class="auth-main">
@@ -717,6 +725,12 @@ document.addEventListener('focusin', event => {
   if (event.target.matches('[name="locality"], [name="localities"]')) void suggestLocalities(event.target.form);
 });
 document.addEventListener('change', event => {
+  // Once what was missing is chosen, the message about it goes.
+  const planner = event.target.closest('[data-planner]');
+  if (planner && plannerProblem && describePlan(readPlan(planner)) !== plannerProblem) {
+    plannerProblem = '';
+    notice.hidden = true;
+  }
   if (event.target.matches('[data-directory-form] [name="category"], [data-directory-form] [name="city"], [data-directory-form] [data-multi]')) void applyDirectoryFilters(event.target.form);
   if (event.target.matches('[data-city-select]')) void suggestLocalities(event.target.form);
   if (event.target.matches('form[data-api="requirements"] [name="plan"]')) void loadOpenTimes();
@@ -999,7 +1013,7 @@ document.addEventListener('submit',async event => {
   if (element.matches('[data-planner]')) {
     event.preventDefault();
     const plan = readPlan(element);
-    if (!planComplete(plan)) { notify(describePlan(plan),'error'); return; }
+    if (!planComplete(plan)) { notify(describePlan(plan),'error'); plannerProblem = describePlan(plan); return; }
     if (user?.role === 'family') openSubscribe(plan.category,undefined,plan,undefined,plan.plan);
     else if (user) notify('Sign in with a family account to subscribe.','info');
     else {
@@ -1072,6 +1086,13 @@ document.addEventListener('submit',async event => {
       return;
     }
     if (result.filename) { download(result.filename,result.content,'text/csv'); notify(element.dataset.message,'success'); return; }
+    if (path === 'contact/send') {
+      element.insertAdjacentHTML('afterend',contactSent);
+      const sent = element.nextElementSibling;
+      element.remove();
+      sent.focus();
+      return;
+    }
     if (path === 'phone/code') { signInStep(document.querySelector('#auth-dialog'),codeStep(body.phone,body.role),'[name="code"]'); notify(element.dataset.message,'success'); return; }
     if (result.finish) { signInStep(document.querySelector('#auth-dialog'),finishStep(await api('sign-in/pending',{}),policies),'[name="name"]'); return; }
     if (path === 'account/phone/send-code') { notify(element.dataset.message,'success'); element.parentElement.querySelector('[data-api="account/phone/confirm"] [name="code"]').focus(); return; }

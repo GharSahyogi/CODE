@@ -107,7 +107,7 @@ const sections = ['Requests', 'Professionals', 'Introductions', 'Visits', 'Repla
 const sectionGroups = {
   Matching:['Requests', 'Professionals', 'Introductions'],
   'On the calendar':['Visits', 'Cover', 'Replacements', 'Time off', 'Visit records'],
-  'Looking after people':['Support', 'Safety', 'Feedback'],
+  'Looking after people':['Support', 'Help messages', 'Safety', 'Feedback'],
   'Money and agreements':['Agreements', 'Money', 'Plans and prices', 'Reports'],
   'Running the site':['Launch checklist', 'Business details', 'Open areas', 'Policies', 'Invite people', 'Team'],
   Records:['Founding 100', 'Activity', 'People’s data', 'Backups']
@@ -168,7 +168,7 @@ const descriptions = {
   account_phone_saved:'Mobile number saved', account_phone_removed:'Mobile number removed', phone_shared:'Showing their number for booked visits', phone_hidden:'Stopped showing their number',
   visit_place_saved:'Visit address saved', visit_place_removed:'Visit address removed', person_invited:'Joining link made', person_link_cancelled:'Link cancelled', person_joined:'Joined with a link',
   sign_in_link_made:'Sign-in link made', signed_in_with_link:'Signed in with a link', account_email_added:'Added an email to their account', account_language_updated:'Language changed',
-  feedback_given:'Family said how it is going', feedback_handled:'Feedback dealt with',
+  feedback_given:'Family said how it is going', feedback_handled:'Feedback dealt with', contact_handled:'Help message answered', contact_deleted:'Help message deleted',
   payment_reminder_sent:'Reminded a family to pay', payout_recorded:'Payment to a professional recorded', payout_cancelled:'Payment to a professional cancelled', settings_reminders:'Payment reminders changed',
   routine_offered:'Regular visits suggested', routine_accepted:'Regular visits accepted by family', routine_declined:'Regular visits declined by family', routine_withdrawn:'Regular visits withdrawn', routine_ended:'Last day set for regular visits',
   phone_notifications_on:'Turned on phone notifications', phone_notifications_off:'Turned off phone notifications',
@@ -311,11 +311,12 @@ export function operationsView(data, state, invitation = '') {
       </div>
       <div class="operations-counts">${metrics.map(([label, count, section, filter]) =>
         `<button type="button" class="btn btn-secondary" data-operations-section="${section}" data-operation-filter="${filter}"><strong>${count}</strong><span>${label}</span></button>`).join('')}</div>
-      ${invitation}${counts.safety_open || counts.payments_to_check || counts.families_late || counts.families_unhappy ? `<div class="team-alerts">
+      ${invitation}${counts.safety_open || counts.payments_to_check || counts.families_late || counts.families_unhappy || counts.help_messages ? `<div class="team-alerts">
         ${counts.safety_open ? `<button type="button" class="btn ${counts.safety_urgent ? 'btn-danger' : 'btn-haldi'}" data-operations-section="Safety">${counts.safety_urgent ? `${counts.safety_urgent} urgent safety ${counts.safety_urgent === 1 ? 'concern' : 'concerns'}` : `${counts.safety_open} open safety ${counts.safety_open === 1 ? 'concern' : 'concerns'}`}</button>` : ''}
         ${counts.payments_to_check ? `<button type="button" class="btn btn-haldi" data-operations-section="Agreements">${counts.payments_to_check} ${counts.payments_to_check === 1 ? 'payment' : 'payments'} to check</button>` : ''}
         ${counts.families_late ? `<button type="button" class="btn btn-haldi" data-operations-section="Money">${counts.families_late} ${counts.families_late === 1 ? 'payment' : 'payments'} over a week late</button>` : ''}
-        ${counts.families_unhappy ? `<button type="button" class="btn btn-haldi" data-operations-section="Feedback">${counts.families_unhappy} ${counts.families_unhappy === 1 ? 'family needs' : 'families need'} a call</button>` : ''}</div>` : ''}
+        ${counts.families_unhappy ? `<button type="button" class="btn btn-haldi" data-operations-section="Feedback">${counts.families_unhappy} ${counts.families_unhappy === 1 ? 'family needs' : 'families need'} a call</button>` : ''}
+        ${counts.help_messages ? `<button type="button" class="btn btn-haldi" data-operations-section="Help messages">${counts.help_messages} help ${counts.help_messages === 1 ? 'message' : 'messages'} to answer</button>` : ''}</div>` : ''}
       ${queuePanel('Requests', 'New subscriptions', '', 'Search subscriptions', requestFilters, state)}
       ${queuePanel('Professionals', 'Professional profiles', '<p class="muted">Families can only be introduced to professionals who have passed every check. Look at original documents. Don’t record ID numbers or keep copies.</p>', 'Search profiles', profileFilters, state)}
       ${queuePanel('Introductions', 'Matches', '', '', introFilters, state)}

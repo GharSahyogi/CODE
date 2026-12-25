@@ -81,11 +81,30 @@ export function planner({plans = []} = {}, now = Date.now()) {
   </form>`;
 }
 
+// The choice is kept for this tab, so changing the language or coming back from another page doesn't undo it.
+const saved = 'planner';
+const keep = choice => { try { sessionStorage.setItem(saved, JSON.stringify(choice)); } catch { /* Private windows may refuse. */ } };
+const kept = () => { try { return JSON.parse(sessionStorage.getItem(saved)); } catch { return null; } };
+
+const update = (form, site) => {
+  form.dataset.touched = ''; // Ends the opening animation, so ticks answer at once.
+  form.querySelector('[data-plan-result]').innerHTML = result(readPlan(form), site.plans ?? [], JSON.parse(form.dataset.month));
+};
+export function restorePlan(root, site) {
+  const form = root.querySelector('[data-planner]');
+  const choice = form && kept();
+  if (!choice || !Array.isArray(choice.days) || !Array.isArray(choice.periods)) return;
+  for (const input of form.querySelectorAll('[name=days], [name=periods]')) input.checked = choice[input.name].includes(input.value);
+  for (const input of form.querySelectorAll('[name=category]')) if (input.value === choice.category) input.checked = true;
+  update(form, site);
+}
+
 export function setupPlanner(root, site) {
   root.addEventListener('change', event => {
     const form = event.target.closest('[data-planner]');
     if (!form) return;
-    form.dataset.touched = ''; // Ends the opening animation, so ticks answer at once.
-    form.querySelector('[data-plan-result]').innerHTML = result(readPlan(form), site().plans ?? [], JSON.parse(form.dataset.month));
+    const { category, days, periods } = readPlan(form);
+    keep({ category, days, periods });
+    update(form, site());
   });
 }

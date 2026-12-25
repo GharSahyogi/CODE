@@ -76,7 +76,7 @@ export function dashboardRoutes({ db, get, all, founding, settings }) {
         FROM audit a JOIN users u ON u.id=a.actor ORDER BY a.id DESC LIMIT 51`);
       return {
         support:supportList({all},user), replacements:replacementList(all,user), visits, timeOff:timeOffList(all,user),
-        counts: { ...adminCounts(get), families_late: lateCount(all), families_unhappy: get("SELECT count(*) AS n FROM feedback WHERE score<>'good' AND handled_at IS NULL").n },
+        counts: { ...adminCounts(get), families_late: lateCount(all), families_unhappy: get("SELECT count(*) AS n FROM feedback WHERE score<>'good' AND handled_at IS NULL").n, help_messages: get('SELECT count(*) AS n FROM contact_messages WHERE handled_at IS NULL').n },
         activity: activityRows.slice(0,50),
         activityHasMore: activityRows.length > 50,
         founding: await founding('/api/admin/founding/summary', {}, user)

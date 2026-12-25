@@ -479,4 +479,12 @@ export const patterns = {
   'In effect since {0}.':'{0} से लागू।',
   'Your code to reset your GharSahyogi password is {=0}. It expires in {#1} minutes. If you did not ask for it, ignore this message.':'GharSahyogi पासवर्ड बदलने का आपका कोड {0} है। यह {1} मिनट तक चलेगा। अगर आपने नहीं मँगाया, तो इसे अनदेखा करें।', 'Your code to verify your GharSahyogi email address is {=0}. It expires in {#1} minutes. If you did not ask for it, ignore this message.':'GharSahyogi ईमेल की पुष्टि का आपका कोड {0} है। यह {1} मिनट तक चलेगा। अगर आपने नहीं मँगाया, तो इसे अनदेखा करें।', 'Open your updates: {=0}':'अपने अपडेट देखें: {0}'
 };
+Object.assign(lines, {
+  // Help page form, area check
+  '(opens in a new tab)':'(नए टैब में खुलेगा)', 'Enter a 6-digit PIN code, such as 411045, or the name of your locality.':'6 अंकों का पिन कोड लिखें, जैसे 411045, या अपने इलाके का नाम लिखें।',
+  'Write to us, with or without an account.':'हमें लिखें, अकाउंट हो या न हो।', 'Send us a message':'हमें संदेश भेजें', 'You don’t need an account.':'इसके लिए अकाउंट ज़रूरी नहीं है।', 'If you have an account':'अगर आपका अकाउंट है',
+  'Email or mobile number':'ईमेल या मोबाइल नंबर', 'How can we help?':'हम क्या मदद कर सकते हैं?', 'We use these details only to answer you. Never send passwords or payment details.':'यह जानकारी सिर्फ़ आपको जवाब देने के लिए है। पासवर्ड या पेमेंट की जानकारी कभी न भेजें।',
+  'Send message':'संदेश भेजें', 'Thank you. We’ve got your message.':'धन्यवाद। आपका संदेश मिल गया।', 'Our team will reply to the email or number you gave.':'हमारी टीम आपके दिए ईमेल या नंबर पर जवाब देगी।',
+  'We can’t take new messages right now. Please try again tomorrow.':'अभी हम नए संदेश नहीं ले पा रहे हैं। कृपया कल फिर कोशिश करें।', 'Check the contact field.':'ईमेल या मोबाइल नंबर देखें।'
+});
 Object.assign(lines, { hour:'घंटा', visit:'विज़िट', day:'दिन', week:'हफ़्ता', month:'महीना', schedule:'समय', budget:'बजट', details:'और जानकारी', locality:'इलाका', name:'नाम', experience:'अनुभव', skills:'हुनर', availability:'समय के बारे में', charges:'रेट', message:'संदेश', email:'ईमेल', reason:'वजह', reference:'ट्रांज़ैक्शन नंबर', note:'नोट', language:'भाषा', birthday:'जन्मदिन', address:'पता', directions:'कैसे पहुँचें' });

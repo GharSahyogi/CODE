@@ -460,6 +460,15 @@ export const migrations = [
   {
     name: 'when a subscription should start',
     up(db) { db.exec('ALTER TABLE requirements ADD COLUMN start_on TEXT'); }
+  },
+  {
+    // From people who aren't signed in (src/business/contact.mjs).
+    name: 'messages from the help page',
+    up(db) {
+      db.exec(`CREATE TABLE contact_messages(id INTEGER PRIMARY KEY, name TEXT NOT NULL, contact TEXT NOT NULL, message TEXT NOT NULL,
+        created_at INTEGER NOT NULL, handled_at INTEGER, handled_by INTEGER REFERENCES users(id));
+      CREATE INDEX contact_open ON contact_messages(id) WHERE handled_at IS NULL;`);
+    }
   }
 ];
 
