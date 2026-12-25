@@ -100,3 +100,5 @@ Hindi (25 December 2026). Families and professionals can use every screen in Hin
 Reaching people (25 December 2026). The team can now call families and professionals, a professional sees the address of a booked visit and nothing sooner, and people without an email can join and sign in with a link from the team. Numbers and addresses are private by default: each side chooses whether the other sees its number, and only while a visit is booked. See README.md.
 
 Regular visits (25 December 2026). A professional, or the team for them, sets the days and time once and the family accepts once. Visits stay booked four weeks ahead until someone sets a last day. Each is an ordinary visit, so moving, cancelling, replacing, attendance and statements work as before. See README.md.
+
+Money (25 December 2026). The team sees who owes what and since when, families pay from their own UPI app with the amount filled in, reminders are a founder setting, and payments to professionals are recorded and shown on their statements. The site keeps records and never moves money. Ending an agreement stops its regular visits. See README.md.

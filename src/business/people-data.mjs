@@ -39,7 +39,8 @@ export function personalData({ db, get, all }, user) {
     checks:all('SELECT kind,outcome,method,checked_at,expires_at FROM professional_checks WHERE professional_id=?', user.id),
     time_off:all('SELECT starts_at,ends_at,withdrawn_at FROM professional_time_off WHERE professional_id=?', user.id),
     introductions:all('SELECT e.id,e.status,r.category,r.city,r.locality,r.schedule FROM enquiries e JOIN requirements r ON r.id=e.requirement_id WHERE e.professional_id=?', user.id),
-    agreements:professionalAgreements(all, user.id) };
+    agreements:professionalAgreements(all, user.id),
+    payments_to_me:all("SELECT month,amount_paise,method,reference,paid_on FROM payouts WHERE professional_id=? AND status='recorded' ORDER BY id", user.id) };
 }
 
 export function peopleDataRoutes(deps) {

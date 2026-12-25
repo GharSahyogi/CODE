@@ -53,7 +53,8 @@ export function signature(audience, keys, { now = Date.now, subject = 'https://g
 }
 
 // Notifications can show on a locked phone that others can see, so nothing here says that this person reported something.
-const discreet = new Set(['safety_progress']);
+// Money stays private too.
+const discreet = new Set(['safety_progress', 'payment_due', 'payment_overdue', 'payout_recorded', 'payout_cancelled']);
 const urgent = new Set(['safety_urgent', 'team_safety_waiting', 'direct_request', 'introduction_requested', 'visit_cancelled', 'replacement_proposed']);
 export const pushText = (kind, language) => sayIn(language)(discreet.has(kind) ? 'You have a new update.' : notificationMessage(kind));
 

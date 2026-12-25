@@ -27,3 +27,17 @@ export function agreementTotals(agreement, payments, today = indiaDate()) {
   const paid = sum('payment') - sum('refund');
   return { count, due, paid, balance:due - paid };
 }
+
+// What is left to pay once the payments a family has told us about are taken off, so nobody pays twice.
+export const leftToPay = (balance, payments) => Math.max(0, balance - payments.filter(item => item.status === 'reported').reduce((sum, item) => sum + item.amount_paise, 0));
+
+// The day a week or month starts, counting the first as 0.
+export function periodStart({ period, starts_on }, index) {
+  if (period === 'week') return new Date(Date.parse(starts_on + 'T00:00:00Z') + index * 7 * day).toISOString().slice(0, 10);
+  const [year, month, date] = parts(starts_on);
+  const first = new Date(Date.UTC(year, month - 1 + index, 1));
+  const lastDay = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+  return first.toISOString().slice(0, 8) + String(Math.min(date, lastDay)).padStart(2, '0');
+}
+// How many whole weeks, months or visits have been paid for. The next one is the oldest still owed.
+export const unitsPaid = ({ price_paise }, { paid }) => Math.floor(Math.max(0, paid) / price_paise);

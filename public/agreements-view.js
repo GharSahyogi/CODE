@@ -1,5 +1,5 @@
 // Agreements, payments and receipts, as the family, the professional and the team see them.
-import { agreementTotals, indiaDate } from './agreement-terms.js';
+import { agreementTotals, indiaDate, leftToPay } from './agreement-terms.js';
 import { at, choice, hidden, quickForm, termsFields } from './business-view.js';
 import { empty, escape, own, facts, field, form, paise, panel, row } from './components.js';
 import { planPrice, planTerms, siteData } from './site-data.js';
@@ -12,10 +12,10 @@ const badge = (status, label) => `<span class="status" data-status="${statusName
 const lines = text => text ? `<ul class="inclusions" data-own>${text.split('\n').map(line => `<li>${escape(line)}</li>`).join('')}</ul>` : '';
 const runs = item => item.ends_on ? `${day(item.starts_on)} to ${day(item.ends_on)}` : `From ${day(item.starts_on)}`;
 
-function totals({totals:sum, status}) {
+function totals({totals:sum, status, owed_since, next_due}) {
   if (!['active', 'ended'].includes(status)) return '';
   const balance = sum.balance > 0 ? ['To pay', paise(sum.balance)] : sum.balance < 0 ? ['Paid ahead', paise(-sum.balance)] : ['To pay', 'Nothing'];
-  return facts([['Charged so far', paise(sum.due)], ['Paid', paise(sum.paid)], balance]);
+  return facts([['Charged so far', paise(sum.due)], ['Paid', paise(sum.paid)], balance, ['Due since', sum.balance > 0 ? day(owed_since) : ''], ['Next payment', day(next_due)]]);
 }
 function paymentRows(item, team = false) {
   if (!item.payments.length) return empty(team ? 'No payments recorded.' : 'No payments yet.');
@@ -52,6 +52,7 @@ export function familyAgreementPanels({agreements = [], payTo = {}}) {
     <div class="entry-header"><h3>${own(item.title)}</h3>${badge(item.status, item.status === 'active' && item.ends_on ? 'Ending' : undefined)}</div>
     ${facts([['With', own(item.professional_name)], ['Price', planPrice(item)], ['Dates', runs(item)], ['Terms', escape(planTerms(item))]])}
     ${totals(item)}
+    ${payTo.upi_id && leftToPay(item.totals.balance, item.payments) ? `<p><button type="button" class="btn btn-primary" data-action="pay-upi" data-id="${item.id}">Pay ${paise(leftToPay(item.totals.balance, item.payments))} by UPI</button></p>` : ''}
     ${item.status === 'active' && (payTo.upi_id || payTo.instructions) ? `<div class="pilot-note"><p><strong>How to pay</strong></p>${payTo.upi_id ? `<p>UPI: ${escape(payTo.upi_id)}</p>` : ''}${payTo.instructions ? `<p>${own(payTo.instructions)}</p>` : ''}</div>` : ''}
     ${item.includes ? `<details><summary>What’s included</summary>${lines(item.includes)}</details>` : ''}
     <details ${item.payments.length ? 'open' : ''}><summary>Payments and receipts</summary>${paymentRows(item)}</details>
@@ -86,7 +87,7 @@ export function agreementsSection({items, ready, plans, filter, nextBefore}) {
       <details><summary>Record a payment</summary>${form('admin/payments/record', hidden({agreement:item.id, kind:'payment'}) + paymentFields(item.totals.balance), 'Record payment', 'Payment recorded. The family can see the receipt.')}</details>
       ${item.totals.paid > 0 ? `<details><summary>Record a refund</summary>${form('admin/payments/record', hidden({agreement:item.id, kind:'refund'}) + paymentFields() + '<small>This records a refund you have already sent. It does not move any money.</small>', 'Record refund', 'Refund recorded.')}</details>` : ''}` : ''}
     ${item.status === 'offered' ? quickForm('admin/agreements/withdraw', {id:item.id}, 'Withdraw offer', 'Offer withdrawn.', {confirm:'Withdraw this offer?'}) : ''}
-    ${item.status === 'active' ? `<details><summary>End this agreement</summary>${form('admin/agreements/end', hidden({id:item.id}) + field('Last day', 'ends_on', indiaDate(), 'date', 'required') + field('Reason', 'reason', '', 'text', 'required maxlength="300"') + '<small>Visits already booked are not cancelled. Cancel those in the visit schedule.</small>', 'End agreement', 'End date saved.')}</details>` : ''}`);
+    ${item.status === 'active' ? `<details><summary>End this agreement</summary>${form('admin/agreements/end', hidden({id:item.id}) + field('Last day', 'ends_on', indiaDate(), 'date', 'required') + field('Reason', 'reason', '', 'text', 'required maxlength="300"') + '<label class="check"><input type="checkbox" name="stopVisits" checked> Stop their regular visits after this day too</label><small>Other visits already booked are not cancelled. Cancel those in the visit schedule.</small>', 'End agreement', 'End date saved.')}</details>` : ''}`);
   return (ready.length ? panel('Ready for an agreement', `<p class="muted">These families and professionals are connected but have no agreement.</p>${ready.map(offer).join('')}`) : '') +
     panel('Agreements', `<div class="filter-chips" role="group" aria-label="Agreement status">${[['open', 'Current'], ['closed', 'Past']].map(([value, label]) =>
       `<button type="button" class="btn btn-secondary" data-business-filter="${value}" aria-pressed="${value === filter}">${label}</button>`).join('')}</div>

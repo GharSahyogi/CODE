@@ -17,6 +17,7 @@ import { safetyPanel, statementView } from './care-view.js';
 import { businessSections } from './business-sections.js';
 import { quickForm } from './business-view.js';
 import { routinePanel } from './routines-view.js';
+import { payDialog } from './money-view.js';
 import { linkDialog, linkMessage, phoneInvitation, phonePanel, placePanel } from './people-view.js';
 import { familyAgreementPanels, professionalAgreementPanel, receiptView } from './agreements-view.js';
 import { siteData } from './site-data.js';
@@ -78,6 +79,18 @@ function showOnce(title,intro,lines) {
     catch { event.target.textContent = 'Select the text to copy it'; }
   };
   dialog.querySelector('[data-done]').onclick = () => dialog.close();
+  dialog.addEventListener('close',() => dialog.remove());
+  document.body.append(dialog);
+  dialog.showModal();
+}
+// The family's own UPI app opens with the amount filled in.
+async function payByUpi(id) {
+  const details = await api('payments/upi',{agreement:Number(id)});
+  const dialog = document.createElement('dialog');
+  dialog.id = 'pay-dialog';
+  dialog.setAttribute('aria-labelledby','pay-title');
+  dialog.innerHTML = payDialog(details);
+  dialog.querySelector('.modal-close').onclick = () => dialog.close();
   dialog.addEventListener('close',() => dialog.remove());
   document.body.append(dialog);
   dialog.showModal();
@@ -837,6 +850,8 @@ document.addEventListener('click', async event => {
       const data = await api('account/export');
       download(`gharsahyogi-my-data-${data.exported_at.slice(0,10)}.json`,JSON.stringify(data,null,2),'application/json');
       notify('Your data was downloaded.','success');
+    } else if (intent === 'pay-upi') {
+      await payByUpi(id);
     } else if (intent === 'print') {
       window.print();
     } else if (intent === 'push-on') {
@@ -1016,6 +1031,7 @@ document.addEventListener('submit',async event => {
       const request = signedIn && user.role === 'family' ? afterAuth : undefined;
       const dialog = document.querySelector('#auth-dialog');
       dialog?.close();
+      document.querySelector('#pay-dialog')?.close();
       if (signedIn && dialog?.dataset.destination === 'updates') await notificationsView();
       else if (request) openRequest(request.category,request.place,request.times,undefined,request.plan);
       else if (signedIn && user.role === 'family') {

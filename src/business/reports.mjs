@@ -1,10 +1,10 @@
 // Records for running the business: spreadsheets, a professional's month, and a summary for the founder.
-import { agreementTotals, indiaDate } from '../../public/agreement-terms.js';
+import { indiaDate } from '../../public/agreement-terms.js';
 import { areaText } from '../../public/areas.js';
 import { emailOf, requireRole } from '../auth.mjs';
 import { fail } from '../http.mjs';
-import { recordId } from '../validation.mjs';
-import { dateOf } from './agreements.mjs';
+import { dateOf, recordId } from '../validation.mjs';
+import { everyAgreement } from './agreements.mjs';
 
 const india = 330 * 60_000;
 const startOf = date => Date.parse(date + 'T00:00:00+05:30');
@@ -27,9 +27,10 @@ export function monthOf(body) {
 }
 
 // Completed visits in a month with the pay agreed for them. A visit moved from someone else by a replacement
-// has no agreement of its own, so its pay is left for the team to settle.
+// has no agreement of its own, so its pay is left for the team to settle. CROSS JOIN starts from the professional, which
+// is far quicker than reading every visit.
 export function statement(all, professional, { month, from, to, first, next }) {
-  const visits = all(`SELECT v.id,v.starts_at,v.ends_at,r.category,a.title,a.pay_paise,a.pay_unit FROM visits v JOIN enquiries e ON e.id=v.enquiry_id JOIN requirements r ON r.id=e.requirement_id
+  const visits = all(`SELECT v.id,v.starts_at,v.ends_at,r.category,a.title,a.pay_paise,a.pay_unit FROM enquiries e CROSS JOIN visits v ON v.enquiry_id=e.id JOIN requirements r ON r.id=e.requirement_id
     LEFT JOIN agreements a ON a.id=(SELECT max(x.id) FROM agreements x WHERE x.enquiry_id=e.id AND x.status IN ('active','ended')
       AND x.starts_on<=date((v.starts_at+19800000)/1000,'unixepoch') AND (x.ends_on IS NULL OR x.ends_on>=date((v.starts_at+19800000)/1000,'unixepoch')))
     WHERE e.professional_id=? AND v.status='completed' AND v.starts_at>=? AND v.starts_at<? ORDER BY v.starts_at`, professional, from, to).map(visit => {
@@ -38,7 +39,10 @@ export function statement(all, professional, { month, from, to, first, next }) {
     return { ...visit, minutes, pay };
   });
   const monthly = all(`SELECT title,pay_paise,starts_on,ends_on FROM agreements WHERE professional_id=? AND pay_unit='month' AND status IN ('active','ended') AND starts_on<? AND (ends_on IS NULL OR ends_on>=?)`, professional, next, first);
-  return { month, visits, monthly, minutes:visits.reduce((sum, visit) => sum + visit.minutes, 0), pay:visits.reduce((sum, visit) => sum + (visit.pay ?? 0), 0),
+  // What has been paid for this month's work. Monthly pay is counted in full.
+  const payouts = all("SELECT id,amount_paise,method,reference,paid_on FROM payouts WHERE professional_id=? AND month=? AND status='recorded' ORDER BY id DESC", professional, month);
+  const pay = visits.reduce((sum, visit) => sum + (visit.pay ?? 0), 0);
+  return { month, visits, monthly, payouts, total:pay + monthly.reduce((sum, work) => sum + work.pay_paise, 0), paid:payouts.reduce((sum, item) => sum + item.amount_paise, 0), minutes:visits.reduce((sum, visit) => sum + visit.minutes, 0), pay,
     unpriced:visits.filter(visit => visit.pay === null && visit.pay_unit !== 'month').length };
 }
 
@@ -56,6 +60,9 @@ const exports = {
     rows:(all, from, to, first, last) => all(`SELECT p.*,a.title,a.category,(SELECT name FROM users WHERE id=p.recorded_by) AS by_name FROM payments p JOIN agreements a ON a.id=p.agreement_id
       WHERE p.receipt_number IS NOT NULL AND p.paid_on>=? AND p.paid_on<=? ORDER BY p.paid_on,p.id`, first, last)
       .map(p => [p.receipt_number, p.paid_on, p.kind, rupees(p.kind === 'refund' ? -p.amount_paise : p.amount_paise), p.method, p.reference, p.issued_to, p.title, p.category, p.status === 'void' ? 'cancelled' : 'recorded', p.void_reason, p.by_name, local(p.recorded_at)]) },
+  payouts: { name:'paid-to-professionals', head:['Entry', 'Date paid', 'For month', 'Paid to', 'Amount (₹)', 'Method', 'Reference', 'Status', 'Reason cancelled', 'Recorded by'],
+    rows:(all, from, to, first, last) => all('SELECT p.*,(SELECT name FROM users WHERE id=p.created_by) AS by_name FROM payouts p WHERE p.paid_on>=? AND p.paid_on<=? ORDER BY p.paid_on,p.id', first, last)
+      .map(p => [p.id, p.paid_on, p.month, p.paid_to, rupees(p.amount_paise), p.method, p.reference, p.status === 'void' ? 'cancelled' : 'recorded', p.void_reason, p.by_name]) },
   agreements: { name:'agreements', head:['Agreement', 'Name', 'Service', 'Family', 'Professional', 'Price (₹)', 'Per', 'Starts', 'Last day', 'Status', 'Professional is paid (₹)', 'Per'],
     rows:(all, from, to, first, last) => all(`SELECT a.*,f.name AS family,p.name AS professional FROM agreements a JOIN users f ON f.id=a.family_id JOIN users p ON p.id=a.professional_id WHERE a.starts_on>=? AND a.starts_on<=? ORDER BY a.id`, first, last)
       .map(a => [a.id, a.title, a.category, a.family, a.professional, rupees(a.price_paise), a.period, a.starts_on, a.ends_on, a.status, rupees(a.pay_paise), a.pay_unit]) }
@@ -65,12 +72,8 @@ export function reportRoutes({ get, all, audit, now = Date.now }) {
   function summary(period) {
     const count = (sql, ...args) => get(sql, ...args).n;
     const money = kind => count(`SELECT coalesce(sum(amount_paise),0) AS n FROM payments WHERE kind=? AND status='recorded' AND paid_on>=? AND paid_on<?`, kind, period.first, period.next);
-    let owed = 0;
-    for (const item of all(`SELECT a.*,(SELECT count(*) FROM visits v JOIN enquiries e ON e.id=v.enquiry_id WHERE e.id=a.enquiry_id AND v.status='completed' AND date((v.starts_at+19800000)/1000,'unixepoch')>=a.starts_on
-      AND (a.ends_on IS NULL OR date((v.starts_at+19800000)/1000,'unixepoch')<=a.ends_on)) AS completed_visits FROM agreements a WHERE a.status IN ('active','ended')`)) {
-      owed += Math.max(0, agreementTotals(item, all('SELECT kind,status,amount_paise FROM payments WHERE agreement_id=?', item.id), indiaDate(now())).balance);
-    }
-    return { month:period.month, received:money('payment'), refunded:money('refund'), owed_now:owed,
+    const owed = everyAgreement(all, indiaDate(now())).reduce((sum, item) => sum + Math.max(0, item.totals.balance), 0);
+    return { month:period.month, received:money('payment'), refunded:money('refund'), paid_out:count("SELECT coalesce(sum(amount_paise),0) AS n FROM payouts WHERE status='recorded' AND paid_on>=? AND paid_on<?", period.first, period.next), owed_now:owed,
       requests:count('SELECT count(*) AS n FROM requirements WHERE unixepoch(created_at)*1000>=? AND unixepoch(created_at)*1000<?', period.from, period.to),
       agreements:count('SELECT count(*) AS n FROM agreements WHERE answered_at>=? AND answered_at<? AND status IN (\'active\',\'ended\')', period.from, period.to),
       visits:count("SELECT count(*) AS n FROM visits WHERE status='completed' AND starts_at>=? AND starts_at<?", period.from, period.to),

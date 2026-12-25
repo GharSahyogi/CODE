@@ -21,6 +21,7 @@ Every step is built and tested. Nothing new shows to the public until it is fill
 | After the plan: Hindi | Built. Every screen, email and notification for families and professionals | People choose it for themselves. The site opens in English until they do |
 | After the plan: reaching people | Built. Mobile numbers, the address for booked visits, and joining links for people without an email | Numbers are optional until you tick the box in Booking rules. The team makes links when it needs them |
 | After the plan: regular visits | Built. The same days every week, accepted once and booked four weeks ahead until someone stops them | Professionals use it from a connected introduction. The team can do it for them |
+| After the plan: money | Built. Who owes what and since when, paying from a UPI app, reminders, and records of paying professionals | Add your UPI ID in Business details. Reminders are off until you choose them in Money |
 
 ## For the founder, in this order
 
@@ -28,7 +29,7 @@ Every step is built and tested. Nothing new shows to the public until it is fill
 2. **Business details**: fill in the page. If you are not registered yet, talk to an accountant first.
 3. **Decide the rules**: notice for changing a visit, what is refunded and how fast, how long data is kept, and whether professionals are employed by you or introduced by you. The policy drafts list each one.
 4. **Policies**: put those decisions in, ask a lawyer to review all four, then publish.
-5. **Areas and prices**: list the first areas and publish at least one plan.
+5. **Areas and prices**: list the first areas and publish at least one plan. Add your UPI ID, pay yourself a small amount from an agreement to try it, and choose which payment reminders to send (Money).
 6. **People**: recruit and check the first professionals (use **Invite people** for anyone without an email), invite a second administrator, and agree who watches Safety and Support each day.
 7. **Phones**: try a full request on a real iPhone and Android phone, turn on notifications on each, and send yourself a test from Account. Ask every professional to do the same when you approve them.
 8. **Hindi**: ask someone who reads Hindi every day to go through the site before you promote it. The wording was not written by a native speaker. Ask your lawyer whether the policies are needed in Hindi too.
@@ -40,6 +41,7 @@ Every step is built and tested. Nothing new shows to the public until it is fill
 - One server and one database file. This is fine for a first city. Move to PostgreSQL before running more than one server.
 - A weekly or monthly price is charged in full from the first day of each period. There is no part-period charge, so settle those with a refund or a new agreement.
 - Regular visits do not know about public holidays. Cancel those days one at a time, or have the professional add time off before those weeks are booked.
+- The site can't see your bank account. It opens the family's UPI app and keeps records, and your team checks that the money arrived.
 - Statements use booked visit lengths and show monthly pay for a full month. They are not payslips.
 - Updates are in the app, by email, and as phone notifications for people who turn them on. There are no text messages.
 - iPhones show notifications only after the site is added to the Home Screen. That is Apple's rule.

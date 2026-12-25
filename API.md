@@ -229,3 +229,11 @@ Everything here starts empty or on its safest choice. Until an administrator fil
 - `POST /api/v1/visits/complete` and `/visits/confirm-attendance` accept `{ids:[…]}` for up to 60 visits. All of them change, or none.
 - `POST /api/v1/visits/confirm` accepts `extra:true` to add a visit when others are already booked.
 - Administrators see the next 60 regular visits in the dashboard, every other booking, and any that need attention.
+
+## Money
+
+- Agreements in `GET /api/v1/dashboard` carry `owed_since` when something is owed, or `next_due` when the next week or month will be.
+- `POST /api/v1/payments/upi` (family): `{agreement}` returns a `upi://pay` link and the same link as a QR image, for what is left after payments the family has already reported. It records nothing. Use `/payments/tell` once they have paid.
+- `POST /api/v1/admin/money` (administrators): `{month}` returns `families` who owe, `professionals` with work or payments in that month, and the `reminders` setting. `/admin/money/remind` sends `{agreement}` a reminder, at most once a day.
+- `POST /api/v1/admin/payouts/record` and `/admin/payouts/void` keep a record of payments to professionals. `/statements/mine` includes `payouts`, `paid` and `total`.
+- `POST /api/v1/admin/agreements/end` accepts `stopVisits:true` to set the same last day on the pair's regular visits.

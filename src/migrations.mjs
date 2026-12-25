@@ -407,6 +407,17 @@ export const migrations = [
       ALTER TABLE visits ADD COLUMN routine_id INTEGER REFERENCES routines(id);
       CREATE INDEX visits_by_routine ON visits(routine_id, starts_at) WHERE routine_id IS NOT NULL;`);
     }
+  },
+  {
+    // What the team has paid professionals, by month of work (src/business/books.mjs). Entries are cancelled, never edited.
+    name: 'payments to professionals',
+    up(db) {
+      db.exec(`CREATE TABLE payouts(id INTEGER PRIMARY KEY, professional_id INTEGER NOT NULL REFERENCES users(id), month TEXT NOT NULL, amount_paise INTEGER NOT NULL CHECK(amount_paise>0),
+        method TEXT NOT NULL CHECK(method IN ('upi','bank','cash')), reference TEXT NOT NULL DEFAULT '', paid_on TEXT NOT NULL, paid_to TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'recorded' CHECK(status IN ('recorded','void')), created_by INTEGER NOT NULL REFERENCES users(id), created_at INTEGER NOT NULL,
+        void_reason TEXT, voided_by INTEGER REFERENCES users(id), voided_at INTEGER);
+      CREATE INDEX payouts_by_month ON payouts(professional_id, month);`);
+    }
   }
 ];
 

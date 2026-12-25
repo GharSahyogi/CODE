@@ -13,6 +13,7 @@ import { requireRole } from '../auth.mjs';
 import { integer } from '../validation.mjs';
 import { fail } from '../http.mjs';
 import { adminCounts } from './operations.mjs';
+import { lateCount } from '../business/books.mjs';
 import { decoded, withAreas } from '../areas.mjs';
 
 const payTo = settings => { const { upi_id, instructions } = settings.read('payments'); return { upi_id, instructions }; };
@@ -71,7 +72,7 @@ export function dashboardRoutes({ db, get, all, founding, settings }) {
         FROM audit a JOIN users u ON u.id=a.actor ORDER BY a.id DESC LIMIT 51`);
       return {
         support:supportList({all},user), replacements:replacementList(all,user), visits, timeOff:timeOffList(all,user),
-        counts: adminCounts(get),
+        counts: { ...adminCounts(get), families_late: lateCount(all) },
         activity: activityRows.slice(0,50),
         activityHasMore: activityRows.length > 50,
         founding: await founding('/api/admin/founding/summary', {}, user)
