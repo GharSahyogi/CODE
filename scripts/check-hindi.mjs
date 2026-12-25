@@ -33,7 +33,7 @@ try {
   await phone.goto(base + '/');
   assert.equal(await phone.locator('html').getAttribute('lang'),'en');
   await phone.locator('.header-language').click();
-  await phone.getByRole('heading',{name:'हर महीने घर पर मदद, जिन दिनों आप टिक करें।'}).waitFor();
+  await phone.getByRole('heading',{name:'घर पर नियमित मदद, एक मासिक कीमत पर।'}).waitFor();
   await check(phone,'home');
   await phone.locator('.planner [value=mon]').uncheck({force:true});
   await phone.getByText('खाना बनाना: मंगलवार, बुधवार, गुरुवार और शुक्रवार, शाम।').waitFor();

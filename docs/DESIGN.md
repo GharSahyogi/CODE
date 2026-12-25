@@ -4,27 +4,28 @@ GharSahyogi sells a monthly subscription for help at home. So the site has two j
 
 ## The idea
 
-Many Indian homes tick off the days their cook, milk or newspaper came on a wall calendar in the kitchen. A subscription is the same thing: a month of days. The homepage opens with that calendar, showing the next real month. Tick a weekday and the whole column is ticked, the visits are counted, and the closest plan appears with its price.
+People choose people. The homepage opens with four photos, one for each kind of help, and the photos are the control: choosing one opens it. Days and times sit beside them, and the closest plan appears with its price.
+
+The first version of this page was a wall calendar on pale green. The founder saw it live on 26 December 2026 and rejected both: the ticked calendar read as a checklist, and the green wash looked bad. The lesson is that a clever idea and a set of citations are no substitute for looking at the page.
 
 ## Colour
 
 | Colour | Where | Why |
 | --- | --- | --- |
-| Pista `#dcebcf` | Page openings, footer, quiet surfaces | Light colours go with positive feelings, and green with calm ones. [1] It is also the green of a painted kitchen wall. |
-| White | Anything to read, compare or fill in | Highest contrast for text. |
-| Leaf `#064b32` | The main button | From the logo. One strong colour for one kind of action. |
-| Orange pen `#e9611b` | Ticks and calendar edges, never text | From the logo. Warm, strong colour raises arousal [2], so it stays small and marks only what is yours. |
-| Marigold `#ffc93d` | Something is waiting for you | Kept apart from the button colour, so "decide" and "press" are not confused. |
-| Red `#b3261e`, `#a32a20` | Sundays; cancelling and errors | Sundays are red on Indian calendars. |
+| White and plain greys | Pages and quiet surfaces | The warmth comes from the photos, so nothing around them competes. |
+| Amber `#f5a623` | The main button | The brightest thing on the page that isn't a photo, so the next step is easy to find. Text on it is dark, for contrast. |
+| Plum `#572145` | What you have chosen, the band for professionals and the footer | The founder chose it over the logo's green and a navy, from pictures of the same page in each. It sits well with the reds, lilacs and wood in the photos. |
+| Pale plum `#fbf3f8` | Something is waiting for you | An amber button stands out on it. |
+| Red `#a32a20` | Cancelling and errors | |
 
-Colour theory needs care. Elliot's review calls the field "nascent" and asks for caution about real-world use, because the meaning of a colour depends on where it is seen. [3] So we use colour for jobs people can learn on the page, and never rely on a colour to create trust.
+Research does not pick a palette. Elliot's review calls the field "nascent" and asks for caution about real-world use, because the meaning of a colour depends on where it is seen. [3] An earlier review links light colours with positive feelings [1] and strong ones with arousal [2], and we took that too literally when we washed the site in pale green. What we rely on now is simpler: pictures compared side by side, enough contrast to read, and one colour for one job. The logo keeps its green and orange.
 
 ## Layout and choice
 
 | What the research says | What we do |
 | --- | --- |
-| People judge how a site looks within 50 ms, and prefer pages that are simple and familiar. [4] | One idea per section, a familiar header, and one unusual thing: the calendar. |
-| Too many options hurt most when choices are complex and people are unsure what they want. [5] Other researchers dispute the size of this effect. [6] | The calendar suggests one closest plan. Comparing all of them is one link away. |
+| People judge how a site looks within 50 ms, and prefer pages that are simple and familiar. [4] | One idea per section, a familiar header, and one unusual thing: the photos you choose from. |
+| Too many options hurt most when choices are complex and people are unsure what they want. [5] Other researchers dispute the size of this effect. [6] | The page suggests one closest plan. Comparing all of them is one link away. |
 | Nearly every subscription site Baymard tested uses a side-by-side plan grid. One tester left a site that had no price on the plan page. [7] | Plans share the same rows. The price, visits and notice are on every plan, and in the form. |
 
 ## Trust and the law
@@ -35,11 +36,11 @@ Colour theory needs care. Elliot's review calls the field "nascent" and asks for
 
 ## Type
 
-One family, Anek, drawn in India for several Indian scripts. Headlines and dates are heavy and narrow, like the numerals on a printed calendar. Text stays at normal width. Studies find that typefaces carry a personality and that it affects first impressions [10]; we found no good evidence that a typeface makes people trust a service.
+One family, Anek, drawn in India for several Indian scripts. Headlines are heavy and narrow. Text stays at normal width. Studies find that typefaces carry a personality and that it affects first impressions [10]; we found no good evidence that a typeface makes people trust a service.
 
 ## Movement
 
-The month is ticked off once when the page opens. After that only a tap moves the pen. Most changes take 100 to 300 ms, and with "reduce motion" on everything changes at once. [11]
+Nothing moves until you do something. Choosing a service opens its photo in half a second. Most changes take 100 to 300 ms, and with "reduce motion" on everything changes at once. [11]
 
 ## Limits
 

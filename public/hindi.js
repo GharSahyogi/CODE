@@ -234,6 +234,11 @@ export const lines = {
   // Emails
   'Update from GharSahyogi':'GharSahyogi से अपडेट', 'You can turn off these emails in Account settings.':'ये ईमेल अकाउंट सेटिंग में बंद कर सकते हैं।', 'Reset your GharSahyogi password':'अपना GharSahyogi पासवर्ड बदलें', 'Verify your GharSahyogi email address':'अपने GharSahyogi ईमेल की पुष्टि करें',
   // Subscriptions
+  'Regular help at home, for one monthly price.':'घर पर नियमित मदद, एक मासिक कीमत पर।',
+  'Tell us who you need and when.':'बताएँ कि किसकी और कब ज़रूरत है।',
+  'We find someone we’ve checked, and you approve them before anything starts.':'हम जाँचे हुए व्यक्ति को ढूँढते हैं, और आपकी मंज़ूरी के बाद ही कुछ शुरू होता है।',
+  'Build your plan':'अपना प्लान बनाएँ', 'Which days?':'किन दिनों?',
+  'Choose your days and times to see your plan.':'अपना प्लान देखने के लिए दिन और समय चुनें।',
   'Four kinds of help for your home':'आपके घर के लिए चार तरह की मदद',
   'Each one is a separate plan, so you only pay for what you need.':'हर एक का अलग प्लान है, इसलिए सिर्फ़ ज़रूरत की मदद के पैसे दें।',
   'Here’s who it suits and what the work can include.':'यहाँ देखें कि कौन सी मदद किसके लिए है और उसमें क्या काम हो सकते हैं।',
@@ -275,12 +280,8 @@ export const lines = {
   'Plans':'प्लान',
   'Choose a plan':'प्लान चुनें',
   'We’ll use this area to search for professionals and fill in your plan.':'इस इलाके से हम प्रोफ़ेशनल ढूँढेंगे और आपका प्लान भरेंगे।',
-  'Monthly help at home, on the days you tick.':'हर महीने घर पर मदद, जिन दिनों आप टिक करें।',
-  'Cooks, nannies, babysitters and companions for older parents, on one simple subscription.':'खाना बनाने, नैनी, बेबीसिटिंग और बुज़ुर्ग माता-पिता के साथ के लिए एक आसान सब्सक्रिप्शन।',
-  'Build your month':'अपना महीना बनाएँ',
   'What do you need?':'आपको क्या मदद चाहिए?',
   'What time of day?':'दिन के किस समय?',
-  'Tick the days and times to see your plan.':'अपना प्लान देखने के लिए दिन और समय टिक करें।',
   'Prices for this service aren’t published yet.':'इस सेवा की कीमतें अभी नहीं आई हैं।',
   'Tell me when it opens':'खुलने पर मुझे बताएँ',
   'Four kinds of help, each with its own plan':'चार तरह की मदद, हर एक का अपना प्लान',
@@ -431,9 +432,8 @@ export const lines = {
 
 // {0} is translated if it can be, and {=0} is a name or something people typed, which never changes.
 export const patterns = {
-  '{#0} visits in {1}':'{1} में {0} विज़िट',
-  '{#0} visit in {1}':'{1} में {0} विज़िट',
-  'About {0} in {1}':'{1} में लगभग {0}',
+  'About {#0} visits a month':'महीने में लगभग {0} विज़िट',
+  'About {0} a month':'महीने में लगभग {0}',
   'About {0} a visit':'हर विज़िट लगभग {0}',
   '₹{#0}':'₹{0}',
   'From ₹{#0} per {1}':'₹{0} प्रति {1} से',

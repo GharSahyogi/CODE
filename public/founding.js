@@ -216,16 +216,16 @@ function downloadCard() {
   const number = Number(id.slice(3));
   const dots = Array.from({ length: 100 }, (_, index) => {
     const own = index + 1 === number;
-    return `<circle cx="${666 + (index % 10) * 34}" cy="${172 + Math.floor(index / 10) * 34}" r="${own ? 16 : 10}" fill="${own ? '#e9611b' : '#cfdec4'}"/>`;
+    return `<circle cx="${666 + (index % 10) * 34}" cy="${172 + Math.floor(index / 10) * 34}" r="${own ? 16 : 10}" fill="${own ? '#7d2f63' : '#e1dde0'}"/>`;
   }).join('');
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1050" height="650" viewBox="0 0 1050 650" font-family="Anek Latin, Arial, sans-serif">
-    <rect x="2" y="2" width="1046" height="646" rx="48" fill="#ffffff" stroke="#cfdec4" stroke-width="4"/>
+    <rect x="2" y="2" width="1046" height="646" rx="48" fill="#ffffff" stroke="#e1dde0" stroke-width="4"/>
     ${dots}
-    <text x="72" y="112" fill="#10291f" font-size="32" font-weight="700">GharSahyogi Founding 100</text>
-    <text x="66" y="350" fill="#10291f" font-size="140" font-weight="600" letter-spacing="-1">${escape(id)}</text>
-    <text x="72" y="${name.length > 22 ? 500 : 496}" fill="#10291f" font-size="${name.length > 22 ? 30 : 46}" font-weight="700">${escape(name)}</text>
-    <text x="72" y="542" fill="#4a6155" font-size="26">${escape(locality)}</text>
-    <text x="72" y="584" fill="#4a6155" font-size="24">Lifetime founding member</text>
+    <text x="72" y="112" fill="#201620" font-size="32" font-weight="700">GharSahyogi Founding 100</text>
+    <text x="66" y="350" fill="#201620" font-size="140" font-weight="600" letter-spacing="-1">${escape(id)}</text>
+    <text x="72" y="${name.length > 22 ? 500 : 496}" fill="#201620" font-size="${name.length > 22 ? 30 : 46}" font-weight="700">${escape(name)}</text>
+    <text x="72" y="542" fill="#61585f" font-size="26">${escape(locality)}</text>
+    <text x="72" y="584" fill="#61585f" font-size="24">Lifetime founding member</text>
   </svg>`;
   const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
   const link = document.createElement('a');
