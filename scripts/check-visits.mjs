@@ -35,6 +35,8 @@ try {
     return {page,post};
   }
   async function accessible(page) {
+    // Colours are checked at rest, not halfway through a fade. Scroll-linked movement never finishes, so it is left out.
+    await page.evaluate(() => Promise.allSettled(document.getAnimations().filter(item => item.timeline === document.timeline).map(item => item.finished)));
     await page.evaluate(axe.source);
     const found = await page.evaluate(async () => (await window.axe.run()).violations.map(v => v.id + ': ' + v.nodes.map(n => n.target).join(' | ')));
     assert.deepEqual(found, [], page.url());

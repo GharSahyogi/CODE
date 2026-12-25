@@ -1,7 +1,7 @@
-/* ---------- Opening: the week as a masala dabba ---------- */
-.hero { background: var(--haldi); overflow-x: clip; }
+/* ---------- Opening: the week as an urli ---------- */
+.hero { background: var(--water); overflow-x: clip; }
 .hero-grid { padding-block: clamp(28px, 4vw, 60px) clamp(40px, 5vw, 72px); }
-.hero h1 { max-width: 11ch; font-size: var(--step5); line-height: .92; letter-spacing: -.036em; }
+.hero h1 { max-width: 11ch; font-size: var(--step5); line-height: 1.06; letter-spacing: -.02em; }
 .hero-copy p { max-width: 42ch; margin-top: 20px; font-size: clamp(1.1rem, 1rem + .4vw, 1.3rem); line-height: 1.4; }
 
 /* Planner. One column by default; beside the headline on wide screens (end of this section). */
@@ -14,88 +14,105 @@
 .planner input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; }
 .planner-services { display: flex; flex-wrap: wrap; }
 .planner-times { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.planner :is(.planner-services, .planner-times) span { display: grid; align-content: center; min-height: 48px; padding: 8px 18px; border-radius: var(--round); background: var(--white); line-height: 1.15; transition: background-color .15s; }
+.planner :is(.planner-services, .planner-times) span { display: grid; align-content: center; min-height: 48px; padding: 8px 18px; border-radius: var(--round); background: var(--white); line-height: 1.15; transition: background-color .3s ease, box-shadow .3s ease, scale .45s var(--settle); }
+.planner :is(.planner-services, .planner-times) label:active span { scale: .97; transition-duration: .3s, .3s, .09s; }
 .planner .planner-times span { min-height: 62px; padding-inline: 14px; border-radius: var(--field); }
-.planner :is(.planner-services, .planner-times) label:hover span { background: var(--haldi-soft); }
-.planner :is(.planner-services, .planner-times) input:checked + span { background: var(--ink); color: var(--white); }
+.planner :is(.planner-services, .planner-times) label:hover span { background: var(--steel-50); }
+.planner :is(.planner-services, .planner-times) input:checked + span { background: var(--chosen); box-shadow: inset 0 0 0 1.5px var(--glyph); }
 .planner input:checked + span small { color: inherit; }
 .planner :is(.planner-services, .planner-times) input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 3px; }
 
 .planner-result { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 24px; }
 .planner > .planner-result { margin-top: 22px; }
-.planner-result p { min-height: 2.2em; display: grid; align-content: center; font-size: clamp(1.35rem, 1.1rem + .9vw, 1.75rem); font-weight: 750; line-height: 1.1; letter-spacing: -.02em; text-wrap: balance; }
+.planner-result p { min-height: 2.2em; display: grid; align-content: center; font-size: clamp(1.35rem, 1.1rem + .9vw, 1.75rem); font-weight: 600; line-height: 1.1; letter-spacing: -.02em; text-wrap: balance; }
 .planner-result .btn { min-height: 58px; padding-inline: 30px; font-size: 1.125rem; }
 .planner-result small { grid-column: 1 / -1; color: var(--ink); }
 
-/* The tin */
-.tin {
+/* The urli: a bronze rim, still water, and a ring of lily pads. */
+.urli {
   position: relative;
   width: 100%;
   max-width: 560px;
   aspect-ratio: 1;
   margin-inline: auto;
   border-radius: 50%;
-  background: conic-gradient(from 20deg, #f6f8f8, #cfd7d7 9%, #eef2f2 18%, #bcc7c7 31%, #f3f6f6 42%, #d2dada 55%, #f8fafa 66%, #c3cdcd 78%, #eaefef 89%, #f6f8f8);
+  background: radial-gradient(circle at 42% 34%, #dbeff5, #bbdde8 58%, #a2cbd9);
   box-shadow:
-    inset 0 0 0 .5rem #dfe6e6, inset 0 0 0 .62rem #9fadac, inset 0 0 2.4rem .8rem rgb(10 46 32 / 26%),
-    0 2.2rem 3rem -1.4rem rgb(94 62 0 / 60%), 0 .3rem .5rem rgb(94 62 0 / 28%);
+    inset 0 0 0 .7rem var(--bronze), inset 0 0 0 .82rem #a98650, inset 0 .9rem 2rem .5rem rgb(38 82 104 / 26%),
+    0 0 0 1px #b8935a, 0 2.4rem 3.4rem -1.8rem rgb(43 70 84 / 38%);
 }
-.tin label {
+.urli label {
   position: absolute;
   left: var(--x);
   top: var(--y);
   display: grid;
   place-items: center;
-  width: 29.4%;
+  width: 28.6%;
   aspect-ratio: 1;
   translate: -50% -50%;
   border-radius: 50%;
-  background: linear-gradient(145deg, #aebaba, #f2f5f5 72%);
-  box-shadow: 0 0 0 .2rem #f4f7f7, 0 0 0 .27rem #96a4a3, 0 .5rem .8rem rgb(10 46 32 / 32%), inset 0 .5rem 1rem rgb(10 46 32 / 26%);
 }
-.tin [data-day=mon] { --x: 50%; --y: 18.6%; --spice: var(--methi); }
-.tin [data-day=tue] { --x: 77.2%; --y: 34.3%; --spice: var(--rai); --label: var(--white); }
-.tin [data-day=wed] { --x: 77.2%; --y: 65.7%; --spice: var(--dhania); }
-.tin [data-day=thu] { --x: 50%; --y: 81.4%; --spice: var(--jeera); --label: var(--white); }
-.tin [data-day=fri] { --x: 22.8%; --y: 65.7%; --spice: var(--elaichi); }
-.tin [data-day=sat] { --x: 22.8%; --y: 34.3%; --spice: var(--garam); --label: var(--white); }
-.tin [data-day=sun] { --x: 50%; --y: 50%; --spice: var(--mirchi); --label: var(--white); }
-.tin span { position: relative; font-size: clamp(1.15rem, 5vw, 1.7rem); font-weight: 750; letter-spacing: -.02em; pointer-events: none; transition: color .2s; }
-.tin input { z-index: 1; border-radius: 50%; }
-.spice {
+/* The pad, with its notch turned a different way each day, and the ripple a flower makes as it opens. */
+.urli label::before {
+  content: "";
   position: absolute;
-  inset: 5%;
+  inset: 3%;
   border-radius: 50%;
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .9 -.32'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.34'/%3E%3C/svg%3E"),
-    radial-gradient(circle at 40% 32%, rgb(255 255 255 / 20%), transparent 46%, rgb(0 0 0 / 20%)) var(--spice);
-  box-shadow: 0 .15rem .4rem rgb(10 46 32 / 40%);
-  scale: 0;
-  transition: scale .28s cubic-bezier(.2, .9, .3, 1.15);
+  background: radial-gradient(circle, var(--pad) 30%, var(--pad-deep));
+  /* The notch stops short of the middle, where the day's name sits. */
+  mask: radial-gradient(circle closest-side, #000 58%, transparent 59%), conic-gradient(from calc(var(--turn) + 10deg), #000 340deg, transparent 341deg 359deg, #000);
+  transition: scale .6s cubic-bezier(.3, .7, .3, 1);
+}
+.urli label::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px solid var(--white);
+  opacity: 0;
   pointer-events: none;
 }
-.tin input:checked ~ .spice { scale: 1; }
-.tin input:checked ~ span { color: var(--label, var(--ink)); }
-.tin label:hover .spice { scale: .3; }
-.tin label:hover input:checked ~ .spice { scale: .94; }
-.tin label:has(:focus-visible) { outline: 4px solid var(--ink); outline-offset: 5px; }
-
-/* One opening moment: the weekday bowls fill in turn. */
-@media (prefers-reduced-motion: no-preference) {
-  .planner:not([data-touched]) .spice { animation: fill .45s cubic-bezier(.2, .9, .3, 1.15) backwards; }
-  .planner:not([data-touched]) input:not(:checked) ~ .spice { animation: none; }
-  .tin [data-day=tue] .spice { animation-delay: .09s; }
-  .tin [data-day=wed] .spice { animation-delay: .18s; }
-  .tin [data-day=thu] .spice { animation-delay: .27s; }
-  .tin [data-day=fri] .spice { animation-delay: .36s; }
+.urli [data-day=mon] { --x: 50%; --y: 20%; --turn: 0deg; --flower: 0; }
+.urli [data-day=tue] { --x: 76%; --y: 35%; --turn: 70deg; --flower: 1; }
+.urli [data-day=wed] { --x: 76%; --y: 65%; --turn: 130deg; --flower: 2; }
+.urli [data-day=thu] { --x: 50%; --y: 80%; --turn: 200deg; --flower: 3; }
+.urli [data-day=fri] { --x: 24%; --y: 65%; --turn: 235deg; --flower: 4; }
+.urli [data-day=sat] { --x: 24%; --y: 35%; --turn: 310deg; --flower: 5; }
+.urli [data-day=sun] { --x: 50%; --y: 50%; --turn: 40deg; --flower: 6; }
+.urli span { position: relative; font-size: clamp(1.05rem, 4.4vw, 1.4rem); font-weight: 600; pointer-events: none; }
+.urli input { z-index: 1; border-radius: 50%; }
+.flower {
+  position: absolute;
+  inset: 0;
+  background: url("/care/flowers.svg") calc(var(--flower) * 100% / 6) 0 / 700% 100%;
+  filter: drop-shadow(0 .25rem .35rem rgb(38 82 104 / 24%));
+  scale: 0;
+  rotate: -50deg;
+  opacity: 0;
+  transition: scale .7s cubic-bezier(.25, .8, .3, 1), rotate .9s cubic-bezier(.25, .8, .3, 1), opacity .3s ease;
+  pointer-events: none;
 }
-@keyframes fill { from { scale: 0; } }
+.urli input:checked ~ .flower { scale: 1; rotate: 0deg; opacity: 1; }
+.urli label:hover::before { scale: 1.04; }
+.urli label:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+/* One opening moment: the weekday flowers open in turn. After that, only a tap moves the water. */
+@media (prefers-reduced-motion: no-preference) {
+  .planner:not([data-touched]) input:checked ~ .flower { animation: open 1.1s cubic-bezier(.25, .8, .3, 1) backwards; }
+  .urli [data-day=tue] .flower { animation-delay: .14s; }
+  .urli [data-day=wed] .flower { animation-delay: .28s; }
+  .urli [data-day=thu] .flower { animation-delay: .42s; }
+  .urli [data-day=fri] .flower { animation-delay: .56s; }
+  .urli [data-opened]::after { animation: ripple 1.4s ease-out; }
+}
+@keyframes open { from { scale: 0; rotate: -50deg; opacity: 0; } }
+@keyframes ripple { from { scale: .9; opacity: .9; } to { scale: 1.35; opacity: 0; } }
 
 @media (min-width: 1001px) {
   @supports (grid-template-columns: subgrid) {
     .hero-grid { display: grid; grid-template: 1fr repeat(4, auto) / minmax(0, 1fr) minmax(0, 560px); gap: 0 clamp(32px, 5vw, 80px); }
     .hero-copy { grid-area: 1 / 1; padding-bottom: 32px; }
-    /* The form spans both columns so the tin can sit beside the headline without changing the reading order. */
+    /* The form spans both columns so the urli can sit beside the headline without changing the reading order. */
     .planner { grid-area: 1 / 1 / 6 / 3; display: grid; grid-template: subgrid / subgrid; gap: normal; margin: 0; pointer-events: none; }
     .planner > * { grid-column: 1; pointer-events: auto; }
     .planner h2 { grid-row: 2; }
@@ -116,15 +133,15 @@
 .lane { display: none; }
 .lanes ol { display: grid; gap: 30px; margin: 0; padding: 0; list-style: none; counter-reset: step; }
 .lanes li { position: relative; min-height: 52px; padding: 2px 0 0 72px; counter-increment: step; }
-.lanes li::before { content: counter(step); position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--leaf); color: var(--white); font-size: 1.5rem; font-weight: 800; }
-.lanes li[data-lane="1"]::before { background: var(--haldi); color: var(--ink); }
+.lanes li::before { content: counter(step); position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--chosen); font-size: 1.5rem; font-weight: 600; }
+.lanes li[data-lane="1"]::before { background: var(--warm); }
 .lanes li:not(:last-child)::after { content: ""; position: absolute; left: 25px; top: 60px; bottom: -22px; width: 2px; background: var(--steel-200); }
-.lane-who { color: var(--muted); font-weight: 550; }
+.lane-who { color: var(--muted); font-weight: 500; }
 .lanes h3 { margin-bottom: 4px; }
 @media (min-width: 861px) {
   @supports (grid-template-rows: subgrid) {
     .lanes { display: grid; grid-template: repeat(3, minmax(168px, auto)) / 170px minmax(0, 1fr); }
-    .lane { display: block; grid-column: 1 / -1; padding-top: 22px; border-top: 2px solid var(--white); font-size: var(--step1); font-weight: 700; }
+    .lane { display: block; grid-column: 1 / -1; padding-top: 22px; border-top: 1px solid var(--white); font-size: var(--step1); font-weight: 600; }
     .lanes ol { grid-area: 1 / 2 / 4 / 3; grid-template: subgrid / repeat(4, minmax(0, 1fr)); gap: 0 32px; }
     .lanes li { padding: 22px 0 26px; }
     .lanes li::before { position: static; margin-bottom: 14px; }
@@ -149,16 +166,16 @@
 .review-copy p { max-width: 46ch; margin-top: 18px; font-size: 1.125rem; }
 .review-checks { padding: 0; list-style: none; }
 .review-checks li { position: relative; padding: 22px 0 22px 74px; }
-.review-checks li + li { border-top: 2px solid var(--steel-100); }
-.review-checks li::before { content: ""; position: absolute; left: 0; top: 22px; width: 50px; height: 50px; border-radius: 50%; background: var(--leaf) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='white' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 6.2 2.1 2.1L9 4'/%3E%3C/svg%3E") center / 36px no-repeat; }
-.review-checks h3 { font-size: 1.4rem; font-weight: 750; }
+.review-checks li + li { border-top: 1px solid var(--steel-100); }
+.review-checks li::before { content: ""; position: absolute; left: 0; top: 22px; width: 50px; height: 50px; border-radius: 50%; background: var(--glyph) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='white' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 6.2 2.1 2.1L9 4'/%3E%3C/svg%3E") center / 36px no-repeat; }
+.review-checks h3 { font-size: 1.4rem; font-weight: 600; }
 .review-checks p { margin-top: 4px; color: var(--muted); }
 
 /* ---------- Work with us ---------- */
-.work { background: var(--haldi); overflow: hidden; }
+.work { background: var(--warm-soft); overflow: hidden; }
 .work-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 480px); align-items: end; gap: 32px; }
 .work-grid > div { align-self: center; padding-block: clamp(48px, 6vw, 88px); }
-.work h2 { max-width: 14ch; font-size: var(--step4); letter-spacing: -.035em; line-height: 1; }
+.work h2 { max-width: 14ch; font-size: var(--step4); letter-spacing: -.02em; line-height: 1.12; }
 .work p { max-width: 44ch; margin: 18px 0 28px; font-size: 1.15rem; }
 .work .btn { min-height: 56px; padding-inline: 28px; }
 .work img { display: block; width: 100%; height: auto; margin-top: 28px; }

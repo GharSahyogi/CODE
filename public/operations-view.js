@@ -56,7 +56,7 @@ function reviewChecks(p) {
 }
 
 // urgent and later are ready-made panels (visits, then time off and support) placed around the introductions.
-export function professionalView(data, categories, {urgent = '', later = '', user = {}} = {}) {
+export function professionalView(data, categories, {urgent = '', later = '', help = '', user = {}} = {}) {
   const p = data.profile ?? {};
   const fields = category(p.category, categories) +
     areaFields({city:p.city, locality:p.localities?.length ? p.localities.join(', ') : p.locality ?? ''}, {multiple:true}) +
@@ -87,22 +87,38 @@ export function professionalView(data, categories, {urgent = '', later = '', use
         ${action('Decline', 'enquiries/respond', item.id, 'data-status="declined" data-confirm="Decline this introduction?"', 'danger')}</div>` : '')
     )).join('') || empty(p.approved ? 'No requests yet. New ones appear here, and in Updates.' : 'No introductions have been sent to you. New requests will appear here once your profile is approved.'));
   const answerFirst = incoming[0]?.status === 'requested';
-  return `<div class="professional-workspace">
-    <div class="pro-main">
+  return `<div class="columns professional-workspace">
+    <div class="column-main pro-main">
       ${data.profile ? '' : editor}${waiting ? checkPanel : ''}
       ${answerFirst ? introductions + urgent : urgent + introductions}
-      ${later}${data.profile ? editor : ''}
+      ${later}${data.profile && p.directory_consent_at ? panel('Your open times', openTimesChoice(p)) : ''}${data.profile ? editor : ''}
     </div>
-    <div class="pro-side">${panel('Profile status', data.profile ? `<dl class="profile-summary">
+    <div class="column-side pro-side">${panel('Profile status', data.profile ? `<dl class="profile-summary">
       <div><dt>Review</dt><dd>${p.approved ? 'Approved' : checksLeft(p.checks).length ? 'Waiting for checks' : 'Pending team review'}</dd></div>
       <div><dt>Introductions</dt><dd>${p.visible ? 'Open to introductions' : 'Paused'}</dd></div>
       <div><dt>Staff directory</dt><dd>${p.visible && p.approved && p.directory_consent_at ? 'Listed in directory' : 'Hidden'}</dd></div>
     </dl>` : empty('Create a profile so the team can review your experience and availability.'))}
-    ${data.profile ? phoneChoice(p, user) : ''}${data.profile && p.directory_consent_at ? panel('Your open times', openTimesChoice(p)) : ''}${waiting ? '' : checkPanel}</div>
+    ${data.profile ? phoneChoice(p, user) : ''}${waiting ? '' : checkPanel}${help}</div>
   </div>`;
 }
 
 const sections = ['Requests', 'Professionals', 'Introductions', 'Visits', 'Replacements', 'Support', 'Time off', 'Founding 100', 'Activity'];
+// The sidebar in the order of a working day. A section that is not named here joins the last group.
+const sectionGroups = {
+  Matching:['Requests', 'Professionals', 'Introductions'],
+  'On the calendar':['Visits', 'Cover', 'Replacements', 'Time off', 'Visit records'],
+  'Looking after people':['Support', 'Safety', 'Feedback'],
+  'Money and agreements':['Agreements', 'Money', 'Plans and prices', 'Reports'],
+  'Running the site':['Launch checklist', 'Business details', 'Open areas', 'Policies', 'Invite people', 'Team'],
+  Records:['Founding 100', 'Activity', 'People’s data', 'Backups']
+};
+function sidebar() {
+  const all = [...sections, ...Object.keys(businessSections)];
+  const grouped = new Set(Object.values(sectionGroups).flat());
+  return Object.entries({...sectionGroups, Records:[...sectionGroups.Records, ...all.filter(name => !grouped.has(name))]}).map(([group, names], index) =>
+    `<div class="sidebar-group" role="group" aria-labelledby="sidebar-${index}"><p id="sidebar-${index}">${group}</p>${names.filter(name => all.includes(name)).map(name =>
+      `<button class="btn btn-ghost" type="button" data-operations-section="${name}">${name}</button>`).join('')}</div>`).join('');
+}
 const requestFilters = [
   ['all', 'All'], ['needs', 'Needs intro'], ['requested', 'Awaiting pro'], ['accepted', 'Ready for family'],
   ['family_accepted', 'Ready to connect'], ['connected', 'Connected'], ['closed', 'Closed']
@@ -283,7 +299,7 @@ export function operationsView(data, state, invitation = '') {
   ];
   return `<section class="workspace operations-workspace">
     <aside class="operations-sidebar"><nav aria-label="Operations queues">
-      ${[...sections, ...Object.keys(businessSections)].map((name, index) => `<button class="btn btn-ghost${index === sections.length ? ' starts-group' : ''}" type="button" data-operations-section="${name}">${name}</button>`).join('')}
+      ${sidebar()}
       <button class="btn btn-secondary" type="button" data-action="founding-admin">Founding 100 invitations</button>
     </nav></aside>
     <div class="operations-content">
@@ -322,7 +338,13 @@ export function updateOperations(root, state) {
     }
   }
   for (const button of root.querySelectorAll('.operations-sidebar [data-operations-section]')) {
-    if (button.dataset.operationsSection === state.section) button.setAttribute('aria-current', 'page');
+    if (button.dataset.operationsSection === state.section) {
+      button.setAttribute('aria-current', 'page');
+      // On a phone the sections are a strip: keep the chosen one in sight without moving the page.
+      const strip = button.closest('nav');
+      if (strip.scrollWidth > strip.clientWidth) strip.scrollBy({left:button.getBoundingClientRect().left - strip.getBoundingClientRect().left - 24,
+        behavior:matchMedia('(prefers-reduced-motion: no-preference)').matches ? 'smooth' : 'instant'});
+    }
     else button.removeAttribute('aria-current');
   }
 }

@@ -29,6 +29,9 @@ export const statuses = {
 export const badge = status => `<span class="status" data-status="${escape(status)}">${escape(statuses[status] || status)}</span>`;
 export const row = (content, attributes = '') => `<article class="row" ${attributes}>${content}</article>`;
 export const panel = (title, content, attributes = '') => `<section class="panel" ${attributes}><h2>${title}</h2>${content}</section>`;
+// A dashboard: what needs doing, and beside it the things to reach for now and then, joined on one surface.
+// end: reading for later. It sits under the main column, and comes last on a phone.
+export const columns = (main, side, end = '') => `<div class="columns"><div class="column-main">${main}</div><div class="column-side">${side}</div>${end ? `<div class="column-end">${end}</div>` : ''}</div>`;
 export const empty = message => `<p class="muted">${escape(message)}</p>`;
 export const field = (label, name, value = '', type = 'text', extra = '') =>
   `<label>${label}<input name="${name}" type="${type}" value="${escape(value)}" ${extra}></label>`;

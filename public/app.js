@@ -9,10 +9,10 @@ import { createApiClient } from './api-client.js';
 import { services } from './services.js';
 import { dayParts, weekdays } from './areas.js';
 import { foundingAdmin } from './founding-admin.js';
-import { escape, own, facts, field, form, panel, area, areaFields, checksDone, formBody, usualWeek, policyConsent, policyLinks } from './components.js';
+import { escape, own, facts, field, form, panel, area, areaFields, checksDone, formBody, usualWeek, policyConsent, policyLinks, columns } from './components.js';
 import { findServices, serviceDirectory, serviceIcon, servicePage, serviceUrl } from './catalogue-view.js';
 import { localityPreference, preferredArea, setupLocation } from './location.js';
-import { familyActivity, familyNavigation, familyOverview, olderRequestsButton, openTimesList, requestCards, requestNote, requestView } from './family-view.js';
+import { familyActivity, familyNavigation, familyOverview, familyGuides, olderRequestsButton, openTimesList, requestCards, requestNote, requestView } from './family-view.js';
 import { safetyPanel, statementView } from './care-view.js';
 import { choosePassword, codeStep, finishStep, phoneStep, signInOutcomes, signInWays, waysPanel } from './sign-in-view.js';
 import { copyResult, downloadCopy, returnCopy } from './copies-view.js';
@@ -192,9 +192,15 @@ function updateRequestArea() {
   }
 }
 
+// People who ask for less movement are taken straight there.
+const calmly = matchMedia('(prefers-reduced-motion: no-preference)');
+const glide = () => calmly.matches ? 'smooth' : 'instant';
 function render(content, focus = true) {
+  const before = main.querySelector('h1')?.textContent;
   document.body.classList.remove('customer-mode','operations-mode');
   main.innerHTML = content;
+  // A different page fades in. The same page with fresh details just changes.
+  if (calmly.matches && main.querySelector('h1')?.textContent !== before) main.animate({opacity:[0,1]},{duration:300,easing:'ease-out'});
   updateServiceIsland();
   updateRequestArea();
   if (!focus) return;
@@ -443,8 +449,8 @@ function showUnread(unread) {
 const noticeTime = time => new Intl.DateTimeFormat('en-IN', {dateStyle:'medium', timeStyle:'short'}).format(time);
 function updateRows(notifications, account) {
   return notifications.map(item => `<li class="row" ${item.read_at ? '' : 'data-unread'}>
-      <p>${item.read_at ? '' : '<span class="status" data-status="requested">New</span> '}${escape(item.message)}</p>
-      <p class="muted"><time datetime="${new Date(item.created_at).toISOString()}">${escape(noticeTime(item.created_at))}</time></p>
+      <p>${escape(item.message)}</p>
+      <p class="muted">${item.read_at ? '' : '<span class="status" data-status="requested">New</span> '}<time datetime="${new Date(item.created_at).toISOString()}">${escape(noticeTime(item.created_at))}</time></p>
       <div class="update-actions">
         ${account.role === 'family' ? '<button type="button" class="btn btn-secondary" data-action="family-activity">View activity</button>' :
           '<button type="button" class="btn btn-secondary" data-action="dashboard">Open dashboard</button>'}
@@ -457,11 +463,13 @@ async function notificationsView() {
   const {notifications, unread, nextBefore} = await api('notifications');
   if (user !== account) return;
   showUnread(unread);
-  workspace('Updates', (unread ? `<form data-api="notifications/read" data-message="All updates marked as read.">
-      <p class="error" role="alert" hidden></p><button class="btn btn-secondary" type="submit">Mark all as read</button></form>` : '') +
-    (notifications.length ? panel('Recent updates', `<ul class="notification-list">${updateRows(notifications, account)}</ul>
-      ${nextBefore ? `<button type="button" class="btn btn-secondary" data-action="older-updates" data-before="${nextBefore}">Show older updates</button>` : ''}`)
-      : '<p class="muted">You have no updates yet. News about your requests and introductions will appear here.</p>'));
+  const list = `<section class="panel updates"><div class="entry-header"><h2>Recent updates</h2>${unread ? `<form data-api="notifications/read" data-message="All updates marked as read.">
+      <p class="error" role="alert" hidden></p><button class="btn btn-ghost" type="submit">Mark all as read</button></form>` : ''}</div>
+    ${notifications.length ? `<ul class="notification-list">${updateRows(notifications, account)}</ul>
+      ${nextBefore ? `<button type="button" class="btn btn-secondary" data-action="older-updates" data-before="${nextBefore}">Show older updates</button>` : ''}`
+      : '<p class="muted">You have no updates yet. News about your requests and introductions will appear here.</p>'}</section>`;
+  const invitation = pushInvitation(user);
+  workspace('Updates', invitation ? columns(list, invitation) : list);
 }
 
 async function dashboard(view = 'dashboard') {
@@ -476,11 +484,12 @@ async function dashboard(view = 'dashboard') {
   } else if (user.role === 'professional') {
     workspace(`Welcome, ${user.name}`,professionalView(data,categories,{user,
       urgent:pushInvitation(user) + policyReminder(data.policies) + replacementPanel(data.replacements,'professional') + routinePanel(data.routines,'professional') + visitPanel(data.visits,'professional') + professionalAgreementPanel(data),
-      later:timeOffPanel(data.timeOff) + supportPanel(data.support,'professional',data.visits) + safetyPanel(data)
+      later:timeOffPanel(data.timeOff), help:supportPanel(data.support,'professional',data.visits) + safetyPanel(data)
     }));
   } else {
     const activity = view === 'family-activity';
-    workspace(activity ? 'Your requests' : `Welcome, ${user.name}`, (activity ? '' : pushInvitation(user)) + policyReminder(data.policies) + replacementPanel(data.replacements,'family') + familyAgreementPanels(data) + routinePanel(data.routines,'family') + placePanel(data.visits,data.lastPlace,user) + (data.requirements.length ? phoneInvitation(user) : '') + feedbackPanel(data.feedbackDue) + visitPanel(data.visits,'family',activity) + (activity ? familyActivity(data) : familyOverview(data)) + supportPanel(data.support,'family',data.visits) + safetyPanel(data));
+    workspace(activity ? 'Your requests' : `Welcome, ${user.name}`, columns(policyReminder(data.policies) + replacementPanel(data.replacements,'family') + familyAgreementPanels(data) + routinePanel(data.routines,'family') + placePanel(data.visits,data.lastPlace,user) + feedbackPanel(data.feedbackDue) + visitPanel(data.visits,'family',activity) + (activity ? familyActivity(data) : familyOverview(data)),
+      (data.requirements.length ? phoneInvitation(user) : '') + (activity ? '' : pushInvitation(user)) + supportPanel(data.support,'family',data.visits) + safetyPanel(data), activity ? '' : familyGuides()));
     familyNavigation(main, view);
   }
 }
@@ -567,14 +576,15 @@ async function accountSettings() {
         field('Type DELETE to confirm','confirm','','text','required pattern="DELETE" autocomplete="off"'),
         'Delete my account','Your account was deleted.'))}
   </div>`;
+  const banner = `<div class="account-profile-banner"><div class="account-avatar">${photo}</div>
+      <div><h2>${own(account.name)}</h2><p>${escape(account.email)}</p></div></div>`;
   workspace(family ? 'Your profile' : 'Account settings', family
-    ? `<div class="account-profile-banner"><div class="account-avatar">${photo}</div>
-      <div><h2>${own(account.name)}</h2><p>${escape(account.email)}</p></div></div>
-      <div class="account-layout">${panel('Personal details','<p class="muted">Your photo, birthday and preferences are private to your account.</p>' + profileForm)}
+    ? `${banner}
+      <div class="settings">${panel('Personal details','<p class="muted">Your photo, birthday and preferences are private to your account.</p>' + profileForm)}
         ${phonePanel(account)}
         ${panel('Your care area','<p>Set the area you use to browse professionals and request care.</p><button type="button" class="btn btn-secondary" data-request-area>Choose your request area</button>')}</div>
       <details class="account-security-details"><summary>Sign-in and security</summary>${security}</details>`
-    : `<p>${escape(account.email)}</p>${panel('Your name',form('account/name',nameField,'Save name','Name updated.'))}${account.role === 'admin' ? '' : phonePanel(account)}${security}`);
+    : `${banner}<div class="settings">${panel('Your name',form('account/name',nameField,'Save name','Name updated.'))}${account.role === 'admin' ? '' : phonePanel(account)}</div>${security}`);
   const choose = main.querySelector('[data-choose-password]');
   if (choose) choose.onclick = () => { auth(null); recoverPassword(document.querySelector('#auth-dialog'),account.email); };
   if (family) familyNavigation(main,'account');
@@ -616,7 +626,7 @@ async function directory(reset = true) {
   if (reset) {
     directoryOffset = 0;
     directoryQuery = {category:'',...preferredArea()};
-    workspace('Browse professionals',`<form data-directory-form class="directory-search-panel">
+    workspace('Browse professionals',`<div class="directory-layout"><form data-directory-form class="directory-search-panel">
       <fieldset class="directory-service-chips"><legend>Choose a service</legend>
         ${['', ...services.map(service => service.name)].map(name => `<label>
           <input type="radio" name="category" value="${escape(name)}" ${name ? '' : 'checked'}>
@@ -624,16 +634,17 @@ async function directory(reset = true) {
       </fieldset>
       <div class="directory-filters">
         ${areaFields(directoryQuery,{required:false})}
-        <button class="btn btn-primary">Find professionals</button><button type="button" class="btn btn-ghost" data-action="directory-clear">Clear filters</button>
+        <small>Choose a city to see everyone there, or add a locality to see professionals who serve it.</small>
+        <div class="actions"><button class="btn btn-primary">Find professionals</button><button type="button" class="btn btn-ghost" data-action="directory-clear">Clear filters</button></div>
       </div>
       <details class="directory-days"><summary>Only people free on certain days</summary>
         <div class="day-picks" role="group" aria-label="Days">${weekdays.map(([id,label]) => `<label class="pick"><input type="checkbox" name="days" value="${id}" data-multi><span>${label}</span></label>`).join('')}</div>
         <div class="time-picks" role="group" aria-label="Times of day">${dayParts.map(([id,label]) => { const [name,hours] = label.split(' ('); return `<label class="pick"><input type="checkbox" name="periods" value="${id}" data-multi><span>${name}<small>${hours.slice(0,-1)}</small></span></label>`; }).join('')}</div>
         <small>Shows people who are usually free on at least one of these days, at one of these times. People who haven’t said are included.</small></details>
-      <p class="muted">Choose a city to see everyone there, or add a locality to see professionals who serve it. Profiles are shared with consent and approved by our team after checks on their ID, address, references and police verification. Meet in person before work begins.</p>
       </form>
-      <p role="status" data-directory-count></p><div class="directory-grid" data-directory-results></div>
-      <div class="actions directory-pagination"><button class="btn btn-secondary" data-action="directory-prev" hidden>Previous</button><button class="btn btn-secondary" data-action="directory-next" hidden>Next</button></div>`);
+      <div class="directory-results"><p role="status" data-directory-count></p>
+      <p class="muted">Profiles are shared with consent and approved by our team after checks on their ID, address, references and police verification. Meet in person before work begins.</p><div class="directory-grid" data-directory-results></div>
+      <div class="actions directory-pagination"><button class="btn btn-secondary" data-action="directory-prev" hidden>Previous</button><button class="btn btn-secondary" data-action="directory-next" hidden>Next</button></div></div></div>`);
     familyNavigation(main,'directory');
   }
   const results = main.querySelector('[data-directory-results]');
@@ -643,7 +654,7 @@ async function directory(reset = true) {
   const next = main.querySelector('[data-action="directory-next"]');
   const revision = ++directoryRevision;
   count.textContent = 'Finding profiles…';
-  results.replaceChildren();
+  // The last results stay, dimmed, until the new ones arrive, so the page doesn't jump.
   results.setAttribute('aria-busy','true');
   previous.hidden = next.hidden = true;
   try {
@@ -652,12 +663,12 @@ async function directory(reset = true) {
     count.textContent = data.total ? `Showing ${directoryOffset + 1}–${directoryOffset + data.professionals.length} of ${data.total} profiles` : 'No profiles match these filters.';
     directoryPeople = data.professionals;
     results.innerHTML = data.professionals.map(p => `<article class="directory-card">
-      <div class="entry-header"><h2>${own(p.name)}</h2><strong>${escape(p.category)}</strong></div>
-      <p>${own(p.skills)}</p>
-      ${usualWeek(p)}${p.shares_openings ? '<p>Shares open times you can ask for.</p>' : ''}
-      ${facts([['Experience', `${p.experience} years`], ['Serves', area({...p,locality:p.localities.join(', ') || p.locality})], ['Availability notes', own(p.availability), 'long']])}
-      ${checksDone(p.checks)}
-      <button class="btn btn-secondary" data-action="request-professional" data-id="${p.id}">Request ${escape(p.name)}</button>
+      <div class="directory-person"><div><h2>${own(p.name)}</h2><p class="muted">${escape(p.category)}</p></div>
+        <p>${own(p.skills)}</p>
+        ${usualWeek(p)}${p.shares_openings ? '<p>Shares open times you can ask for.</p>' : ''}
+        <button class="btn btn-secondary" data-action="request-professional" data-id="${p.id}">Request ${escape(p.name)}</button></div>
+      <div class="directory-about">${facts([['Experience', `${p.experience} years`], ['Serves', area({...p,locality:p.localities.join(', ') || p.locality})], ['Availability notes', own(p.availability), 'long']])}
+        ${checksDone(p.checks)}</div>
       </article>`).join('') || `<div class="directory-empty"><p>Try another area or send a request so our team can help you look.</p>
       <button class="btn btn-secondary" data-action="directory-request" data-category="${escape(directoryQuery.category)}" data-city="${escape(directoryQuery.city)}" data-locality="${escape(directoryQuery.locality)}">Request care</button></div>`;
     previous.hidden = directoryOffset === 0;
@@ -813,13 +824,13 @@ document.addEventListener('click', async event => {
       const editor = target.querySelector('form[data-api="safety/report"]');
       editor.closest('details').open = true;
       if ([...editor.elements.visit?.options ?? []].some(option => option.value === id)) editor.elements.visit.value = id;
-      target.scrollIntoView({behavior:'smooth'});
+      target.scrollIntoView({behavior:glide()});
       editor.elements.kind.focus();
     } else if(intent === 'visit-support') {
       const target=main.querySelector('[data-support-panel]');
       const editor=target.querySelector('form[data-api="support/create"]');
       editor.closest('details').open=true;editor.elements.visit.value=id;editor.elements.kind.value='visit';
-      target.scrollIntoView({behavior:'smooth'});editor.elements.message.focus();
+      target.scrollIntoView({behavior:glide()});editor.elements.message.focus();
     } else if(path === 'support/filter'  || path === 'support/older') {
       const data=await api('support/list',{filter:button.dataset.filter,...(path==='support/older'?{before:Number(button.dataset.before)}:{})});
       const target=button.closest('[data-support-panel]');
@@ -1123,7 +1134,7 @@ document.addEventListener('submit',async event => {
     }
     if(path.startsWith('support/')) {
       main.querySelector('[data-operations-section="Support"]')?.click();
-      main.querySelector('[data-support-panel]')?.scrollIntoView({behavior:'smooth'});
+      main.querySelector('[data-support-panel]')?.scrollIntoView({behavior:glide()});
     }
     notify(element.dataset.message,'success');
   } catch (failure) {

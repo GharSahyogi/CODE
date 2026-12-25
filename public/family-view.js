@@ -41,6 +41,7 @@ function nextStep(request, introductions) {
 function requestCard(request, introductions) {
   const attached = introductions.filter(item => item.requirement_id === request.id && item.status !== 'cancelled');
   const next = nextStep(request, introductions);
+  const closed = ['connected', 'cancelled', 'declined'].includes(request.status);
   return `<article class="request-entry">
     <div class="entry-header"><h3>${escape(request.category)}</h3>${badge(request.status)}</div>
     ${next ? `<p class="family-next-step">${next}</p>` : ''}
@@ -56,10 +57,10 @@ function requestCard(request, introductions) {
       const name = ['family_accepted','connected'].includes(item.status) ? own(item.professional_name) : '';
       return `<div class="introduced">${name ? `<p><strong>${name}</strong></p>${checksDone(item.checks)}` : `<p>Introduction ${badge(item.status)}</p>`}</div>`;
     }).join('')}
-    ${facts([['You asked for', own(request.requested_name)], ['First visit wanted', request.requested_start ? visitTime(request.requested_start, request.duration_minutes) : ''], ['Plan', own(request.plan_name)], ['Area', area(request)], ['Hours', escape(request.schedule)], ['Each visit', visitLength(request.duration_minutes)],
-      ['Requested times', availability(request)], ['Budget', rate(request.budget, request.budget_unit)], ['Details', own(request.details), 'long']])}
+    ${closed ? '<details><summary>Request details</summary>' : ''}${facts([['You asked for', own(request.requested_name)], ['First visit wanted', request.requested_start ? visitTime(request.requested_start, request.duration_minutes) : ''], ['Plan', own(request.plan_name)], ['Area', area(request)], ['Hours', escape(request.schedule)], ['Each visit', visitLength(request.duration_minutes)],
+      ['Requested times', availability(request)], ['Budget', rate(request.budget, request.budget_unit)], ['Details', own(request.details), 'long']])}${closed ? '</details>' : ''}
     <div class="family-service-actions">
-      ${['connected','cancelled','declined'].includes(request.status) ? `<button class="btn btn-secondary" data-action="request-service" data-category="${escape(request.category)}" data-city="${escape(request.city || '')}" data-locality="${escape(request.locality)}">Request again</button>` : ''}
+      ${closed ? `<button class="btn btn-secondary" data-action="request-service" data-category="${escape(request.category)}" data-city="${escape(request.city || '')}" data-locality="${escape(request.locality)}">Request again</button>` : ''}
       ${['connected','cancelled'].includes(request.status) ? '' :
         action('Cancel request','requirements/cancel',request.id,'data-confirm="Cancel this request and any active introduction?"','ghost')}
     </div>
@@ -93,26 +94,24 @@ export function familyOverview(data) {
   const waiting = new Set(data.enquiries.filter(item => item.status === 'accepted').map(item => item.requirement_id));
   const latest = current.find(item => waiting.has(item.id)) || current[0];
   const lastService = data.requirements[0];
-  return `<div class="family-home-grid">
-    <section class="family-welcome family-quick-start">
-      <div><h2>Find care for your home</h2><p>Choose a service and tell us when you need help.</p></div>
-      <div class="actions">
-        <button class="btn btn-haldi" data-action="new-family-request">Request care</button>
-        <button type="button" class="btn btn-secondary" data-request-area>Choose your request area</button>
-      </div>
-    </section>
-    ${latest ? `<section class="family-current" ${waiting.has(latest.id) ? 'data-your-turn' : ''}><div class="entry-header"><h2>Current request</h2>${badge(latest.status)}</div>
+  return `${latest ? `<section class="family-current" ${waiting.has(latest.id) ? 'data-your-turn' : ''}>
+      <div class="entry-header"><h2>Current request</h2>${badge(latest.status)}</div>
       <p><strong>${escape(latest.category)}</strong> in ${area(latest)}</p>
       <p>${nextStep(latest, data.enquiries)}</p>
+      ${progress(latest.status)}
       <button class="btn ${waiting.has(latest.id) ? 'btn-primary' : 'btn-secondary'}" data-action="family-activity">${waiting.has(latest.id) ? 'Review introduction' : 'Track requests'}</button>
-    </section>` : `<section class="family-current"><h2>${lastService ? 'Need care again?' : 'Your activity'}</h2>
-      <p>${lastService ? `Start another ${escape(lastService.category.toLowerCase())} request.` : 'Track your requests and review introductions here.'}</p>
-      ${lastService ? `<button class="btn btn-secondary" data-action="request-service" data-category="${escape(lastService.category)}" data-city="${escape(lastService.city || '')}" data-locality="${escape(lastService.locality)}">Request again</button>` : '<button class="btn btn-secondary" data-action="family-activity">View activity</button>'}
-    </section>`}
-  </div>
-  <section class="family-section" aria-labelledby="family-services">
-    <div class="entry-header"><h2 id="family-services">Explore services</h2>
-      <button class="btn btn-secondary" data-action="directory">Browse professionals</button></div>
+    </section>` : lastService ? `<section class="family-current"><h2>Need care again?</h2>
+      <p>Start another ${escape(lastService.category.toLowerCase())} request.</p>
+      <button class="btn btn-secondary" data-action="request-service" data-category="${escape(lastService.category)}" data-city="${escape(lastService.city || '')}" data-locality="${escape(lastService.locality)}">Request again</button>
+    </section>` : ''}
+  <section class="family-find" aria-labelledby="family-services">
+    <h2 id="family-services">Find care for your home</h2>
+    <p>Choose a service and tell us when you need help.</p>
+    <div class="actions">
+      <button class="btn btn-primary" data-action="new-family-request">Request care</button>
+      <button type="button" class="btn btn-secondary" data-request-area>Choose your request area</button>
+      <button class="btn btn-ghost" data-action="directory">Browse professionals</button>
+    </div>
     <div class="family-services">${services.map(service => `<article class="family-service">
       ${servicePhoto(service.id, {described:false})}
       <div><h3>${escape(service.name)}</h3><p>${escape(service.summary)}</p></div>
@@ -130,18 +129,18 @@ export function familyOverview(data) {
         <ul>${service.excludes.map(item => `<li>${escape(item)}</li>`).join('')}</ul>
       </dialog>
     </article>`).join('')}</div>
-  </section>
-  <section class="family-section"><h2>Plan care that fits your routine</h2>
-    <div class="family-guides">
-      <a href="${serviceUrl('nanny')}"><strong>Plan recurring childcare</strong><span>See what to include when you need regular help.</span></a>
-      <a href="${serviceUrl('cooking')}"><strong>Get ready for home cooking</strong><span>Think through meals, dietary preferences and timing.</span></a>
-      <a href="/how-it-works"><strong>What happens after a request?</strong><span>See how our team coordinates introductions.</span></a>
-    </div>
-  </section>
-  <div class="family-resources"><a href="/help">Help with your requests</a><a href="/founding-100#step=2">Founding 100 membership</a></div>`;
+  </section>`;
 }
 
-export const requestNote = '<p class="pilot-note">Our team reviews your request before arranging an introduction. No payment is collected.</p>';
+export const familyGuides = () => `<section><h2>Plan care that fits your routine</h2>
+  <ul class="family-guides">
+    <li><a href="${serviceUrl('nanny')}">Plan recurring childcare</a><p>See what to include when you need regular help.</p></li>
+    <li><a href="${serviceUrl('cooking')}">Get ready for home cooking</a><p>Think through meals, dietary preferences and timing.</p></li>
+    <li><a href="/how-it-works">What happens after a request?</a><p>See how our team coordinates introductions.</p></li>
+  </ul>
+  <div class="family-resources"><a href="/help">Help with your requests</a><a href="/founding-100#step=2">Founding 100 membership</a></div></section>`;
+
+export const requestNote = '<div class="requested-person"><h2>What happens after a request?</h2><p>Our team reviews your request before arranging an introduction. No payment is collected.</p><a href="/how-it-works">Read how introductions work</a></div>';
 
 // person: the directory profile the family is asking for, if any.
 const dayName = new Intl.DateTimeFormat('en-IN', {weekday:'short', day:'numeric', month:'short', timeZone:'UTC'});
@@ -157,19 +156,22 @@ export function openTimesList({days}, chosen = '') {
 
 export function requestView(service, categories, place = preferredArea(), times = {}, person = null, plan = '', phone = '') {
   const presets = ['Weekdays 9am–1pm','Weekdays 4–8pm','Full-day routine','Weekend hours'];
+  // Each part has its name on the left and its fields on the right.
+  const part = (title, fields) => `<section class="form-part"><h2>${title}</h2><div>${fields}</div></section>`;
   const fields = (person ? `<input type="hidden" name="professional" value="${person.id}">` : '') +
-    category(service, categories) +
-    planChoice(siteData(), plan) +
-    areaFields(place) +
-    (person?.shares_openings ? '<fieldset class="open-times" data-open-times><legend>Choose a first visit (optional)</legend><p class="muted" role="status">Finding open times…</p></fieldset>' : '') +
-    availabilityFields(times) +
-    field('Exact hours and frequency','schedule','','text','required maxlength="180" placeholder="Example: Weekdays, 3–7 pm"') +
-    `<div class="schedule-chips" aria-label="Add a schedule suggestion">${presets.map(schedule =>
-      `<button class="btn btn-secondary" type="button" data-schedule="${schedule}">${schedule}</button>`).join('')}</div>` +
-    field(person?.shares_openings ? 'Minutes per visit' : 'Minutes per visit (optional)','duration_minutes',person?.shares_openings ? 60 : '','number','min="1" max="1440" step="1" placeholder="Example: 90"') +
-    rateFields('budget') +
-    (phone ? '' : phoneField('', siteData().phone) + '<small>For our team to call you about this request. Nobody else sees it unless you choose to show it.</small>') +
-    '<input type="hidden" name="detailsShown" value="true"><label>Duties or preferences<textarea name="details" maxlength="1200"></textarea><small>Describe the duties, and any food allergies. Leave out names, home addresses and other medical details. A professional you ask for, or that we introduce, reads this before accepting.</small></label>';
+    part('The help you need', category(service, categories) +
+      planChoice(siteData(), plan) +
+      areaFields(place)) +
+    part('Days and times',
+      (person?.shares_openings ? '<fieldset class="open-times" data-open-times><legend>Choose a first visit (optional)</legend><p class="muted" role="status">Finding open times…</p></fieldset>' : '') +
+      availabilityFields(times) +
+      field('Exact hours and frequency','schedule','','text','required maxlength="180" placeholder="Example: Weekdays, 3–7 pm"') +
+      `<div class="schedule-chips" aria-label="Add a schedule suggestion">${presets.map(schedule =>
+        `<button class="btn btn-secondary" type="button" data-schedule="${schedule}">${schedule}</button>`).join('')}</div>` +
+      field(person?.shares_openings ? 'Minutes per visit' : 'Minutes per visit (optional)','duration_minutes',person?.shares_openings ? 60 : '','number','min="1" max="1440" step="1" placeholder="Example: 90"')) +
+    part('Budget and contact', rateFields('budget') +
+      (phone ? '' : phoneField('', siteData().phone) + '<small>For our team to call you about this request. Nobody else sees it unless you choose to show it.</small>')) +
+    part('What the work involves', '<input type="hidden" name="detailsShown" value="true"><label>Duties or preferences<textarea name="details" maxlength="1200"></textarea><small>Describe the duties, and any food allergies. Leave out names, home addresses and other medical details. A professional you ask for, or that we introduce, reads this before accepting.</small></label>');
   return `<div class="request-editor" id="customer-request">
     ${person ? `<div class="requested-person" data-requested-person>
       <p><strong>${own(person.name)}</strong> serves ${escape(servesText(person))}.</p>

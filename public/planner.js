@@ -2,7 +2,7 @@ import { services } from './services.js';
 import { weekdays, dayParts, whenText } from './areas.js';
 import { escape } from './components.js';
 
-// The homepage week planner, drawn as a masala dabba with one bowl for each day. Days and times of day use the same ids as a care request,
+// The homepage week planner, drawn as an urli: a bowl of water where each chosen day opens a flower. Days and times of day use the same ids as a care request,
 // so the choice carries straight into the request form.
 const start = {category:'Cooking', days:['mon','tue','wed','thu','fri'], periods:['evening']};
 const partLabel = label => label.match(/^(.*?) \((.*)\)$/).slice(1);
@@ -27,8 +27,8 @@ export function planner() {
       ${services.map(({name}) => `<label><input type="radio" name="category" value="${escape(name)}" ${name === start.category ? 'checked' : ''}><span>${escape(name)}</span></label>`).join('')}
     </fieldset>
     <fieldset class="planner-days"><legend class="visually-hidden">Days</legend>
-      <div class="tin">
-        ${weekdays.map(([id, label]) => `<label data-day="${id}"><input type="checkbox" name="days" value="${id}" ${start.days.includes(id) ? 'checked' : ''}><i class="spice"></i><span>${label}</span></label>`).join('')}
+      <div class="urli">
+        ${weekdays.map(([id, label]) => `<label data-day="${id}"><input type="checkbox" name="days" value="${id}" ${start.days.includes(id) ? 'checked' : ''}><i class="flower"></i><span>${label}</span></label>`).join('')}
       </div>
     </fieldset>
     <fieldset class="planner-times"><legend class="visually-hidden">Times of day</legend>
@@ -49,7 +49,8 @@ export function setupPlanner(root) {
   root.addEventListener('change', event => {
     const form = event.target.closest('[data-planner]');
     if (!form) return;
-    form.dataset.touched = ''; // Ends the opening animation, so bowls answer taps at once.
+    form.dataset.touched = ''; // Ends the opening animation, so flowers answer taps at once.
+    event.target.closest('[data-day]')?.toggleAttribute('data-opened', event.target.checked); // Ripples around this flower only.
     const plan = readPlan(form);
     form.querySelector('[data-plan-summary]').textContent = describePlan(plan);
     form.querySelector('[type=submit]').textContent = 'Request ' + plan.category.toLowerCase();

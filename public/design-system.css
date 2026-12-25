@@ -15,44 +15,51 @@
   unicode-range: U+20B9;
 }
 
-/* Steel and turmeric.
-   The week planner is a masala dabba: seven bowls in a steel tin, one for each day.
-   - Turmeric marks where someone acts: the start of a page, or a decision waiting for them.
-   - Leaf green, from the logo, is for text and actions. Steel is for everything that stays quiet.
-   - A filling bowl shows state: day pickers, request progress and status labels.
-   - Spice colours belong inside the tin only. */
+/* Still water. Cool is where you rest, warm is where you act.
+   Chosen from research on colour and feeling; the sources and their limits are in docs/COLOUR.md.
+   - Light colours read as positive and dark ones as negative, so nothing large or pressed is dark. Text is the darkest thing.
+   - Blue goes with comfort and rest: the start of a page, quiet surfaces, and whatever is chosen or done.
+   - Warm colour goes with warmth and trust, and wakes people up a little: buttons that move things on, and decisions waiting.
+   - Strong colour is stimulating and grey is gloomy, so everything stays between the two.
+   - Flower colours belong inside the urli only. The logo keeps its own green and orange. */
 :root {
   color-scheme: light;
 
   /* Colour */
-  --haldi: #ffc629;
-  --haldi-soft: #fff1c4;
-  --haldi-deep: #f0ae00;
-  --leaf: #064b32;        /* the logo green */
-  --ink: #0a2e20;
-  --muted: #4b6057;
+  --warm: #f8cda4;
+  --warm-soft: #fdf1e4;
+  --warm-deep: #dfa368;
+  --warm-lit: #fad8b7;    /* a warm button under the pointer */
+  --glyph: #4a7d92;       /* ticks, progress and lines: 3:1 on every surface. Never a large area. */
+  --chosen: #bcdde9;
+  --ink: #2b4654;
+  --muted: #52687a;
   --white: #ffffff;
-  --steel-50: #f3f6f6;
-  --steel-100: #e7ecec;
-  --steel-200: #d3dbdb;
-  --steel-500: #73827f;   /* control outlines, 3:1 on white and steel-50 */
-  --danger: #ab1f14;
-  --danger-tint: #fde9e6;
+  --page: #fbfdfe;
+  --water: #dcecf3;
+  --steel-50: #f3f8fa;
+  --steel-100: #e8f1f5;
+  --steel-200: #d2e2e9;
+  --steel-500: #6d8794;   /* control outlines, 3:1 on white and steel-50 */
+  --danger: #a34238;
+  --danger-tint: #fcedea;
 
-  /* Spices, one for each day */
-  --methi: #f2b705;
-  --rai: #40291d;
-  --dhania: #b9a45a;
-  --jeera: #7b4f2b;
-  --elaichi: #8fa954;
-  --garam: #5b2f1f;
-  --mirchi: #bd3410;
+  /* Movement: answers at once, then settles. Things leave a little faster than they arrive. */
+  --settle: cubic-bezier(.22, .75, .3, 1);
+  --touch: .2s;
+  --arrive: .3s;
+  --leave: .2s;
+
+  /* The urli */
+  --bronze: #c9a66f;
+  --pad: #b4d3bd;
+  --pad-deep: #9dc3a9;
 
   /* Shape: round things are chosen or pressed, surfaces have soft corners, fields sit between. */
   --round: 999px;
-  --surface: 22px;
-  --field: 12px;
-  --lift: 0 18px 44px -12px rgb(10 46 32 / 28%);
+  --surface: 26px;
+  --field: 14px;
+  --lift: 0 20px 50px -18px rgb(43 70 84 / 20%);
 
   /* Type */
   --body: "Anek Latin", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -62,7 +69,7 @@
   --step2: 1.6rem;
   --step3: clamp(1.75rem, 1.4rem + 1.4vw, 2.35rem);
   --step4: clamp(2.1rem, 1.5rem + 2.6vw, 3.35rem);
-  --step5: clamp(2.75rem, 1.5rem + 5vw, 5.4rem);
+  --step5: clamp(2.6rem, 1.6rem + 3.9vw, 4.7rem);
 
   --gutter: clamp(16px, 4vw, 48px);
   --header: 76px;
