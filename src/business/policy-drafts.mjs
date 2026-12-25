@@ -8,7 +8,8 @@ export const policyDrafts = {
 ## What we collect
 
 - Your name, email and password. We store the password in a form that nobody can read back. If you join with a link from our team, there is no email or password.
-- Your mobile number, if you add it or give it to our team.
+- Your mobile number, if you add it, sign in with it or give it to our team.
+- The account number and email that Google or Apple gives us, if you sign in with them.
 - The language you choose, in your account and in a cookie on your device.
 - For families: requests, areas, times, budgets and duties you describe, the address for a booked visit, and an optional photo, birthday and preferences.
 - For professionals: your profile, the areas and times you work, your rate, and the result of the checks we carry out.

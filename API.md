@@ -258,3 +258,13 @@ Administrators only.
 - `POST /api/v1/admin/copies` returns `last` (when one was last downloaded) and `here` (those on the server).
 - `POST /api/v1/admin/copies/make` takes `passphrase`, `again` and the account `password`, and returns an encrypted file, not JSON. Sessions, codes and devices are left out.
 - `POST /api/v1/admin/copies/return` takes `application/octet-stream`: four bytes with the length of the JSON (big-endian), the JSON `{password, passphrase, keep}`, then the file. It checks the file. With `keep:true` it also stores it for `RESTORE_BACKUP`. It never replaces live data itself.
+
+## Google, Apple and mobile number sign-in
+
+`GET /session` returns `signIn: {google, apple, phone}`, true for each that is set up.
+
+1. `POST /sign-in/start` returns `url`. Send the browser there. It comes back to `/#sign-in=` and one of `done`, `finish`, `connected`, `exists`, `taken`, `other`, `team`, `cancelled`, `expired` or `failed`.
+2. Or `POST /phone/code`, then `POST /phone/sign-in` with the code. `finish:true` means someone new.
+3. For someone new, `POST /sign-in/pending` says who they are and `POST /sign-in/finish` creates the account. Both need the cookie set in step 1 or 2, so these are for browsers.
+
+`GET /account/sign-in`, `/account/sign-in/remove`, `/account/phone/send-code` and `/account/phone/confirm` manage them. Adding one needs the account password if there is one.

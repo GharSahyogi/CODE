@@ -129,7 +129,7 @@ export function peopleRoutes(deps) {
       const hash = await passwordHash(password);
       transaction(() => {
         if (get('SELECT 1 FROM users WHERE email=?', email)) fail(409, 'An account already exists for this email.');
-        if (!run('UPDATE users SET email=?,password=?,link_only=0 WHERE id=? AND link_only=1 AND deleted_at IS NULL', email, hash, user.id).changes) fail(409, 'Your account already has an email.');
+        if (!run('UPDATE users SET email=?,password=?,password_set=1,link_only=0 WHERE id=? AND link_only=1 AND deleted_at IS NULL', email, hash, user.id).changes) fail(409, 'Your account already has an email.');
         run('UPDATE people_links SET revoked_at=? WHERE user_id=? AND used_at IS NULL AND revoked_at IS NULL', now(), user.id);
         run('DELETE FROM sessions WHERE user_id=? AND token<>?', user.id, session);
         audit(user.id, 'account_email_added', user.id);

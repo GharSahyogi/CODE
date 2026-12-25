@@ -52,6 +52,7 @@ export function form(path, fields, label, message) {
   const consent = ({
     register:'I consent to GharSahyogi using my details to create and manage my account.',
     'people/join':'I consent to GharSahyogi using my details to create and manage my account.',
+    'sign-in/finish':'I consent to GharSahyogi using my details to create and manage my account.',
     requirements:'I consent to GharSahyogi using these details to review my request and coordinate an introduction.'
   })[path];
   return `<form data-api="${path}" data-message="${message}">

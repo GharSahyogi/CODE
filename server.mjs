@@ -5,6 +5,7 @@ import { bootstrapAdmin } from './src/auth.mjs';
 import { fail } from './src/http.mjs';
 import { createApi } from './src/api.mjs';
 import { servePublic } from './src/static.mjs';
+import { pruneSignIns, signInReturn } from './src/routes/sign-in.mjs';
 import { createSite } from './src/business/site.mjs';
 import { prunePushes, sendDuePushes } from './src/push.mjs';
 import { queueNudges } from './src/nudges.mjs';
@@ -46,6 +47,8 @@ await bootstrapAdmin(database);
 const site = createSite(database);
 const api = createApi({ ...database, founding, delivery, report });
 
+const returnFromProvider = signInReturn({ ...database, report });
+
 // Delivers queued notification emails. Tests call it directly.
 export const sendNotificationEmails = options =>
   sendDueEmails(database, delivery, { origin: process.env.PUBLIC_ORIGIN || 'https://gharsahyogi.in',
@@ -58,6 +61,7 @@ export function pruneExpired(now = Date.now()) {
     database.run('DELETE FROM verification_codes WHERE expires<=?', now);
     database.run('DELETE FROM sign_in_challenges WHERE expires<=?', now);
     prunePeopleLinks(database, now);
+    pruneSignIns(database, now);
   });
 }
 
@@ -79,7 +83,8 @@ export async function handleRequest(req, res) {
       res.end(JSON.stringify({status:'ok'}));
       return;
     }
-    if (path.startsWith('/api/')) {
+    if (/^\/sign-in\/(google|apple)\/return$/.test(path)) await returnFromProvider(req, res, new URL(req.url, 'http://localhost'));
+    else if (path.startsWith('/api/')) {
       res.setHeader('Cache-Control','no-store');
       res.setHeader('Content-Type','application/json; charset=utf-8');
       if (req.headers['sec-fetch-site'] === 'cross-site') fail(403, 'Cross-site requests are unavailable.');
