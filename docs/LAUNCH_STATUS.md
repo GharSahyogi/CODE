@@ -22,6 +22,7 @@ Every step is built and tested. Nothing new shows to the public until it is fill
 | After the plan: reaching people | Built. Mobile numbers, the address for booked visits, and joining links for people without an email | Numbers are optional until you tick the box in Booking rules. The team makes links when it needs them |
 | After the plan: regular visits | Built. The same days every week, accepted once and booked four weeks ahead until someone stops them | Professionals use it from a connected introduction. The team can do it for them |
 | After the plan: money | Built. Who owes what and since when, paying from a UPI app, reminders, and records of paying professionals | Add your UPI ID in Business details. Reminders are off until you choose them in Money |
+| After the plan: feedback | Built. Families tell the team how it is going, privately | Always on |
 
 ## For the founder, in this order
 

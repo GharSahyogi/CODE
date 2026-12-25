@@ -18,6 +18,7 @@ import { businessSections } from './business-sections.js';
 import { quickForm } from './business-view.js';
 import { routinePanel } from './routines-view.js';
 import { payDialog } from './money-view.js';
+import { feedbackPanel } from './feedback-view.js';
 import { linkDialog, linkMessage, phoneInvitation, phonePanel, placePanel } from './people-view.js';
 import { familyAgreementPanels, professionalAgreementPanel, receiptView } from './agreements-view.js';
 import { siteData } from './site-data.js';
@@ -430,7 +431,7 @@ async function dashboard(view = 'dashboard') {
     }));
   } else {
     const activity = view === 'family-activity';
-    workspace(activity ? 'Your requests' : `Welcome, ${user.name}`, (activity ? '' : pushInvitation(user)) + policyReminder(data.policies) + replacementPanel(data.replacements,'family') + familyAgreementPanels(data) + routinePanel(data.routines,'family') + placePanel(data.visits,data.lastPlace,user) + (data.requirements.length ? phoneInvitation(user) : '') + visitPanel(data.visits,'family',activity) + (activity ? familyActivity(data) : familyOverview(data)) + supportPanel(data.support,'family',data.visits) + safetyPanel(data));
+    workspace(activity ? 'Your requests' : `Welcome, ${user.name}`, (activity ? '' : pushInvitation(user)) + policyReminder(data.policies) + replacementPanel(data.replacements,'family') + familyAgreementPanels(data) + routinePanel(data.routines,'family') + placePanel(data.visits,data.lastPlace,user) + (data.requirements.length ? phoneInvitation(user) : '') + feedbackPanel(data.feedbackDue) + visitPanel(data.visits,'family',activity) + (activity ? familyActivity(data) : familyOverview(data)) + supportPanel(data.support,'family',data.visits) + safetyPanel(data));
     familyNavigation(main, view);
   }
 }

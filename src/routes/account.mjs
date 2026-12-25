@@ -29,6 +29,7 @@ export function accountRoutes({ get, all, run, audit, transaction }) {
     run('DELETE FROM verification_codes WHERE user_id=?', id);
     run('DELETE FROM notifications WHERE user_id=?', id);
     run('DELETE FROM waiting_list WHERE user_id=?', id);
+    run("UPDATE feedback SET comment='' WHERE enquiry_id IN (SELECT e.id FROM enquiries e JOIN requirements r ON r.id=e.requirement_id WHERE r.family_id=?)", id);
     run('DELETE FROM people_links WHERE user_id=? OR used_by=?', id, id);
     run('DELETE FROM visit_places WHERE requirement_id IN (SELECT id FROM requirements WHERE family_id=?)', id);
     run('UPDATE founding_invitations SET mobile=NULL, locality=NULL, household_reference=\'\' WHERE family_id=?', id);

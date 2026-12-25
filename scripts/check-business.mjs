@@ -42,7 +42,8 @@ try {
   await settled(phone,'recovery-codes',{full:false});
   await phone.getByRole('button',{name:'I’ve saved this'}).click();
   await menu('logout');
-  await phone.waitForURL(base+'/');
+  // The dashboard is at the same address, so wait for the signed-out menu rather than the address.
+  await phone.locator('#nav .care-menu').waitFor({state:'attached'});
   await phone.click('#toggle-menu');
   await phone.locator('#nav [data-action=login]').first().click();
   await signIn();

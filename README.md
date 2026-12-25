@@ -107,6 +107,10 @@ Open **Money** to see who owes you, how much and since when, with the longest fi
 
 **When work stops.** Ending an agreement stops its regular visits on the same day, unless you untick the box. Stopping regular visits does not end the agreement, so its price carries on: your team is told, and the family sees a note.
 
+## How families feel
+
+The day after a first finished visit, and then about once a month, a family is asked "How is it going?" on their dashboard. Only your team reads the answer. It is not a review, and the professional never sees it. When the answer is not "Going well", your team is told and the dashboard shows who needs a call. Open **Feedback**, call them, and write down what was done.
+
 ## Regular visits
 
 For help on the same days every week, such as a cook from Monday to Friday, the professional opens **Set regular days** on a connected introduction and picks the days, time and first day. For someone who would rather do it by phone, your team does it under **Introductions**, Connected, after agreeing the days with them.
