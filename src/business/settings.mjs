@@ -41,8 +41,9 @@ const definitions = {
   },
   booking: {
     // review: the team introduces a family to the person they asked for. Off: the professional is asked at once.
-    start: { review: true },
-    read: body => ({ review: yes(body.review) })
+    // phone: a request or profile needs a mobile number, so the team can always call.
+    start: { review: true, phone: false },
+    read: body => ({ review: yes(body.review), phone: body.phone === true })
   },
   // What the founder has confirmed outside the site (Launch checklist).
   launch: {

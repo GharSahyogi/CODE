@@ -23,6 +23,8 @@ import { openAreaRoutes } from './business/open-areas.mjs';
 import { planRoutes } from './business/plans.mjs';
 import { openingRoutes } from './openings.mjs';
 import { pushRoutes } from './push.mjs';
+import { placeRoutes } from './places.mjs';
+import { peopleRoutes } from './business/people.mjs';
 import { attendanceRoutes } from './business/attendance.mjs';
 import { checklistRoutes } from './business/checklist.mjs';
 import { peopleDataRoutes } from './business/people-data.mjs';
@@ -38,7 +40,7 @@ import { onlinePaymentRoutes, paymentProvider, paymentWebhook } from './business
 export const routeModules = [catalogRoutes, accountRoutes, authRoutes, dashboardRoutes, directoryRoutes,
   requirementRoutes, professionalRoutes, introductionRoutes, recoveryRoutes, notificationRoutes, operationsRoutes, visitRoutes, timeOffRoutes, replacementRoutes, supportRoutes, checkRoutes, teamRoutes,
   settingsRoutes, policyRoutes, openAreaRoutes, planRoutes, agreementRoutes, onlinePaymentRoutes, openingRoutes,
-  safetyRoutes, attendanceRoutes, reportRoutes, peopleDataRoutes, checklistRoutes, pushRoutes];
+  safetyRoutes, attendanceRoutes, reportRoutes, peopleDataRoutes, checklistRoutes, pushRoutes, placeRoutes, peopleRoutes];
 
 export function createApi(given) {
   const deps = { ...given, codes: signInCodes(given), settings: settingsStore(given), payments: given.payments === undefined ? paymentProvider() : given.payments };

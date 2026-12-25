@@ -111,6 +111,7 @@ export function recoveryRoutes({get, run, transaction, audit, delivery, limit = 
     },
     'POST /api/account/email/send-code': async ({user}) => {
       if (!user) fail(401, 'Sign in to verify your email.');
+      if (user.link_only) fail(409, 'Add an email first.');
       if (get('SELECT email_verified_at FROM users WHERE id=?', user.id).email_verified_at) fail(409, 'Your email is already verified.');
       try {
         const issued = await issue(user, 'email_verification');

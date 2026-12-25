@@ -3,16 +3,18 @@ import { missingChecks, withdrawApproval } from '../checks.mjs';
 import { fail } from '../http.mjs';
 import { requireRole } from '../auth.mjs';
 import { notifier } from '../notifications.mjs';
-import { category, field, integer, rateUnit } from '../validation.mjs';
+import { category, field, integer, phoneNumber, rateUnit } from '../validation.mjs';
 import { profileArea, storeProfileArea } from '../areas.mjs';
 
-export function professionalRoutes({ db, get, all, run, audit, transaction }) {
+export function professionalRoutes({ db, get, all, run, audit, transaction, settings }) {
   const notices = notifier({ get, all, run });
   return {
     'POST /api/profile': ({ body, user }) => {
       requireRole(user, 'professional');
       if (body.consent !== true) fail(400, 'Consent is required to save your profile.');
       const area = profileArea(body);
+      const phone = phoneNumber(body.phone);
+      if (!phone && !user.phone && settings.read('booking').phone) fail(400, 'Add a mobile number, so our team can call you.');
       transaction(() => {
         run(`INSERT INTO professionals(user_id,category,locality,experience,skills,availability,charges,charges_unit,consent_at,visible,approved,directory_consent_at) VALUES (?,?,?,?,?,?,?,?,?,?,0,?)
           ON CONFLICT(user_id) DO UPDATE SET category=excluded.category,locality=excluded.locality,
@@ -23,6 +25,7 @@ export function professionalRoutes({ db, get, all, run, audit, transaction }) {
           field(body,'skills',450), field(body,'availability',180), integer(body,'charges',1000000), rateUnit(body,'charges_unit'),
           new Date().toISOString(), body.visible === true ? 1 : 0,
           body.directoryConsent === true ? new Date().toISOString() : null);
+        if (phone) run('UPDATE users SET phone=? WHERE id=?', phone, user.id);
         closeVisits({get,all,run}, user);
         storeProfileArea(db, user.id, area);
         audit(user.id,'professional_profile_saved',user.id);

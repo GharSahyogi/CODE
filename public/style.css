@@ -719,6 +719,8 @@ details.panel > summary { padding-block: 0; }
   .care-menu div { position: static; padding: 0 0 8px 8px; box-shadow: none; }
 
   /* The bottom bar on service pages. Families get their own on phones. */
+  /* Moving to a field or link with the keyboard never leaves it behind the bar. */
+  html:has(> .has-service-island) { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
   .has-service-island .site-footer { padding-bottom: calc(108px + env(safe-area-inset-bottom)); }
   .has-service-island #notice { bottom: calc(80px + env(safe-area-inset-bottom)); }
   .service-island {
@@ -773,6 +775,7 @@ details.panel > summary { padding-block: 0; }
   .header-search > img { top: 19px; left: calc(var(--gutter) + 17px); }
   .suggestions { inset: calc(100% - 4px) var(--gutter) auto; }
 
+  html:has(> .customer-mode) { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
   .customer-mode .site-footer { padding-bottom: calc(108px + env(safe-area-inset-bottom)); }
   .customer-mode #notice { bottom: calc(80px + env(safe-area-inset-bottom)); }
   .family-nav { position: fixed; z-index: 12; inset: auto 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: 0; padding: 0 4px env(safe-area-inset-bottom); background: var(--white); box-shadow: 0 -1px 0 var(--steel-200); }
@@ -832,6 +835,13 @@ details.panel > summary { padding-block: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
 }
+
+/* ---------- Reaching people ---------- */
+.visit-place { display: grid; gap: 4px; margin: 12px 0; padding: 14px 18px; border-radius: 16px; background: var(--steel-100); }
+.visit-place > * { margin: 0; }
+/* An address keeps the lines it was typed in. */
+:is(.visit-place, [data-place-panel]) [data-own] { white-space: pre-line; }
+.phone { display: inline-flex; align-items: center; min-height: 44px; font-weight: 650; white-space: nowrap; }
 
 /* ---------- Hindi ---------- */
 /* Hindi letters carry marks above and below, so lines need room and letters must not be squeezed together. */

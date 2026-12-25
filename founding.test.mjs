@@ -10,7 +10,7 @@ test('Founding 100 invitations are capped, private, stable and never activate on
   const db=new DatabaseSync(':memory:');
   db.exec('CREATE TABLE audit(actor INTEGER,action TEXT,subject INTEGER)');
   const transaction=fn=>{db.exec('BEGIN IMMEDIATE');try{const result=fn();db.exec('COMMIT');return result;}catch(e){db.exec('ROLLBACK');throw e;}};
-  db.exec('CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,name TEXT,email TEXT)');
+  db.exec('CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,name TEXT,email TEXT,link_only INTEGER NOT NULL DEFAULT 0)');
   foundingSchema(db);
   const campaign=foundingCampaign(db,transaction);
   const admin={id:1,role:'admin'};
@@ -49,7 +49,7 @@ test('Founding 100 invitations are capped, private, stable and never activate on
 test('real families receive GS-001 through GS-100 once, with a strict capacity',async()=>{
   const db=new DatabaseSync(':memory:');db.exec('CREATE TABLE audit(actor INTEGER,action TEXT,subject INTEGER)');
   const transaction=fn=>{db.exec('BEGIN IMMEDIATE');try{const r=fn();db.exec('COMMIT');return r;}catch(e){db.exec('ROLLBACK');throw e;}};
-  db.exec('CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,name TEXT,email TEXT)');
+  db.exec('CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,name TEXT,email TEXT,link_only INTEGER NOT NULL DEFAULT 0)');
   foundingSchema(db);
   const campaign=foundingCampaign(db,transaction);
   await assert.rejects(campaign('/api/founding/claim',{mobile:'9000000000',locality:'Sector 1'},null),{status:401});
@@ -70,11 +70,11 @@ test('real families receive GS-001 through GS-100 once, with a strict capacity',
 
 test('single-use coupon codes block fake claims and admin can reset or release anytime',async()=>{
   const db=new DatabaseSync(':memory:');
-  db.exec('CREATE TABLE users(id INTEGER PRIMARY KEY,name TEXT,email TEXT)');
+  db.exec('CREATE TABLE users(id INTEGER PRIMARY KEY,name TEXT,email TEXT,link_only INTEGER NOT NULL DEFAULT 0)');
   db.exec('CREATE TABLE audit(actor INTEGER,action TEXT,subject INTEGER)');
   db.exec("INSERT INTO users(id,name,email) VALUES (10,'Admin','admin@example.test'),(11,'Asha Family','asha@example.test'),(12,'Second Family','second@example.test')");
   const transaction=fn=>{db.exec('BEGIN IMMEDIATE');try{const r=fn();db.exec('COMMIT');return r;}catch(e){db.exec('ROLLBACK');throw e;}};
-  db.exec('CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,name TEXT,email TEXT)');
+  db.exec('CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,name TEXT,email TEXT,link_only INTEGER NOT NULL DEFAULT 0)');
   foundingSchema(db);
   const campaign=foundingCampaign(db,transaction);
   const admin={id:10,role:'admin'};
@@ -109,7 +109,7 @@ test('single-use coupon codes block fake claims and admin can reset or release a
 
 test('only admins publish benefits and edits persist independently of enrollment', async () => {
   const db = new DatabaseSync(':memory:');
-  db.exec("CREATE TABLE audit(actor INTEGER,action TEXT,subject INTEGER); CREATE TABLE users(id INTEGER PRIMARY KEY,name TEXT,email TEXT); INSERT INTO users VALUES (2,'Family','family@example.test')");
+  db.exec("CREATE TABLE audit(actor INTEGER,action TEXT,subject INTEGER); CREATE TABLE users(id INTEGER PRIMARY KEY,name TEXT,email TEXT,link_only INTEGER NOT NULL DEFAULT 0); INSERT INTO users VALUES (2,'Family','family@example.test',0)");
   const tx = fn => {
     db.exec('BEGIN IMMEDIATE');
     try { const value = fn(); db.exec('COMMIT'); return value; }

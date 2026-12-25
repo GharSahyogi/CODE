@@ -34,7 +34,9 @@ function details({business, payments, booking}) {
       field('UPI ID (optional)', 'upi_id', payments.upi_id, 'text', 'maxlength="100" autocomplete="off" placeholder="name@bank"') +
       area('Instructions (optional)', 'instructions', payments.instructions, 'maxlength="500" rows="3" placeholder="Example: Pay by the 5th of each month. Add your name as the note."'), 'Save payment details', 'Payment details saved.')}`) +
     panel('Booking rules', form('admin/settings/save', hidden({key:'booking'}) + `<label class="check"><input type="checkbox" name="review" ${booking.review ? 'checked' : ''}> Our team reviews every request before a professional is asked</label>
-      <small>Leave this on unless you’re sure. When it’s off, a family who chooses someone from the directory reaches that person at once, and they are connected as soon as the professional accepts. The professional’s checks must still be complete. Requests that don’t name anyone always come to your team.</small>`, 'Save booking rules', 'Booking rules saved.'));
+      <small>Leave this on unless you’re sure. When it’s off, a family who chooses someone from the directory reaches that person at once, and they are connected as soon as the professional accepts. The professional’s checks must still be complete. Requests that don’t name anyone always come to your team.</small>
+      <label class="check"><input type="checkbox" name="phone" ${booking.phone ? 'checked' : ''}> Ask every family and professional for a mobile number</label>
+      <small>When this is on, nobody can send a request or a profile without one. When it’s off, the number is optional. Either way, only your team sees it unless its owner chooses otherwise.</small>`, 'Save booking rules', 'Booking rules saved.'));
 }
 
 function policies({policies:list, business}) {

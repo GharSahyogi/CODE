@@ -78,7 +78,7 @@ The end cannot be before the start.|The last day cannot be before the start.|The
 This payment has already been dealt with.|Write what was decided before closing this.|You cannot refund more than this family has paid.|Only the team can resolve a request.|Choose open or resolved.|Withdraw the current proposal before choosing again.|This professional is no longer available.|Profile unavailable.|Professional unavailable.
 Choose an approved, available profile in the same service and locality, with overlapping availability.|This request cannot receive a new introduction.|Administrator unavailable.|An account already uses this email. Invite a different address for team work.|An account already uses this email.|Ask another administrator to remove you.
 Change your own sign-in code in Account settings.|Sign-in codes are already off for this person.|This account uses sign-in codes. Sign in on the website.|This invitation has expired or was already used. Ask for a new one.|This invitation is no longer open.|Verify your email first, so the codes reach you.|That code is incorrect or has expired. Sign in again to get a new one.
-Online payment isn’t available yet.|Signature does not match.|The amount does not match the order.|Unknown order.|Finish these checks first: |Choose a listed report.`.split(/[|\n]/));
+Online payment isn’t available yet.|Signature does not match.|The amount does not match the order.|Unknown order.|Finish these checks first: |Choose a listed report.|This person signs in with their own email and password.|This link is no longer open.`.split(/[|\n]/));
 test('every message families and professionals can get when something goes wrong has a translation', () => {
   const skipped = ['./src/business/team.mjs', './src/business/reports.mjs', './src/business/attendance.mjs', './src/business/policy-drafts.mjs', './src/routes/operations.mjs', './src/checks.mjs'];
   const messages = [...files('./src/'), ...files('./src/business/'), ...files('./src/routes/')].filter(path => !skipped.includes(path))
@@ -87,7 +87,7 @@ test('every message families and professionals can get when something goes wrong
   assert.ok(messages.length > 150);
   const missing = [...new Set(messages)].filter(text => translate(text) === null && !englishOnly.has(text));
   assert.deepEqual(missing, [], 'add these to public/hindi.js, or to englishOnly if only administrators see them');
-  for (const name of ['name', 'locality', 'schedule', 'details', 'skills', 'availability', 'message', 'reference', 'budget', 'charges', 'experience', 'language']) {
+  for (const name of ['name', 'locality', 'schedule', 'details', 'skills', 'availability', 'message', 'reference', 'budget', 'charges', 'experience', 'language', 'address', 'directions']) {
     assert.ok(translate(`Check the ${name} field.`), name);
   }
 });

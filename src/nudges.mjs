@@ -16,6 +16,9 @@ const waiting = [
   { kind:'agreement_waiting', after:24, sql:"SELECT a.id AS subject,a.family_id AS person,a.created_at AS since FROM agreements a WHERE a.status='offered'" },
   { kind:'visit_answer_waiting', after:24, sql:`SELECT v.id AS subject,r.family_id AS person,${since('visit_offered', 'v.id')} AS since FROM visits v JOIN enquiries e ON e.id=v.enquiry_id JOIN requirements r ON r.id=e.requirement_id
     WHERE v.status='offered' AND (v.series_id IS NULL OR v.series_id=v.id) AND v.starts_at>:now` },
+  // Once for each request, if a visit is booked and the family has not said where it is.
+  { kind:'visit_place_waiting', after:2, sql:`SELECT r.id AS subject,r.family_id AS person,max(${since('visit_confirmed', 'v.id')}) AS since FROM visits v JOIN enquiries e ON e.id=v.enquiry_id JOIN requirements r ON r.id=e.requirement_id
+    WHERE v.status='confirmed' AND v.starts_at>:now AND NOT EXISTS (SELECT 1 FROM visit_places pl WHERE pl.requirement_id=r.id) GROUP BY r.id` },
   { kind:'team_request_waiting', after:24, sql:"SELECT r.id AS subject,unixepoch(r.created_at)*1000 AS since FROM requirements r WHERE r.status='submitted'" },
   { kind:'team_introduction_stalled', after:48, sql:`SELECT e.id AS subject,${since('introduction_requested', 'e.id')} AS since FROM enquiries e WHERE e.status='requested'` },
   { kind:'team_payment_waiting', after:24, sql:"SELECT p.id AS subject,p.created_at AS since FROM payments p WHERE p.status='reported'" },

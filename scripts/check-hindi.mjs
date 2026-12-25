@@ -12,7 +12,7 @@ async function noEnglish(tab, name, extra = []) {
     const left = [];
     const own = element => element.closest('[data-own],[translate="no"],script,style');
     const walk = document.createTreeWalker(document.documentElement, NodeFilter.SHOW_TEXT);
-    while (walk.nextNode()) if (!own(walk.currentNode.parentElement)) left.push(walk.currentNode.data);
+    while (walk.nextNode()) if (!own(walk.currentNode.parentElement) && walk.currentNode.parentElement.localName !== 'textarea') left.push(walk.currentNode.data);
     for (const element of document.querySelectorAll('[placeholder],[aria-label],[title],[alt]')) {
       if (!own(element)) for (const name of ['placeholder','aria-label','title','alt']) left.push(element.getAttribute(name) ?? '');
     }
@@ -148,6 +148,22 @@ try {
   await pro.locator('[data-time-off-panel]').waitFor();
   await check(pro,'professional-visits',['Asha Pillai','Evenings']);
 
+  // The address and numbers for a booked visit.
+  await phone.getByRole('heading',{name:'कहाँ आना है?'}).waitFor();
+  await asha.post('account/phone',{phone:'9876543210'});
+  await asha.post('profile/phone',{enabled:true});
+  await post('account/phone',{phone:'9812345678'});
+  await post('visits/place',{request:request.id,address:'Flat 12, Example Towers',directions:'Request care',sharePhone:true});
+  await dashboard(phone);
+  await phone.getByRole('heading',{name:'आपकी विज़िट का पता'}).waitFor();
+  await phone.locator('[data-place-panel]').getByText('Request care',{exact:true}).waitFor();
+  await phone.getByText('Asha Pillai को कॉल करें:').first().waitFor();
+  assert.equal(await phone.locator('[data-place-panel] [name=address]').inputValue(),'Flat 12, Example Towers');
+  await check(phone,'address',['May Shah','Asha Pillai','Evenings']);
+  await dashboard(pro);
+  await pro.getByText('इनसे मिलें: May Shah।').waitFor();
+  await check(pro,'where-to-go',['Asha Pillai','May Shah','Evenings']);
+
   // An agreement, a payment and its receipt.
   await admin.post('admin/settings/save',{key:'payments',upi_id:'example@bank',instructions:'Write your name with the payment.'});
   const today = new Date(Date.now() + 330 * 60_000).toISOString().slice(0,10);
@@ -200,7 +216,7 @@ try {
   await pro.locator('[data-time-off-panel] [name=end]').fill(day.toISOString().slice(0,10) + 'T22:00');
   await pro.getByRole('button',{name:'असर वाली विज़िट देखें'}).click();
   await pro.getByText('छुट्टी देख लें').waitFor();
-  await check(pro,'statement-and-time-off',['Asha Pillai','Evenings']);
+  await check(pro,'statement-and-time-off',['Asha Pillai','May Shah','Evenings']);
   // Editing a profile keeps the service and city it had.
   await pro.locator('.profile-editor summary').click();
   await pro.locator('form[data-api=profile] [name=consent]').check();

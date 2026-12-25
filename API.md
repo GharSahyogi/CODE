@@ -57,6 +57,8 @@ These endpoints require a cookie or bearer session and accept POST JSON:
 - `/api/v1/notifications/read`: `{id}` marks one notification read, `{}` marks all of them read. Returns `{ok, unread}`.
 - `/api/v1/account/delete`: `{password, confirm:'DELETE'}` anonymises a family or professional account (not admins): sign-in, contact details, profile, sessions, codes and notifications are removed; requests and introductions stay with the name replaced, and unfinished ones are closed.
 - `/api/v1/account/email-notifications`: `{enabled:true|false}` turns email copies of notifications on or off. Turning them off also cancels any still waiting to be sent. `GET /api/v1/session` returns the current setting as `user.email_notifications` (1 or 0). Emails only go to verified addresses.
+- `/api/v1/account/phone`: `{phone}` saves a mobile number, or removes it when empty. Ten digits are taken as Indian; others need a country code. `GET /api/v1/session` returns `user.phone`. `/requirements` and `/profile` accept an optional `phone` too, which the founder can make required (the `booking` setting).
+- `/api/v1/account/email/add`: `{email, password}` for an account that joined with a link (`user.link_only` is 1 and `user.email` is empty).
 - `/api/v1/account/language`: `{language:'en'|'hi'}` sets the language for emails and notifications. Families and professionals only. `GET /api/v1/session` returns it as `user.language`, or `null` until one is chosen. API responses stay in English: the website translates them with `public/translate.js`, which native clients can reuse.
 - `/api/v1/account/email/send-code`: `{}` emails a 6-digit verification code. Returns 409 if the email is already verified and 429 within 60 seconds of the previous code.
 - `/api/v1/account/email/verify`: `{code}` marks the email verified. `GET /api/v1/session` returns `user.email_verified` (`0` or `1`).
@@ -209,3 +211,11 @@ Everything here starts empty or on its safest choice. Until an administrator fil
 - A device belongs to whoever is signed in on it. Ending a session early removes it. A session that runs out does not, so people still hear from us, and a device not seen for 60 days is dropped.
 - `src/nudges.mjs` sends reminders as ordinary updates, once each.
 - `GET /api/v1/session` renews a family's or professional's cookie session when it is used, up to 90 days from sign-in. Bearer tokens and administrator sessions are not renewed.
+
+## Addresses for visits, and links for people without an email
+
+- `POST /api/v1/visits/place` (family): `{request, address, directions, sharePhone}` for a connected request. `/visits/place/remove` takes it away.
+- `GET /api/v1/dashboard` adds `place` to a confirmed visit until a day after it should have ended. A professional gets `address`, `directions`, `family_name` and, if shared, `family_phone`, or `null` when the family has not added one. A family gets its own entry back and `professional_phone` if the professional shows it. `lastPlace` is the address the family used last.
+- `POST /api/v1/profile/phone` (professional): `{enabled}` shows or hides their number for booked visits. It never affects approval.
+- `POST /api/v1/admin/people`, `/admin/people/invite`, `/admin/people/sign-in-link` and `/admin/people/revoke` (administrators) manage links. A link is returned once and only its hash is stored. Sign-in links exist only for accounts without an email.
+- `POST /api/v1/people/open`, `/people/join` and `/people/sign-in` use a link's `token`, which travels after `#` so it never reaches server logs. Joining needs `consent:true`.

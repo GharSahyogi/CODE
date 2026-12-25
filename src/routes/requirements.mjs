@@ -1,7 +1,7 @@
 import { fail } from '../http.mjs';
 import { requireRole } from '../auth.mjs';
 import { notifier } from '../notifications.mjs';
-import { category, field, integer, rateUnit, recordId, visitDuration } from '../validation.mjs';
+import { category, field, integer, phoneNumber, rateUnit, recordId, visitDuration } from '../validation.mjs';
 import { requestArea } from '../areas.mjs';
 import { requestedProfessional } from './directory.mjs';
 import { requireOpenArea } from '../business/open-areas.mjs';
@@ -17,6 +17,8 @@ export function requirementRoutes({ db, get, all, run, audit, transaction, setti
       const area = requestArea(body);
       const service = category(body);
       const duration = visitDuration(body);
+      const phone = phoneNumber(body.phone);
+      if (!phone && !user.phone && settings.read('booking').phone) fail(400, 'Add a mobile number, so our team can call you.');
       // Optional: a first visit at one of that person's open times.
       const start = body.start === undefined || body.start === '' ? null : indiaTime(body.start);
       if (start && !duration) fail(400, 'Choose how long the first visit should be.');
@@ -45,6 +47,7 @@ export function requirementRoutes({ db, get, all, run, audit, transaction, setti
           integer(body,'budget',1000000), field(body,'details',1200,true),
           rateUnit(body,'budget_unit'), duration, requested?.user_id ?? null, plan, start);
         const id = Number(result.lastInsertRowid);
+        if (phone) run('UPDATE users SET phone=? WHERE id=?', phone, user.id);
         audit(user.id,'requirement_submitted',id);
         notices.admins('requirement_submitted', id);
         // The founder can let requests for a named person go straight to them (Booking rules).
