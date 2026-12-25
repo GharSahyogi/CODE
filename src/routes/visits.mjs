@@ -17,6 +17,13 @@ const idOf = (body, name = 'id') => {
   return integer(body, name, Number.MAX_SAFE_INTEGER);
 };
 
+// One visit, or several at once: daily visits would otherwise need a press each.
+const severalOf = body => {
+  if (body.ids === undefined) return [idOf(body)];
+  if (!Array.isArray(body.ids) || !body.ids.length || body.ids.length > 60) fail(400, 'Choose a valid record.');
+  return [...new Set(body.ids.map(id => idOf({id})))];
+};
+
 // The weekly masks use Monday first, then morning, afternoon, evening and night.
 // Check the start and every local hour boundary crossed, excluding the end.
 export function covers(row, start, end) {
@@ -33,14 +40,20 @@ export function covers(row, start, end) {
   return true;
 }
 
+export const teamVisits = 60;
 export function schedule(all, user, now = Date.now()) {
   const filter = {professional:'e.professional_id=?', family:'r.family_id=?', admin:'1=1'}[user.role];
   const ids = user.role === 'admin' ? [] : [user.id];
   const select = `SELECT v.*,CASE WHEN v.status='confirmed' THEN ${timeOffConflict} ELSE 0 END AS time_off_conflict,(SELECT c.reason FROM attendance_corrections c WHERE c.visit_id=v.id ORDER BY c.id DESC LIMIT 1) AS correction,r.id AS request_id,r.category,r.locality,p.name AS professional_name
     ${join} JOIN users p ON p.id=e.professional_id WHERE ${filter} AND `;
+  const past = all(select + `v.status IN ('completed','cancelled','moved') ORDER BY v.id DESC LIMIT ${user.role === 'admin' ? 10 : 30}`, ...ids);
+  if (user.role !== 'admin') return [...all(select + `(v.status='confirmed' OR (${liveOffer})) ORDER BY v.starts_at`, ...ids, now), ...past];
+  // Regular visits add hundreds of bookings. The team sees the next few, and every one that needs attention.
+  const attention = `(v.routine_id IS NULL OR v.reschedule_requested=1 OR ${timeOffConflict})`;
   return [
-    ...all(select + `(v.status='confirmed' OR (${liveOffer})) ORDER BY v.starts_at`, ...ids, now),
-    ...all(select + `v.status IN ('completed','cancelled','moved') ORDER BY v.id DESC LIMIT 10`, ...ids)
+    ...all(select + `(v.status='confirmed' OR (${liveOffer})) AND ${attention} ORDER BY v.starts_at`, now),
+    ...all(select + `v.status='confirmed' AND v.ends_at>? AND NOT ${attention} ORDER BY v.starts_at LIMIT ?`, now, teamVisits),
+    ...past
   ];
 }
 
@@ -48,7 +61,7 @@ export function schedule(all, user, now = Date.now()) {
 export function closeVisits(deps, user, deleting = false) {
   const professional = user.role === 'professional';
   const now = Date.now();
-  const rows = deps.all(`SELECT v.id,v.status,v.series_id,r.family_id,e.professional_id ${join}
+  const rows = deps.all(`SELECT v.id,v.status,v.series_id,v.routine_id,r.family_id,e.professional_id ${join}
     WHERE ${professional ? 'e.professional_id' : 'r.family_id'}=?
     AND ((${liveOffer}) OR (v.status='confirmed' AND ? AND v.ends_at>?))`,
     user.id, now, Number(deleting), now);
@@ -56,15 +69,25 @@ export function closeVisits(deps, user, deleting = false) {
   const notified = new Set();
   for (const item of rows) {
     deps.run("UPDATE visits SET status='cancelled' WHERE id=?", item.id);
-    if (item.series_id && notified.has(item.series_id)) continue;
-    notified.add(item.series_id);
+    const group = item.routine_id ? 'routine ' + item.routine_id : item.series_id;
+    if (group && notified.has(group)) continue;
+    notified.add(group);
     notices.notify(professional ? item.family_id : item.professional_id,
       item.status === 'confirmed' ? 'visit_cancelled' : 'visit_withdrawn', item.id);
   }
+  // Regular visits: suggestions close with the other offers. When bookings end, so do they.
+  for (const item of deps.all(`SELECT t.id,t.status,r.family_id,e.professional_id FROM routines t JOIN enquiries e ON e.id=t.enquiry_id JOIN requirements r ON r.id=e.requirement_id
+    WHERE ${professional ? 'e.professional_id' : 'r.family_id'}=? AND (t.status='offered' OR (t.status='active' AND ?))`, user.id, Number(deleting))) {
+    deps.run('UPDATE routines SET status=? WHERE id=?', item.status === 'offered' ? 'withdrawn' : 'ended', item.id);
+    if (item.status === 'offered') notices.notify(professional ? item.family_id : item.professional_id, 'visit_withdrawn', item.id);
+  }
 }
 
-// Stops unless this connected pair can have a visit at this time. Returns the request.
-function eligibleVisit({db, get}, id, start, end) {
+// A professional can be in one place at a time. A family can have a cook and a nanny at home together, but not two cooks.
+export const clashSql = `SELECT 1 ${join} WHERE v.status='confirmed' AND (e.professional_id=? OR (r.family_id=? AND r.category=?)) AND v.starts_at<? AND v.ends_at>?`;
+
+// The request and profile of two people who can book visits together, or stops.
+export function connectedPair({db, get}, id) {
   const request = get(`SELECT r.*,e.professional_id FROM enquiries e JOIN requirements r ON r.id=e.requirement_id
     JOIN users f ON f.id=r.family_id JOIN users p ON p.id=e.professional_id
     WHERE e.id=? AND e.status='connected' AND r.status='connected' AND f.deleted_at IS NULL AND p.deleted_at IS NULL`, id);
@@ -72,6 +95,12 @@ function eligibleVisit({db, get}, id, start, end) {
   const profile = withAreas(db, [get('SELECT * FROM professionals WHERE user_id=?',request.professional_id)])[0];
   if (!profile.approved || !profile.visible || profile.category !== request.category || !profileMatches(profile, request))
     fail(409, 'An active reviewed profile matching this request is required.');
+  return {request, profile};
+}
+// Stops unless this connected pair can have a visit at this time. Returns the request.
+function eligibleVisit(deps, id, start, end) {
+  const {get} = deps;
+  const {request, profile} = connectedPair(deps, id);
   if (!covers(profile,start,end) || !covers(request,start,end))
     fail(409,'Choose a time fully within both weekly schedules.');
   if (get(`SELECT 1 FROM professional_time_off WHERE professional_id=? AND withdrawn_at IS NULL AND starts_at<? AND ends_at>?`,
@@ -84,15 +113,15 @@ function eligibleVisit({db, get}, id, start, end) {
 export function bookRequested(deps, enquiry, actor) {
   const {get, run, audit, now = Date.now} = deps;
   // The time was chosen from this person's calendar, so it means nothing for anyone else.
-  const request = get(`SELECT r.requested_start,r.duration_minutes,r.family_id,e.professional_id FROM enquiries e JOIN requirements r ON r.id=e.requirement_id
+  const request = get(`SELECT r.requested_start,r.duration_minutes,r.family_id,r.category,e.professional_id FROM enquiries e JOIN requirements r ON r.id=e.requirement_id
     WHERE e.id=? AND r.requested_professional_id=e.professional_id`, enquiry);
   if (!request?.requested_start || request.requested_start <= now()) return false;
   const start = request.requested_start;
   const end = start + (request.duration_minutes ?? 60) * 60000;
   try { eligibleVisit(deps, enquiry, start, end); }
   catch (error) { if (error.status) return false; throw error; }
-  if (get(`SELECT 1 ${join} WHERE (v.status='confirmed' OR (${liveOffer})) AND (r.family_id=? OR e.professional_id=?) AND v.starts_at<? AND v.ends_at>?`,
-    now(), request.family_id, request.professional_id, end, start)) return false;
+  if (get(`SELECT 1 ${join} WHERE (v.status='confirmed' OR (${liveOffer})) AND ((r.family_id=? AND r.category=?) OR e.professional_id=?) AND v.starts_at<? AND v.ends_at>?`,
+    now(), request.family_id, request.category, request.professional_id, end, start)) return false;
   const id = Number(run("INSERT INTO visits(enquiry_id,starts_at,ends_at,status) VALUES (?,?,?,'confirmed')", enquiry, start, end).lastInsertRowid);
   audit(actor, 'visit_confirmed', id);
   return true;
@@ -151,7 +180,7 @@ export function visitRoutes(deps) {
       const id = idOf(body);
       const replace = body.replace === undefined ? null : idOf(body,'replace');
       transaction(() => {
-        const slot = get(`SELECT v.*,e.professional_id ${join} WHERE v.id=? AND r.family_id=?`, id,user.id);
+        const slot = get(`SELECT v.*,e.professional_id,r.category ${join} WHERE v.id=? AND r.family_id=?`, id,user.id);
         if (!slot) fail(404,'Visit unavailable.');
         const time = now();
         if (slot.status !== 'offered' || slot.starts_at <= time) conflict();
@@ -159,20 +188,21 @@ export function visitRoutes(deps) {
         if (slot.series_id && (slot.series_id !== id || body.weeks !== slots.length || replace)) conflict();
         if (!slot.series_id && body.weeks !== undefined) conflict();
         const current = get("SELECT id FROM visits WHERE enquiry_id=? AND status='confirmed' AND ends_at>?",slot.enquiry_id,time);
-        const previous = replace && get(`SELECT series_id FROM visits WHERE id=? AND enquiry_id=?
+        const previous = replace && get(`SELECT series_id,routine_id FROM visits WHERE id=? AND enquiry_id=?
           AND status='confirmed' AND starts_at>?`,replace,slot.enquiry_id,time);
-        if (!slot.series_id && (replace ? !previous : current)) conflict();
+        // With other visits booked, the family says whether this one is an extra or takes the place of another.
+        if (!slot.series_id && (replace ? !previous : current && body.extra !== true)) conflict();
         for (const visit of slots) {
           if (visit.status !== 'offered' || visit.starts_at <= time) conflict();
           eligible(slot.enquiry_id,visit.starts_at,visit.ends_at);
-          if (get(`SELECT 1 ${join} WHERE v.status='confirmed' AND v.id<>? AND (r.family_id=? OR e.professional_id=?)
-            AND v.starts_at<? AND v.ends_at>?`, replace ?? 0,user.id,slot.professional_id,visit.ends_at,visit.starts_at))
+          if (get(`SELECT 1 ${join} WHERE v.status='confirmed' AND v.id<>? AND ((r.family_id=? AND r.category=?) OR e.professional_id=?)
+            AND v.starts_at<? AND v.ends_at>?`, replace ?? 0,user.id,slot.category,slot.professional_id,visit.ends_at,visit.starts_at))
             fail(409,'Another visit is already scheduled at this time. No visits were changed.');
         }
         if (replace) run("UPDATE visits SET status='moved' WHERE id=?",replace);
         const event = replace ? 'visit_moved' : 'visit_confirmed';
         for (const visit of slots) {
-          run("UPDATE visits SET status='confirmed',series_id=? WHERE id=?",previous?.series_id ?? visit.series_id,visit.id);
+          run("UPDATE visits SET status='confirmed',series_id=?,routine_id=? WHERE id=?",previous?.series_id ?? visit.series_id,previous?.routine_id ?? null,visit.id);
           audit(user.id,event,visit.id);
         }
         notices.notify(slot.professional_id,slot.series_id ? 'series_confirmed' : event,id);
@@ -233,26 +263,33 @@ export function visitRoutes(deps) {
     },
     'POST /api/visits/confirm-attendance': ({body,user}) => {
       requireRole(user,'family');
-      const id=idOf(body);
+      const told=new Set();
       transaction(()=>{
-        const visit=get(`SELECT v.*,e.professional_id ${join} WHERE v.id=? AND r.family_id=?`,id,user.id);
-        if(!visit)fail(404,'Visit unavailable.');
-        if(visit.status!=='completed')fail(409,'The professional must record completion first.');
-        if(visit.family_confirmed_at)return;
-        run('UPDATE visits SET family_confirmed_at=? WHERE id=?',now(),id);
-        audit(user.id,'visit_attendance_confirmed',id);notices.notify(visit.professional_id,'visit_attendance_confirmed',id);
+        for(const id of severalOf(body)){
+          const visit=get(`SELECT v.*,e.professional_id ${join} WHERE v.id=? AND r.family_id=?`,id,user.id);
+          if(!visit)fail(404,'Visit unavailable.');
+          if(visit.status!=='completed')fail(409,'The professional must record completion first.');
+          if(visit.family_confirmed_at)continue;
+          run('UPDATE visits SET family_confirmed_at=? WHERE id=?',now(),id);
+          audit(user.id,'visit_attendance_confirmed',id);
+          if(!told.has(visit.professional_id))notices.notify(visit.professional_id,'visit_attendance_confirmed',id);
+          told.add(visit.professional_id);
+        }
       });
     },
     'POST /api/visits/complete': ({body,user}) => {
       requireRole(user,'professional');
-      const id = idOf(body);
+      const told = new Set();
       transaction(() => {
-        const item = get(`SELECT v.*,r.family_id ${join} WHERE v.id=? AND e.professional_id=?`,id,user.id);
-        if (!item) fail(404,'Visit unavailable.');
-        if (item.status !== 'confirmed' || item.ends_at > now()) fail(409,'Only a finished visit can be marked complete.');
-        run("UPDATE visits SET status='completed',completed_at=? WHERE id=?",now(),id);
-        audit(user.id,'visit_completed',id);
-        notices.notify(item.family_id,'visit_completed',id);
+        for (const id of severalOf(body)) {
+          const item = get(`SELECT v.*,r.family_id ${join} WHERE v.id=? AND e.professional_id=?`,id,user.id);
+          if (!item) fail(404,'Visit unavailable.');
+          if (item.status !== 'confirmed' || item.ends_at > now()) fail(409,'Only a finished visit can be marked complete.');
+          run("UPDATE visits SET status='completed',completed_at=? WHERE id=?",now(),id);
+          audit(user.id,'visit_completed',id);
+          if (!told.has(item.family_id)) notices.notify(item.family_id,'visit_completed',id);
+          told.add(item.family_id);
+        }
       });
     }
   };

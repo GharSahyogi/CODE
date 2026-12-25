@@ -8,6 +8,7 @@ import { servePublic } from './src/static.mjs';
 import { createSite } from './src/business/site.mjs';
 import { prunePushes, sendDuePushes } from './src/push.mjs';
 import { queueNudges } from './src/nudges.mjs';
+import { fillRoutines } from './src/routines.mjs';
 import { prunePeopleLinks } from './src/business/people.mjs';
 import { foundingCampaign } from './founding.mjs';
 import { createDelivery } from './src/delivery.mjs';
@@ -103,6 +104,7 @@ if (process.env.GHARS_TEST !== '1') {
   if (!process.env.ALERT_EMAIL) console.warn('ALERT_EMAIL is not set, so problems are only written to this log.');
   const hourly = () => {
     try { pruneExpired(); prunePushes(database); } catch (error) { void report(error, 'expired sign-in cleanup'); }
+    try { fillRoutines(database); } catch (error) { void report(error, 'booking regular visits'); }
     try { queueNudges(database); } catch (error) { void report(error, 'reminders for things left waiting'); }
     try {
       const paused = pauseUnchecked(database);

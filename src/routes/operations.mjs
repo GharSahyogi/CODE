@@ -6,6 +6,7 @@ import { areaMatches, availabilityOverlaps, areaText } from '../../public/areas.
 import { fail } from '../http.mjs';
 import { emailOf, requireRole } from '../auth.mjs';
 import { checkRecords } from '../checks.mjs';
+import { routinesOf } from '../routines.mjs';
 import { decoded, withAreas } from '../areas.mjs';
 import { integer } from '../validation.mjs';
 
@@ -24,7 +25,7 @@ const requestFilters = {
 const profileFilters = { all: '1=1', pending: 'p.approved=0', reviewed: 'p.approved=1', paused: 'p.visible=0',
   // A check that has expired or will within 30 days.
   renew: 'EXISTS (SELECT 1 FROM professional_checks c WHERE c.professional_id=p.user_id AND c.expires_at<(unixepoch()+2592000)*1000)' };
-const introductionFilters = { all: '1=1', ready: "e.status='family_accepted'" };
+const introductionFilters = { all: '1=1', ready: "e.status='family_accepted'", connected: "e.status='connected'" };
 
 // Case-insensitive substring search across the given columns.
 function searchClause(text, columns) {
@@ -104,6 +105,8 @@ export function operationsRoutes({ db, get, all }) {
       const items = all(`SELECT e.*, r.category, r.city, r.locality, r.avail_days, r.avail_periods, r.schedule, r.budget, r.budget_unit,
         r.duration_minutes, u.name AS professional_name, u.phone AS professional_phone, f.name AS family_name, f.phone AS family_phone, coalesce(r.requested_professional_id=e.professional_id,0) AS asked_for ${from}
         ORDER BY e.status='family_accepted' DESC, e.id DESC LIMIT ? OFFSET ?`, ...text.params, pageSize, offset);
+      const routines = routinesOf(all, items.filter(item => item.status === 'connected').map(item => item.id));
+      for (const item of items) item.routines = routines.filter(routine => routine.enquiry_id === item.id);
       return { items, total };
     }
   };

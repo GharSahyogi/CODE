@@ -12,6 +12,8 @@ export function queueVisitReminders(deps,{now=Date.now,limit=100}={}) {
    JOIN users f ON f.id=r.family_id JOIN users p ON p.id=e.professional_id
    WHERE v.status='confirmed' AND v.reminded_at IS NULL AND v.starts_at>? AND v.starts_at<=?
    AND f.deleted_at IS NULL AND p.deleted_at IS NULL
+   -- Regular visits are announced once, not every day.
+   AND (v.routine_id IS NULL OR NOT EXISTS (SELECT 1 FROM visits x WHERE x.routine_id=v.routine_id AND x.starts_at<v.starts_at))
    AND NOT EXISTS (SELECT 1 FROM professional_time_off t WHERE t.professional_id=e.professional_id
     AND t.withdrawn_at IS NULL AND t.starts_at<v.ends_at AND t.ends_at>v.starts_at)
    ORDER BY v.starts_at,v.id LIMIT ?`,time,time+86400000,limit);

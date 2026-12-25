@@ -75,11 +75,15 @@ export function visitPanel(visits = [], role, history = true) {
       } else if (!current.length) {
         buttons.push(action('Confirm visit','visits/confirm',v.id,`data-confirm="Confirm this visit for ${escape(when(v))}?"`, 'primary'));
       } else {
-        const choices = current.filter(c => c.starts_at > now).map(c =>
+        // A visit the family asked to move comes first. Otherwise the next few, not every day for a month.
+        const upcoming = current.filter(c => c.starts_at > now);
+        const asked = upcoming.filter(c => c.reschedule_requested);
+        const choices = (asked.length ? asked : upcoming.slice(0,10)).map(c =>
           action(current.length === 1 ? 'Move visit here' : escape(when(c)), 'visits/confirm', v.id,
             `data-replace="${c.id}" data-confirm="Move only the visit from ${escape(when(c))} to ${escape(when(v))}?"`));
         if (choices.length) buttons.push(current.length === 1 ? choices[0] :
           `<details class="visit-move"><summary>Choose a visit to move here</summary>${choices.join('')}</details>`);
+        buttons.push(action('Add as an extra visit','visits/confirm',v.id,`data-extra="true" data-confirm="Add an extra visit for ${escape(when(v))}?"`));
       }
     }
     if (!admin && active && future) {
@@ -120,13 +124,31 @@ export function visitPanel(visits = [], role, history = true) {
       ${v.status==='completed' ? `<p>${v.family_confirmed_at ? 'Family confirmed the visit took place.' : 'Awaiting family confirmation.'}</p>` : ''}
       ${corrected(v)}
       <small>${[role !== 'professional' && 'With ' + escape(v.professional_name), `Request #${v.request_id}`, `Visit #${v.id}`,
-        v.series_id && !proposed && `Weekly series #${v.series_id}`].filter(Boolean).join(', ')}</small></div>
+        v.series_id && !proposed && `Weekly series #${v.series_id}`, v.routine_id && 'Regular visit'].filter(Boolean).join(', ')}</small></div>
       ${buttons.length ? `<div class="actions">${buttons.join('')}</div>` : ''}
     </article>`;
   }
-  const body = confirmed.map(card).join('') + offers.map(card).join('') + needsConfirmation.map(card).join('') +
+  // Regular visits fill the month, so the next two of each are shown and the rest fold away. Anything that needs attention stays out.
+  const soon = new Map();
+  const folded = new Map();
+  const shown = confirmed.filter(v => {
+    if (!v.routine_id || v.time_off_conflict || v.reschedule_requested || v.starts_at <= now) return true;
+    const count = (soon.get(v.routine_id) ?? 0) + 1;
+    soon.set(v.routine_id,count);
+    if (count > 2) folded.set(v.routine_id,[...(folded.get(v.routine_id) ?? []),v]);
+    return count <= 2;
+  });
+  const later = [...folded.values()].map(items => `<details class="visit-more"><summary>${items.length} more booked visits until ${date.format(items.at(-1).starts_at)}</summary>${items.map(card).join('')}</details>`).join('');
+  // Several finished visits are settled with one press.
+  const together = (items,title,path,label,question) => items.length < 2 ? '' : `<div class="visit-together"><h3>${title}</h3><ul>${items.map(v => `<li>${escape(v.category)}, ${escape(when(v))}</li>`).join('')}</ul>
+    <button type="button" class="btn btn-primary" data-api="${path}" data-ids="${items.map(v => v.id).join(',')}" data-confirm="${question}">${label}</button></div>`;
+  const finished = role === 'professional' ? confirmed.filter(v => v.ends_at <= now) : [];
+  const settle = together(finished,'Finished visits','visits/complete',`Mark all ${finished.length} complete`,`Confirm that you completed these ${finished.length} visits?`) +
+    together(needsConfirmation,'Did these visits happen?','visits/confirm-attendance',`Yes, all ${needsConfirmation.length} happened`,`Confirm that these ${needsConfirmation.length} visits took place?`);
+  const single = needsConfirmation.length < 2 ? needsConfirmation.map(card).join('') : `<details class="visit-more"><summary>Look at each one</summary>${needsConfirmation.map(card).join('')}</details>`;
+  const body = settle + shown.map(card).join('') + later + offers.map(card).join('') + single +
     (history && past.length ? `<details class="visit-history"><summary>Recent visit history</summary>${past.map(card).join('')}</details>` : '');
-  return panel('Visits', body ? (attention ? `<p class="time-off-warning">${attention} ${attention === 1 ? 'visit needs' : 'visits need'} attention due to professional availability.</p>` : '') + '<p class="muted">All times are in India.</p>' + body :
+  return panel('Visits', body ? (attention ? `<p class="time-off-warning">${attention} ${attention === 1 ? 'visit needs' : 'visits need'} attention due to professional availability.</p>` : '') + `<p class="muted">All times are in India.${admin && confirmed.some(v => v.routine_id) ? ' The next 60 regular visits are shown, with every other booking.' : ''}</p>` + body :
     empty('No visits scheduled yet.'), admin ? 'data-operations-panel="Visits"' : '');
 }
 

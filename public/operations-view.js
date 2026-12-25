@@ -3,6 +3,7 @@ import {supportPanel} from './support.js';
 import { timeOffPanel } from './time-off.js';
 import { checks, checkState, checksLeft } from './checks.js';
 import { phoneChoice, phoneField } from './people-view.js';
+import { routineForm, teamRoutines } from './routines-view.js';
 import { siteData } from './site-data.js';
 import { offerVisit, visitPanel, visitTime, replacementPanel } from './visits.js';
 import { escape, facts, rate, rateFields, visitLength, badge, row, panel, empty, field, category, form, action, area, availability, areaFields, availabilityFields, dateText, phoneLink } from './components.js';
@@ -80,7 +81,7 @@ export function professionalView(data, categories, {urgent = '', later = '', use
     </details>`;
   const introductions = panel('Incoming introduction requests', incoming.map(item => row(
       enquiry(item, [['Family budget', rate(item.budget, item.budget_unit)]]) + askedForYou(item) +
-      (item.status === 'connected' && p.approved && p.visible && p.category === item.category ? offerVisit(item) : '') +
+      (item.status === 'connected' && p.approved && p.visible && p.category === item.category ? routineForm(item, data.routines) + offerVisit(item) : '') +
       (item.status === 'requested' ? `<div class="actions">${action('Accept', 'enquiries/respond', item.id, 'data-status="accepted"', 'primary')}
         ${action('Decline', 'enquiries/respond', item.id, 'data-status="declined" data-confirm="Decline this introduction?"', 'danger')}</div>` : '')
     )).join('') || empty(p.approved ? 'No requests yet. New ones appear here, and in Updates.' : 'No introductions have been sent to you. New requests will appear here once your profile is approved.'));
@@ -106,7 +107,7 @@ const requestFilters = [
   ['family_accepted', 'Ready to connect'], ['connected', 'Connected'], ['closed', 'Closed']
 ];
 const profileFilters = [['all', 'All'], ['pending', 'Pending review'], ['reviewed', 'Approved'], ['paused', 'Paused'], ['renew', 'Renewal due']];
-const introFilters = [['ready', 'Ready to connect'], ['all', 'All']];
+const introFilters = [['ready', 'Ready to connect'], ['connected', 'Connected'], ['all', 'All']];
 
 function chips(group, choices, active = 'all') {
   return `<div class="filter-chips" role="group" aria-label="${group} status">${choices.map(([value, label]) =>
@@ -148,6 +149,7 @@ const descriptions = {
   account_phone_saved:'Mobile number saved', account_phone_removed:'Mobile number removed', phone_shared:'Showing their number for booked visits', phone_hidden:'Stopped showing their number',
   visit_place_saved:'Visit address saved', visit_place_removed:'Visit address removed', person_invited:'Joining link made', person_link_cancelled:'Link cancelled', person_joined:'Joined with a link',
   sign_in_link_made:'Sign-in link made', signed_in_with_link:'Signed in with a link', account_email_added:'Added an email to their account', account_language_updated:'Language changed',
+  routine_offered:'Regular visits suggested', routine_accepted:'Regular visits accepted by family', routine_declined:'Regular visits declined by family', routine_withdrawn:'Regular visits withdrawn', routine_ended:'Last day set for regular visits',
   phone_notifications_on:'Turned on phone notifications', phone_notifications_off:'Turned off phone notifications',
   safety_reported:'Safety concern reported', safety_open:'Safety concern reopened', safety_looking:'Safety concern being looked into', safety_closed:'Safety concern closed', attendance_corrected:'Visit record corrected',
   report_exported:'Spreadsheet downloaded', retention_cleared:'Old records cleared', account_exported:'Someone downloaded their own data', settings_launch:'Launch checklist updated',
@@ -234,7 +236,7 @@ const renderers = {
       : checksLeft(p.checks).length ? `<p class="muted">Still needed before approval: ${checksLeft(p.checks).map(check => check.name).join(', ')}.</p>`
       : action('Approve profile', 'admin/review', p.user_id, 'data-approved="true"', 'primary')}`),
   Introductions: item => row(enquiry(item, [['Professional', escape(item.professional_name) + (item.asked_for ? ' (asked for by the family)' : '')], ['Professional’s mobile', phoneLink(item.professional_phone)], ['Family', escape(item.family_name)], ['Family’s mobile', phoneLink(item.family_phone)]]) +
-    (item.status === 'family_accepted' ? action('Mark as connected', 'admin/connect', item.id, '', 'primary') : ''))
+    (item.status === 'family_accepted' ? action('Mark as connected', 'admin/connect', item.id, '', 'primary') : item.status === 'connected' ? teamRoutines(item) : ''))
 };
 
 // Fills one queue panel with a page from the server.

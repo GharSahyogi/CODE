@@ -1,0 +1,203 @@
+// Regular visits: the same days and time every week. The professional or our team suggests them and the family
+// accepts once. Visits are then booked four weeks ahead and topped up every hour, until someone sets a last day.
+// Each one is an ordinary visit, so it can be moved, cancelled or replaced without touching the others.
+import { indiaDate } from '../public/agreement-terms.js';
+import { weekdays, maskFrom, namesFrom } from '../public/areas.js';
+import { requireRole } from './auth.mjs';
+import { fail } from './http.mjs';
+import { notifier } from './notifications.mjs';
+import { dateOf } from './business/agreements.mjs';
+import { recordId, visitDuration } from './validation.mjs';
+import { clashSql, connectedPair, covers } from './routes/visits.mjs';
+
+const india = 330 * 60_000;
+const day = 86_400_000;
+export const horizonDays = 28;
+const furthestStart = 60;
+const addDays = (date, count) => new Date(Date.parse(date + 'T00:00:00Z') + count * day).toISOString().slice(0, 10);
+const startOf = (date, minute) => Date.parse(date + 'T00:00:00Z') - india + minute * 60_000;
+const later = (a, b) => a > b ? a : b;
+
+// The dates from one day to another that fall on the chosen days.
+export function datesOf({ days }, from, to) {
+  const dates = [];
+  for (let date = from; date <= to; date = addDays(date, 1)) {
+    if (days & (1 << (new Date(date + 'T00:00:00Z').getUTCDay() + 6) % 7)) dates.push(date);
+  }
+  return dates;
+}
+// Whether two weekly patterns ever overlap, including across midnight and from Sunday into Monday.
+const week = 7 * 1440;
+const slots = ({ days, start_minute:start, duration_minutes:length }) => weekdays.flatMap((_, index) => days & (1 << index) ? [[index * 1440 + start, index * 1440 + start + length]] : []);
+export const clash = (a, b) => slots(a).some(([from, to]) => slots(b).some(([start, end]) => [-week, 0, week].some(shift => from < end + shift && to > start + shift)));
+
+const from = `FROM routines t JOIN enquiries e ON e.id=t.enquiry_id JOIN requirements r ON r.id=e.requirement_id JOIN users p ON p.id=e.professional_id`;
+const columns = `t.*,e.requirement_id AS request_id,e.professional_id,r.family_id,r.category,r.locality,p.name AS professional_name,
+  (SELECT a.notice_days FROM agreements a WHERE a.enquiry_id=t.enquiry_id AND a.status='active') AS notice_days`;
+
+// Books the next four weeks of one timetable. Dates that are taken, or in time off, are left out.
+function fill(deps, routine, now) {
+  const { get, run } = deps;
+  const today = indiaDate(now);
+  const until = [addDays(today, horizonDays), routine.ends_on ?? '9999'].sort()[0];
+  let pair;
+  // Not while the professional is being checked again. It carries on once they are approved.
+  try { pair = connectedPair(deps, routine.enquiry_id); }
+  catch (error) { if (error.status) return 0; throw error; }
+  const first = later(later(routine.starts_on, today), routine.filled_until ? addDays(routine.filled_until, 1) : today);
+  if (first > until) return 0;
+  let booked = 0;
+  for (const date of datesOf(routine, first, until)) {
+    const start = startOf(date, routine.start_minute);
+    const end = start + routine.duration_minutes * 60_000;
+    if (start <= now || !covers(pair.profile, start, end) || !covers(pair.request, start, end)) continue;
+    if (get('SELECT 1 FROM professional_time_off WHERE professional_id=? AND withdrawn_at IS NULL AND starts_at<? AND ends_at>?', pair.request.professional_id, end, start)) continue;
+    if (get(clashSql, pair.request.professional_id, pair.request.family_id, pair.request.category, end, start)) continue;
+    run("INSERT INTO visits(enquiry_id,starts_at,ends_at,status,routine_id) VALUES (?,?,?,'confirmed',?)", routine.enquiry_id, start, end, routine.id);
+    booked++;
+  }
+  run('UPDATE routines SET filled_until=? WHERE id=?', until, routine.id);
+  return booked;
+}
+export function fillRoutines(deps, now = Date.now()) {
+  let booked = 0;
+  for (const { id } of deps.all("SELECT id FROM routines WHERE status='active'")) deps.transaction(() => {
+    const routine = deps.get("SELECT * FROM routines WHERE id=? AND status='active'", id);
+    if (!routine) return;
+    if (routine.ends_on && routine.ends_on < indiaDate(now)) deps.run("UPDATE routines SET status='ended' WHERE id=?", id);
+    else booked += fill(deps, routine, now);
+  });
+  return booked;
+}
+
+// What people see: suggested and current timetables, and the days in the next four weeks that have no visit.
+function shown(all, rows, now) {
+  const today = indiaDate(now);
+  return rows.map(({ days, filled_until, created_by, professional_id, family_id, ...item }) => {
+    const booked = new Set(all("SELECT starts_at FROM visits WHERE routine_id=? AND status<>'cancelled' AND starts_at>=?", item.id, startOf(today, 0)).map(visit => indiaDate(visit.starts_at)));
+    const first = datesOf({ days }, later(item.starts_on, today), addDays(later(item.starts_on, today), 6))[0];
+    const missing = item.status === 'active' && filled_until ? datesOf({ days }, later(item.starts_on, today), filled_until).filter(date => !booked.has(date) && startOf(date, item.start_minute) > now) : [];
+    return { ...item, days:namesFrom(days, weekdays), first_date:first, missing };
+  });
+}
+export function routineList(all, user, now = Date.now()) {
+  const mine = user.role === 'family' ? 'r.family_id=?' : 'e.professional_id=?';
+  return shown(all, all(`SELECT ${columns} ${from} WHERE t.status IN ('offered','active') AND ${mine} ORDER BY t.status='offered' DESC,t.id`, user.id), now);
+}
+export const routinesOf = (all, enquiries, now = Date.now()) => enquiries.length ? shown(all, all(`SELECT ${columns} ${from}
+  WHERE t.status IN ('offered','active') AND t.enquiry_id IN (${enquiries.map(() => '?').join(',')}) ORDER BY t.id`, ...enquiries), now) : [];
+
+export function routineRoutes(deps) {
+  const { get, all, run, transaction, audit, now = Date.now } = deps;
+  const notices = notifier(deps);
+  const find = (body, user, statuses) => {
+    const routine = get(`SELECT ${columns} ${from} WHERE t.id=?`, recordId(body));
+    if (!routine || (user.role !== 'admin' && routine[user.role + '_id'] !== user.id)) fail(404, 'These regular visits are no longer there.');
+    if (!statuses.includes(routine.status)) fail(409, 'These regular visits have changed. Refresh your dashboard.');
+    return routine;
+  };
+  // Cancels what is booked from a date onwards. The change of timetable is what people are told, and what is recorded.
+  const clear = (id, date) => run("UPDATE visits SET status='cancelled' WHERE routine_id=? AND status='confirmed' AND starts_at>? AND starts_at>=?", id, now(), startOf(date, 0));
+  // The pattern has to suit both weeks, and leave room for everything else that repeats.
+  function check(pair, pattern, except) {
+    for (const date of datesOf(pattern, pattern.starts_on, addDays(pattern.starts_on, 6))) {
+      const start = startOf(date, pattern.start_minute);
+      const end = start + pattern.duration_minutes * 60_000;
+      if (!covers(pair.profile, start, end) || !covers(pair.request, start, end)) fail(409, 'Choose days and a time that suit both weeks.');
+    }
+    const others = all(`SELECT t.*,e.professional_id,r.family_id,r.category ${from} WHERE t.status IN ('offered','active') AND t.id<>? AND (e.professional_id=? OR (r.family_id=? AND r.category=?))`,
+      except.id ?? 0, pair.request.professional_id, pair.request.family_id, pair.request.category);
+    for (const other of others) {
+      if (other.id === except.replaces || (other.ends_on && other.ends_on < pattern.starts_on) || !clash(pattern, other)) continue;
+      fail(409, other.professional_id === pair.request.professional_id ? 'These days and time overlap other regular visits.' : 'The family already has regular visits for this service at that time.');
+    }
+  }
+
+  return {
+    'POST /api/routines/offer': ({ body, user }) => {
+      if (user?.role !== 'professional') requireRole(user, 'admin');
+      const enquiry = recordId(body, 'enquiry');
+      const days = maskFrom(body.days, weekdays);
+      if (!days) fail(400, 'Choose at least one day.');
+      const clock = typeof body.time === 'string' && body.time.match(/^([01]\d|2[0-3]):([0-5]\d)$/);
+      if (!clock) fail(400, 'Choose a time.');
+      const duration_minutes = visitDuration(body);
+      if (!duration_minutes) fail(400, 'Choose a visit time and duration.');
+      const starts_on = dateOf(body, 'starts_on', 'First day');
+      const today = indiaDate(now());
+      if (starts_on < today || starts_on > addDays(today, furthestStart)) fail(400, 'Choose a first day in the next two months.');
+      if (user.role === 'admin' && body.agreed !== true) fail(400, 'Agree these days with the professional first.');
+      const pattern = { days, start_minute:Number(clock[1]) * 60 + Number(clock[2]), duration_minutes, starts_on };
+      transaction(() => {
+        if (user.role === 'professional' && !get('SELECT 1 FROM enquiries WHERE id=? AND professional_id=?', enquiry, user.id)) fail(404, 'Introduction unavailable.');
+        const pair = connectedPair(deps, enquiry);
+        if (pair.request.duration_minutes && pair.request.duration_minutes !== duration_minutes) fail(400, 'Use the requested visit length.');
+        const replaces = body.replaces === undefined || body.replaces === '' ? null : recordId(body, 'replaces');
+        if (replaces && !get("SELECT 1 FROM routines WHERE id=? AND enquiry_id=? AND status='active'", replaces, enquiry)) fail(409, 'These regular visits have changed. Refresh your dashboard.');
+        if (get("SELECT count(*) AS n FROM routines WHERE enquiry_id=? AND status='offered'", enquiry).n >= 3) fail(409, 'Withdraw one of your suggestions first.');
+        check(pair, pattern, { replaces });
+        const id = Number(run(`INSERT INTO routines(enquiry_id,days,start_minute,duration_minutes,starts_on,status,replaces,created_by,created_at) VALUES (?,?,?,?,?,'offered',?,?,?)`,
+          enquiry, days, pattern.start_minute, duration_minutes, starts_on, replaces, user.id, now()).lastInsertRowid);
+        audit(user.id, 'routine_offered', id);
+        notices.notify(pair.request.family_id, 'routine_offered', id);
+        if (user.role === 'admin') notices.notify(pair.request.professional_id, 'routine_offered_for_you', id);
+      });
+    },
+
+    'POST /api/routines/answer': ({ body, user }) => {
+      requireRole(user, 'family');
+      if (!['accept', 'decline'].includes(body.answer)) fail(400, 'Choose accept or decline.');
+      return transaction(() => {
+        const routine = find(body, user, ['offered']);
+        if (body.answer === 'decline') {
+          run("UPDATE routines SET status='declined' WHERE id=?", routine.id);
+          audit(user.id, 'routine_declined', routine.id);
+          notices.notify(routine.professional_id, 'routine_declined', routine.id);
+          return;
+        }
+        const pair = connectedPair(deps, routine.enquiry_id);
+        // An old suggestion starts from today.
+        const starts_on = later(routine.starts_on, indiaDate(now()));
+        check(pair, { ...routine, starts_on }, routine);
+        if (routine.replaces) {
+          const last = addDays(starts_on, -1);
+          clear(routine.replaces, starts_on);
+          run("UPDATE routines SET ends_on=?,status=CASE WHEN ?<? THEN 'ended' ELSE status END,filled_until=min(coalesce(filled_until,?),?) WHERE id=? AND status='active'", last, last, indiaDate(now()), last, last, routine.replaces);
+        }
+        run("UPDATE routines SET status='active',starts_on=?,accepted_at=? WHERE id=?", starts_on, now(), routine.id);
+        const booked = fill(deps, { ...routine, starts_on }, now());
+        audit(user.id, 'routine_accepted', routine.id);
+        notices.notify(routine.professional_id, 'routine_accepted', routine.id);
+        return { ok:true, booked };
+      });
+    },
+
+    'POST /api/routines/withdraw': ({ body, user }) => {
+      if (user?.role !== 'professional') requireRole(user, 'admin');
+      transaction(() => {
+        const routine = find(body, user, ['offered']);
+        run("UPDATE routines SET status='withdrawn' WHERE id=?", routine.id);
+        audit(user.id, 'routine_withdrawn', routine.id);
+        notices.notify(routine.family_id, 'visit_withdrawn', routine.id);
+      });
+    },
+
+    // Either side, or the team. The last day can be moved until it has passed.
+    'POST /api/routines/end': ({ body, user }) => {
+      if (!user) fail(401, 'Sign in to continue.');
+      const ends_on = dateOf(body, 'ends_on', 'Last day');
+      const today = indiaDate(now());
+      if (ends_on < today) fail(400, 'Choose today or a later day.');
+      transaction(() => {
+        const routine = find(body, user, ['active']);
+        if (routine.ends_on === ends_on) return;
+        clear(routine.id, addDays(ends_on, 1));
+        // A later last day books the days in between again.
+        run('UPDATE routines SET ends_on=?,filled_until=min(coalesce(filled_until,?),?) WHERE id=?', ends_on, ends_on, ends_on, routine.id);
+        fill(deps, { ...routine, ends_on, filled_until:[routine.filled_until ?? ends_on, ends_on].sort()[0] }, now());
+        audit(user.id, 'routine_ended', routine.id);
+        for (const side of ['family_id', 'professional_id']) if (routine[side] !== user.id) notices.notify(routine[side], 'routine_ending', routine.id);
+      });
+    }
+  };
+}

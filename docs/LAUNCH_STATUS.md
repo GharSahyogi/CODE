@@ -20,6 +20,7 @@ Every step is built and tested. Nothing new shows to the public until it is fill
 | After the plan: nothing missed | Built. Phone notifications, an installable app, and reminders for anything left waiting | Each person turns notifications on for their own device. Reminders are always on |
 | After the plan: Hindi | Built. Every screen, email and notification for families and professionals | People choose it for themselves. The site opens in English until they do |
 | After the plan: reaching people | Built. Mobile numbers, the address for booked visits, and joining links for people without an email | Numbers are optional until you tick the box in Booking rules. The team makes links when it needs them |
+| After the plan: regular visits | Built. The same days every week, accepted once and booked four weeks ahead until someone stops them | Professionals use it from a connected introduction. The team can do it for them |
 
 ## For the founder, in this order
 
@@ -38,6 +39,7 @@ Every step is built and tested. Nothing new shows to the public until it is fill
 
 - One server and one database file. This is fine for a first city. Move to PostgreSQL before running more than one server.
 - A weekly or monthly price is charged in full from the first day of each period. There is no part-period charge, so settle those with a refund or a new agreement.
+- Regular visits do not know about public holidays. Cancel those days one at a time, or have the professional add time off before those weeks are booked.
 - Statements use booked visit lengths and show monthly pay for a full month. They are not payslips.
 - Updates are in the app, by email, and as phone notifications for people who turn them on. There are no text messages.
 - iPhones show notifications only after the site is added to the Home Screen. That is Apple's rule.

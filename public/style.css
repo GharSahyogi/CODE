@@ -477,7 +477,7 @@ details.panel > summary { padding-block: 0; }
 .date-leaf { display: grid; justify-items: center; align-content: center; width: 72px; height: 72px; border-radius: 50%; background: var(--steel-100); line-height: 1; }
 .date-leaf b { font-size: 1.6rem; font-weight: 800; line-height: .95; letter-spacing: -.03em; }
 .date-leaf small { font-size: .78rem; font-weight: 600; color: var(--ink); }
-.visit-offer form { max-width: 440px; margin-top: 14px; }
+:is(.visit-offer, .regular-offer) form { max-width: 440px; margin-top: 14px; }
 .visit-dates ol { margin: 4px 0 10px; padding-left: 2.2rem; line-height: 1.8; font-variant-numeric: tabular-nums; }
 .visit-move .btn { display: block; margin-top: 8px; white-space: normal; }
 [data-time-off-editor] { max-width: 620px; }
@@ -835,6 +835,13 @@ details.panel > summary { padding-block: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
 }
+
+/* ---------- Regular visits ---------- */
+.visit-together { display: grid; justify-items: start; gap: 14px; margin: 18px 0; padding: 18px 22px; border-radius: 18px; background: var(--steel-100); }
+.visit-together > * { margin: 0; }
+.visit-together ul { padding-left: 1.2em; }
+.visit-more { border-top: 2px solid var(--steel-200); }
+[data-routine-offers] hr { margin: 24px 0; border: 0; border-top: 2px solid var(--haldi-deep); }
 
 /* ---------- Reaching people ---------- */
 .visit-place { display: grid; gap: 4px; margin: 12px 0; padding: 14px 18px; border-radius: 16px; background: var(--steel-100); }

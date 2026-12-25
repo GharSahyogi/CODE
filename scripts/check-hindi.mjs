@@ -164,6 +164,18 @@ try {
   await pro.getByText('इनसे मिलें: May Shah।').waitFor();
   await check(pro,'where-to-go',['Asha Pillai','May Shah','Evenings']);
 
+  // Regular visits, suggested, accepted and folded away.
+  await asha.post('routines/offer',{enquiry:asked.id,days:['mon'],time:'19:30',duration_minutes:60,starts_on:day.toISOString().slice(0,10)});
+  await dashboard(pro);
+  await pro.getByRole('heading',{name:'परिवार के जवाब का इंतज़ार'}).waitFor();
+  await check(pro,'regular-suggested',['Asha Pillai','May Shah','Evenings']);
+  await dashboard(phone);
+  await phone.getByRole('heading',{name:'नियमित विज़िट का सुझाव'}).waitFor();
+  await check(phone,'regular-offer',['May Shah','Asha Pillai','Evenings']);
+  await phone.getByRole('button',{name:'ये विज़िट मंज़ूर हैं'}).click();
+  await phone.getByText('आपकी नियमित विज़िट पक्की हो गईं।').waitFor();
+  await check(phone,'regular-booked',['May Shah','Asha Pillai','Evenings']);
+
   // An agreement, a payment and its receipt.
   await admin.post('admin/settings/save',{key:'payments',upi_id:'example@bank',instructions:'Write your name with the payment.'});
   const today = new Date(Date.now() + 330 * 60_000).toISOString().slice(0,10);

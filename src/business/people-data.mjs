@@ -7,9 +7,12 @@ import { integer, recordId } from '../validation.mjs';
 import { ownConcerns } from './safety.mjs';
 import { familyAgreements, professionalAgreements } from './agreements.mjs';
 import { policyKinds } from '../../public/policy-text.js';
+import { namesFrom, weekdays } from '../../public/areas.js';
 
 const month = 30.44 * 86_400_000;
 export const olderPage = 20;
+const regular = (all, side, id) => all(`SELECT t.id,t.days,t.start_minute,t.duration_minutes,t.starts_on,t.ends_on,t.status FROM routines t JOIN enquiries e ON e.id=t.enquiry_id JOIN requirements r ON r.id=e.requirement_id WHERE ${side}=? ORDER BY t.id`, id)
+  .map(({ days, ...item }) => ({ ...item, days:namesFrom(days, weekdays) }));
 export const closedRequests = "('connected','cancelled','declined')";
 
 export function personalData({ db, get, all }, user) {
@@ -17,7 +20,7 @@ export function personalData({ db, get, all }, user) {
   const visits = all(`SELECT v.id,v.starts_at,v.ends_at,v.status,v.checked_in_at,v.completed_at,v.family_confirmed_at,r.category FROM visits v JOIN enquiries e ON e.id=v.enquiry_id JOIN requirements r ON r.id=e.requirement_id
     WHERE ${user.role === 'family' ? 'r.family_id' : 'e.professional_id'}=? ORDER BY v.id`, user.id);
   const shared = {
-    account, visits,
+    account, visits, regular_visits:regular(all, user.role === 'family' ? 'r.family_id' : 'e.professional_id', user.id),
     devices:all('SELECT device,client,created_at,last_seen_at,expires FROM sessions WHERE user_id=?', user.id),
     updates:all('SELECT kind,created_at,read_at FROM notifications WHERE user_id=? ORDER BY id', user.id).map(item => ({ ...item, message:notificationMessage(item.kind) })),
     support:all('SELECT s.id,s.kind,s.status,s.visit_id FROM support_requests s WHERE s.reporter_id=?', user.id).map(item => ({ ...item, messages:all('SELECT m.message,m.created_at,u.role AS author FROM support_messages m JOIN users u ON u.id=m.author_id WHERE m.request_id=? ORDER BY m.id', item.id) })),
