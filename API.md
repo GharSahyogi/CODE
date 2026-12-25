@@ -219,3 +219,13 @@ Everything here starts empty or on its safest choice. Until an administrator fil
 - `POST /api/v1/profile/phone` (professional): `{enabled}` shows or hides their number for booked visits. It never affects approval.
 - `POST /api/v1/admin/people`, `/admin/people/invite`, `/admin/people/sign-in-link` and `/admin/people/revoke` (administrators) manage links. A link is returned once and only its hash is stored. Sign-in links exist only for accounts without an email.
 - `POST /api/v1/people/open`, `/people/join` and `/people/sign-in` use a link's `token`, which travels after `#` so it never reaches server logs. Joining needs `consent:true`.
+
+## Regular visits
+
+- `POST /api/v1/routines/offer` (professional, or an administrator with `agreed:true`): `{enquiry, days:['mon',…], time:'18:00', duration_minutes, starts_on:'2027-01-04', replaces}`. Times are in India. `replaces` is the id of a current timetable for the same introduction.
+- `POST /api/v1/routines/answer` (family): `{id, answer:'accept'|'decline'}`. Accepting returns `booked`, the number of visits booked for the next four weeks.
+- `POST /api/v1/routines/withdraw` (professional or administrator) and `POST /api/v1/routines/end` (either side or an administrator): `{id}` and `{id, ends_on}`.
+- `GET /api/v1/dashboard` returns `routines` for families and professionals: `{id, enquiry_id, request_id, category, locality, professional_name, days, start_minute, duration_minutes, starts_on, ends_on, status, replaces, first_date, missing, notice_days}`. `missing` lists the days booked so far that have no visit. Visits carry `routine_id`.
+- `POST /api/v1/visits/complete` and `/visits/confirm-attendance` accept `{ids:[…]}` for up to 60 visits. All of them change, or none.
+- `POST /api/v1/visits/confirm` accepts `extra:true` to add a visit when others are already booked.
+- Administrators see the next 60 regular visits in the dashboard, every other booking, and any that need attention.

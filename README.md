@@ -95,6 +95,21 @@ Sign in as an administrator and open **Launch checklist**. It shows what is read
 
 Online payment is not available yet. It needs a payment provider, its business verification, and an adapter in `src/business/online-payments.mjs`.
 
+## Regular visits
+
+For help on the same days every week, such as a cook from Monday to Friday, the professional opens **Set regular days** on a connected introduction and picks the days, time and first day. For someone who would rather do it by phone, your team does it under **Introductions**, Connected, after agreeing the days with them.
+
+The family accepts once. Visits are then booked four weeks ahead, and topped up every hour, until the family, the professional or your team sets a last day. If the agreement has a notice period, the form suggests a last day that respects it, but does not enforce it.
+
+- A single visit can still be moved, cancelled or replaced. A cancelled day is not booked again.
+- Days in the professional's time off, or already taken, are left out. Both sides see which days have no visit.
+- To change the days or time, send new regular days and choose which ones they replace.
+- Booking pauses while a professional's checks need renewing, and carries on once you approve them again. Reporting a problem with a check ends their regular visits.
+- A family can have a cook and a nanny at the same time, but not two people for the same service.
+- Several finished visits can be marked complete, or confirmed, with one press.
+
+The rules are in `src/routines.mjs`.
+
 ## Phone numbers, addresses and people without an email
 
 **Phone numbers.** Families are asked for a mobile number with their first request, and professionals with their profile. It is optional unless you tick "Ask every family and professional for a mobile number" under Business details, Booking rules. Your team sees numbers on requests, profiles, introductions and visits, and can press one to call. A professional or family can choose to show their number to the other side, only while a visit is booked.

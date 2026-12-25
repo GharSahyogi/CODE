@@ -39,7 +39,7 @@ export function requirementRoutes({ db, get, all, run, audit, transaction, setti
           if (!requested?.openings_consent_at) fail(409, 'Choose a professional who shares their open times first.');
           if (!isOpen(all, requested, start, start + duration * 60_000, now())) fail(409, 'That time has just gone, or is no longer open. Choose another.');
           if (get(`SELECT 1 FROM visits v JOIN enquiries e ON e.id=v.enquiry_id JOIN requirements r ON r.id=e.requirement_id
-            WHERE r.family_id=? AND v.status='confirmed' AND v.starts_at<? AND v.ends_at>?`, user.id, start + duration * 60_000, start)) fail(409, 'You already have a visit at that time. Choose another.');
+            WHERE r.family_id=? AND r.category=? AND v.status='confirmed' AND v.starts_at<? AND v.ends_at>?`, user.id, service, start + duration * 60_000, start)) fail(409, 'You already have a visit at that time. Choose another.');
         }
         const result = run(`INSERT INTO requirements(family_id,category,city,locality,avail_days,avail_periods,schedule,budget,details,budget_unit,duration_minutes,requested_professional_id,plan_id,requested_start)
           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,

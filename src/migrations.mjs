@@ -393,6 +393,20 @@ export const migrations = [
         created_by INTEGER NOT NULL REFERENCES users(id), created_at INTEGER NOT NULL, used_at INTEGER, used_by INTEGER REFERENCES users(id), revoked_at INTEGER);
       CREATE INDEX people_links_open ON people_links(expires) WHERE used_at IS NULL AND revoked_at IS NULL;`);
     }
+  },
+  {
+    // The same days and time every week (src/routines.mjs). days is a mask, Monday first. filled_until is the last
+    // date that visits were booked up to, so a visit someone cancelled is never booked again.
+    name: 'regular visits',
+    up(db) {
+      db.exec(`CREATE TABLE routines(id INTEGER PRIMARY KEY, enquiry_id INTEGER NOT NULL REFERENCES enquiries(id), days INTEGER NOT NULL CHECK(days BETWEEN 1 AND 127),
+        start_minute INTEGER NOT NULL CHECK(start_minute BETWEEN 0 AND 1439), duration_minutes INTEGER NOT NULL CHECK(duration_minutes BETWEEN 1 AND 1440),
+        starts_on TEXT NOT NULL, ends_on TEXT, status TEXT NOT NULL CHECK(status IN ('offered','active','ended','declined','withdrawn')),
+        replaces INTEGER REFERENCES routines(id), filled_until TEXT, created_by INTEGER NOT NULL REFERENCES users(id), created_at INTEGER NOT NULL, accepted_at INTEGER);
+      CREATE INDEX routines_by_pair ON routines(enquiry_id, status);
+      ALTER TABLE visits ADD COLUMN routine_id INTEGER REFERENCES routines(id);
+      CREATE INDEX visits_by_routine ON visits(routine_id, starts_at) WHERE routine_id IS NOT NULL;`);
+    }
   }
 ];
 

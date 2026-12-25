@@ -8,6 +8,7 @@ import { timeOffList } from '../time-off.mjs';
 import { checkRecords, publicChecks } from '../checks.mjs';
 import { schedule } from './visits.mjs';
 import { lastPlace, withPlaces } from '../places.mjs';
+import { routineList } from '../routines.mjs';
 import { requireRole } from '../auth.mjs';
 import { integer } from '../validation.mjs';
 import { fail } from '../http.mjs';
@@ -56,12 +57,12 @@ export function dashboardRoutes({ db, get, all, founding, settings }) {
         return { requirements: decorate([...open, ...shown].sort((a, b) => b.id - a.id)), olderRequests: closed.length > olderPage ? shown.at(-1).id : null };
       };
       if (user.role === 'family') return {
-        policies, safety:ownConcerns(all, user.id), agreements:familyAgreements(all, user.id), payTo:payTo(settings), support:supportList({all},user), replacements:replacementList(all,user), visits, lastPlace:lastPlace(all,user.id),
+        policies, safety:ownConcerns(all, user.id), agreements:familyAgreements(all, user.id), payTo:payTo(settings), support:supportList({all},user), replacements:replacementList(all,user), visits, routines:routineList(all,user), lastPlace:lastPlace(all,user.id),
         ...familyRequests(user.id),
         enquiries: withChecks(all(enquiries + ' WHERE r.family_id=? ORDER BY e.id DESC', user.id))
       };
       if (user.role === 'professional') return {
-        policies, safety:ownConcerns(all, user.id), agreements:professionalAgreements(all, user.id), support:supportList({all},user), replacements:replacementList(all,user), visits, timeOff:timeOffList(all,user),
+        policies, safety:ownConcerns(all, user.id), agreements:professionalAgreements(all, user.id), support:supportList({all},user), replacements:replacementList(all,user), visits, routines:routineList(all,user), timeOff:timeOffList(all,user),
         profile: ownProfile(user.id),
         enquiries: all(enquiries + " WHERE e.professional_id=? AND e.status NOT IN ('cancelled') ORDER BY e.status IN ('requested','accepted','family_accepted') DESC,e.id DESC LIMIT 100", user.id)
       };

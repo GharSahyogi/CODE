@@ -16,6 +16,7 @@ import { familyActivity, familyNavigation, familyOverview, olderRequestsButton, 
 import { safetyPanel, statementView } from './care-view.js';
 import { businessSections } from './business-sections.js';
 import { quickForm } from './business-view.js';
+import { routinePanel } from './routines-view.js';
 import { linkDialog, linkMessage, phoneInvitation, phonePanel, placePanel } from './people-view.js';
 import { familyAgreementPanels, professionalAgreementPanel, receiptView } from './agreements-view.js';
 import { siteData } from './site-data.js';
@@ -411,12 +412,12 @@ async function dashboard(view = 'dashboard') {
     await loadQueue();
   } else if (user.role === 'professional') {
     workspace(`Welcome, ${user.name}`,professionalView(data,categories,{user,
-      urgent:pushInvitation(user) + policyReminder(data.policies) + replacementPanel(data.replacements,'professional') + visitPanel(data.visits,'professional') + professionalAgreementPanel(data),
+      urgent:pushInvitation(user) + policyReminder(data.policies) + replacementPanel(data.replacements,'professional') + routinePanel(data.routines,'professional') + visitPanel(data.visits,'professional') + professionalAgreementPanel(data),
       later:timeOffPanel(data.timeOff) + supportPanel(data.support,'professional',data.visits) + safetyPanel(data)
     }));
   } else {
     const activity = view === 'family-activity';
-    workspace(activity ? 'Your requests' : `Welcome, ${user.name}`, (activity ? '' : pushInvitation(user)) + policyReminder(data.policies) + replacementPanel(data.replacements,'family') + familyAgreementPanels(data) + placePanel(data.visits,data.lastPlace,user) + (data.requirements.length ? phoneInvitation(user) : '') + visitPanel(data.visits,'family',activity) + (activity ? familyActivity(data) : familyOverview(data)) + supportPanel(data.support,'family',data.visits) + safetyPanel(data));
+    workspace(activity ? 'Your requests' : `Welcome, ${user.name}`, (activity ? '' : pushInvitation(user)) + policyReminder(data.policies) + replacementPanel(data.replacements,'family') + familyAgreementPanels(data) + routinePanel(data.routines,'family') + placePanel(data.visits,data.lastPlace,user) + (data.requirements.length ? phoneInvitation(user) : '') + visitPanel(data.visits,'family',activity) + (activity ? familyActivity(data) : familyOverview(data)) + supportPanel(data.support,'family',data.visits) + safetyPanel(data));
     familyNavigation(main, view);
   }
 }
@@ -810,9 +811,9 @@ document.addEventListener('click', async event => {
       await accountSettings();
       notify('That device was signed out.','success');
     } else if (path?.startsWith('visits/')) {
-      const {weeks, ids, replace} = button.dataset;
+      const {weeks, ids, replace, extra} = button.dataset;
       await api(path,{id,status,replace,
-        ...(weeks ? {weeks:Number(weeks)} : {}),
+        ...(weeks ? {weeks:Number(weeks)} : {}), ...(extra ? {extra:true} : {}),
         ...(ids ? {scope:'remaining',ids:ids.split(',').map(Number)} : {})});
       await dashboard(main.querySelector('.family-activity') ? 'family-activity' : 'dashboard');
       notify(path === 'visits/request-reschedule' ? 'New time requested. Your current visit stays booked.' : 'Visit schedule updated.','success');
