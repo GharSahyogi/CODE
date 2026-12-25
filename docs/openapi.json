@@ -9998,7 +9998,7 @@
               "integer",
               "string"
             ],
-            "description": "The revision of the plan the family saw. 409 with code plan_changed if it is out of date."
+            "description": "The revision of the plan the family saw. Required with plan. 409 with code plan_changed if it is missing or out of date."
           }
         },
         "required": [

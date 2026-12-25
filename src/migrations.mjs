@@ -474,6 +474,17 @@ export const migrations = [
     // The plan exactly as the family chose it, as JSON. Later changes to the plan don't change it.
     name: 'the terms a family chose',
     up(db) { db.exec('ALTER TABLE requirements ADD COLUMN plan_terms TEXT'); }
+  },
+  {
+    // Subscriptions from before that kept a price in whole rupees. Where the plan has not been touched since the family
+    // chose it, its terms are the ones they saw, so the exact price comes back. The rest can't be known and stay as they are.
+    name: 'exact prices for earlier subscriptions',
+    up(db) {
+      db.exec(`UPDATE requirements SET plan_terms=(SELECT json_object('id',p.id,'revision',p.revision,'name',p.name,'includes',p.includes,'visits',p.visits,
+          'visit_minutes',p.visit_minutes,'price_paise',p.price_paise,'period',p.period,'notice_days',p.notice_days) FROM plans p WHERE p.id=requirements.plan_id)
+        WHERE plan_terms IS NULL AND EXISTS (SELECT 1 FROM plans p WHERE p.id=requirements.plan_id AND p.updated_at<unixepoch(requirements.created_at)*1000
+          AND p.period=requirements.budget_unit AND abs(p.price_paise-requirements.budget*100)<=50)`);
+    }
   }
 ];
 

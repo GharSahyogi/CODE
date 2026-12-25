@@ -138,14 +138,14 @@ test('plans are drafts until published and appear on their service page', async 
   const [saved] = (await call('admin/plans', {}, admin)).plans;
   assert.equal(saved.price_paise, 900050);
   assert.ok(!(await page('/services/cooking')).includes('Weekday dinners'));
-  await call('requirements', {...care, plan:saved.id}, family, 409);
+  await call('requirements', {...care, plan:saved.id, plan_revision:1}, family, 409);
   await call('admin/plans/status', {id:saved.id, status:'published', revision:9}, admin, 409);
   await call('admin/plans/status', {id:saved.id, status:'published', revision:1}, admin);
   const shown = await page('/services/cooking');
   for (const text of ['Weekday dinners', '₹9,000.50 per month', '20 visits a month', '7 days’ notice to stop', '<li>Dinner for four</li>']) assert.ok(shown.includes(text), text);
   assert.ok(!(await page('/services/nanny')).includes('data-plan='));
-  await call('requirements', {...care, category:'Babysitting', plan:saved.id}, family, 409);
-  await call('requirements', {...care, plan:saved.id}, family);
+  await call('requirements', {...care, category:'Babysitting', plan:saved.id, plan_revision:1}, family, 409);
+  await call('requirements', {...care, plan:saved.id, plan_revision:1}, family);
   assert.equal((await call('dashboard', undefined, family)).requirements[0].plan_name, 'Weekday dinners');
   assert.equal((await call('admin/queue', {queue:'requests'}, admin)).items[0].plan_name, 'Weekday dinners');
   await call('admin/plans/save', {...plan, id:saved.id, revision:0}, admin, 409);

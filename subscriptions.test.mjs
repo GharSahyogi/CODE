@@ -7,7 +7,7 @@ const admin = await signInAdmin();
 const cook = await professional(admin, 'Asha Pillai');
 await call('admin/plans/save', {category:'Cooking', name:'Weeknights', price:'9000', period:'month', visits:22, visit_minutes:90, notice_days:7}, admin);
 const plan = (await call('admin/plans', {}, admin)).plans[0];
-const {budget, budget_unit, ...chosen} = {...care, plan:plan.id};
+const {budget, budget_unit, ...chosen} = {...care, plan:plan.id, plan_revision:plan.revision};
 
 test('a subscription takes its price and visit length from a published plan', async () => {
   const family = await join('Plan Family', 'family');
@@ -71,7 +71,7 @@ test('a price keeps its paise from the plan to the receipt', async () => {
     await call('admin/plans/status', {id:made.id, status:'published', revision:made.revision}, admin);
     const helper = await professional(admin, 'Helper for ' + name, {category:'Nanny services'});
     const family = await join(name, 'family');
-    const {enquiry} = await connect(admin, family, helper, {...chosen, category:'Nanny services', plan:made.id});
+    const {enquiry} = await connect(admin, family, helper, {...chosen, category:'Nanny services', plan:made.id, plan_revision:made.revision});
     assert.equal((await call('dashboard', undefined, family)).requirements[0].plan_price_paise, exact);
     assert.equal((await call('admin/queue', {queue:'requests', search:name}, admin)).items[0].plan_price_paise, exact);
     assert.equal((await call('account/export', undefined, family)).requests[0].plan.price_paise, exact);
@@ -101,6 +101,8 @@ test('a plan that changes while someone is choosing needs a fresh yes, and older
   const seen = await now();
   await call('requirements', {...chosen, plan_revision:seen.revision}, family);
   await call('admin/plans/save', {...seen, price:'12000', name:'Weeknights plus', visits:22}, admin);
+  const {plan_revision, ...unseen} = chosen;
+  assert.equal((await call('requirements', unseen, family, 409)).code, 'plan_changed', 'the revision has to be sent');
   const refused = await call('requirements', {...chosen, plan_revision:seen.revision}, family, 409);
   assert.equal(refused.code, 'plan_changed');
   const fresh = await now();
@@ -112,6 +114,7 @@ test('a plan that changes while someone is choosing needs a fresh yes, and older
   assert.equal((await call('requirements', {...chosen, plan_revision:fresh.revision}, family, 409)).code, 'plan_changed');
   await call('admin/plans/save', {...fresh, price:'9000', name:'Weeknights'}, admin);
   await call('admin/plans/status', {id:plan.id, status:'published', revision:fresh.revision + 1}, admin);
+  chosen.plan_revision = fresh.revision + 1;
 });
 
 test('cancelling before the first day stops at once, for the family and for the team', async () => {
@@ -154,4 +157,54 @@ test('from the first day the notice applies, and the team cannot end it before i
   await call('agreements/cancel', {id:item.id, revision:item.revision}, family);
   item = await read();
   assert.deepEqual([item.ends_on, neverStarted(item), item.totals.due], [lastDayAfterNotice({notice_days:7}), false, 900000]);
+});
+
+test('ending an agreement also cancels visits that a stand-in took over, and tells them', async () => {
+  const today = indiaDate();
+  const later = days => new Date(Date.parse(today) + days * 86_400_000).toISOString().slice(0, 10);
+  for (const early of [true, false]) {
+    const tag = early ? 'Before' : 'After';
+    const [helper, first, second] = [await professional(admin, `${tag} helper`), await professional(admin, `${tag} standin`), await professional(admin, `${tag} second`)];
+    const family = await join(`${tag} household`, 'family');
+    const everyDay = {days:['mon','tue','wed','thu','fri','sat','sun']};
+    const {enquiry} = await connect(admin, family, helper, {...chosen, ...everyDay});
+    await call('admin/agreements/offer', {enquiry, title:'Weeknights', price:'9000', period:'month', notice_days:7, includes:'', starts_on:early ? later(3) : today}, admin);
+    const read = async () => (await call('dashboard', undefined, family)).agreements[0];
+    let item = await read();
+    await call('agreements/answer', {id:item.id, revision:item.revision, answer:'accept'}, family);
+    await call('routines/offer', {enquiry, ...everyDay, time:'18:00', duration_minutes:90, starts_on:later(3)}, helper.cookie);
+    const routine = (await call('dashboard', undefined, family)).routines[0];
+    await call('routines/answer', {id:routine.id, revision:routine.revision, answer:'accept'}, family);
+    const visits = async cookie => (await call('dashboard', undefined, cookie)).visits.filter(visit => visit.status === 'confirmed').map(visit => ({...visit, date:indiaDate(visit.starts_at)}));
+    const visitOn = async date => (await visits(family)).find(visit => visit.date === date).id;
+    const propose = async (visit, person) => {
+      await call('replacements/request', {id:visit}, family);
+      const {id} = (await call('dashboard', undefined, admin)).replacements.find(entry => entry.visit_id === visit);
+      await call('replacements/propose', {id, professional:person.id}, admin);
+      return id;
+    };
+    const handOver = async (visit, person) => {
+      const id = await propose(visit, person);
+      await call('replacements/respond', {id, decision:'accept'}, person.cookie);
+      await call('replacements/confirm', {id}, family);
+    };
+    const [soon, far, twice, asked] = [later(4), later(12), later(13), later(14)];
+    await handOver(await visitOn(soon), first);
+    await handOver(await visitOn(far), first);
+    await handOver(await visitOn(twice), first);
+    await handOver(await visitOn(twice), second); // The stand-in could not come either.
+    await propose(await visitOn(asked), second);
+    assert.deepEqual([(await visits(first.cookie)).map(visit => visit.date), (await visits(second.cookie)).map(visit => visit.date)], [[soon, far], [twice]]);
+
+    item = await read();
+    await call('agreements/cancel', {id:item.id, revision:item.revision}, family);
+    // With seven days' notice the visit in four days still happens. Before the first day nothing does.
+    assert.deepEqual((await visits(first.cookie)).map(visit => visit.date), early ? [] : [soon], tag);
+    assert.deepEqual(await visits(second.cookie), []);
+    assert.ok((await visits(family)).every(visit => !early && visit.date <= later(7)));
+    assert.deepEqual((await call('dashboard', undefined, second.cookie)).replacements, []);
+    const kinds = async cookie => (await call('notifications', undefined, cookie)).notifications.map(entry => entry.kind);
+    assert.equal((await kinds(first.cookie)).filter(kind => kind === 'visit_cancelled').length, 1);
+    assert.ok((await kinds(second.cookie)).includes('replacement_withdrawn'));
+  }
 });

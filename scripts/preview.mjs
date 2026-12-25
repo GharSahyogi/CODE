@@ -28,7 +28,7 @@ const asha = await professional(admin, 'Asha Pillai', {skills:'Maharashtrian and
 const sunita = await professional(admin, 'Sunita More', {skills:'Everyday vegetarian meals. Hindi and Marathi.', experience:5});
 await professional(admin, 'Rekha Joshi', {category:'Nanny services', skills:'Toddlers and school routines. Hindi and English.', experience:6, periods:['morning', 'afternoon']});
 
-const wanted = {plan:dinners.id, days:['mon', 'tue', 'wed', 'thu', 'fri'], schedule:'Weekdays, 7 pm', details:'Dinner for four. No peanuts.', detailsShown:true};
+const wanted = {plan:dinners.id, plan_revision:dinners.revision, days:['mon', 'tue', 'wed', 'thu', 'fri'], schedule:'Weekdays, 7 pm', details:'Dinner for four. No peanuts.', detailsShown:true};
 const meera = await join('Meera Shah', 'family');
 const {enquiry} = await connect(admin, meera, asha, wanted);
 await call('admin/agreements/offer', {enquiry, plan:dinners.id, title:dinners.name, includes:dinners.includes, price:'8500', period:'month', visits:22, visit_minutes:90, notice_days:7, starts_on:indiaDate()}, admin);
