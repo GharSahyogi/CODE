@@ -76,11 +76,23 @@
   }
 }
 
+/* A section's heading, with a sentence beside it that says why it is there. */
+.section-lead { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px clamp(24px, 4vw, 64px); align-items: end; }
+.section-lead h2 { max-width: 18ch; }
+.section-lead p { max-width: 52ch; font-size: 1.125rem; }
+
 /* ---------- Four kinds of help ---------- */
-.help-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px clamp(18px, 2.4vw, 36px); margin-top: clamp(28px, 4vw, 48px); }
-.help-list h3 { margin-top: 18px; font-size: 1.55rem; font-weight: 750; font-stretch: var(--narrow); }
-.help-list h3 a { display: inline-block; padding-block: 6px; text-decoration-color: var(--pen); text-decoration-thickness: 2px; }
-.help-list p { margin-top: 2px; color: var(--muted); }
+.help-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(36px, 5vw, 64px) clamp(24px, 4vw, 64px); margin-top: clamp(32px, 4vw, 56px); }
+.help-list article { display: grid; grid-template-columns: minmax(120px, 34%) minmax(0, 1fr); gap: 0 clamp(18px, 2vw, 28px); align-items: start; padding-top: 24px; border-top: 1.5px solid var(--steel-200); }
+.help-list .bowl-photo { aspect-ratio: 4 / 5; }
+.help-list h3 { font-size: 1.75rem; font-weight: 750; font-stretch: var(--narrow); }
+.help-list h3 a { display: inline-block; padding-bottom: 6px; text-decoration-color: var(--pen); text-decoration-thickness: 2px; }
+.help-list article p { margin-top: 4px; }
+.help-list dl { display: grid; gap: 12px; margin-top: 16px; }
+.help-list dt { font-weight: 650; }
+.help-list dd { color: var(--muted); }
+.help-list ul { padding-left: 1.1em; }
+.help-list article .help-price { margin-top: 16px; font-size: var(--step1); }
 
 /* ---------- From plan to first visit ---------- */
 .handoff { background: var(--steel-100); }
@@ -90,17 +102,19 @@
 .leaves h3 { margin-top: 10px; }
 .leaves p { margin-top: 8px; color: var(--muted); }
 
-/* ---------- Review ---------- */
-.review { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 32px clamp(40px, 7vw, 110px); align-items: start; }
-.review h2 { max-width: 18ch; }
-.review-copy p { max-width: 46ch; margin-top: 18px; font-size: 1.125rem; }
-.review-checks { padding: 0; list-style: none; }
-.review-checks li { position: relative; padding: 20px 0 20px 60px; }
-.review-checks li:first-child { padding-top: 0; }
-.review-checks li + li { border-top: 1.5px solid var(--steel-200); }
-.review-checks li::before { content: ""; position: absolute; left: 0; top: 20px; width: 38px; height: 38px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none' stroke='%23e9611b' stroke-width='4.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 23c3 2 6 6 8 10C18 21 26 10 37 4'/%3E%3C/svg%3E") center / contain no-repeat; }
-.review-checks li:first-child::before { top: 0; }
-.review-checks p { margin-top: 4px; color: var(--muted); }
+/* ---------- Review: what each check does, beside what it leaves open ---------- */
+.review table { width: 100%; margin-top: clamp(28px, 4vw, 48px); border-collapse: collapse; text-align: left; table-layout: fixed; }
+.review :is(th, td) { padding: 22px 28px; vertical-align: top; }
+.review tr > :first-child { width: 26%; padding-left: 0; }
+.review thead th { padding-block: 12px; font-weight: 600; }
+.review tbody tr > * { border-top: 1.5px solid var(--steel-200); }
+.review tbody th { font-size: 1.55rem; font-weight: 750; font-stretch: var(--narrow); line-height: 1.1; }
+/* The limits sit on their own sheet, so they are read as well as the promises. */
+.review tr > :last-child { background: var(--steel-100); }
+.review thead tr > :last-child { border-radius: var(--surface) var(--surface) 0 0; }
+.review tbody tr:last-child > :last-child { border-radius: 0 0 var(--surface) var(--surface); }
+.cell-label { display: none; }
+.review-advice { max-width: 62ch; margin-top: 28px; font-size: 1.125rem; font-weight: 600; }
 .questions { padding-top: 0; }
 
 /* ---------- Work with us ---------- */
@@ -118,8 +132,8 @@ body:has(.care-home) #toggle-menu { margin-left: 0; }
 
 @media (min-width: 1001px) and (max-width: 1280px) { .planner-times { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 1000px) {
-  .review { grid-template-columns: minmax(0, 1fr); }
-  .help-list, .leaves { grid-template-columns: 1fr 1fr; }
+  .help-list { grid-template-columns: minmax(0, 1fr); }
+  .leaves { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 640px) {
   .planner-services { display: grid; grid-template-columns: 1fr 1fr; }
@@ -129,7 +143,22 @@ body:has(.care-home) #toggle-menu { margin-left: 0; }
   .leaves li { display: grid; grid-template-columns: 56px minmax(0, 1fr); padding: 24px 20px; }
   .leaves li::before { grid-row: 1 / 3; font-size: 3.4rem; }
   .leaves h3 { margin-top: 4px; }
-  .help-list h3 { font-size: 1.35rem; }
+  .section-lead { grid-template-columns: minmax(0, 1fr); }
+  .help-list article { grid-template-columns: 104px minmax(0, 1fr); }
+  .help-list h3 { font-size: 1.5rem; }
+  /* The list of duties needs the full width, so it sits under the photo. */
+  .help-list article > div { display: contents; }
+  .help-list article h3 { align-self: end; }
+  .help-list .bowl-photo { grid-row: 1 / 3; }
+  .help-list :is(dl, .help-price) { grid-column: 1 / -1; }
+  .review thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .review :is(table, tbody, tr, tbody th, td) { display: block; }
+  .review tr > * { width: auto !important; }
+  .review tbody tr { padding-block: 20px; border-top: 1.5px solid var(--steel-200); }
+  .review tbody tr > * { padding: 0; border: 0; }
+  .review td { margin-top: 6px; }
+  .review tr > :last-child { margin-top: 12px; padding: 12px 16px; border-radius: var(--field) !important; }
+  .cell-label { display: block; font-weight: 600; }
   .work-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .work-grid > div { padding-bottom: 0; }
   .work img { width: min(100%, 320px); margin-inline: auto; }
