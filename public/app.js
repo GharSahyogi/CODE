@@ -1228,7 +1228,7 @@ function hashView() {
   return false;
 }
 window.addEventListener('hashchange',hashView);
-const promptForLocation = setupLocation(() => {
+const promptForLocation = setupLocation(api, () => {
   updateRequestArea();
   const directoryForm = main.querySelector('[data-directory-form]');
   if (directoryForm) {
