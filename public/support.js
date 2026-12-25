@@ -1,4 +1,4 @@
-import { escape, form, panel, empty } from './components.js';
+import { escape, own, form, panel, empty } from './components.js';
 
 const topics = {general:'General support', visit:'Visit support', attendance:'Attendance dispute'};
 const filters = [['open','Open requests'], ['resolved','Resolved requests'], ['all','All requests']];
@@ -8,7 +8,7 @@ function message(item, admin) {
   const team = item.author_role === 'admin';
   const author = team ? 'Support team' : admin ? 'Reporter' : 'You';
   return `<li class="support-message ${team ? 'is-team' : ''}"><strong>${author}</strong>
-    <small>${escape(time.format(item.created_at))} IST</small><p>${escape(item.message)}</p></li>`;
+    <small>${escape(time.format(item.created_at))} IST</small><p>${own(item.message)}</p></li>`;
 }
 
 export function supportCases(data, role) {

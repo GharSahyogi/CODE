@@ -1,6 +1,6 @@
 import { servicePhoto, serviceUrl } from './catalogue-view.js';
 import { services } from './services.js';
-import { escape, facts, rate, rateFields, visitLength, usualWeek, badge, category, field, form, action, area, availability, areaFields, availabilityFields, checksDone } from './components.js';
+import { escape, own, facts, rate, rateFields, visitLength, usualWeek, badge, category, field, form, action, area, availability, areaFields, availabilityFields, checksDone } from './components.js';
 import { servesText } from './areas.js';
 import { planChoice, siteData } from './site-data.js';
 import { visitTime } from './visits.js';
@@ -52,11 +52,11 @@ function requestCard(request, introductions) {
         <div class="actions">${action('Continue &amp; connect','family/respond',item.id,'data-status="accepted"','primary')}
         ${action('Decline','family/respond',item.id,'data-status="declined" data-confirm="Decline this introduction?"','danger')}</div>
       </div>`;
-      const name = ['family_accepted','connected'].includes(item.status) ? escape(item.professional_name) : '';
+      const name = ['family_accepted','connected'].includes(item.status) ? own(item.professional_name) : '';
       return `<div class="introduced">${name ? `<p><strong>${name}</strong></p>${checksDone(item.checks)}` : `<p>Introduction ${badge(item.status)}</p>`}</div>`;
     }).join('')}
-    ${facts([['You asked for', escape(request.requested_name)], ['First visit wanted', request.requested_start ? visitTime(request.requested_start, request.duration_minutes) : ''], ['Plan', escape(request.plan_name)], ['Area', area(request)], ['Hours', escape(request.schedule)], ['Each visit', visitLength(request.duration_minutes)],
-      ['Requested times', availability(request)], ['Budget', rate(request.budget, request.budget_unit)], ['Details', escape(request.details), 'long']])}
+    ${facts([['You asked for', own(request.requested_name)], ['First visit wanted', request.requested_start ? visitTime(request.requested_start, request.duration_minutes) : ''], ['Plan', own(request.plan_name)], ['Area', area(request)], ['Hours', escape(request.schedule)], ['Each visit', visitLength(request.duration_minutes)],
+      ['Requested times', availability(request)], ['Budget', rate(request.budget, request.budget_unit)], ['Details', own(request.details), 'long']])}
     <div class="family-service-actions">
       ${['connected','cancelled','declined'].includes(request.status) ? `<button class="btn btn-secondary" data-action="request-service" data-category="${escape(request.category)}" data-city="${escape(request.city || '')}" data-locality="${escape(request.locality)}">Request again</button>` : ''}
       ${['connected','cancelled'].includes(request.status) ? '' :
@@ -170,7 +170,7 @@ export function requestView(service, categories, place = preferredArea(), times 
     '<label>Duties or preferences<textarea name="details" maxlength="1200"></textarea><small>For care, describe non-medical duties. Leave out names, home addresses and medical details.</small></label>';
   return `<div class="request-editor" id="customer-request">
     ${person ? `<div class="requested-person" data-requested-person>
-      <p><strong>${escape(person.name)}</strong> serves ${escape(servesText(person))}.</p>
+      <p><strong>${own(person.name)}</strong> serves ${escape(servesText(person))}.</p>
       ${usualWeek(person)}
       <p>${siteData().direct ? `We send your request straight to ${escape(person.name)}, and you’re connected as soon as they accept.` : `Our team reviews your request, then asks ${escape(person.name)}.`} If they can’t take it, we’ll look for someone else. No payment is collected.</p>
       <button type="button" class="btn btn-secondary" data-action="any-professional">Let our team choose instead</button>

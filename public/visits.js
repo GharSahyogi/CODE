@@ -1,4 +1,4 @@
-import { escape, rate, action, form, field, panel, empty } from './components.js';
+import { escape, own, rate, action, form, field, panel, empty } from './components.js';
 
 const date = new Intl.DateTimeFormat('en-IN', {timeZone:'Asia/Kolkata', weekday:'short', day:'numeric', month:'short', year:'numeric'});
 const clock = new Intl.DateTimeFormat('en-IN', {timeZone:'Asia/Kolkata', hour:'numeric', minute:'2-digit'});
@@ -123,7 +123,7 @@ export function replacementPanel(items=[],role) {
  (items.map(x=>`<article class="visit-card">${dateLeaf(x)}<div class="visit-about"><h3>${escape(x.category)}, ${escape(x.locality)}</h3><p>${escape(when(x))}</p>
  <small>Original visit #${x.visit_id}, replacement #${x.id}</small>
  <p>${x.status==='requested'?'Waiting for the team to find a professional':x.status==='proposed'?'Waiting for professional acceptance':'Ready for family confirmation'}</p>
- ${x.professional_name?`<p>Proposed professional: <strong>${escape(x.professional_name)}</strong></p><p>${escape(x.experience)} years of experience, ${rate(x.charges,x.charges_unit)}</p><p>${escape(x.skills)}</p><p>Confirm duties and charges together before the visit. No payment is taken here.</p>`:''}</div>
+ ${x.professional_name?`<p>Proposed professional: <strong>${own(x.professional_name)}</strong></p><p>${escape(x.experience)} years of experience, ${rate(x.charges,x.charges_unit)}</p><p>${own(x.skills)}</p><p>Confirm duties and charges together before the visit. No payment is taken here.</p>`:''}</div>
  <div class="actions" data-replacement="${x.id}">
  ${role==='admin'&&x.status==='requested'?action('Find available professionals','replacements/candidates',x.id):''}
  ${role==='professional'&&x.status==='proposed'?action('Accept replacement visit','replacements/respond',x.id,'data-decision="accept" data-confirm="Accept this visit? The family still needs to confirm; the time is not reserved yet."')+action('Decline replacement','replacements/respond',x.id,'data-decision="decline"'):''}

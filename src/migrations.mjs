@@ -372,6 +372,11 @@ export const migrations = [
       CREATE TABLE nudges(kind TEXT NOT NULL, subject INTEGER NOT NULL, round INTEGER NOT NULL, sent_at INTEGER NOT NULL, PRIMARY KEY(kind, subject, round));
       CREATE INDEX audit_lookup ON audit(action, subject);`);
     }
+  },
+  {
+    // The language someone chose for screens, emails and notifications. NULL until they choose.
+    name: 'account language',
+    up(db) { db.exec("ALTER TABLE users ADD COLUMN language TEXT CHECK (language IN ('en','hi'))"); }
   }
 ];
 

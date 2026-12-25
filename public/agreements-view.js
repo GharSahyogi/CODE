@@ -1,7 +1,7 @@
 // Agreements, payments and receipts, as the family, the professional and the team see them.
 import { agreementTotals, indiaDate } from './agreement-terms.js';
 import { at, choice, hidden, quickForm, termsFields } from './business-view.js';
-import { empty, escape, facts, field, form, paise, panel, row } from './components.js';
+import { empty, escape, own, facts, field, form, paise, panel, row } from './components.js';
 import { planPrice, planTerms, siteData } from './site-data.js';
 
 const dateText = new Intl.DateTimeFormat('en-IN', {dateStyle:'medium', timeZone:'UTC'});
@@ -9,7 +9,7 @@ export const day = date => date ? dateText.format(Date.parse(date + 'T00:00:00Z'
 const methodNames = {upi:'UPI', bank:'Bank transfer', cash:'Cash', online:'Online payment'};
 const statusNames = {offered:['requested', 'Waiting for an answer'], active:['active', 'Active'], ended:['used', 'Ended'], declined:['declined', 'Declined'], withdrawn:['used', 'Withdrawn']};
 const badge = (status, label) => `<span class="status" data-status="${statusNames[status][0]}">${label ?? statusNames[status][1]}</span>`;
-const lines = text => text ? `<ul class="inclusions">${text.split('\n').map(line => `<li>${escape(line)}</li>`).join('')}</ul>` : '';
+const lines = text => text ? `<ul class="inclusions" data-own>${text.split('\n').map(line => `<li>${escape(line)}</li>`).join('')}</ul>` : '';
 const runs = item => item.ends_on ? `${day(item.starts_on)} to ${day(item.ends_on)}` : `From ${day(item.starts_on)}`;
 
 function totals({totals:sum, status}) {
@@ -42,17 +42,17 @@ function dueOnAccepting(item) {
 }
 export function familyAgreementPanels({agreements = [], payTo = {}}) {
   const offers = agreements.filter(item => item.status === 'offered').map(item => panel('An agreement for you to read', `
-    <p><strong>${escape(item.title)}</strong> with ${escape(item.professional_name)}</p>
+    <p><strong>${own(item.title)}</strong> with ${escape(item.professional_name)}</p>
     ${facts([['Price', planPrice(item)], ['Terms', escape(planTerms(item))], ['Starts', day(item.starts_on)]])}${lines(item.includes)}
     <p>Nothing starts, and nothing is owed, until you accept. ${dueOnAccepting(item)}${(siteData().pages ?? []).filter(page => page.path === '/cancellation').map(page => ` Read our rules on <a href="${page.path}" target="_blank" rel="noopener">cancellations and refunds</a>.`).join('')}</p>
     <div class="actions">${quickForm('agreements/answer', {id:item.id, revision:item.revision, answer:'accept'}, 'Accept', 'Agreement accepted.', {variant:'primary', confirm:`Accept “${item.title}” at ${planPrice(item)}, starting ${day(item.starts_on)}?`})}
       ${quickForm('agreements/answer', {id:item.id, revision:item.revision, answer:'decline'}, 'Decline', 'Agreement declined.', {confirm:'Decline this agreement?'})}</div>`, 'data-your-turn')).join('');
   const current = agreements.filter(item => ['active', 'ended'].includes(item.status));
   return offers + (current.length ? panel('Agreements and payments', current.map(item => row(`
-    <div class="entry-header"><h3>${escape(item.title)}</h3>${badge(item.status, item.status === 'active' && item.ends_on ? 'Ending' : undefined)}</div>
-    ${facts([['With', escape(item.professional_name)], ['Price', planPrice(item)], ['Dates', runs(item)], ['Terms', escape(planTerms(item))]])}
+    <div class="entry-header"><h3>${own(item.title)}</h3>${badge(item.status, item.status === 'active' && item.ends_on ? 'Ending' : undefined)}</div>
+    ${facts([['With', own(item.professional_name)], ['Price', planPrice(item)], ['Dates', runs(item)], ['Terms', escape(planTerms(item))]])}
     ${totals(item)}
-    ${item.status === 'active' && (payTo.upi_id || payTo.instructions) ? `<div class="pilot-note"><p><strong>How to pay</strong></p>${payTo.upi_id ? `<p>UPI: ${escape(payTo.upi_id)}</p>` : ''}${payTo.instructions ? `<p>${escape(payTo.instructions)}</p>` : ''}</div>` : ''}
+    ${item.status === 'active' && (payTo.upi_id || payTo.instructions) ? `<div class="pilot-note"><p><strong>How to pay</strong></p>${payTo.upi_id ? `<p>UPI: ${escape(payTo.upi_id)}</p>` : ''}${payTo.instructions ? `<p>${own(payTo.instructions)}</p>` : ''}</div>` : ''}
     ${item.includes ? `<details><summary>What’s included</summary>${lines(item.includes)}</details>` : ''}
     <details ${item.payments.length ? 'open' : ''}><summary>Payments and receipts</summary>${paymentRows(item)}</details>
     ${item.totals.balance > 0 || item.status === 'active' ? `<details><summary>Tell us you’ve paid</summary>${form('payments/tell', hidden({agreement:item.id}) + paymentFields(item.totals.balance) + '<small>We check our account before the payment counts, then your receipt appears here. Never send card numbers or a UPI PIN.</small>', 'Send to our team', 'Thank you. We’ll check and confirm it here.')}</details>` : ''}`)).join('')) : '');
@@ -61,7 +61,7 @@ export function familyAgreementPanels({agreements = [], payTo = {}}) {
 const payText = item => item.pay_paise ? `${paise(item.pay_paise)} per ${item.pay_unit}` : '';
 export function professionalAgreementPanel({agreements = []}) {
   if (!agreements.length) return '';
-  return panel('Your agreed work', agreements.map(item => row(`<div class="entry-header"><h3>${escape(item.title)}</h3>${badge(item.status)}</div>
+  return panel('Your agreed work', agreements.map(item => row(`<div class="entry-header"><h3>${own(item.title)}</h3>${badge(item.status)}</div>
     ${facts([['Service', escape(item.category)], ['Dates', runs(item)], ['Visits', item.visits ? String(item.visits) : ''], ['You’re paid', payText(item)]])}${lines(item.includes)}`)).join('') +
     quickFormStatement);
 }
@@ -103,8 +103,8 @@ export function receiptView(receipt) {
       <p>${[business.legal_name || 'GharSahyogi', business.address, [business.phone, business.email].filter(Boolean).join(', '), business.registration && 'Registration number ' + business.registration, business.tax_number && 'GST number ' + business.tax_number]
         .filter(Boolean).map(line => `<span>${escape(line)}</span>`).join('')}</p></header>
     <p class="receipt-amount">${paise(receipt.amount_paise)}</p>
-    ${facts([[refund ? 'Refunded to' : 'Received from', escape(receipt.issued_to)], ['For', `${escape(receipt.title)}, ${escape(receipt.category.toLowerCase())}`], ['Agreed price', planPrice(receipt)],
-      ['Paid by', methodNames[receipt.method]], ['Reference', escape(receipt.reference)], ['Date paid', day(receipt.paid_on)], ['Issued', at(receipt.recorded_at)]])}
+    ${facts([[refund ? 'Refunded to' : 'Received from', own(receipt.issued_to)], ['For', `${own(receipt.title)}, ${escape(receipt.category.toLowerCase())}`], ['Agreed price', planPrice(receipt)],
+      ['Paid by', methodNames[receipt.method]], ['Reference', own(receipt.reference)], ['Date paid', day(receipt.paid_on)], ['Issued', at(receipt.recorded_at)]])}
   </article>
   <div class="actions no-print"><button type="button" class="btn btn-primary" data-action="print">Print or save as PDF</button><button type="button" class="btn btn-secondary" data-action="dashboard">Back to dashboard</button></div>`;
 }

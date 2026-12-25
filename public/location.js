@@ -49,12 +49,12 @@ export function setupLocation(onSave) {
 
   function updateCity(city) {
     draftCity = city;
-    for (const button of cities) button.setAttribute('aria-pressed', String(button.textContent === city));
+    for (const button of cities) button.setAttribute('aria-pressed', String(button.dataset.city === city));
     form.querySelector('[type="submit"], #save-location').disabled = !city && !input.value.trim();
   }
 
   const cityFromLink = new URLSearchParams(location.search).get('city');
-  if (cities.some(button => button.textContent === cityFromLink) && cityFromLink !== preference(cityKey)) {
+  if (cities.some(button => button.dataset.city === cityFromLink) && cityFromLink !== preference(cityKey)) {
     save(cityFromLink, '');
   }
 
@@ -74,7 +74,7 @@ export function setupLocation(onSave) {
   for (const button of cities) {
     button.onclick = () => {
       revision++;
-      updateCity(button.textContent);
+      updateCity(button.dataset.city);
       status.textContent = '';
     };
   }

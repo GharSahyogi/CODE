@@ -6,6 +6,9 @@ export const escape = value => String(value ?? '').replace(/[&<>"']/g, character
   '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
 })[character]);
 
+// What people typed or are called: shown as they wrote it, and never translated.
+export const own = text => text ? `<span data-own>${escape(text)}</span>` : '';
+
 export const money = value => new Intl.NumberFormat('en-IN', {
   style:'currency', currency:'INR', maximumFractionDigits:0
 }).format(value);

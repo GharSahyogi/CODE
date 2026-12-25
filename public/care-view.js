@@ -1,13 +1,13 @@
 // Safety concerns, attendance corrections, reports and people's data.
 import { indiaDate } from './agreement-terms.js';
 import { at, choice, hidden, quickForm } from './business-view.js';
-import { empty, escape, facts, field, form, paise, panel, row, visitLength } from './components.js';
+import { empty, escape, own, facts, field, form, paise, panel, row, visitLength } from './components.js';
 import { visitTime } from './visits.js';
 
 export const concerns = {behaviour:'How someone behaved', injury:'An injury or accident', child:'A child’s or older person’s welfare', property:'Theft or damage', other:'Something else'};
 const states = {open:['requested', 'New'], looking:['accepted', 'Being looked into'], closed:['active', 'Closed']};
 const badge = status => `<span class="status" data-status="${states[status][0]}">${states[status][1]}</span>`;
-const text = value => `<p class="note-text">${escape(value)}</p>`;
+const text = value => `<p class="note-text" data-own>${escape(value)}</p>`;
 
 export function safetyPanel({safety = [], visits = []}) {
   const mine = safety.map(item => row(`<div class="entry-header"><h3>${concerns[item.kind]} <small>Report #${item.id}</small></h3>${badge(item.status)}</div>
@@ -55,7 +55,7 @@ function attendanceSection({visit, corrections = []}) {
 const monthName = new Intl.DateTimeFormat('en-IN', {month:'long', year:'numeric', timeZone:'UTC'});
 export const monthText = month => monthName.format(Date.parse(month + '-01T00:00:00Z'));
 export function statementView(item) {
-  return `<article class="statement"><h3>${escape(item.name)}, ${monthText(item.month)}</h3>
+  return `<article class="statement"><h3>${own(item.name)}, ${monthText(item.month)}</h3>
     ${facts([['Completed visits', String(item.visits.length)], ['Time', visitLength(item.minutes) || 'None'], ['For visits and hours', paise(item.pay)], ...item.monthly.map(work => [`Monthly pay: ${escape(work.title)}`, paise(work.pay_paise)])])}
     ${item.unpriced ? `<p>${item.unpriced} ${item.unpriced === 1 ? 'visit has' : 'visits have'} no agreed pay in the records.</p>` : ''}
     ${item.visits.length ? `<div class="table-scroll" tabindex="0" role="region" aria-label="Visits in this statement"><table><thead><tr><th>Visit</th><th>Service</th><th>Length</th><th>Pay</th></tr></thead><tbody>${item.visits.map(visit => `<tr><td>${at(visit.starts_at)}</td><td>${escape(visit.category)}</td><td>${visitLength(visit.minutes)}</td>

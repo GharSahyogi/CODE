@@ -44,7 +44,7 @@ export function recoveryRoutes({get, run, transaction, audit, delivery, limit = 
     });
     if (issued !== true) return issued;
     try {
-      await delivery.send({channel:'email', to:account.email, purpose, code, minutes:codeMinutes, text:message({purpose, code, minutes:codeMinutes})});
+      await delivery.send({channel:'email', to:account.email, purpose, code, minutes:codeMinutes, language:account.language, text:message({purpose, code, minutes:codeMinutes, language:account.language})});
     } catch (error) {
       // An undelivered code must not block an immediate retry.
       run('DELETE FROM verification_codes WHERE user_id=? AND purpose=? AND sent_at=?', account.id, purpose, time);
@@ -83,7 +83,7 @@ export function recoveryRoutes({get, run, transaction, audit, delivery, limit = 
     // Same response whether or not the account exists, to avoid revealing accounts.
     'POST /api/password/forgot': async ({body, req}) => {
       limit(req, body.email);
-      const account = get('SELECT id,email FROM users WHERE email=? AND deleted_at IS NULL', readEmail(body));
+      const account = get('SELECT id,email,language FROM users WHERE email=? AND deleted_at IS NULL', readEmail(body));
       if (account) {
         // Do not reveal account existence through the provider's response time.
         void issue(account, 'password_reset').catch(error => report(error, 'password reset email'));

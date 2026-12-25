@@ -1,3 +1,5 @@
+import { inHindi } from '../public/translate.js';
+
 // Persistent in-app notifications. Each row stores a kind and the id it refers
 // to; the text is chosen when it is read, so wording can change without a
 // migration. notify() also queues an email copy for verified, opted-in
@@ -76,6 +78,8 @@ const messages = {
 };
 export const notificationKinds = Object.keys(messages);
 export const notificationMessage = kind => messages[kind] ?? 'You have an update.';
+// Turns our English into the language of the account it is for.
+export const sayIn = language => language === 'hi' ? inHindi : text => text;
 
 // Minutes to wait before each retry after a failed send.
 export const retryMinutes = [1, 5, 30, 120];
@@ -125,7 +129,7 @@ export async function sendDueEmails({ get, all, run }, delivery, { now = Date.no
       WHERE id=? AND next_attempt_at<=? AND sent_at IS NULL AND failed_at IS NULL`,
       time + 10 * 60_000, id, time).changes) continue;
     // Read current preferences immediately before delivery, not at batch start.
-    const item = get(`SELECT o.id, o.attempts, n.kind, n.subject, u.email, u.email_notifications, u.email_verified_at, u.deleted_at
+    const item = get(`SELECT o.id, o.attempts, n.kind, n.subject, u.email, u.language, u.email_notifications, u.email_verified_at, u.deleted_at
       FROM email_outbox o JOIN notifications n ON n.id=o.notification_id JOIN users u ON u.id=n.user_id
       WHERE o.id=?`, id);
     if (!item) continue;
@@ -141,11 +145,12 @@ export async function sendDueEmails({ get, all, run }, delivery, { now = Date.no
       continue;
     }
     try {
+      const say = sayIn(item.language);
       await delivery.sendNotice({
         to: item.email,
-        subject: 'Update from GharSahyogi',
-        text: `${notificationMessage(item.kind)}\n\nOpen your updates: ${new URL('/#updates', origin).href}\n\n` +
-          'You can turn off these emails in Account settings.'
+        subject: say('Update from GharSahyogi'),
+        text: [notificationMessage(item.kind), `Open your updates: ${new URL('/#updates', origin).href}`,
+          'You can turn off these emails in Account settings.'].map(say).join('\n\n')
       });
       run('UPDATE email_outbox SET sent_at=?, attempts=attempts+1, last_error=NULL WHERE id=?', now(), item.id);
       sent++;

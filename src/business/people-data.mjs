@@ -13,7 +13,7 @@ export const olderPage = 20;
 export const closedRequests = "('connected','cancelled','declined')";
 
 export function personalData({ db, get, all }, user) {
-  const account = get('SELECT id,name,email,role,email_verified_at,email_notifications FROM users WHERE id=?', user.id);
+  const account = get('SELECT id,name,email,role,email_verified_at,email_notifications,language FROM users WHERE id=?', user.id);
   const visits = all(`SELECT v.id,v.starts_at,v.ends_at,v.status,v.checked_in_at,v.completed_at,v.family_confirmed_at,r.category FROM visits v JOIN enquiries e ON e.id=v.enquiry_id JOIN requirements r ON r.id=e.requirement_id
     WHERE ${user.role === 'family' ? 'r.family_id' : 'e.professional_id'}=? ORDER BY v.id`, user.id);
   const shared = {

@@ -99,6 +99,13 @@ test('updates reach every device once, privately, and stop when a device is gone
   const message = mine.open(site.state.sent.find(item => item.endpoint === mine.endpoint).body);
   assert.deepEqual(message, {title:'GharSahyogi', body:'A professional offered a visit time. Review it in your dashboard.', url:'/#updates', tag:'visit_offered'});
   assert.throws(() => other.open(site.state.sent[0].body), 'another device cannot read it');
+
+  // Someone who uses the site in Hindi is told in Hindi.
+  site.run("UPDATE users SET language='hi' WHERE id=3");
+  site.notices.notify(3, 'introduction_requested', 1);
+  site.state.time += 1000;
+  await site.send();
+  assert.equal(other.open(site.state.sent.at(-1).body).body, 'आपके लिए एक नया परिचय आया है। डैशबोर्ड पर देखें।');
   assert.equal(site.state.sent[0].redirect, 'error');
 
   // Read on another screen first, so the phone stays quiet.

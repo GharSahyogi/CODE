@@ -74,7 +74,7 @@ export function setCookie(res, token, maxAge) {
 
 // Public responses only. Bytes, gzip and ETag are kept in memory until the source file changes.
 const publicCache = new Map();
-export function sendPublic(req, res, {key, version, content, compress = true, cacheControl = 'no-cache'}) {
+export function sendPublic(req, res, {key, version, content, compress = true, cacheControl = 'no-cache', vary}) {
   let entry = publicCache.get(key);
   if (entry?.version !== version) {
     const bytes = Buffer.from(content());
@@ -83,7 +83,7 @@ export function sendPublic(req, res, {key, version, content, compress = true, ca
     publicCache.set(key, entry);
   }
   res.setHeader('Cache-Control', cacheControl);
-  if (compress) res.setHeader('Vary', 'Accept-Encoding');
+  if (compress || vary) res.setHeader('Vary', [compress && 'Accept-Encoding', vary].filter(Boolean).join(', '));
   const gzip = compress && (req.headers['accept-encoding'] || '').split(',').some(item => {
     const [encoding, quality] = item.trim().split(';');
     return encoding.trim() === 'gzip' && (!quality || Number(quality.split('=')[1]) > 0);

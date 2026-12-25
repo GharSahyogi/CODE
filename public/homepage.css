@@ -166,7 +166,7 @@
 
 /* The planner replaces search on the homepage. */
 body:has(.care-home) :is(.header-search, .search-toggle) { display: none; }
-body:has(.care-home) #toggle-menu { margin-left: auto; }
+body:has(.care-home) #toggle-menu { margin-left: 0; }
 
 @media (min-width: 1001px) and (max-width: 1280px) {
   .planner-times { grid-template-columns: 1fr 1fr; }
