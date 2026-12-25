@@ -30,6 +30,7 @@ const privacyText = `<h2>What we collect</h2>
 <p>We record which checks our team completed, the type of document seen, the date and who checked it. We don’t store ID numbers or copies of documents. Families see that a check was completed and when, not which document was used. Deleting an account removes these records.</p>
 <h2>What is kept on your device</h2>
 <p>A cookie keeps you signed in, and another remembers your language. Your browser also remembers the area you chose and the days you ticked in the planner.</p>
+<p>If you let your browser share your location, we use it once to fill in your area. We send the position, rounded to about 100 metres and without anything about you, to OpenStreetMap to get the area’s name. We don’t save the position with your account.</p>
 <p>Notifications are off until you turn them on. Your browser’s own service delivers them, for example Google for Chrome or Apple for Safari. Each message is encrypted, so that service can’t read it, and none include names or addresses. Signing out turns them off.</p>
 <h2>How long we keep it</h2>
 <!-- retention -->

@@ -264,6 +264,7 @@ dialog .entry-header { flex-wrap: nowrap; align-items: flex-start; margin-bottom
 .location-options { display: grid; gap: 14px; justify-items: start; margin-top: 26px; padding-top: 24px; border-top: 1px solid var(--steel-100); }
 .location-options p { margin: 0; }
 .location-options p:empty { display: none; }
+.location-credit a { color: var(--muted); font-size: .875rem; }
 .city-list { display: flex; flex-wrap: wrap; gap: 8px; }
 .city-list .btn { --fill: var(--steel-100); padding: 8px 18px; text-decoration: none; }
 .city-list .btn:hover { --fill: var(--steel-200); }

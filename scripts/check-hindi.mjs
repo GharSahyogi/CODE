@@ -6,7 +6,7 @@ import {password, start} from './harness.mjs';
 const {base,errors,delivery,page,session,professional,publishPlan,connect,settled,stop} = await start();
 
 // Words that stay in English on a Hindi screen: names of things, codes, and places as people typed them.
-const stays = /GharSahyogi|Founding 100|UPI(?: PIN| ID)?|UPI-0001|IST|GST|PIN|PDF|DELETE|iPhone|iPad|Chrome|Safari|Mac|Linux|Windows|Share|Add to Home Screen|English|GS\/[\d-]+\/\d+|[\w.]+@[\w.]+|#\d+|Baner|Aundh|Kothrud|Sector 56/g;
+const stays = /GharSahyogi|Founding 100|UPI(?: PIN| ID)?|UPI-0001|IST|GST|PIN|PDF|DELETE|iPhone|iPad|Chrome|Safari|Mac|Linux|Windows|Share|Add to Home Screen|English|GS\/[\d-]+\/\d+|[\w.]+@[\w.]+|#\d+|Baner|Aundh|Kothrud|Sector 56|OpenStreetMap/g;
 async function noEnglish(tab, name, extra = []) {
   const found = await tab.evaluate(() => {
     const left = [];

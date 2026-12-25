@@ -9169,6 +9169,77 @@
         }
       }
     },
+    "/area/find": {
+      "post": {
+        "tags": [
+          "Catalogue"
+        ],
+        "summary": "Name the area at a position",
+        "security": [],
+        "description": "At most thirty a minute from one address. Fields are empty when nothing matches. Nothing is saved.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "latitude": {
+                    "type": "number"
+                  },
+                  "longitude": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "latitude",
+                  "longitude"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "city": {
+                      "type": "string",
+                      "description": "A listed city, or empty"
+                    },
+                    "locality": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string",
+                      "description": "The full name, to show"
+                    }
+                  },
+                  "required": [
+                    "city",
+                    "locality",
+                    "label"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
     "/contact/send": {
       "post": {
         "tags": [
