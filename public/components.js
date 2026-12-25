@@ -126,10 +126,10 @@ export function areaFields({city = '', locality = ''} = {}, {multiple = false, r
     </select></label>
     ${multiple
       ? field('Localities or PIN codes you serve', 'localities', locality, 'text',
-        `${required ? 'required' : ''} maxlength="1100" list="${list}" placeholder="Example: Baner, Aundh, 411045"`) +
+        `${required ? 'required' : ''} maxlength="1100" data-suggest="${list}" placeholder="Example: Baner, Aundh, 411045"`) +
         '<small>Separate up to 10 localities with commas. Families are matched to the localities you list.</small>'
       : field('Locality or PIN code', 'locality', locality, multiple ? 'text' : 'search',
-        `${required ? 'required' : ''} maxlength="100" list="${list}" autocomplete="address-level3"`)}
+        `${required ? 'required' : ''} maxlength="100" data-suggest="${list}" autocomplete="address-level3"`)}
     <datalist id="${list}" data-locality-options></datalist>
   </div>`;
 }

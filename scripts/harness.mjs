@@ -106,5 +106,5 @@ export async function start(settings = {}) {
     server.closeAllConnections();
     server.close();
   }
-  return {...app, base, engine, errors, page, session, professional, publishPlan, connect, settled, nothingCovered, section, stop};
+  return {...app, base, browser, engine, errors, page, session, professional, publishPlan, connect, settled, nothingCovered, section, stop};
 }
