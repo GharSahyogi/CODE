@@ -11,12 +11,12 @@ const steps = [
   ['Your month begins', 'Accept the terms and visits start. Your schedule, payments and receipts are in your dashboard.']
 ];
 
-// Public wording for the checks in public/checks.js.
+// Public wording for the checks in public/checks.js: what each one is, and what it leaves open.
 const review = [
-  ['Photo ID', 'We see the original and match the photo and name to the person.'],
-  ['Home address', 'We confirm where they live now, not only the address on their ID.'],
-  ['Two references', 'We contact both before the first introduction.'],
-  ['Police verification', 'We see a document issued in the last 12 months.']
+  ['Photo ID', 'We see the original and match the photo and name to the person.', 'How they work, or how they’ll get on with your family.'],
+  ['Home address', 'We confirm where they live now, not only the address on their ID.', 'Whether they move after we’ve checked.'],
+  ['Two references', 'We contact both before the first introduction.', 'More than two people’s experience of them.'],
+  ['Police verification', 'We see a document issued in the last 12 months.', 'Anything that happened after the date on it.']
 ];
 
 const questions = [
@@ -38,12 +38,20 @@ export function homepage(site = {}) {
     </div></section>
 
     <section class="shell band" id="services">
-      <h2>Four kinds of help, each with its own plan</h2>
+      <div class="section-lead"><h2>Four kinds of help for your home</h2>
+        <p>Each one is a separate plan, so you only pay for what you need. Here’s who it suits and what the work can include.</p></div>
       <div class="help-list">${services.map(service => `<article>
         ${servicePhoto(service.id)}
-        <h3><a href="${serviceUrl(service.id)}">${escape(service.name)}</a></h3>
-        <p>${escape(service.summary)}</p>
-        <p class="help-price">${priceFrom(service, site) || 'Prices coming soon'}</p>
+        <div>
+          <h3><a href="${serviceUrl(service.id)}">${escape(service.name)}</a></h3>
+          <p>${escape(service.description)}</p>
+          <dl>
+            <div><dt>Choose this for</dt><dd>${escape(service.chooseFor)}</dd></div>
+            <div><dt>Can include</dt><dd><ul>${service.includes.map(item => `<li>${escape(item)}</li>`).join('')}</ul></dd></div>
+            <div><dt>Not included</dt><dd>${escape(service.excludes[0])}</dd></div>
+          </dl>
+          ${priceFrom(service, site) ? `<p class="help-price">${priceFrom(service, site)}</p>` : ''}
+        </div>
       </article>`).join('')}</div>
     </section>
 
@@ -53,12 +61,13 @@ export function homepage(site = {}) {
     </div></section>
 
     <section class="shell band review">
-      <div class="review-copy">
-        <h2>What our review checks, and what it doesn’t</h2>
-        <p>Our team reads every profile and completes four checks before an introduction. You can see when each one was done.</p>
-        <p>No check can guarantee how someone will behave. Meet in person, ask your own questions and be at home for the first visits.</p>
-      </div>
-      <ul class="review-checks">${review.map(([name, text]) => `<li><h3>${name}</h3><p>${text}</p></li>`).join('')}</ul>
+      <div class="section-lead"><h2>What our review checks, and what it doesn’t</h2>
+        <p>Our team reads every profile and completes four checks before an introduction. You can see when each one was done.</p></div>
+      <table>
+        <thead><tr><th scope="col">Check</th><th scope="col">What we do</th><th scope="col">What it can’t tell you</th></tr></thead>
+        <tbody>${review.map(([name, does, limit]) => `<tr><th scope="row">${name}</th><td>${does}</td><td><span class="cell-label">What it can’t tell you</span>${limit}</td></tr>`).join('')}</tbody>
+      </table>
+      <p class="review-advice">No check can guarantee how someone will behave. Meet in person, ask your own questions and be at home for the first visits.</p>
     </section>
 
     <section class="shell band questions side-by-side">

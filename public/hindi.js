@@ -234,6 +234,16 @@ export const lines = {
   // Emails
   'Update from GharSahyogi':'GharSahyogi से अपडेट', 'You can turn off these emails in Account settings.':'ये ईमेल अकाउंट सेटिंग में बंद कर सकते हैं।', 'Reset your GharSahyogi password':'अपना GharSahyogi पासवर्ड बदलें', 'Verify your GharSahyogi email address':'अपने GharSahyogi ईमेल की पुष्टि करें',
   // Subscriptions
+  'Four kinds of help for your home':'आपके घर के लिए चार तरह की मदद',
+  'Each one is a separate plan, so you only pay for what you need.':'हर एक का अलग प्लान है, इसलिए सिर्फ़ ज़रूरत की मदद के पैसे दें।',
+  'Here’s who it suits and what the work can include.':'यहाँ देखें कि कौन सी मदद किसके लिए है और उसमें क्या काम हो सकते हैं।',
+  'What we do':'हम क्या करते हैं',
+  'What it can’t tell you':'इससे क्या पता नहीं चलता',
+  'How they work, or how they’ll get on with your family.':'उनका काम कैसा है, या आपके परिवार से कैसी बनेगी।',
+  'Whether they move after we’ve checked.':'जाँच के बाद उन्होंने घर बदला या नहीं।',
+  'More than two people’s experience of them.':'दो से ज़्यादा लोगों का अनुभव।',
+  'Anything that happened after the date on it.':'दस्तावेज़ की तारीख के बाद जो हुआ हो।',
+  'Check':'जाँच',
   'This signs you out everywhere and removes your sign-in, contact details, profile and photo.':'आप हर जगह से साइन आउट हो जाएँगे और आपका साइन इन, संपर्क, प्रोफ़ाइल और फ़ोटो मिट जाएगी।',
   'This signs you out everywhere and removes your sign-in, contact details and profile details.':'आप हर जगह से साइन आउट हो जाएँगे और आपका साइन इन, संपर्क और प्रोफ़ाइल की जानकारी मिट जाएगी।',
   'Open visit offers and upcoming visits are cancelled.':'भेजे हुए समय और आने वाली विज़िट रद्द हो जाएँगी।', 'Agreements end today.':'समझौते आज ख़त्म हो जाएँगे।',
