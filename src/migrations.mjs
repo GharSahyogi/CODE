@@ -494,6 +494,16 @@ export const migrations = [
         created_at INTEGER NOT NULL, PRIMARY KEY(user_id,attempt,kind));
       CREATE INDEX attempts_age ON attempts(created_at);`);
     }
+  },
+  {
+    // The number a payment was sent with stays with it for good, so an old form can never record it again.
+    name: 'permanent payment numbers',
+    up(db) {
+      db.exec(`ALTER TABLE payments ADD COLUMN attempt TEXT;
+      ALTER TABLE payouts ADD COLUMN attempt TEXT;
+      CREATE UNIQUE INDEX payment_attempt ON payments(created_by,attempt) WHERE attempt IS NOT NULL;
+      CREATE UNIQUE INDEX payout_attempt ON payouts(created_by,attempt) WHERE attempt IS NOT NULL;`);
+    }
   }
 ];
 

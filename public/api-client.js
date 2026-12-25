@@ -1,6 +1,6 @@
 // Shared transport for the website and future React Native clients.
 export class ApiError extends Error {
-  constructor(message, status, code) { super(message); this.name = 'ApiError'; this.status = status; this.code = code; }
+  constructor(message, status, code, like) { super(message); this.name = 'ApiError'; this.status = status; this.code = code; this.like = like; }
 }
 export function createApiClient({ baseUrl = '', fetchImpl = globalThis.fetch, getToken = () => null } = {}) {
   const base = baseUrl.replace(/\/$/, '');
@@ -25,7 +25,7 @@ export function createApiClient({ baseUrl = '', fetchImpl = globalThis.fetch, ge
     let result;
     try { result = await response.json(); }
     catch { throw new ApiError('The service returned an unexpected response. Please try again.', response.status); }
-    if (!response.ok) throw new ApiError(result.error || 'Please try again.', response.status, result.code);
+    if (!response.ok) throw new ApiError(result.error || 'Please try again.', response.status, result.code, result.like);
     return result;
   };
 }

@@ -83,6 +83,7 @@ try {
   await record.locator('[name=method]').selectOption('cash');
   await record.locator('[type=submit]').click();
   await record.locator('.error').getByText('already here. Is this a second one?').waitFor();
+  for (const text of ['₹500', 'Meera Shah', 'Waiting to be checked']) await record.locator('.earlier-payment').getByText(text).waitFor();
   await settled(admin.page, 'twice-cash');
   await dropAnswer(admin.page, 'admin/payments/record');
   await record.getByRole('button', {name:'Yes, add a second one'}).click();
@@ -92,7 +93,8 @@ try {
   await admin.page.getByText('Payment recorded.').waitFor();
   assert.equal((await agreement()).payments.length, 2);
   await area.getByRole('button', {name:'Confirm', exact:true}).click();
-  await area.getByText('You already recorded a cash payment').waitFor();
+  await area.getByText('A cash payment of this amount is already here.').waitFor();
+  await area.locator('.earlier-payment').getByText(/^GS\//).waitFor();
   assert.equal((await agreement()).payments.filter(item => item.receipt_number).length, 1);
   assert.deepEqual(errors, []);
   console.log('Dropped answers and second copies passed');

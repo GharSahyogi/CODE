@@ -105,7 +105,7 @@ export async function handleRequest(req, res) {
     res.statusCode = error.status || 500;
     res.setHeader('Content-Type','application/json; charset=utf-8');
     if (!error.status) void report(error, `${req.method} ${path}`);
-    res.end(JSON.stringify({ error: error.status ? error.message : 'Something went wrong. Please try again.', ...(error.code && error.status ? { code: error.code } : {}) }));
+    res.end(JSON.stringify({ error: error.status ? error.message : 'Something went wrong. Please try again.', ...(error.code && error.status ? { code: error.code } : {}), ...(error.like && error.status ? { like: error.like } : {}) }));
   }
 }
 if (process.env.GHARS_TEST !== '1') {

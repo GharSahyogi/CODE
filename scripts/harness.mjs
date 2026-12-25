@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import axe from 'axe-core';
 import { launch, engine } from './browser.mjs';
+import { withAttempt } from './attempt.mjs';
 import { passChecks } from './pass-checks.mjs';
 
 export const password = 'Local-browser-test-123';
@@ -31,7 +32,7 @@ export async function start(settings = {}) {
   async function session(name, role, width = 1440, options = {}) {
     const tab = await page(width, options);
     const post = async (path, data = {}, status = 200) => {
-      const response = await tab.request.post(base + '/api/v1/' + path, {data});
+      const response = await tab.request.post(base + '/api/v1/' + path, {data:withAttempt(path, data)});
       assert.equal(response.status(), status, path + ': ' + await response.text());
       return response.json();
     };
