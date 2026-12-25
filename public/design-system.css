@@ -15,38 +15,37 @@
   unicode-range: U+20B9;
 }
 
-/* The kitchen calendar. Many homes tick off the days their help comes on a calendar by the kitchen door, so a
-   subscription looks like one. The reasons and sources are in docs/DESIGN.md.
-   - Pista, the green of a painted kitchen wall, is where a page opens and where things rest.
-   - White is paper: whatever you read, fill in or compare.
-   - Leaf green, from the logo, is the one colour of the main button.
-   - The orange pen, also from the logo, only ever marks a day or a step that is yours. It is never text.
-   - Marigold means we are waiting for you. Red is for Sundays, as on any calendar, and for things that end. */
+/* Photos first. The colour on a page comes from the people in it, so everything around them is white or a plain grey.
+   The logo keeps its own green and orange. More in docs/DESIGN.md.
+   - Amber is for the main button and nothing else you can press.
+   - Plum is for what you have chosen, and for the dark band that closes a page. Pale plum means we are waiting for you.
+   - Red is for things that end or go wrong. */
 :root {
   color-scheme: light;
 
   /* Colour */
-  --leaf: #064b32;
-  --leaf-lit: #0b6645;    /* the main button under the pointer */
-  --pen: #e9611b;
-  --sunday: #b3261e;
-  --warm: #ffc93d;        /* marigold */
-  --warm-soft: #fff5d6;
-  --warm-deep: #a87400;
-  --warm-lit: #ffd766;
-  --glyph: #1d7a50;       /* ticks, progress and lines: 3:1 on every surface */
-  --chosen: #c3e0ae;
-  --ink: #10291f;
-  --muted: #4a6155;
+  --action: #f5a623;
+  --action-lit: #ffbb4a;  /* the main button under the pointer */
+  --plum: #572145;
+  --plum-lit: #743060;
+  --pen: #b8447f;
+  --warm: #c98bb3;        /* something is waiting for you */
+  --warm-soft: #fbf3f8;
+  --warm-deep: #8a3f6f;
+  --warm-lit: #d9a5c6;
+  --glyph: #7d2f63;       /* ticks, progress and lines: 3:1 on every surface */
+  --chosen: #efdce8;
+  --ink: #201620;
+  --muted: #61585f;
   --white: #ffffff;
   --page: #ffffff;
-  --water: #dcebcf;       /* pista */
-  --steel-50: #f4f8f0;
-  --steel-100: #ebf3e4;
-  --steel-200: #cfdec4;
-  --steel-500: #667d6c;   /* control outlines, 3:1 on white and steel-50 */
+  --water: #f6f5f6;       /* page openings */
+  --steel-50: #f9f8f9;
+  --steel-100: #f3f1f3;
+  --steel-200: #e1dde0;
+  --steel-500: #7a7178;   /* control outlines, 3:1 on white and steel-50 */
   --danger: #a32a20;
-  --danger-tint: #fdecea;
+  --danger-tint: #fdeeec;
 
   /* Movement: answers at once, then settles. Things leave a little faster than they arrive. */
   --settle: cubic-bezier(.22, .75, .3, 1);
@@ -54,13 +53,12 @@
   --arrive: .3s;
   --leave: .2s;
 
-  /* Shape: printed paper has nearly square corners. Buttons are a little softer, so they read as pressable. */
   --round: 10px;
-  --surface: 12px;
+  --surface: 14px;
   --field: 8px;
-  --lift: 0 18px 40px -20px rgb(16 41 31 / 35%);
+  --lift: 0 18px 40px -20px rgb(32 22 32 / 30%);
 
-  /* Type: one family. Headlines are heavy and narrow, like the numerals on a printed calendar. */
+  /* Type: one family. Headlines are heavy and narrow; text stays at normal width. */
   --body: "Anek Latin", system-ui, -apple-system, "Segoe UI", sans-serif;
   --narrow: 80%;
   --step-1: .9rem;

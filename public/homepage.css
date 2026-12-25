@@ -1,78 +1,64 @@
-/* ---------- Opening: the month as a wall calendar ---------- */
-.hero { background: var(--water); overflow-x: clip; }
-.hero-grid { padding-block: clamp(28px, 4vw, 56px) clamp(40px, 5vw, 72px); }
-.hero h1 { max-width: 12ch; font-size: var(--step5); line-height: .93; letter-spacing: -.015em; }
-.hero-copy p { max-width: 40ch; margin-top: 20px; font-size: clamp(1.1rem, 1rem + .4vw, 1.3rem); line-height: 1.4; }
+/* ---------- Opening: four photos, one for each kind of help ---------- */
+.hero { background: var(--white); overflow-x: clip; }
+.hero-grid { padding-block: clamp(16px, 2vw, 28px) clamp(48px, 6vw, 88px); }
+.hero h1 { max-width: 13ch; font-size: clamp(2.6rem, 1.7rem + 2.9vw, 4.3rem); line-height: .96; letter-spacing: -.012em; }
+.hero-copy p { max-width: 44ch; margin-top: 18px; color: var(--muted); font-size: clamp(1.1rem, 1rem + .3vw, 1.25rem); line-height: 1.45; }
 
-/* The builder. One column by default; beside the headline on wide screens (end of this section). */
-.planner { display: block; margin-top: 28px; }
-.planner > * + * { margin-top: 20px; }
+/* The builder. One column by default; beside the photos on wide screens (end of this section). */
+.planner { display: block; margin-top: 26px; }
+.planner > * + * { margin-top: 22px; }
 .planner fieldset { gap: 8px; }
-.planner legend { margin-bottom: 8px; }
+.planner legend:not(.visually-hidden) { float: left; grid-column: 1 / -1; width: 100%; margin: 0; }
 .planner label { position: relative; cursor: pointer; }
 .planner input { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0; opacity: 0; }
-.planner-services { display: flex; flex-wrap: wrap; }
-.planner-services legend, .planner-times legend { float: left; grid-column: 1 / -1; width: 100%; margin: 0; }
+
+/* The chosen photo opens; the others wait beside it. */
+.planner .planner-services { display: flex; gap: 10px; height: clamp(440px, 46vw, 640px); }
+.planner-services label { flex: 1 1 0; display: block; min-width: 0; overflow: hidden; border-radius: var(--surface); background: #f3c39c; transition: flex-grow .5s var(--settle); }
+.planner-services label:has(:checked) { flex-grow: 3.1; }
+.planner-services img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* A closed photo is a narrow strip, so each one is lined up on a face. */
+.planner-services [data-service-photo=babysitting] img { object-position: 20% 50%; }
+.planner-services [data-service-photo=nanny] img { object-position: 21% 50%; }
+.planner-services [data-service-photo=nanny]:has(:checked) img { object-position: 2% 50%; }
+.planner-services [data-service-photo=elderly-care] img { object-position: 5% 50%; }
+.planner-services label > span { position: absolute; inset: auto 0 0; display: grid; gap: 2px; padding: 90px 10px 16px; background: linear-gradient(transparent, rgb(20 12 18 / 60%) 45%, rgb(20 12 18 / 88%)); color: var(--white); line-height: 1.2; }
+.planner-services strong { overflow-wrap: normal; font-size: clamp(.95rem, .5rem + .6vw, 1.1rem); font-weight: 700; font-stretch: var(--narrow); }
+.planner-services small { display: none; color: var(--white); font-size: 1rem; line-height: 1.35; }
+.planner-services label:has(:checked) > span { padding: 110px 22px 22px; }
+.planner-services label:has(:checked) strong { font-size: clamp(1.7rem, 1.2rem + 1.2vw, 2.3rem); }
+.planner-services label:has(:checked) small { display: block; }
+.planner-services label:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+.planner-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .planner-times { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.planner :is(.planner-services, .planner-times) span { display: grid; align-content: center; min-height: 48px; padding: 8px 16px; border-radius: var(--field); background: var(--white); line-height: 1.15; transition: background-color .3s ease, box-shadow .3s ease; }
-.planner .planner-times span { min-height: 60px; padding-inline: 12px; }
-.planner :is(.planner-services, .planner-times) label:hover span { background: var(--steel-50); }
-.planner :is(.planner-services, .planner-times) input:checked + span { background: var(--leaf); color: var(--white); }
+.planner :is(.planner-days, .planner-times) span { display: grid; align-content: center; min-height: 48px; padding: 6px 12px; border-radius: var(--field); background: var(--steel-100); line-height: 1.15; transition: background-color .2s ease, color .2s ease; }
+.planner .planner-days span { padding-inline: 2px; justify-items: center; }
+.planner .planner-times span { min-height: 58px; }
+.planner :is(.planner-days, .planner-times) label:hover span { background: var(--steel-200); }
+.planner :is(.planner-days, .planner-times) input:checked + span { background: var(--plum); color: var(--white); }
 .planner input:checked + span small { color: inherit; }
-.planner :is(.planner-services, .planner-times) input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 3px; }
+.planner :is(.planner-days, .planner-times) input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 3px; }
 
-.planner-result { display: grid; gap: 14px; }
-.planner-result [data-plan-summary] { font-size: clamp(1.25rem, 1.1rem + .6vw, 1.5rem); font-weight: 650; line-height: 1.2; text-wrap: balance; }
-.planner-count { margin: 2px 0 0; }
-.planner-plan { padding-top: 14px; border-top: 1.5px solid var(--ink); }
-.planner-plan p { margin: 0; }
-.planner-plan .muted { color: var(--ink); }
-.planner-plan .plan-price { margin-block: 4px; font-size: clamp(2rem, 1.6rem + 1.6vw, 2.9rem); }
+.planner-result { display: grid; gap: 14px; padding-top: 20px; border-top: 1.5px solid var(--steel-200); }
+.planner-result p { margin: 0; }
+.planner-result [data-plan-summary] { font-size: 1.2rem; font-weight: 650; line-height: 1.25; text-wrap: balance; }
+.planner-count, .planner-plan .muted { color: var(--muted); }
+.planner-plan .plan-price { margin-block: 2px; font-size: clamp(1.9rem, 1.5rem + 1.4vw, 2.6rem); }
 .planner-result .btn-primary { min-height: 56px; padding-inline: 28px; font-size: 1.125rem; }
-
-/* The calendar: a bound edge, the month, and a column for each weekday. Tapping anywhere in a column ticks that day all month. */
-.calendar { position: relative; width: 100%; max-width: 620px; margin-inline: auto; padding: 30px clamp(10px, 2.4vw, 24px) clamp(12px, 2vw, 22px); border-radius: 4px 4px 8px 8px; background: linear-gradient(var(--leaf) 16px, var(--white) 0); box-shadow: 0 1px 0 var(--steel-200), 0 5px 0 -1px var(--white), 0 6px 0 -1px var(--steel-200), 0 30px 44px -26px rgb(16 41 31 / 50%); }
-.calendar::before { content: ""; position: absolute; left: 50%; top: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--water); translate: -50% 0; }
-.calendar-month { margin: 0 0 10px; font-size: clamp(2rem, 1.4rem + 2.6vw, 3.4rem); font-weight: 800; font-stretch: 75%; line-height: 1; }
-.calendar-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
-.calendar label { display: block; border-radius: var(--field); text-align: center; transition: background-color .2s ease; }
-.calendar label:hover { background: var(--steel-50); }
-.calendar label:has(:checked) { background: var(--steel-100); }
-.calendar label:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }
-.calendar label > span:first-of-type { display: block; padding-block: 10px 6px; font-weight: 650; font-size: clamp(.9rem, 3.4vw, 1.05rem); }
-.dates { display: grid; padding-bottom: 6px; }
-.dates i { position: relative; display: grid; place-items: center; height: clamp(44px, 12vw, 76px); font-style: normal; font-size: clamp(1.3rem, 1rem + 1.6vw, 2.1rem); font-weight: 700; font-stretch: 75%; line-height: 1; font-variant-numeric: tabular-nums; }
-.calendar [data-day=sun] { color: var(--sunday); }
-/* The tick, as a pen would leave it. */
-.dates i:not([data-empty])::after { content: ""; position: absolute; inset: 34% 2% 4% 42%; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' preserveAspectRatio='xMidYMid meet' fill='none' stroke='%23e9611b' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 23c3 2 6 6 8 10C18 21 26 10 37 4'/%3E%3C/svg%3E") center / contain no-repeat; clip-path: inset(0 100% 0 0); transition: clip-path .28s var(--settle); }
-.calendar input:checked ~ .dates i::after { clip-path: inset(0); }
-.dates i:nth-child(2)::after { transition-delay: .05s; }
-.dates i:nth-child(3)::after { transition-delay: .1s; }
-.dates i:nth-child(4)::after { transition-delay: .15s; }
-.dates i:nth-child(5)::after { transition-delay: .2s; }
-.dates i:nth-child(6)::after { transition-delay: .25s; }
-
-/* One opening moment: the month is ticked off, a weekday at a time. After that, only a tap moves the pen. */
-@media (prefers-reduced-motion: no-preference) {
-  .planner:not([data-touched]) input:checked ~ .dates i::after { animation: tick .35s var(--settle) backwards; animation-delay: calc(var(--column, 0) * .13s + .25s); }
-  .calendar [data-day=tue] { --column: 1; }
-  .calendar [data-day=wed] { --column: 2; }
-  .calendar [data-day=thu] { --column: 3; }
-  .calendar [data-day=fri] { --column: 4; }
-}
-@keyframes tick { from { clip-path: inset(0 100% 0 0); } }
 
 @media (min-width: 1001px) {
   @supports (grid-template-columns: subgrid) {
-    .hero-grid { display: grid; grid-template: repeat(3, auto) 1fr / minmax(0, 1fr) minmax(0, 600px); gap: 0 clamp(40px, 6vw, 96px); }
-    .hero-copy { grid-area: 1 / 1; padding-bottom: 30px; }
-    /* The form spans both columns so the calendar can sit beside the headline without changing the reading order. */
-    .planner { grid-area: 1 / 1 / 5 / 3; display: grid; grid-template: subgrid / subgrid; margin: 0; pointer-events: none; }
+    .hero-grid { display: grid; grid-template: repeat(3, auto) 1fr / minmax(0, 1fr) minmax(0, 1.25fr); gap: 0 clamp(36px, 5vw, 80px); }
+    .hero-copy { grid-area: 1 / 1; padding-bottom: 20px; }
+    /* The form spans both columns so the photos can sit beside the headline without changing the reading order. */
+    .planner { grid-area: 1 / 1 / 5 / 3; display: grid; grid-template: subgrid / subgrid; gap: normal; margin: 0; pointer-events: none; }
     .planner > * { grid-column: 1; margin: 0; pointer-events: auto; }
-    .planner .planner-services { grid-row: 2; }
-    .planner .planner-times { grid-row: 3; margin-top: 18px; }
-    .planner .planner-result { grid-area: 4 / 1; align-self: start; margin-top: 26px; }
-    .planner .planner-days { grid-area: 1 / 2 / 5 / 3; align-self: start; margin-top: 10px; }
+    .planner .planner-services { grid-area: 1 / 2 / 5 / 3; align-self: start; height: clamp(520px, 100vh - var(--header) - 90px, 680px); }
+    .planner-services img { position: absolute; inset: 0; }
+    .planner .planner-days { grid-row: 2; }
+    .planner .planner-times { grid-row: 3; margin-top: 14px; }
+    .planner .planner-result { grid-area: 4 / 1; align-self: start; margin-top: 18px; padding-top: 16px; gap: 10px; }
   }
 }
 
@@ -86,7 +72,7 @@
 .help-list article { display: grid; grid-template-columns: minmax(120px, 34%) minmax(0, 1fr); gap: 0 clamp(18px, 2vw, 28px); align-items: start; padding-top: 24px; border-top: 1.5px solid var(--steel-200); }
 .help-list .bowl-photo { aspect-ratio: 4 / 5; }
 .help-list h3 { font-size: 1.75rem; font-weight: 750; font-stretch: var(--narrow); }
-.help-list h3 a { display: inline-block; padding-bottom: 6px; text-decoration-color: var(--pen); text-decoration-thickness: 2px; }
+.help-list h3 a { display: inline-block; padding-bottom: 6px; text-decoration-color: var(--action); text-decoration-thickness: 2px; }
 .help-list article p { margin-top: 4px; }
 .help-list dl { display: grid; gap: 12px; margin-top: 16px; }
 .help-list dt { font-weight: 650; }
@@ -96,11 +82,11 @@
 
 /* ---------- From plan to first visit ---------- */
 .handoff { background: var(--steel-100); }
-.leaves { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; margin: clamp(28px, 4vw, 48px) 0 0; padding: 0; list-style: none; counter-reset: step; }
-.leaves li { padding: 26px 24px 30px; border-radius: 4px 4px 8px 8px; background: linear-gradient(var(--leaf) 8px, var(--white) 0); counter-increment: step; }
-.leaves li::before { content: counter(step); display: block; font-size: 4.4rem; font-weight: 800; font-stretch: 75%; line-height: 1; }
-.leaves h3 { margin-top: 10px; }
-.leaves p { margin-top: 8px; color: var(--muted); }
+.steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px clamp(24px, 3vw, 48px); margin: clamp(28px, 4vw, 48px) 0 0; padding: 0; list-style: none; counter-reset: step; }
+.steps li { padding-top: 18px; border-top: 3px solid var(--plum); counter-increment: step; }
+.steps li::before { content: counter(step); display: block; font-size: 2.6rem; font-weight: 750; font-stretch: var(--narrow); line-height: 1; }
+.steps h3 { margin-top: 12px; }
+.steps p { margin-top: 8px; color: var(--muted); }
 
 /* ---------- Review: what each check does, beside what it leaves open ---------- */
 .review table { width: 100%; margin-top: clamp(28px, 4vw, 48px); border-collapse: collapse; text-align: left; table-layout: fixed; }
@@ -118,7 +104,8 @@
 .questions { padding-top: 0; }
 
 /* ---------- Work with us ---------- */
-.work { background: var(--water); overflow: hidden; }
+.work { background: var(--plum); color: var(--white); overflow: hidden; }
+.work .btn { --text: var(--ink); }
 .work-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); align-items: end; gap: 32px; }
 .work-grid > div { align-self: center; padding-block: clamp(48px, 6vw, 88px); }
 .work h2 { max-width: 16ch; }
@@ -133,16 +120,22 @@ body:has(.care-home) #toggle-menu { margin-left: 0; }
 @media (min-width: 1001px) and (max-width: 1280px) { .planner-times { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 1000px) {
   .help-list { grid-template-columns: minmax(0, 1fr); }
-  .leaves { grid-template-columns: 1fr 1fr; }
+  .steps { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 640px) {
-  .planner-services { display: grid; grid-template-columns: 1fr 1fr; }
+  /* Two by two, so every service can be read without opening it. */
+  .planner .planner-services { display: grid; grid-template-columns: 1fr 1fr; height: auto; }
+  .planner-services label { aspect-ratio: 1; }
+  .planner-services label > span, .planner-services label:has(:checked) > span { padding: 48px 12px 12px; }
+  .planner-services label:has(:checked) { outline: 4px solid var(--plum); outline-offset: -4px; }
+  .planner-services label:has(:checked) > span { background: linear-gradient(transparent, var(--plum) 55%); }
+  .planner-services label strong, .planner-services label:has(:checked) strong { font-size: 1.25rem; }
+  .planner-services label:has(:checked) small { display: none; }
+  .planner .planner-services [data-service-photo] img { object-position: 50% 14%; }
+  .planner .planner-services [data-service-photo=nanny] img { object-position: 0 0; }
   .planner-times { grid-template-columns: 1fr 1fr; }
   .planner-result .btn { width: 100%; }
-  .leaves { grid-template-columns: minmax(0, 1fr); gap: 14px; }
-  .leaves li { display: grid; grid-template-columns: 56px minmax(0, 1fr); padding: 24px 20px; }
-  .leaves li::before { grid-row: 1 / 3; font-size: 3.4rem; }
-  .leaves h3 { margin-top: 4px; }
+  .steps { grid-template-columns: minmax(0, 1fr); }
   .section-lead { grid-template-columns: minmax(0, 1fr); }
   .help-list article { grid-template-columns: 104px minmax(0, 1fr); }
   .help-list h3 { font-size: 1.5rem; }

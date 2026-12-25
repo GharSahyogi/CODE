@@ -94,17 +94,14 @@ test('no page offers a request, and a service without a price says so', () => {
   assert.equal((publicPage('/plans', template, {plans:[plan]}).match(/aren’t published yet/g)).length, 3);
 });
 
-test('the calendar shows the next full month and the closest plan', async () => {
-  const {closestPlan, nextMonth, planner, visitsIn} = await import('./public/planner.js');
-  const january = nextMonth(Date.parse('2026-12-26T12:00:00Z'));
-  assert.deepEqual(january, {name:'January 2027', offset:4, length:31});
-  // Late on the last evening in UTC it is already the next month in India.
-  assert.equal(nextMonth(Date.parse('2026-12-31T20:00:00Z')).name, 'February 2027');
+test('the planner counts a month of visits and suggests the closest plan', async () => {
+  const {closestPlan, planner, visitsIn} = await import('./public/planner.js');
   const weekdays = ['mon','tue','wed','thu','fri'];
-  assert.equal(visitsIn({days:weekdays, periods:['evening']}, january), 21);
-  assert.equal(visitsIn({days:weekdays, periods:['morning','evening']}, january), 42);
+  assert.equal(visitsIn({days:weekdays, periods:['evening']}), 22);
+  assert.equal(visitsIn({days:weekdays, periods:['morning','evening']}), 43);
+  assert.equal(visitsIn({days:[], periods:['evening']}), 0);
   const twice = {...plan, id:8, visits:44};
-  assert.equal(closestPlan([plan, twice], 'Cooking', 42).id, 8);
+  assert.equal(closestPlan([plan, twice], 'Cooking', 43).id, 8);
   assert.equal(closestPlan([plan, twice], 'Babysitting', 4), null);
   assert.match(planner({plans:[plan]}), /name="plan" value="7"/);
   assert.match(planner(), /aren’t published yet/);

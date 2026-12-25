@@ -105,7 +105,7 @@ test('pages come in the language chosen on the device', async () => {
   assert.match(chosen.text, /<html lang="hi">[\s\S]*<h1>खाना बनाना<\/h1>/);
   assert.notEqual(chosen.headers.etag, english.headers.etag);
   const hindi = await request('/', {cookie:'gs_other=1; lang=hi'});
-  assert.match(hindi.text, /हर महीने घर पर मदद, जिन दिनों आप टिक करें।/);
+  assert.match(hindi.text, /घर पर नियमित मदद, एक मासिक कीमत पर।/);
   assert.match(hindi.text, /data-city="Pune">पुणे/);
   assert.match(hindi.text, /href="\?lang=en"[^>]*>English</);
   assert.equal((await request('/', {cookie:'lang=hi'})).headers['set-cookie'], undefined);

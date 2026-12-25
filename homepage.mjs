@@ -31,8 +31,8 @@ export function homepage(site = {}) {
   return `<div class="care-home">
     <section class="hero"><div class="shell hero-grid">
       <div class="hero-copy">
-        <h1>Monthly help at home, on the days you tick.</h1>
-        <p>Cooks, nannies, babysitters and companions for older parents, on one simple subscription.</p>
+        <h1>Regular help at home, for one monthly price.</h1>
+        <p>Tell us who you need and when. We find someone we’ve checked, and you approve them before anything starts.</p>
       </div>
       ${planner(site)}
     </div></section>
@@ -57,7 +57,7 @@ export function homepage(site = {}) {
 
     <section class="handoff" id="how-it-works"><div class="shell band">
       <h2>From plan to first visit</h2>
-      <ol class="leaves">${steps.map(([title, text]) => `<li><h3>${title}</h3><p>${text}</p></li>`).join('')}</ol>
+      <ol class="steps">${steps.map(([title, text]) => `<li><h3>${title}</h3><p>${text}</p></li>`).join('')}</ol>
     </div></section>
 
     <section class="shell band review">
