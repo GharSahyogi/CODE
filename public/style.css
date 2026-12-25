@@ -332,6 +332,7 @@ dialog .entry-header { flex-wrap: nowrap; align-items: flex-start; margin-bottom
 .columns { display: grid; gap: 28px; }
 .column-main, .column-side { min-width: 0; }
 .column-side { align-self: start; padding-inline: clamp(20px, 2.2vw, 28px); border-radius: var(--surface); background: var(--white); }
+.column-side:empty { display: none; }
 .column-side > .panel { padding: 26px 0; border-radius: 0; background: none; }
 .column-side > .panel + .panel { border-top: 1px solid var(--steel-200); }
 .column-side > .panel > h2 { font-size: var(--step1); }
@@ -459,17 +460,30 @@ details.panel > summary { padding-block: 0; }
 .form-part [name=duration_minutes] { max-width: 220px; }
 .schedule-chips .btn { min-height: 44px; padding: 8px 16px; font-weight: 500; }
 
-.directory-search-panel { padding: clamp(20px, 2.6vw, 32px); border-radius: var(--surface); background: var(--white); }
+/* Search on the left, people on the right. On a phone the search comes first and stays short. */
+.directory-layout { display: grid; gap: 28px; }
+.directory-results { display: grid; align-content: start; gap: 14px; min-width: 0; }
+.directory-results > .muted { max-width: 70ch; margin: 0 0 6px; }
+[data-directory-count] { font-size: var(--step1); font-weight: 600; }
+[data-directory-results] { transition: opacity .3s ease; }
+[data-directory-results][aria-busy] { opacity: .45; pointer-events: none; transition-delay: .15s; }
+.directory-search-panel { align-self: start; padding: clamp(20px, 2.6vw, 32px); border-radius: var(--surface); background: var(--white); }
 .directory-service-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .directory-service-chips span { display: inline-flex; align-items: center; min-height: 46px; padding: 8px 20px; border-radius: var(--round); background: var(--steel-100); }
 .directory-service-chips label:hover span { background: var(--steel-200); }
 .directory-service-chips input:checked + span { background: var(--chosen); box-shadow: inset 0 0 0 1.5px var(--glyph); }
 .directory-service-chips input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 3px; }
-.directory-filters { display: grid; align-items: end; gap: 14px; }
+.directory-filters { display: grid; gap: 14px; }
+.directory-filters .btn-ghost { padding-inline: 4px; }
+.directory-days > small { display: block; line-height: 1.5; }
 .directory-grid { display: grid; gap: 20px; }
-.directory-card { display: grid; align-content: start; gap: 16px; padding: clamp(20px, 2.6vw, 30px); border-radius: var(--surface); background: var(--white); }
+.directory-card { display: grid; align-items: start; gap: 22px 40px; padding: clamp(20px, 2.6vw, 30px); border-radius: var(--surface); background: var(--white); }
 .directory-card h2 { font-size: var(--step2); }
-.directory-card .btn { justify-self: start; align-self: end; }
+.directory-person, .directory-about { display: grid; align-content: start; justify-items: start; gap: 16px; min-width: 0; }
+.directory-person > *, .directory-about > * { width: 100%; margin: 0; }
+.directory-person > .btn { width: auto; }
+.directory-person .muted { margin-top: 2px; }
+.directory-about .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 /* Someone's usual week: a filled bowl is a day they are free. */
 .usual-week { display: grid; gap: 10px; }
 .usual-week > * { margin: 0; }
@@ -566,11 +580,20 @@ details.panel > summary { padding-block: 0; }
 .device-list .row { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
 .device-list .row:first-child, .notification-list .row:first-child { border-top: 0; padding-top: 0; }
 .device-list .status { margin-left: 10px; }
-.notification-list .row { gap: 6px; }
+.updates { max-width: 900px; }
+.updates h2 { font-size: var(--step2); }
+.updates .entry-header { min-height: 48px; }
+.updates .entry-header form { gap: 0; }
+.updates .entry-header .btn { margin-right: -14px; }
+.notification-list .row { position: relative; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 24px; padding-block: 16px; }
+.notification-list .row > p { grid-column: 1; }
+.notification-list .row:first-child { padding-top: 6px; }
 .notification-list [data-unread] > p:first-child { font-weight: 600; }
-.notification-list .row > p:first-child { display: flex; align-items: baseline; gap: 14px; }
-.notification-list .status { flex-shrink: 0; }
-.notification-list .status::before { background: var(--warm); padding: 0; border-color: var(--ink); }
+.notification-list .row > .muted { display: flex; align-items: center; gap: 14px; font-size: var(--step-1); }
+.notification-list .update-actions { grid-area: 1 / 2 / span 2; justify-content: flex-end; gap: 4px; }
+.notification-list .update-actions .btn-secondary { order: 1; }
+.notification-list .status { flex-shrink: 0; align-items: center; color: var(--ink); }
+.notification-list .status::before { top: 0; margin: 0; flex-basis: 12px; height: 12px; background: var(--warm); padding: 0; border: 1.5px solid var(--warm-deep); }
 
 /* ---------- Operations ---------- */
 .operations-workspace { display: grid; }
@@ -724,11 +747,9 @@ details.panel > summary { padding-block: 0; }
 /* ---------- Larger screens ---------- */
 .service-island { display: none; }
 @media (min-width: 640px) {
-  .dashboard-grid, .directory-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dashboard-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .directory-card { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .operations-counts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
-@media (min-width: 760px) {
-  .directory-filters { grid-template-columns: minmax(0, 1fr) auto auto; }
 }
 @media (min-width: 900px) {
   .operations-workspace { grid-template-columns: 236px minmax(0, 1fr); }
@@ -749,6 +770,11 @@ details.panel > summary { padding-block: 0; }
   :is(.settings, .account-security) :is(.panel, .sign-in-way) > form > :is(.btn, .error, .check, small) { grid-column: 1 / -1; }
 }
 @media (min-width: 1100px) {
+  .directory-layout { grid-template-columns: 340px minmax(0, 1fr); gap: 32px; }
+  .directory-search-panel .area-fields { grid-template-columns: minmax(0, 1fr); }
+  .directory-search-panel .day-picks { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .directory-search-panel .day-picks span { font-size: .85rem; }
+  .directory-search-panel .time-picks { grid-template-columns: 1fr 1fr; }
   .request-editor { grid-template-columns: minmax(0, 1fr) 372px; gap: 32px; align-items: start; }
   .request-editor > form { grid-area: 1 / 1; }
   .request-editor > .requested-person { position: sticky; top: calc(var(--header) + 24px); grid-area: 1 / 2; }
@@ -861,6 +887,11 @@ details.panel > summary { padding-block: 0; }
   .family-service .btn-ghost { padding-inline: 4px; }
 }
 @media (max-width: 640px) {
+  .directory-service-chips { flex-wrap: nowrap; margin-inline: -20px; padding: 4px 20px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .directory-service-chips label { flex-shrink: 0; }
+  .notification-list .row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .notification-list .update-actions { grid-area: auto; justify-content: flex-start; margin-top: 6px; }
+  .notification-list .update-actions .btn-secondary { order: 0; }
   .schedule-chips { display: grid; grid-template-columns: 1fr 1fr; }
   .schedule-chips .btn { padding-inline: 8px; }
   .family-service { grid-template-columns: 64px minmax(0, 1fr); gap: 12px 14px; padding: 18px; }

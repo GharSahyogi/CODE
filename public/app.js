@@ -449,8 +449,8 @@ function showUnread(unread) {
 const noticeTime = time => new Intl.DateTimeFormat('en-IN', {dateStyle:'medium', timeStyle:'short'}).format(time);
 function updateRows(notifications, account) {
   return notifications.map(item => `<li class="row" ${item.read_at ? '' : 'data-unread'}>
-      <p>${item.read_at ? '' : '<span class="status" data-status="requested">New</span> '}${escape(item.message)}</p>
-      <p class="muted"><time datetime="${new Date(item.created_at).toISOString()}">${escape(noticeTime(item.created_at))}</time></p>
+      <p>${escape(item.message)}</p>
+      <p class="muted">${item.read_at ? '' : '<span class="status" data-status="requested">New</span> '}<time datetime="${new Date(item.created_at).toISOString()}">${escape(noticeTime(item.created_at))}</time></p>
       <div class="update-actions">
         ${account.role === 'family' ? '<button type="button" class="btn btn-secondary" data-action="family-activity">View activity</button>' :
           '<button type="button" class="btn btn-secondary" data-action="dashboard">Open dashboard</button>'}
@@ -463,11 +463,13 @@ async function notificationsView() {
   const {notifications, unread, nextBefore} = await api('notifications');
   if (user !== account) return;
   showUnread(unread);
-  workspace('Updates', (unread ? `<form data-api="notifications/read" data-message="All updates marked as read.">
-      <p class="error" role="alert" hidden></p><button class="btn btn-secondary" type="submit">Mark all as read</button></form>` : '') +
-    (notifications.length ? panel('Recent updates', `<ul class="notification-list">${updateRows(notifications, account)}</ul>
-      ${nextBefore ? `<button type="button" class="btn btn-secondary" data-action="older-updates" data-before="${nextBefore}">Show older updates</button>` : ''}`)
-      : '<p class="muted">You have no updates yet. News about your requests and introductions will appear here.</p>'));
+  const list = `<section class="panel updates"><div class="entry-header"><h2>Recent updates</h2>${unread ? `<form data-api="notifications/read" data-message="All updates marked as read.">
+      <p class="error" role="alert" hidden></p><button class="btn btn-ghost" type="submit">Mark all as read</button></form>` : ''}</div>
+    ${notifications.length ? `<ul class="notification-list">${updateRows(notifications, account)}</ul>
+      ${nextBefore ? `<button type="button" class="btn btn-secondary" data-action="older-updates" data-before="${nextBefore}">Show older updates</button>` : ''}`
+      : '<p class="muted">You have no updates yet. News about your requests and introductions will appear here.</p>'}</section>`;
+  const invitation = pushInvitation(user);
+  workspace('Updates', invitation ? columns(list, invitation) : list);
 }
 
 async function dashboard(view = 'dashboard') {
@@ -624,7 +626,7 @@ async function directory(reset = true) {
   if (reset) {
     directoryOffset = 0;
     directoryQuery = {category:'',...preferredArea()};
-    workspace('Browse professionals',`<form data-directory-form class="directory-search-panel">
+    workspace('Browse professionals',`<div class="directory-layout"><form data-directory-form class="directory-search-panel">
       <fieldset class="directory-service-chips"><legend>Choose a service</legend>
         ${['', ...services.map(service => service.name)].map(name => `<label>
           <input type="radio" name="category" value="${escape(name)}" ${name ? '' : 'checked'}>
@@ -632,16 +634,17 @@ async function directory(reset = true) {
       </fieldset>
       <div class="directory-filters">
         ${areaFields(directoryQuery,{required:false})}
-        <button class="btn btn-primary">Find professionals</button><button type="button" class="btn btn-ghost" data-action="directory-clear">Clear filters</button>
+        <small>Choose a city to see everyone there, or add a locality to see professionals who serve it.</small>
+        <div class="actions"><button class="btn btn-primary">Find professionals</button><button type="button" class="btn btn-ghost" data-action="directory-clear">Clear filters</button></div>
       </div>
       <details class="directory-days"><summary>Only people free on certain days</summary>
         <div class="day-picks" role="group" aria-label="Days">${weekdays.map(([id,label]) => `<label class="pick"><input type="checkbox" name="days" value="${id}" data-multi><span>${label}</span></label>`).join('')}</div>
         <div class="time-picks" role="group" aria-label="Times of day">${dayParts.map(([id,label]) => { const [name,hours] = label.split(' ('); return `<label class="pick"><input type="checkbox" name="periods" value="${id}" data-multi><span>${name}<small>${hours.slice(0,-1)}</small></span></label>`; }).join('')}</div>
         <small>Shows people who are usually free on at least one of these days, at one of these times. People who haven’t said are included.</small></details>
-      <p class="muted">Choose a city to see everyone there, or add a locality to see professionals who serve it. Profiles are shared with consent and approved by our team after checks on their ID, address, references and police verification. Meet in person before work begins.</p>
       </form>
-      <p role="status" data-directory-count></p><div class="directory-grid" data-directory-results></div>
-      <div class="actions directory-pagination"><button class="btn btn-secondary" data-action="directory-prev" hidden>Previous</button><button class="btn btn-secondary" data-action="directory-next" hidden>Next</button></div>`);
+      <div class="directory-results"><p role="status" data-directory-count></p>
+      <p class="muted">Profiles are shared with consent and approved by our team after checks on their ID, address, references and police verification. Meet in person before work begins.</p><div class="directory-grid" data-directory-results></div>
+      <div class="actions directory-pagination"><button class="btn btn-secondary" data-action="directory-prev" hidden>Previous</button><button class="btn btn-secondary" data-action="directory-next" hidden>Next</button></div></div></div>`);
     familyNavigation(main,'directory');
   }
   const results = main.querySelector('[data-directory-results]');
@@ -651,7 +654,7 @@ async function directory(reset = true) {
   const next = main.querySelector('[data-action="directory-next"]');
   const revision = ++directoryRevision;
   count.textContent = 'Finding profiles…';
-  results.replaceChildren();
+  // The last results stay, dimmed, until the new ones arrive, so the page doesn't jump.
   results.setAttribute('aria-busy','true');
   previous.hidden = next.hidden = true;
   try {
@@ -660,12 +663,12 @@ async function directory(reset = true) {
     count.textContent = data.total ? `Showing ${directoryOffset + 1}–${directoryOffset + data.professionals.length} of ${data.total} profiles` : 'No profiles match these filters.';
     directoryPeople = data.professionals;
     results.innerHTML = data.professionals.map(p => `<article class="directory-card">
-      <div class="entry-header"><h2>${own(p.name)}</h2><strong>${escape(p.category)}</strong></div>
-      <p>${own(p.skills)}</p>
-      ${usualWeek(p)}${p.shares_openings ? '<p>Shares open times you can ask for.</p>' : ''}
-      ${facts([['Experience', `${p.experience} years`], ['Serves', area({...p,locality:p.localities.join(', ') || p.locality})], ['Availability notes', own(p.availability), 'long']])}
-      ${checksDone(p.checks)}
-      <button class="btn btn-secondary" data-action="request-professional" data-id="${p.id}">Request ${escape(p.name)}</button>
+      <div class="directory-person"><div><h2>${own(p.name)}</h2><p class="muted">${escape(p.category)}</p></div>
+        <p>${own(p.skills)}</p>
+        ${usualWeek(p)}${p.shares_openings ? '<p>Shares open times you can ask for.</p>' : ''}
+        <button class="btn btn-secondary" data-action="request-professional" data-id="${p.id}">Request ${escape(p.name)}</button></div>
+      <div class="directory-about">${facts([['Experience', `${p.experience} years`], ['Serves', area({...p,locality:p.localities.join(', ') || p.locality})], ['Availability notes', own(p.availability), 'long']])}
+        ${checksDone(p.checks)}</div>
       </article>`).join('') || `<div class="directory-empty"><p>Try another area or send a request so our team can help you look.</p>
       <button class="btn btn-secondary" data-action="directory-request" data-category="${escape(directoryQuery.category)}" data-city="${escape(directoryQuery.city)}" data-locality="${escape(directoryQuery.locality)}">Request care</button></div>`;
     previous.hidden = directoryOffset === 0;
