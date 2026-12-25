@@ -3,7 +3,7 @@
 // dashboard and introductions route modules.
 import {
   cities, weekdays, dayParts, maxServedLocalities, localityKey, inferArea,
-  maskFrom, namesFrom, areaMatches, availabilityOverlaps
+  maskFrom, namesFrom, areaMatches, availabilityOverlaps, pinProblem, tidyLocality
 } from '../public/areas.js';
 import { fail as httpFail } from './http.mjs';
 
@@ -59,7 +59,7 @@ function text(value, max) {
   if (typeof value !== 'string') return '';
   const result = value.trim().replace(/\s+/g, ' ');
   if (result.length > max) fail('Check the locality field.');
-  return result;
+  return tidyLocality(result) ?? fail(pinProblem);
 }
 
 // Family request: {city, locality, days, periods}. Clients that omit city send one area string as before.

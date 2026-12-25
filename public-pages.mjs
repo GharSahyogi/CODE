@@ -1,16 +1,78 @@
 import { policyHtml, policyKinds } from './public/policy-text.js';
 import { metadata } from './public/metadata.js';
+import { contactForm } from './public/contact-view.js';
 import { escape } from './public/components.js';
 import { homepage } from './homepage.mjs';
 import { services } from './public/services.js';
 import { plansPage, serviceDirectory, servicePage } from './public/catalogue-view.js';
 
+// What the site does today, shown until the founder publishes reviewed policies (src/business/policy-drafts.mjs).
+// Only describe what the code does. Anything the founder still has to decide is named as undecided.
+const privacyText = `<h2>What we collect</h2>
+<ul><li><strong>Your account:</strong> your name, email and hashed password. If you sign in with Google or Apple, we store the account number and email they give us, and never see that password. If you sign in with a mobile number, we store the number.</li>
+<li><strong>Families:</strong> the service, area, days, budget and duties you tell us, the address for your visits, and an optional photo, birthday and preferences.</li>
+<li><strong>Professionals:</strong> your profile, the areas and times you work, your rate, time off, and the result of our checks.</li>
+<li><strong>Using the service:</strong> introductions, visits, agreements, payment records and receipts, support messages, safety reports and what families tell us about how it is going.</li>
+<li><strong>Messages from the Help page:</strong> your name, your email or mobile number, and what you write.</li>
+<li><strong>Founding 100 members:</strong> the mobile number, area and card details you give us.</li>
+<li><strong>Your devices:</strong> the type of browser and device you sign in with, so you can see and sign out each one.</li></ul>
+<p>We never ask for card numbers or a UPI PIN.</p>
+<h2>Why we use it</h2>
+<p>To run your account, find and introduce professionals, arrange visits, keep payment records, answer messages and keep people safe. We don’t sell your data, and the site has no advertising or tracking cookies.</p>
+<h2>Who sees it</h2>
+<ul><li><strong>Our team</strong>, to run the service.</li>
+<li><strong>Professionals</strong> read the duties you write before they accept. Duties sent before this was added stay with our team. They see your name and address only while a visit is booked.</li>
+<li><strong>Families</strong> who are signed in see a professional’s profile, and their open times, only if that professional agreed to each.</li>
+<li><strong>Mobile numbers</strong> are seen only by our team, unless you choose to show yours to someone you have a booked visit with.</li>
+<li><strong>Safety reports</strong> are read by you and our team. We don’t show a report to the person it’s about.</li>
+<li><strong>Companies that work for us</strong> host the site, send our emails, and send sign-in codes by text.</li></ul>
+<h2>Checks on professionals</h2>
+<p>We record which checks our team completed, the type of document seen, the date and who checked it. We don’t store ID numbers or copies of documents. Families see that a check was completed and when, not which document was used. Deleting an account removes these records.</p>
+<h2>What is kept on your device</h2>
+<p>A cookie keeps you signed in, and another remembers your language. Your browser also remembers the area you chose and the days you ticked in the planner.</p>
+<p>Notifications are off until you turn them on. Your browser’s own service delivers them, for example Google for Chrome or Apple for Safari. Each message is encrypted, so that service can’t read it, and none include names or addresses. Signing out turns them off.</p>
+<h2>How long we keep it</h2>
+<!-- retention -->
+<p>You can delete your account from Account settings. That removes your sign-in, contact details, profile and support messages. Past subscription and visit records stay without your name. Receipts keep the name they were issued to, and safety reports are kept. Backup copies can hold older data until they are replaced.</p>
+<h2>Your choices</h2>
+<ul><li>Correct your details, or download a copy of your data, from Account settings.</li>
+<li>Turn update emails and notifications off at any time.</li>
+<li>Stop showing your profile or open times in the directory.</li>
+<li>Ask us to delete a message you sent from the Help page.</li></ul>
+<h2>Questions about your data</h2>
+<!-- contact -->`;
+const termsText = `<h2>Subscriptions and introductions</h2>
+<p>We introduce families to people who offer babysitting, nanny services, cooking and elderly care. An introduction goes ahead only when both sides agree. We can’t promise that someone will be available.</p>
+<h2>What we don’t do</h2>
+<ul><li>Elderly care is non-medical. We don’t provide nursing, medicine or treatment.</li>
+<li>We don’t provide emergency help. If someone is in danger, call 112.</li>
+<li>Our checks reduce risk but can’t guarantee how someone will behave. Meet in person before work begins.</li></ul>
+<h2>Prices and payments</h2>
+<p>Choosing a plan is free. Nothing is owed until you accept terms that show the price and what they include. The site doesn’t take card or online payments. You pay the way your agreement says, our team confirms it, and you get a receipt.</p>
+<h2>Changing or cancelling</h2>
+<p>You can ask for a new visit time or a replacement from your schedule. A booked visit stays in place until you accept the new time. A replacement depends on who is available.</p>
+<p>You can cancel from your dashboard, and your last day follows the notice in the terms you accepted.</p>
+<h2>What we ask of families</h2>
+<ul><li>Describe the work, your home and any risks honestly.</li>
+<li>Treat professionals with respect, and give them safe conditions.</li>
+<li>Don’t ask for work outside what was agreed.</li></ul>
+<h2>What we ask of professionals</h2>
+<ul><li>Keep your profile, documents and availability true and up to date.</li>
+<li>Arrive on time, do the agreed work, and tell us at once if you can’t.</li>
+<li>Never share a family’s private information.</li></ul>
+<h2>Your account</h2>
+<p>Keep your password to yourself. You can delete your account at any time from Account settings.</p>
+<h2>What is not settled yet</h2>
+<p>Our rules for refunds, guaranteed replacements and responsibility for loss or damage are pending approval. We’ll publish them here. Until then, ask us before you accept an agreement if any of these matter to you.</p>
+<h2>Questions</h2>
+<!-- contact -->`;
+
 const pilotInformation = {
   '/how-it-works': ['How it works', 'From choosing a plan to your first visit, and how to stop.', '<ol class="step-list"><li><h2>Choose a plan</h2><p>Pick a service and a plan. The price, visits and notice are on it. Tell us your days, area and the duties you need help with.</p></li><li><h2>We find your professional</h2><p>Our team looks for someone who serves your area and is free on your days. You can also browse professionals and choose one yourself.</p></li><li><h2>You approve them</h2><p>See their completed checks, then say yes or ask for someone else.</p></li><li><h2>Start your month</h2><p>Accept the terms, then the professional sets regular days and you accept once. Add your address, which only our team and that professional can see.</p></li></ol><h2>Changing or stopping</h2><p>From your schedule, you can ask for a new time or a replacement. To stop, choose Cancel subscription on your dashboard. You’ll see your last day before you confirm.</p><p class="pilot-note">Before an introduction, our team sees the professional’s original photo ID, confirms their address, contacts two references and sees a police verification document. Checks can’t guarantee how someone will behave, so meet in person before work begins.</p><a class="btn btn-primary" href="/plans">Choose a plan</a>'],
   '/join': ['Join as a professional', 'Share your caregiving or cooking experience and set your own availability.', '<h2>Share your experience and availability</h2><p>Create a profile for babysitting, nanny services, cooking or non-medical elderly care. You choose whether to be considered for introductions and whether families can see your approved profile in the directory.</p><h2>What we need to check</h2><p>Before your first introduction, our team will ask to see your original photo ID, proof of where you live and a police verification document from the last 12 months. We’ll also contact two references. We don’t keep copies or ID numbers.</p><button class="btn btn-primary" data-action="professional">Create professional account</button>'],
-  '/help': ['Help and contact', 'Check your subscription, or write privately to our support team.', '<h2>Check your subscription</h2><p>Sign in to see your visits, payments and anything that needs your decision.</p><h2>Cancel your subscription</h2><p>Open your dashboard and choose Cancel subscription. You’ll see your last day before you confirm.</p><h2>Write to our support team</h2><p>Families and professionals can message us from the Support section of their dashboard, about a visit, attendance or anything else. Replies appear there and in Updates.</p><h2>Report a safety concern</h2><p>Use Safety on your dashboard, or the link on any visit. Only our team can read it.</p><p class="pilot-note">We don’t monitor messages for emergencies. If someone is in danger, call 112.</p><button class="btn btn-primary" data-action="login">Sign in to your account</button>'],
-  '/privacy': ['Privacy information', 'How GharSahyogi handles account, subscription, and directory publication consent.', '<h2>Account and subscription data</h2><p>Accounts store your name, email and hashed password. If you sign in with Google or Apple, we store the account number and email they give us, and never see that password. If you sign in with a mobile number, we store the number, and the company that sends our texts receives it with the code. Subscriptions and profiles store the details you submit. The duties you write are read by our team and by the professionals you choose or are introduced to, before they accept. Duties sent before this was added stay with our team. Your optional family photo, birthday and preferences are saved to your account and are private. The language you choose is kept in your account and in a cookie on your device. If you add a mobile number, only our team sees it unless you choose to show it to someone you have a booked visit with. The address you give for a visit is seen by our team, and by the professional, with your name, only while that visit is booked. Support messages, safety reports and what you tell us about how it is going can be read by you and our team. We don’t show a safety report to the person it’s about. Publishing a professional directory profile requires separate consent, and so does sharing open times.</p><h2>Agreements and payments</h2><p>If you accept an agreement, we keep its terms, the payments we record and your receipts. We never ask for card numbers or a UPI PIN.</p><h2>Checks on professionals</h2><p>We record which checks our team completed, the type of document seen, the date and who checked it. We don’t store ID numbers or copies of documents. Families see that a check was completed and when, not which document was used. Deleting an account removes these records.</p><h2>Notifications on your device</h2><p>They are off until you turn them on. Your browser’s own service delivers them, for example Google for Chrome or Apple for Safari. Each message is encrypted, so that service can’t read it, and none include names or addresses. Signing out turns them off.</p><h2>Retention and deletion</h2><p>You can delete your account from Account settings. That removes your sign-in, contact details, profile and support messages. Past subscription and visit records stay without your name. Receipts keep the name they were issued to, and safety reports are kept. You can download a copy of your data from Account settings first. Backup copies can hold older data until they expire.</p><p>Retention periods and the privacy contact are pending approval.</p>'],
-  '/terms': ['Service terms', 'Current boundaries for subscriptions, introductions, and non-medical care.', '<h2>Subscriptions and introductions</h2><p>Our team coordinates introductions with consent from both sides. Elderly care is non-medical.</p><h2>Bookings and payments</h2><p>Choosing a plan is free. Nothing is owed until you accept terms that show the price and what they include. You can cancel from your dashboard, and your last day follows the notice in those terms. The site doesn’t take card or online payments. Refund and replacement rules remain pending approval.</p>']
+  '/help': ['Help and contact', 'Write to us, with or without an account.', '<h2>Send us a message</h2><p>You don’t need an account.</p>' + contactForm() + '<h2>Check your subscription</h2><p>Sign in to see your visits, payments and anything that needs your decision.</p><h2>Cancel your subscription</h2><p>Open your dashboard and choose Cancel subscription. You’ll see your last day before you confirm.</p><h2>If you have an account</h2><p>Families and professionals can message us from the Support section of their dashboard, about a visit, attendance or anything else. Replies appear there and in Updates.</p><h2>Report a safety concern</h2><p>Use Safety on your dashboard, or the link on any visit. Only our team can read it.</p><p class="pilot-note">We don’t monitor messages for emergencies. If someone is in danger, call 112.</p><button class="btn btn-primary" data-action="login">Sign in to your account</button>'],
+  '/privacy': ['Privacy information', 'What we collect, why, who sees it and the choices you have.', privacyText],
+  '/terms': ['Service terms', 'What you can expect from us, and what we ask of you.', termsText]
 };
 export const publicPaths = ['/', '/plans', '/services', ...services.map(s => '/services/' + s.id), ...Object.keys(pilotInformation)];
 // Policies the founder has published replace the pilot wording, or add a page.
@@ -32,13 +94,27 @@ function withSite(html, site) {
   return html.replace('</head>', () => `<script type="application/json" id="site-data">${JSON.stringify({ plans, areas, ...(extra.length ? { pages: extra } : {}), ...(direct ? { direct } : {}), ...(phone ? { phone } : {}) }).replaceAll('<', '\\u003c')}</script></head>`);
 }
 
+const emailLink = email => `<a href="mailto:${escape(email)}">${escape(email)}</a>`;
+const reachUs = ({ phone, email }) => [phone && `<a href="tel:${escape(phone.replace(/[^\d+]/g, ''))}">${escape(phone)}</a>`, email && emailLink(email)].filter(Boolean).join(' or ');
+const monthsText = count => `${count} ${count === 1 ? 'month' : 'months'}`;
+// The parts of the starting policies that follow the founder's settings.
+function fillInformation(text, { business = {}, retention = {} }) {
+  const kept = [retention.requests && `We clear what was written in a closed subscription, and its address, after ${monthsText(retention.requests)}.`,
+    retention.support && `We clear answered messages after ${monthsText(retention.support)}.`].filter(Boolean);
+  const person = [business.complaints_name && escape(business.complaints_name), business.complaints_email && emailLink(business.complaints_email)].filter(Boolean).join(', ');
+  return text
+    .replace('<!-- retention -->', () => `<p>${kept.length ? kept.join(' ') : 'Retention periods are pending approval. Until they are set, we keep your records while your account is open.'}</p>`)
+    .replace('<!-- contact -->', () => `<p>Write to us from the <a href="/help">Help page</a>. You don’t need an account.${reachUs(business) ? ` You can also reach us at ${reachUs(business)}.` : ''}${person ? ` Complaints are handled by ${person}.` : ''}</p>`);
+}
+
 export function publicPage(path, template, site = {}) {
   if (!publicPagePaths(site).includes(path)) return null;
   const information = { ...pilotInformation, ...published(site) };
   const { business = {} } = site;
+  if (['/privacy', '/terms'].includes(path) && !Object.hasOwn(published(site), path)) information[path] = information[path].map(text => fillInformation(text, site));
   if (path === '/help' && (business.phone || business.email)) {
     const [heading, lead, text] = information[path];
-    information[path] = [heading, lead, `<h2>Contact us</h2><p>${[business.phone, business.email].filter(Boolean).map(escape).join(' or ')}${business.support_hours ? `. ${escape(business.support_hours)}` : ''}</p>${text}`];
+    information[path] = [heading, lead, `<h2>Contact us</h2><p>${reachUs(business)}${business.support_hours ? `. ${escape(business.support_hours)}` : ''}</p>${text}`];
   }
   if (path === '/how-it-works' && site.direct) {
     const [heading, lead, text] = information[path];

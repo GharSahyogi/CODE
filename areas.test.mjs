@@ -135,3 +135,15 @@ test('directory search and introductions use structured areas and availability',
   await request('admin/introduce',{id:requirement.id,professional:id('morning')},admin.cookie,409);
   await request('admin/introduce',{id:requirement.id,professional:id('evening')},admin.cookie);
 });
+
+test('PIN codes that cannot be right are refused, and spaces in them do not matter', async () => {
+  const {tidyLocality} = await import('./public/areas.js');
+  const {requestArea, profileArea, searchFilter} = await import('./src/areas.mjs');
+  for (const good of ['411045', '411 045', ' 411-045 ', '४११०४५']) assert.equal(tidyLocality(good), '411045', good);
+  for (const name of ['', 'Baner', 'Sector 56', 'Sector 56, Gurugram', 'Phase 1, 2', 'Baner, 411045']) assert.equal(tidyLocality(name), name);
+  for (const bad of ['1', '12201', '1220111', '000000', '012345', '99', 'Baner, 41104']) assert.equal(tidyLocality(bad), null, bad);
+  assert.equal(requestArea({city:'pune', locality:'411 045'}).locality, '411045');
+  assert.throws(() => requestArea({city:'pune', locality:'000000'}), {status:400, message:/6-digit PIN code/});
+  assert.throws(() => profileArea({city:'pune', localities:'Baner, 4110'}), {status:400});
+  assert.throws(() => searchFilter({locality:'12345'}), {status:400});
+});

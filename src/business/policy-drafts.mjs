@@ -14,6 +14,7 @@ export const policyDrafts = {
 - For families: requests, areas, times, budgets and duties you describe, the address for a booked visit, and an optional photo, birthday and preferences.
 - For professionals: your profile, the areas and times you work, your rate, and the result of the checks we carry out.
 - Introductions, visits, agreements, payment records, support messages, safety reports and what families tell us about how it is going.
+- Your name, email or mobile number and message, if you write to us from the Help page.
 - The type of browser and device used to sign in, so you can see and sign out your devices.
 
 ## Checks on professionals

@@ -48,6 +48,12 @@ export function category(value, categories) {
   </select></label>`;
 }
 
+// Links to read beside a consent box. They sit outside its label, so a tap either ticks the box or opens the page,
+// and they open in a new tab, so nothing already typed is lost.
+export const readingLinks = pages => `<p class="consent-links">${pages.map(({path, title}) =>
+  `<a href="${escape(path)}" target="_blank" rel="noopener">${escape(title)}<span class="visually-hidden"> (opens in a new tab)</span></a>`).join('')}</p>`;
+export const privacyLink = readingLinks([{path:'/privacy', title:'Privacy notice'}]);
+
 export function form(path, fields, label, message) {
   const consent = ({
     register:'I consent to GharSahyogi using my details to create and manage my account.',
@@ -55,8 +61,9 @@ export function form(path, fields, label, message) {
     'sign-in/finish':'I consent to GharSahyogi using my details to create and manage my account.',
     requirements:'I consent to GharSahyogi using these details to set up my subscription and find a professional.'
   })[path];
-  return `<form data-api="${path}" data-message="${message}">
-    ${fields}${consent ? `<label class="consent"><input type="checkbox" name="consent" required><span>${consent} <a href="/privacy">Privacy notice</a></span></label>` : ''}
+  // method: if a form is ever sent before the script is ready, what was typed stays out of the address.
+  return `<form data-api="${path}" data-message="${message}" method="post">
+    ${fields}${consent ? `<label class="consent"><input type="checkbox" name="consent" required><span>${consent}</span></label>${privacyLink}` : ''}
     <p class="error" role="alert" hidden></p><button class="btn btn-primary" type="submit">${label}</button>
   </form>`;
 }
@@ -151,4 +158,4 @@ export function formBody(element) {
 export const policyLinks = policies => 'the ' + policies.map(item => `<a href="${escape(item.path)}" target="_blank" rel="noopener">${escape(item.title)}</a>`).join(' and ');
 // Added to sign-up once the founder has published terms.
 export const policyConsent = policies => policies.length ? `<input type="hidden" name="policies" value="${policies.map(item => item.id).join(',')}">
-  <label class="consent"><input type="checkbox" required><span>I have read and accept ${policyLinks(policies)}.</span></label>` : '';
+  <label class="consent"><input type="checkbox" required><span>I have read and accept the ${policies.map(item => `<span>${escape(item.title)}</span>`).join(' and ')}.</span></label>${readingLinks(policies)}` : '';

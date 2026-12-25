@@ -27,6 +27,21 @@ export const maxServedLocalities = 10;
 export const localityKey = text => String(text ?? '').normalize('NFKC').toLocaleLowerCase('en-IN')
   .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
+// An area as someone typed it, with any PIN code written as six plain digits ("411 045" = "411045").
+// Null when a PIN code can't be right: every Indian one has six digits and doesn't start with 0. This checks the form
+// of the number, not whether India Post uses it. Small numbers in a list, such as "Phase 1, 2", are left alone.
+export function tidyLocality(text) {
+  const parts = String(text ?? '').split(/([,;])/);
+  for (const [index, part] of parts.entries()) {
+    const digits = part.replace(/[०-९]/g, digit => digit.charCodeAt(0) - 0x966).replace(/[\s-]/g, '');
+    if (!/^\d+$/.test(digits) || (parts.length > 1 && digits.length < 4)) continue;
+    if (!/^[1-9]\d{5}$/.test(digits)) return null;
+    parts[index] = part.match(/^\s*/)[0] + digits;
+  }
+  return parts.join('').trim();
+}
+export const pinProblem = 'Enter a 6-digit PIN code, such as 411045, or the name of your locality.';
+
 export const cityName = id => cities.find(city => city.id === id)?.name ?? '';
 
 const isCityName = (city, key) => [city.name, ...city.names].some(name => localityKey(name) === key);

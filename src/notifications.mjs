@@ -76,6 +76,8 @@ const messages = {
   sign_in_added: 'A new way to sign in was added to your account. If this wasn’t you, open Account and remove it, then change your password.',
   copy_downloaded: 'An administrator downloaded a backup of the whole site. If you didn’t expect this, talk to your team and open Activity.',
   team_copy_due: 'It’s two weeks since anyone downloaded a backup. Open Backups and keep a new one somewhere safe.',
+  contact_received: 'Someone wrote to you from the Help page. Open Help messages and reply to them.',
+  team_contact_waiting: 'A message from the Help page has waited a day for an answer. Open Help messages.',
   feedback_unhappy: 'A family says things could be better. Open Feedback and call them.',
   check_expiring: 'One of your checks runs out soon. Get a new document ready, so your visits can carry on. Your dashboard shows which one.',
   team_check_expiring: 'A professional’s check runs out soon. Open Professionals, Renewal due, and arrange a new one.',

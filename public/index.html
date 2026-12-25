@@ -37,7 +37,8 @@
   <div class="location-heading"><h2 id="location-title">Which area do you need help in?</h2><form method="dialog"><button class="btn btn-ghost">Skip for now</button></form></div>
   <p class="location-description">We’ll use this area to search for professionals and fill in your plan.</p>
   <form id="location-form">
-    <label for="locality">Locality or PIN code<input id="locality" maxlength="100" placeholder="Example: Sector 56 or 122011" autocomplete="address-level3"></label>
+    <label for="locality">Locality or PIN code<input id="locality" maxlength="100" placeholder="Example: Sector 56 or 122011" autocomplete="address-level3" aria-describedby="locality-error"></label>
+    <p class="error" id="locality-error" role="alert" hidden></p>
     <div class="actions"><button class="btn btn-primary" id="save-location">Save location</button><button type="button" class="btn btn-ghost" id="clear-location">Clear location</button></div>
   </form>
   <div class="location-options">

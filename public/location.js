@@ -1,4 +1,4 @@
-import { cityFromText } from './areas.js';
+import { cityFromText, pinProblem, tidyLocality } from './areas.js';
 
 const cityKey = 'catalogueCity';
 const localityKey = 'catalogueLocality';
@@ -7,8 +7,10 @@ function preference(key) {
   return localStorage.getItem(key) ?? sessionStorage.getItem(key) ?? '';
 }
 
-export const localityPreference = () => preference(localityKey) || preference(cityKey);
-export const preferredArea = () => ({city:cityFromText(preference(cityKey)), locality:preference(localityKey).slice(0, 100)});
+// A PIN code saved before they were checked is ignored if it can't be right.
+const savedLocality = () => tidyLocality(preference(localityKey)) ?? '';
+export const localityPreference = () => savedLocality() || preference(cityKey);
+export const preferredArea = () => ({city:cityFromText(preference(cityKey)), locality:savedLocality().slice(0, 100)});
 
 // These approximate city areas are used only to suggest a city after consent.
 const metros = [
@@ -30,6 +32,7 @@ export function setupLocation(onSave) {
   const input = document.querySelector('#locality');
   const detect = document.querySelector('#detect-location');
   const status = document.querySelector('#location-status');
+  const problem = document.querySelector('#locality-error');
   const cities = [...document.querySelectorAll('#city-list button')];
   let draftCity = '';
   let revision = 0;
@@ -47,6 +50,12 @@ export function setupLocation(onSave) {
     trigger.title = value || 'Choose locality or PIN code';
   }
 
+  function showProblem(text) {
+    problem.textContent = text;
+    problem.hidden = !text;
+    if (text) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
+  }
+
   function updateCity(city) {
     draftCity = city;
     for (const button of cities) button.setAttribute('aria-pressed', String(button.dataset.city === city));
@@ -60,7 +69,8 @@ export function setupLocation(onSave) {
 
   updateLabel();
   function open() {
-    input.value = preference(localityKey);
+    input.value = savedLocality();
+    showProblem('');
     updateCity(preference(cityKey));
     status.textContent = '';
     dialog.showModal();
@@ -81,12 +91,19 @@ export function setupLocation(onSave) {
   input.oninput = () => {
     revision++;
     updateCity(draftCity);
+    showProblem('');
     status.textContent = '';
   };
   form.onsubmit = event => {
     event.preventDefault();
     if (!draftCity && !input.value.trim()) return;
-    save(draftCity, input.value.trim());
+    const locality = tidyLocality(input.value);
+    if (locality === null) {
+      showProblem(pinProblem);
+      input.focus();
+      return;
+    }
+    save(draftCity, locality);
     dialog.close();
   };
   document.querySelector('#clear-location').onclick = () => {
@@ -112,7 +129,7 @@ export function setupLocation(onSave) {
         status.textContent = 'We couldn’t match your location to a listed city. Enter a locality or PIN code.';
         return;
       }
-      if (draftCity !== city) input.value = '';
+      if (draftCity !== city) { input.value = ''; showProblem(''); }
       updateCity(city);
       status.textContent = `${city} detected. Add your locality if you know it, then save.`;
     }, error => {

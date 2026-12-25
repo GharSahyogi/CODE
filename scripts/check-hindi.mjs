@@ -80,8 +80,9 @@ try {
   await phone.locator('form[data-api=requirements] .consent input').check();
   await phone.locator('form[data-api=requirements] [type=submit]').click();
   await phone.getByText('प्लान पक्का हो गया।').waitFor();
+  // Monday was unticked on the homepage before looking at other pages.
   const [sent] = (await get('dashboard')).requirements;
-  assert.deepEqual([sent.category,sent.city,sent.locality,sent.days,sent.periods,sent.budget_unit],['Cooking','pune','Baner',['mon','tue','wed','thu','fri'],['evening'],'month']);
+  assert.deepEqual([sent.category,sent.city,sent.locality,sent.days,sent.periods,sent.budget_unit],['Cooking','pune','Baner',['tue','wed','thu','fri'],['evening'],'month']);
   await phone.getByText('Dinner for up to four. Request care').waitFor();
   await check(phone,'activity');
   await post('requirements/cancel',{id:sent.id});

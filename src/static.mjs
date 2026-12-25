@@ -25,6 +25,7 @@ const assets = new Map([
   ['/copies-view.js', ['copies-view.js','text/javascript; charset=utf-8']],
   ['/sign-in-view.js', ['sign-in-view.js','text/javascript; charset=utf-8']],
   ['/cover-view.js', ['cover-view.js','text/javascript; charset=utf-8']],
+  ['/contact-view.js', ['contact-view.js','text/javascript; charset=utf-8']],
   ['/feedback-view.js', ['feedback-view.js','text/javascript; charset=utf-8']],
   ['/money-view.js', ['money-view.js','text/javascript; charset=utf-8']],
   ['/people-view.js', ['people-view.js','text/javascript; charset=utf-8']],

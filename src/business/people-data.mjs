@@ -55,7 +55,8 @@ export function peopleDataRoutes(deps) {
         AND NOT EXISTS (SELECT 1 FROM agreements a JOIN enquiries e ON e.id=a.enquiry_id WHERE e.requirement_id=r.id AND a.status IN ('offered','active'))
         AND NOT EXISTS (SELECT 1 FROM visits v JOIN enquiries e ON e.id=v.enquiry_id WHERE e.requirement_id=r.id AND v.ends_at>?)`, now() - requests * month, now() - requests * month).map(row => row.id) : [],
       support: support ? all(`SELECT s.id FROM support_requests s WHERE s.status='resolved' AND (SELECT max(m.created_at) FROM support_messages m WHERE m.request_id=s.id)<?
-        AND EXISTS (SELECT 1 FROM support_messages m WHERE m.request_id=s.id AND m.message<>'Removed after the retention period')`, now() - support * month).map(row => row.id) : []
+        AND EXISTS (SELECT 1 FROM support_messages m WHERE m.request_id=s.id AND m.message<>'Removed after the retention period')`, now() - support * month).map(row => row.id) : [],
+      contact: support ? all('SELECT id FROM contact_messages WHERE handled_at<?', now() - support * month).map(row => row.id) : []
     };
   }
   return {
@@ -75,21 +76,22 @@ export function peopleDataRoutes(deps) {
     },
     'POST /api/admin/retention': ({ user }) => {
       requireRole(user, 'admin');
-      const { requests, support } = due();
-      return { retention:settings.read('retention'), requests:requests.length, support:support.length };
+      const { requests, support, contact } = due();
+      return { retention:settings.read('retention'), requests:requests.length, support:support.length + contact.length };
     },
     'POST /api/admin/retention/clear': ({ body, user }) => {
       requireRole(user, 'admin');
       if (body.approved !== true) fail(400, 'Confirm that you want to clear these records.');
       transaction(() => {
-        const { requests, support } = due();
-        if (requests.length !== integer(body, 'requests', 1_000_000) || support.length !== integer(body, 'support', 1_000_000)) fail(409, 'The numbers changed. Look at the preview again before clearing.');
+        const { requests, support, contact } = due();
+        if (requests.length !== integer(body, 'requests', 1_000_000) || support.length + contact.length !== integer(body, 'support', 1_000_000)) fail(409, 'The numbers changed. Look at the preview again before clearing.');
         for (const id of requests) {
           run("UPDATE requirements SET details='',schedule='' WHERE id=?", id);
           run('DELETE FROM visit_places WHERE requirement_id=?', id);
           run("UPDATE feedback SET comment='' WHERE enquiry_id IN (SELECT id FROM enquiries WHERE requirement_id=?)", id);
         }
         for (const id of support) run("UPDATE support_messages SET message='Removed after the retention period' WHERE request_id=?", id);
+        for (const id of contact) run('DELETE FROM contact_messages WHERE id=?', id);
         audit(user.id, 'retention_cleared', user.id);
       });
     }

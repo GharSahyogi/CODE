@@ -40,7 +40,7 @@ export function clientAddress(req, env = process.env) {
 // Indian mobile networks put many customers behind one address, so an address gets a loose
 // allowance and each account at that address a tight one. The account count is kept per
 // address so nobody can lock another person out by failing their sign-in from elsewhere.
-export const authLimits = {address:100, account:10, invitation:20};
+export const authLimits = {address:100, account:10, invitation:20, contact:5};
 const attempts = new Map();
 let nextSweep = 0;
 function countAttempt(key, allowed) {
@@ -70,6 +70,11 @@ export function limitAddress(req) {
 // Invitation codes are guessed across accounts, so they keep a strict limit per address.
 export function limitInvitations(req) {
   countAttempt('invitation ' + clientAddress(req), authLimits.invitation);
+}
+
+// Anyone can write to the team from the Help page.
+export function limitContact(req) {
+  countAttempt('contact ' + clientAddress(req), authLimits.contact);
 }
 
 export function setCookie(res, token, maxAge) {
