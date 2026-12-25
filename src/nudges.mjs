@@ -27,6 +27,9 @@ const waiting = [
   { kind:'team_no_agreement', after:24, sql:`SELECT e.id AS subject,min(v.ends_at) AS since FROM visits v JOIN enquiries e ON e.id=v.enquiry_id WHERE v.status='completed'
     AND NOT EXISTS (SELECT 1 FROM agreements a WHERE a.enquiry_id=e.id AND a.status<>'declined' AND a.status<>'withdrawn')
     AND NOT EXISTS (SELECT 1 FROM visit_replacements x JOIN visits n ON n.id=x.new_visit_id WHERE n.enquiry_id=e.id) GROUP BY e.id` },
+  // Once for each pair, the day after their first finished visit.
+  { kind:'feedback_waiting', after:18, sql:`SELECT e.id AS subject,r.family_id AS person,min(v.ends_at) AS since FROM visits v JOIN enquiries e ON e.id=v.enquiry_id JOIN requirements r ON r.id=e.requirement_id
+    WHERE v.status='completed' AND e.status='connected' AND NOT EXISTS (SELECT 1 FROM feedback f WHERE f.enquiry_id=e.id) GROUP BY e.id` },
   { kind:'routine_answer_waiting', after:24, sql:"SELECT t.id AS subject,r.family_id AS person,t.created_at AS since FROM routines t JOIN enquiries e ON e.id=t.enquiry_id JOIN requirements r ON r.id=e.requirement_id WHERE t.status='offered'" },
   // Once for each request, if a visit is booked and the family has not said where it is.
   { kind:'visit_place_waiting', after:2, sql:`SELECT r.id AS subject,r.family_id AS person,max(coalesce(${since('visit_confirmed', 'v.id')},(SELECT t.accepted_at FROM routines t WHERE t.id=v.routine_id))) AS since FROM visits v JOIN enquiries e ON e.id=v.enquiry_id JOIN requirements r ON r.id=e.requirement_id

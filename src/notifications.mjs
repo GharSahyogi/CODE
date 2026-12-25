@@ -71,6 +71,8 @@ const messages = {
   routine_declined: 'A family declined the regular visits. You can suggest other days or another time.',
   routine_ending: 'Your regular visits now have a last day. See your dashboard.',
   routine_answer_waiting: 'Regular visits are still waiting for your answer. Check the days and time, then accept or decline.',
+  feedback_waiting: 'How is it going? Tell our team on your dashboard. Only we will read it.',
+  feedback_unhappy: 'A family says things could be better. Open Feedback and call them.',
   check_expiring: 'One of your checks runs out soon. Get a new document ready, so your visits can carry on. Your dashboard shows which one.',
   team_check_expiring: 'A professional’s check runs out soon. Open Professionals, Renewal due, and arrange a new one.',
   visit_finish_waiting: 'You have a finished visit that is not marked complete. Mark it on your dashboard, so it counts.',

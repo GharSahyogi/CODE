@@ -418,6 +418,16 @@ export const migrations = [
         void_reason TEXT, voided_by INTEGER REFERENCES users(id), voided_at INTEGER);
       CREATE INDEX payouts_by_month ON payouts(professional_id, month);`);
     }
+  },
+  {
+    // What families tell the team about how it is going (src/business/feedback.mjs).
+    name: 'family feedback',
+    up(db) {
+      db.exec(`CREATE TABLE feedback(id INTEGER PRIMARY KEY, enquiry_id INTEGER NOT NULL REFERENCES enquiries(id), score TEXT NOT NULL CHECK(score IN ('good','mixed','bad')),
+        comment TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, handled_at INTEGER, handled_by INTEGER REFERENCES users(id), outcome TEXT);
+      CREATE INDEX feedback_by_pair ON feedback(enquiry_id, created_at);
+      CREATE INDEX feedback_open ON feedback(id) WHERE score<>'good' AND handled_at IS NULL;`);
+    }
   }
 ];
 

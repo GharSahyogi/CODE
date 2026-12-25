@@ -91,6 +91,27 @@ try {
   assert.equal(JSON.parse(readFileSync(await mine.path(),'utf8')).account.name,'Meera Shah');
   await settled(family.page,'your-data');
 
+  // After a finished visit, the family says how it is going, and the team calls.
+  await family.page.goto(base+'/help');
+  await family.page.goto(base+'/#dashboard');
+  const asked = family.page.locator('[data-feedback]').first();
+  await asked.locator('label.pick').filter({hasText:'Could be better'}).click();
+  await asked.locator('[name=comment]').fill('Often ten minutes late');
+  await settled(family.page,'feedback');
+  await asked.getByRole('button',{name:'Send'}).click();
+  await family.page.getByText('Thank you for telling us.',{exact:true}).waitFor();
+  assert.equal(await family.page.locator('[data-feedback]').count(),0);
+  await admin.page.goto(base+'/help');
+  await admin.page.goto(base+'/#dashboard');
+  await admin.page.getByRole('button',{name:'1 family needs a call'}).click();
+  area = await section(admin,'Feedback');
+  await area.getByText('Often ten minutes late').waitFor();
+  await settled(admin.page,'feedback-team');
+  await area.getByText('Mark as dealt with').click();
+  await area.locator('[name=outcome]').fill('Agreed a later start');
+  await area.getByRole('button',{name:'Save'}).click();
+  await area.getByText('Nobody is waiting for a call.').waitFor();
+
   // Every section of the dashboard on a phone, with some records in it.
   await admin.page.setViewportSize({width:360,height:800});
   await admin.page.goto(base+'/');

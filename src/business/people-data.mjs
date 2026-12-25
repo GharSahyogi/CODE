@@ -31,6 +31,7 @@ export function personalData({ db, get, all }, user) {
     profile:get('SELECT birthday,language,favorite_service,photo FROM family_profiles WHERE user_id=?', user.id) ?? null,
     requests:all('SELECT id,category,city,locality,avail_days,avail_periods,schedule,budget,budget_unit,duration_minutes,details,status,created_at FROM requirements WHERE family_id=? ORDER BY id', user.id).map(({ avail_days, avail_periods, ...row }) => ({ ...row, ...decoded({ avail_days, avail_periods }) })),
     agreements:familyAgreements(all, user.id),
+    feedback:all('SELECT f.score,f.comment,f.created_at FROM feedback f JOIN enquiries e ON e.id=f.enquiry_id JOIN requirements r ON r.id=e.requirement_id WHERE r.family_id=? ORDER BY f.id', user.id),
     visit_addresses:all('SELECT pl.requirement_id AS request,pl.address,pl.directions,pl.share_phone FROM visit_places pl JOIN requirements r ON r.id=pl.requirement_id WHERE r.family_id=?', user.id),
     waiting_list:all('SELECT category,city,locality,created_at FROM waiting_list WHERE user_id=?', user.id),
     founding_100:get('SELECT member_id,mobile,locality,enrolled_at FROM founding_invitations WHERE family_id=?', user.id) ?? null };
@@ -85,6 +86,7 @@ export function peopleDataRoutes(deps) {
         for (const id of requests) {
           run("UPDATE requirements SET details='',schedule='' WHERE id=?", id);
           run('DELETE FROM visit_places WHERE requirement_id=?', id);
+          run("UPDATE feedback SET comment='' WHERE enquiry_id IN (SELECT id FROM enquiries WHERE requirement_id=?)", id);
         }
         for (const id of support) run("UPDATE support_messages SET message='Removed after the retention period' WHERE request_id=?", id);
         audit(user.id, 'retention_cleared', user.id);

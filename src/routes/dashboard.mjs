@@ -13,6 +13,7 @@ import { requireRole } from '../auth.mjs';
 import { integer } from '../validation.mjs';
 import { fail } from '../http.mjs';
 import { adminCounts } from './operations.mjs';
+import { feedbackDue } from '../business/feedback.mjs';
 import { lateCount } from '../business/books.mjs';
 import { decoded, withAreas } from '../areas.mjs';
 
@@ -58,7 +59,7 @@ export function dashboardRoutes({ db, get, all, founding, settings }) {
         return { requirements: decorate([...open, ...shown].sort((a, b) => b.id - a.id)), olderRequests: closed.length > olderPage ? shown.at(-1).id : null };
       };
       if (user.role === 'family') return {
-        policies, safety:ownConcerns(all, user.id), agreements:familyAgreements(all, user.id), payTo:payTo(settings), support:supportList({all},user), replacements:replacementList(all,user), visits, routines:routineList(all,user), lastPlace:lastPlace(all,user.id),
+        policies, safety:ownConcerns(all, user.id), agreements:familyAgreements(all, user.id), payTo:payTo(settings), support:supportList({all},user), replacements:replacementList(all,user), visits, routines:routineList(all,user), lastPlace:lastPlace(all,user.id), feedbackDue:feedbackDue(all,user.id),
         ...familyRequests(user.id),
         enquiries: withChecks(all(enquiries + ' WHERE r.family_id=? ORDER BY e.id DESC', user.id))
       };
@@ -72,7 +73,7 @@ export function dashboardRoutes({ db, get, all, founding, settings }) {
         FROM audit a JOIN users u ON u.id=a.actor ORDER BY a.id DESC LIMIT 51`);
       return {
         support:supportList({all},user), replacements:replacementList(all,user), visits, timeOff:timeOffList(all,user),
-        counts: { ...adminCounts(get), families_late: lateCount(all) },
+        counts: { ...adminCounts(get), families_late: lateCount(all), families_unhappy: get("SELECT count(*) AS n FROM feedback WHERE score<>'good' AND handled_at IS NULL").n },
         activity: activityRows.slice(0,50),
         activityHasMore: activityRows.length > 50,
         founding: await founding('/api/admin/founding/summary', {}, user)
