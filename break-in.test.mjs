@@ -45,7 +45,9 @@ const link = await call('admin/people/invite', { role:'professional', name:'Secr
 
 const other = await join('Nosy Family', 'family');
 const rival = await professional(admin, 'Nosy Cook');
-const secrets = /Secret|9811100001|9811100002|9811100003|7431|5219|SECRET|victim\.(family|cook)@/;
+// Prices are looked for as whole numbers, in rupees or paise. Their digits also turn up inside timestamps now and then.
+const secrets = /Secret|9811100001|9811100002|9811100003|(?<!\d)(7431|5219)(00)?(?!\d)|SECRET|victim\.(family|cook)@/;
+const shows = (text, word) => /^\d+$/.test(word) ? new RegExp(`(?<!\\d)${word}(?!\\d)`).test(text) : text.includes(word);
 
 const contract = JSON.parse(readFileSync(new URL('./docs/openapi.json', import.meta.url), 'utf8'));
 // These end the attacker's own account or session, or only change their own details.
@@ -109,9 +111,9 @@ test('the two sides of a booking see only their own half', async () => {
   const month = india(0).slice(0, 7);
   const seen = async (cookie, extra = []) => JSON.stringify(await Promise.all([...['dashboard', 'account/export', 'notifications', 'session'].map(route => call(route, undefined, cookie)), call('support/list', { filter:'all' }, cookie), ...extra]));
   const professionalSees = await seen(cook.cookie, [call('statements/mine', { month }, cook.cookie), ...[1, 2].map(id => request('/api/payments/receipt', { method:'POST', body:{ id }, cookie:cook.cookie }))]);
-  for (const hidden of ['7431', '743100', 'SECRETREF', 'Secret safety', 'Secret unhappy', 'Secret family question', 'victim.family@', 'Secret request details']) assert.ok(!professionalSees.includes(hidden), 'the professional sees ' + hidden);
+  for (const hidden of ['7431', '743100', 'SECRETREF', 'Secret safety', 'Secret unhappy', 'Secret family question', 'victim.family@', 'Secret request details']) assert.ok(!shows(professionalSees, hidden), 'the professional sees ' + hidden);
   const familySees = await seen(family);
-  for (const hidden of ['5219', '521900', 'SECRETPAYOUT', 'Secret cook question', 'victim.cook@']) assert.ok(!familySees.includes(hidden), 'the family sees ' + hidden);
+  for (const hidden of ['5219', '521900', 'SECRETPAYOUT', 'Secret cook question', 'victim.cook@']) assert.ok(!shows(familySees, hidden), 'the family sees ' + hidden);
   assert.ok(professionalSees.includes('Secret Towers') && familySees.includes('743100'), 'each still sees what is theirs');
 });
 
