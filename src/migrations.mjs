@@ -485,6 +485,15 @@ export const migrations = [
         WHERE plan_terms IS NULL AND EXISTS (SELECT 1 FROM plans p WHERE p.id=requirements.plan_id AND p.updated_at<unixepoch(requirements.created_at)*1000
           AND p.period=requirements.budget_unit AND abs(p.price_paise-requirements.budget*100)<=50)`);
     }
+  },
+  {
+    // Forms that were already saved, so sending one again saves nothing (src/attempts.mjs).
+    name: 'forms sent more than once',
+    up(db) {
+      db.exec(`CREATE TABLE attempts(user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, attempt TEXT NOT NULL, kind TEXT NOT NULL, digest TEXT NOT NULL,
+        created_at INTEGER NOT NULL, PRIMARY KEY(user_id,attempt,kind));
+      CREATE INDEX attempts_age ON attempts(created_at);`);
+    }
   }
 ];
 

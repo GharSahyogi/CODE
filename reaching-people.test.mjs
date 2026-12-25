@@ -202,7 +202,7 @@ test('the founder can ask everyone for a number', async () => {
   assert.match((await request('/')).text, /"phone":true/);
   await call('requirements', wanted, family, 400);
   await call('requirements', {...wanted, phone:'9844444444'}, family);
-  await call('requirements', wanted, family); // Asked for once.
+  await call('requirements', {...wanted, again:true}, family); // Asked for once.
   await call('admin/settings/save', {key:'booking', review:true}, admin);
   assert.equal((await call('admin/settings', {}, admin)).booking.phone, false);
 });

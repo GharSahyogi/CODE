@@ -2,6 +2,7 @@ import {queueVisitReminders} from './src/visit-reminders.mjs';
 import { createServer } from 'node:http';
 import { openDatabase } from './src/db.mjs';
 import { bootstrapAdmin, resetAdmin } from './src/auth.mjs';
+import { pruneAttempts } from './src/attempts.mjs';
 import { fail } from './src/http.mjs';
 import { createApi } from './src/api.mjs';
 import { servePublic } from './src/static.mjs';
@@ -64,6 +65,7 @@ export function pruneExpired(now = Date.now()) {
     database.run('DELETE FROM sign_in_challenges WHERE expires<=?', now);
     prunePeopleLinks(database, now);
     pruneSignIns(database, now);
+    pruneAttempts(database, now);
   });
 }
 

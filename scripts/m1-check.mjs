@@ -110,7 +110,7 @@ try {
       await post('register', {name:'Family', email:`family${width}@example.test`, password:'local-family-test', role:'family'});
       for (let i = 0; i < 31; i++) {
         const category = i % 2 ? 'Cooking' : 'Babysitting';
-        await post('requirements', {category, locality:'Sector 56', schedule:'Weekdays', budget:1, budget_unit:'month', details:''});
+        await post('requirements', {category, locality:'Sector 56', schedule:'Weekdays', budget:1, budget_unit:'month', details:'', again:true});
       }
       await page.context().clearCookies();
       await page.goto(base + '/#updates');

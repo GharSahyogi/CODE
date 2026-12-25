@@ -91,7 +91,7 @@ test('a plan with a set visit length does not take another one', async () => {
   const family = await join('Length Family', 'family');
   await call('requirements', {...chosen, duration_minutes:60}, family, 400);
   await call('requirements', {...chosen, duration_minutes:90}, family);
-  await call('requirements', chosen, family);
+  await call('requirements', {...chosen, again:true}, family);
   assert.deepEqual((await call('dashboard', undefined, family)).requirements.map(item => item.duration_minutes), [90, 90]);
 });
 
@@ -107,7 +107,7 @@ test('a plan that changes while someone is choosing needs a fresh yes, and older
   assert.equal(refused.code, 'plan_changed');
   const fresh = await now();
   assert.equal(fresh.price_paise, 1200000);
-  await call('requirements', {...chosen, plan_revision:String(fresh.revision)}, family);
+  await call('requirements', {...chosen, plan_revision:String(fresh.revision), again:true}, family);
   const read = async () => (await call('dashboard', undefined, family)).requirements.map(item => [item.plan_name, item.plan_price_paise]);
   assert.deepEqual(await read(), [['Weeknights plus', 1200000], ['Weeknights', 900000]]);
   await call('admin/plans/status', {id:plan.id, status:'draft'}, admin);

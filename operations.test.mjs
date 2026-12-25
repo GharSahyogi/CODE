@@ -29,7 +29,7 @@ test('administrators page, filter and search queues on the server', async () => 
 
   for (let i = 0; i < 23; i++) {
     await call('requirements', {category:i < 20 ? 'Cooking' : 'Babysitting', city:'pune', locality:i % 2 ? 'Baner' : 'Aundh',
-      days:['mon'], periods:['morning'], schedule:'Weekdays', budget:1000 + i, budget_unit:'month', details:'Note ' + i}, family);
+      days:['mon'], periods:['morning'], schedule:'Weekdays', budget:1000 + i, budget_unit:'month', details:'Note ' + i, again:true}, family);
   }
   await call('profile', {category:'Cooking', city:'pune', localities:'Baner', days:['mon'], periods:['morning'], experience:5,
     skills:'Meals', availability:'Weekdays', charges:900, charges_unit:'month', consent:true, visible:true, directoryConsent:true}, pro);
