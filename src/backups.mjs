@@ -1,6 +1,7 @@
 // Verified copies of the SQLite database, and restoring one at startup.
 // Snapshots live beside the database, so they cover bad releases, mistakes and corruption.
-// They do not cover losing the disk: keep the host's own volume backups on as well.
+// They do not cover losing the disk: src/business/copies.mjs makes one to keep elsewhere, and the host's own
+// volume backups should be on as well.
 import { DatabaseSync } from 'node:sqlite';
 import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, statfsSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
@@ -8,8 +9,12 @@ import { basename, dirname, join } from 'node:path';
 const day = 86_400_000;
 // How many of each kind to keep: a week of daily copies and the last three taken before an upgrade.
 const kept = {daily:7, upgrade:3};
-const snapshotName = /^(daily|upgrade)-(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z)(-v\d+)?\.sqlite$/;
+export const returnedKept = 2;
+const snapshotName = /^(daily|upgrade|returned)-(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z)(-v\d+)?\.sqlite$/;
 const stamp = time => new Date(time).toISOString().replace(/[:.]/g, '-');
+
+// A copy that the team kept elsewhere and put back.
+export const returnedName = time => `returned-${stamp(time)}.sqlite`;
 
 export const backupFolder = (databasePath, env = process.env) => env.BACKUP_DIR || join(dirname(databasePath), 'backups');
 
@@ -69,7 +74,7 @@ function restoredFrom(databasePath) {
 export function restoreSnapshot(databasePath, request, {folder = backupFolder(databasePath), now = Date.now, supported = Infinity} = {}) {
   if (restoredFrom(databasePath) === request) return null;
   const wanted = request.split('@')[0];
-  const snapshot = listSnapshots(folder).find(item => wanted === 'latest' || item.name === wanted);
+  const snapshot = listSnapshots(folder).find(item => wanted === 'latest' ? item.kind !== 'returned' : item.name === wanted);
   if (!snapshot) throw new Error(`Backup "${wanted}" was not found in ${folder}.`);
   const source = join(folder, snapshot.name);
   const checked = verifySnapshot(source);
@@ -87,6 +92,7 @@ export function restoreSnapshot(databasePath, request, {folder = backupFolder(da
       ${['push_devices','sessions','verification_codes','sign_in_challenges'].filter(has).map(name => `DELETE FROM ${name};`).join(' ')}
       ${has('email_outbox') ? `UPDATE email_outbox SET failed_at=${Number(now())}, last_error='Not sent after a database restore.' WHERE sent_at IS NULL AND failed_at IS NULL;` : ''}
       ${has('team_invitations') ? `UPDATE team_invitations SET revoked_at=${Number(now())} WHERE used_by IS NULL AND revoked_at IS NULL;` : ''}
+      ${has('people_links') ? `UPDATE people_links SET revoked_at=${Number(now())} WHERE used_at IS NULL AND revoked_at IS NULL;` : ''}
       CREATE TABLE IF NOT EXISTS restored_from(request TEXT NOT NULL, restored_at INTEGER NOT NULL);
       DELETE FROM restored_from;
       COMMIT;`);

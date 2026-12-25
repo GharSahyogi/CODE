@@ -14,7 +14,7 @@ await call('admin/agreements/offer', {enquiry:pair.enquiry, title:'Test', price:
 // Values that are missing, the wrong type, out of range or hostile.
 const strange = [undefined, null, '', ' ', 'x', '-1', '1e9', '0', 0, -1, 1.5, 1, 9e15, 1e400, true, false, [], [1], {}, {id:1}, "'; DROP TABLE users;--", '<script>', '2027-02-30', '\u0000', 'a'.repeat(5000)];
 const names = [...new Set(Object.values(paths).flatMap(methods => Object.values(methods)).flatMap(operation => {
-  let schema = operation.requestBody?.content['application/json'].schema ?? {};
+  let schema = operation.requestBody?.content['application/json']?.schema ?? {};
   if (schema.$ref) schema = JSON.parse(readFileSync(new URL('./docs/openapi.json', import.meta.url))).components.schemas[schema.$ref.split('/').at(-1)];
   return Object.keys(schema.properties ?? {});
 }))];
@@ -65,7 +65,7 @@ test('one bad field at a time never breaks the server', async () => {
   for (const {path, method, role} of routes) {
     // These hash passwords on every call or end the session, and have their own tests.
     if (method === 'GET' || /password|login|register|join|logout|delete|sign-in-code|revoke-sessions|team\/remove/.test(path)) continue;
-    let schema = paths[path].post.requestBody.content['application/json'].schema;
+    let schema = paths[path].post.requestBody.content['application/json']?.schema ?? {};
     if (schema.$ref) schema = JSON.parse(readFileSync(new URL('./docs/openapi.json', import.meta.url))).components.schemas[schema.$ref.split('/').at(-1)];
     const base = Object.fromEntries(Object.entries(schema.properties ?? {}).map(([name, part]) => [name, example(name, part)]));
     for (const cookie of role ? [actors[role]] : [undefined]) {

@@ -31,6 +31,7 @@ import { checklistRoutes } from './business/checklist.mjs';
 import { peopleDataRoutes } from './business/people-data.mjs';
 import { reportRoutes } from './business/reports.mjs';
 import { bookRoutes } from './business/books.mjs';
+import { copyRoutes } from './business/copies.mjs';
 import { coverRoutes } from './business/cover.mjs';
 import { feedbackRoutes } from './business/feedback.mjs';
 import { safetyRoutes } from './business/safety.mjs';
@@ -44,7 +45,7 @@ import { onlinePaymentRoutes, paymentProvider, paymentWebhook } from './business
 export const routeModules = [catalogRoutes, accountRoutes, authRoutes, dashboardRoutes, directoryRoutes,
   requirementRoutes, professionalRoutes, introductionRoutes, recoveryRoutes, notificationRoutes, operationsRoutes, visitRoutes, timeOffRoutes, replacementRoutes, supportRoutes, checkRoutes, teamRoutes,
   settingsRoutes, policyRoutes, openAreaRoutes, planRoutes, agreementRoutes, onlinePaymentRoutes, openingRoutes,
-  safetyRoutes, attendanceRoutes, reportRoutes, peopleDataRoutes, checklistRoutes, pushRoutes, placeRoutes, peopleRoutes, routineRoutes, bookRoutes, feedbackRoutes, coverRoutes];
+  safetyRoutes, attendanceRoutes, reportRoutes, peopleDataRoutes, checklistRoutes, pushRoutes, placeRoutes, peopleRoutes, routineRoutes, bookRoutes, feedbackRoutes, coverRoutes, copyRoutes];
 
 export function createApi(given) {
   const deps = { ...given, codes: signInCodes(given), settings: settingsStore(given), payments: given.payments === undefined ? paymentProvider() : given.payments };
@@ -68,6 +69,8 @@ export function createApi(given) {
     if (req.method === 'GET' && routes.has('GET ' + path)) return routes.get('GET ' + path)(ctx);
     if (req.method !== 'POST') fail(404, 'Page unavailable.');
     if (path === '/api/payments/webhook') return webhook(await rawBody(req), req.headers);
+    // Reads its own body, after checking who is asking: a file is far larger than any form.
+    if (path === '/api/admin/copies/return') return routes.get('POST ' + path)(ctx);
     ctx.body = await jsonBody(req);
     if (path === '/api/founding/claim') limitInvitations(req);
     // The Founding 100 campaign dispatches its own routes (see founding.mjs).

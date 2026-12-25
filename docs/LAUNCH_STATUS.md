@@ -23,11 +23,12 @@ Every step is built and tested. Nothing new shows to the public until it is fill
 | After the plan: regular visits | Built. The same days every week, accepted once and booked four weeks ahead until someone stops them | Professionals use it from a connected introduction. The team can do it for them |
 | After the plan: money | Built. Who owes what and since when, paying from a UPI app, reminders, and records of paying professionals | Add your UPI ID in Business details. Reminders are off until you choose them in Money |
 | After the plan: feedback | Built. Families tell the team how it is going, privately | Always on |
+| After the plan: a bad day | Built. An encrypted backup to keep elsewhere, and a rehearsed way back from nothing | Download the first one in Backups, then one each week |
 | After the plan: cover | Built. Shows where you are short of people | Always on, for the team only |
 
 ## For the founder, in this order
 
-1. **Railway**: confirm `RESEND_API_KEY`, `ALERT_EMAIL` and `COOKIE_SECURE=1` are set, and turn on volume backups. The checklist shows the first three.
+1. **Railway**: confirm `RESEND_API_KEY`, `ALERT_EMAIL` and `COOKIE_SECURE=1` are set, and turn on volume backups. The checklist shows the first three. Then download a backup from Backups, check that it opens, and keep it away from the server.
 2. **Business details**: fill in the page. If you are not registered yet, talk to an accountant first.
 3. **Decide the rules**: notice for changing a visit, what is refunded and how fast, how long data is kept, and whether professionals are employed by you or introduced by you. The policy drafts list each one.
 4. **Policies**: put those decisions in, ask a lawyer to review all four, then publish.
