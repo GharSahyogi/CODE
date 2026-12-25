@@ -57,7 +57,7 @@ export const makeCopy = (db, passphrase, now = Date.now()) => privately(async fi
   chmodSync(file, 0o600);
   const copy = new DatabaseSync(file);
   // Nothing in the file should let anyone sign in as somebody. VACUUM removes what was deleted from the file itself.
-  try { copy.exec('DELETE FROM sessions; DELETE FROM verification_codes; DELETE FROM sign_in_challenges; DELETE FROM push_outbox; DELETE FROM push_devices; VACUUM'); }
+  try { copy.exec('DELETE FROM sessions; DELETE FROM verification_codes; DELETE FROM sign_in_challenges; DELETE FROM sign_in_flows; DELETE FROM sign_in_pending; DELETE FROM phone_codes; DELETE FROM push_outbox; DELETE FROM push_devices; VACUUM'); }
   finally { copy.close(); }
   verifySnapshot(file);
   return lock(readFileSync(file), passphrase, now);

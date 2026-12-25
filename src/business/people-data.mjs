@@ -21,6 +21,7 @@ export function personalData({ db, get, all }, user) {
     WHERE ${user.role === 'family' ? 'r.family_id' : 'e.professional_id'}=? ORDER BY v.id`, user.id);
   const shared = {
     account, visits, regular_visits:regular(all, user.role === 'family' ? 'r.family_id' : 'e.professional_id', user.id),
+    sign_in:{ ...get('SELECT password_set AND NOT link_only AS has_password,phone_verified_at FROM users WHERE id=?', user.id), accounts:all('SELECT provider,email,created_at,last_used_at FROM identities WHERE user_id=?', user.id) },
     devices:all('SELECT device,client,created_at,last_seen_at,expires FROM sessions WHERE user_id=?', user.id),
     updates:all('SELECT kind,created_at,read_at FROM notifications WHERE user_id=? ORDER BY id', user.id).map(item => ({ ...item, message:notificationMessage(item.kind) })),
     support:all('SELECT s.id,s.kind,s.status,s.visit_id FROM support_requests s WHERE s.reporter_id=?', user.id).map(item => ({ ...item, messages:all('SELECT m.message,m.created_at,u.role AS author FROM support_messages m JOIN users u ON u.id=m.author_id WHERE m.request_id=? ORDER BY m.id', item.id) })),

@@ -62,6 +62,11 @@ export function limitAuth(req, account) {
   countAttempt(`account ${address} ${name}`, authLimits.account);
 }
 
+// For pages where there is no account yet to count against.
+export function limitAddress(req) {
+  countAttempt('address ' + clientAddress(req), authLimits.address);
+}
+
 // Invitation codes are guessed across accounts, so they keep a strict limit per address.
 export function limitInvitations(req) {
   countAttempt('invitation ' + clientAddress(req), authLimits.invitation);

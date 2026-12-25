@@ -433,6 +433,29 @@ export const migrations = [
     // Families were not told that a professional would read their duties before this, so older requests stay with the team.
     name: 'duties shown to professionals',
     up(db) { db.exec('ALTER TABLE requirements ADD COLUMN details_shared INTEGER NOT NULL DEFAULT 0'); }
+  },
+  {
+    // Google, Apple and mobile numbers (src/routes/sign-in.mjs). A number only signs someone in after a code sent to it
+    // was entered, belongs to one account at a time, and has to be proved again if it changes.
+    name: 'more ways to sign in',
+    up(db) {
+      db.exec(`CREATE TABLE identities(id INTEGER PRIMARY KEY, provider TEXT NOT NULL CHECK(provider IN ('google','apple')), subject TEXT NOT NULL,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, email TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, last_used_at INTEGER NOT NULL,
+        UNIQUE(provider,subject), UNIQUE(user_id,provider));
+      CREATE TABLE sign_in_flows(state_hash TEXT PRIMARY KEY, browser_hash TEXT NOT NULL, provider TEXT NOT NULL, nonce TEXT NOT NULL, verifier TEXT NOT NULL,
+        role TEXT, user_id INTEGER REFERENCES users(id) ON DELETE CASCADE, answer TEXT, expires INTEGER NOT NULL);
+      CREATE TABLE sign_in_pending(browser_hash TEXT PRIMARY KEY, kind TEXT NOT NULL, subject TEXT, email TEXT NOT NULL, vouched INTEGER NOT NULL, name TEXT NOT NULL,
+        phone TEXT, role TEXT, expires INTEGER NOT NULL);
+      CREATE TABLE phone_codes(id INTEGER PRIMARY KEY, phone TEXT NOT NULL, purpose TEXT NOT NULL, user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+        code_hash TEXT NOT NULL, sent_at INTEGER NOT NULL, expires INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, used INTEGER NOT NULL DEFAULT 0);
+      CREATE INDEX phone_codes_recent ON phone_codes(phone,sent_at);
+      ALTER TABLE users ADD COLUMN password_set INTEGER NOT NULL DEFAULT 1;
+      ALTER TABLE users ADD COLUMN phone_verified_at INTEGER;
+      ALTER TABLE users ADD COLUMN phone_active_at INTEGER;
+      CREATE UNIQUE INDEX phone_owner ON users(phone) WHERE phone_verified_at IS NOT NULL;
+      CREATE TRIGGER phone_changed AFTER UPDATE OF phone ON users WHEN NEW.phone IS NOT OLD.phone AND NEW.phone_verified_at IS NOT NULL
+        BEGIN UPDATE users SET phone_verified_at=NULL WHERE id=NEW.id; END;`);
+    }
   }
 ];
 

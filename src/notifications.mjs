@@ -72,6 +72,7 @@ const messages = {
   routine_ending: 'Your regular visits now have a last day. See your dashboard.',
   routine_answer_waiting: 'Regular visits are still waiting for your answer. Check the days and time, then accept or decline.',
   feedback_waiting: 'How is it going? Tell our team on your dashboard. Only we will read it.',
+  sign_in_added: 'A new way to sign in was added to your account. If this wasn’t you, open Account and remove it, then change your password.',
   copy_downloaded: 'An administrator downloaded a backup of the whole site. If you didn’t expect this, talk to your team and open Activity.',
   team_copy_due: 'It’s two weeks since anyone downloaded a backup. Open Backups and keep a new one somewhere safe.',
   feedback_unhappy: 'A family says things could be better. Open Feedback and call them.',

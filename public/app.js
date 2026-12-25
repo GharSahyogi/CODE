@@ -14,6 +14,7 @@ import { findServices, serviceDirectory, serviceIcon, servicePage, serviceUrl } 
 import { localityPreference, preferredArea, setupLocation } from './location.js';
 import { familyActivity, familyNavigation, familyOverview, olderRequestsButton, openTimesList, requestCards, requestNote, requestView } from './family-view.js';
 import { safetyPanel, statementView } from './care-view.js';
+import { choosePassword, codeStep, finishStep, phoneStep, signInOutcomes, signInWays, waysPanel } from './sign-in-view.js';
 import { copyResult, downloadCopy, returnCopy } from './copies-view.js';
 import { businessSections } from './business-sections.js';
 import { quickForm } from './business-view.js';
@@ -104,6 +105,7 @@ async function showProfessional(id) {
 }
 let queueSearchTimer;
 let user;
+let signIn = {google:false, apple:false, phone:false};
 let policies = []; // Published terms that a new account accepts.
 let categories = services.map(item => item.name);
 let toastTimer;
@@ -259,7 +261,7 @@ search.form.addEventListener('submit',event => {
   location.assign(serviceUrl(matches[0].id));
 });
 
-function auth(role, existingDialog) {
+function auth(role, existingDialog = document.querySelector('#auth-dialog')) {
   const register = Boolean(role);
   const title = register ? (role === 'family' ? 'Create family account' : 'Join as professional') : 'Sign in';
   const fields = (register ? `<input type="hidden" name="role" value="${role}">${field('Your name','name','','text','required maxlength="80" autocomplete="name"')}` : '') +
@@ -276,6 +278,7 @@ function auth(role, existingDialog) {
     <div class="entry-header"><h1 id="auth-title">${title}</h1><button type="button" class="btn btn-ghost modal-close">Close</button></div>
     <div class="auth-tabs" role="group" aria-label="Account mode">${modes.map(([mode,label]) =>
       `<button type="button" class="btn btn-secondary" data-auth-mode="${mode || ''}" aria-pressed="${mode === role}">${label}</button>`).join('')}</div>
+    ${waysPanel(signIn,role)}
     ${form(register ? 'register' : 'login',fields,register ? 'Create account' : 'Sign in',register ? 'Account created.' : 'Signed in.')}
     ${register ? '' : '<button type="button" class="btn btn-ghost" data-forgot-password>Forgot password?</button><small>Joined with a link from our team? Ask them for a new one.</small>'}
   </div>`;
@@ -285,6 +288,9 @@ function auth(role, existingDialog) {
   for (const button of dialog.querySelectorAll('[data-auth-mode]')) {
     button.onclick = () => auth(button.dataset.authMode || null,dialog);
   }
+  for (const button of dialog.querySelectorAll('[data-sign-in-with]')) button.onclick = () => leaveToSignIn(button,{provider:button.dataset.signInWith,role:button.dataset.role});
+  const phone = dialog.querySelector('[data-sign-in-phone]');
+  if (phone) phone.onclick = () => signInStep(dialog,phoneStep(phone.dataset.role),'[name="phone"]');
   const password = dialog.querySelector('[name="password"]');
   const toggle = dialog.querySelector('[data-toggle-password]');
   toggle.onclick = () => {
@@ -293,6 +299,7 @@ function auth(role, existingDialog) {
     toggle.textContent = reveal ? 'Hide' : 'Show';
     toggle.setAttribute('aria-label', toggle.textContent + ' password');
   };
+  dialog.dataset.asking = role || 'sign-in';
   if (existingDialog) dialog.querySelector('[aria-pressed="true"]').focus();
   else {
     document.body.append(dialog);
@@ -300,6 +307,47 @@ function auth(role, existingDialog) {
     dialog.showModal();
     dialog.querySelector(register ? '[name="name"]' : '[name="email"]').focus();
   }
+}
+
+// Shows one step of signing in with a number, Google or Apple.
+function signInStep(dialog,content,focus) {
+  dialog.innerHTML = `<div class="auth-main">${content}</div>`;
+  dialog.querySelector('.modal-close').onclick = () => dialog.close();
+  dialog.querySelector('[data-back-to-sign-in]').onclick = () => auth(null,dialog);
+  const again = dialog.querySelector('[data-phone-again]');
+  if (again) again.onclick = () => signInStep(dialog,phoneStep(dialog.querySelector('[name="role"]').value),'[name="phone"]');
+  dialog.querySelector(focus).focus();
+}
+// Google and Apple have their own pages. What the person was doing here is kept for when they come back.
+async function leaveToSignIn(button,body) {
+  button.disabled = true;
+  try {
+    const {url} = await api('sign-in/start',body);
+    if (afterAuth) sessionStorage.setItem('afterSignIn',JSON.stringify(afterAuth)); else sessionStorage.removeItem('afterSignIn');
+    location.assign(url);
+  } catch (error) { button.disabled = false; throw error; }
+}
+async function backFromSignIn(outcome) {
+  const saved = sessionStorage.getItem('afterSignIn');
+  sessionStorage.removeItem('afterSignIn');
+  const [text,tone] = signInOutcomes[outcome] ?? signInOutcomes.failed;
+  if (outcome === 'finish' && !user) {
+    const person = await api('sign-in/pending',{});
+    auth(null);
+    afterAuth = saved ? JSON.parse(saved) : undefined;
+    signInStep(document.querySelector('#auth-dialog'),finishStep(person,policies),'[name="name"]');
+    return;
+  }
+  if (outcome === 'done' && user) {
+    const place = sessionStorage.getItem('foundingReturn');
+    sessionStorage.removeItem('foundingReturn');
+    if (user.role === 'family' && (place?.startsWith('/founding-100#') || place === '/founding-100')) { location.assign(place); return; }
+    const request = user.role === 'family' && saved ? JSON.parse(saved) : null;
+    if (request) openRequest(request.category,request.place,request.times,undefined,request.plan);
+    else if (user.role !== 'family') await dashboard();
+  } else if (user) await accountSettings();
+  else auth(null);
+  notify(text,tone);
 }
 
 // Asks people who joined before these terms were published, without blocking anything.
@@ -369,7 +417,7 @@ function recoverPassword(dialog, email = '', codeSent = false) {
 }
 
 async function refresh() {
-  ({user,categories,policies = []} = await api('session'));
+  ({user,categories,policies = [],signIn = {}} = await api('session'));
   if (user) await matchAccount(api,user);
   nav.innerHTML = user
     ? `<span class="role-chip" data-own>${escape(user.name)}</span><button class="btn btn-secondary" data-action="dashboard">Dashboard</button><button class="btn btn-ghost" data-action="notifications" data-notification-count>Updates</button><button class="btn btn-ghost" data-action="account">Account</button>${user.role === 'admin' ? '' : languageLink('btn btn-ghost language-link')}<button class="btn btn-ghost" data-action="logout">Sign out</button>`
@@ -460,7 +508,7 @@ async function loadOpenTimes() {
 }
 
 // For people who sign in with an email and a password.
-const signInPanels = account => `${panel('Change password',form('account/password',
+const signInPanels = account => `${!account.password_set ? choosePassword(account) : panel('Change password',form('account/password',
       field('Current password','currentPassword','','password','required maxlength="128" autocomplete="current-password"') +
       field('New password','newPassword','','password','required minlength="12" maxlength="128" autocomplete="new-password"') +
       '<small>Use 12–128 characters. Changing your password signs out your other sessions.</small>',
@@ -475,8 +523,8 @@ async function accountSettings() {
   const account = user;
   const family = account.role === 'family';
   const view = main.firstElementChild;
-  const [{ profile }, { sessions }] = await Promise.all([
-    family ? api('account/profile') : {profile: {}}, api('account/sessions')]);
+  const [{ profile }, { sessions }, ways] = await Promise.all([
+    family ? api('account/profile') : {profile: {}}, api('account/sessions'), api('account/sign-in')]);
   if (account !== user || view !== main.firstElementChild) return;
   const photo = profile.photo
     ? `<img src="data:image/jpeg;base64,${escape(profile.photo)}" width="80" height="80" alt="Your profile photo">`
@@ -491,9 +539,10 @@ async function accountSettings() {
       ${categories.map(item => `<option ${profile.favorite_service === item ? 'selected' : ''}>${escape(item)}</option>`).join('')}</select></label>`,
     'Save profile','Profile saved.');
   const security = `<div class="dashboard-grid account-security">
-    ${account.link_only ? panel('Add an email','<p>You joined with a link from our team. Add an email and a password to sign in by yourself, on any device.</p>' + form('account/email/add',
+    ${account.link_only ? panel('Add an email','<p>Your account has no email yet. Add an email and a password to sign in on any device, and to get updates by email.</p>' + form('account/email/add',
       field('Email','email','','email','required maxlength="254" autocomplete="email"') + field('New password','password','','password','required minlength="12" maxlength="128" autocomplete="new-password"') +
       '<small>Use at least 12 characters.</small>','Save','Your email was added. You can sign in with it now.')) : signInPanels(account)}
+    ${signInWays(ways,account)}
     ${account.role === 'admin' ? panel('Sign-in code',(account.sign_in_code
         ? '<p>Signing in needs a code from your email, or a recovery code.</p>'
         : `<p>Ask for an emailed code as well as your password when you sign in.${account.email_verified ? '' : ' Verify your email first.'}</p>`) +
@@ -514,7 +563,7 @@ async function accountSettings() {
       `<p>This signs you out everywhere and removes your sign-in, contact details${family ? ', profile and photo' : ' and profile details'}. 
       Open ${family ? 'requests are cancelled' : 'introductions are withdrawn'}. Open visit offers and upcoming visits are cancelled. Past requests, introductions and visit records stay without your name. Agreements end today. Receipts keep the name they were issued to, and safety reports are kept. This cannot be undone.</p>` +
       form('account/delete',
-        (account.link_only ? '' : field('Your password','password','','password','required maxlength="128" autocomplete="current-password"')) +
+        (account.link_only || !account.password_set ? '' : field('Your password','password','','password','required maxlength="128" autocomplete="current-password"')) +
         field('Type DELETE to confirm','confirm','','text','required pattern="DELETE" autocomplete="off"'),
         'Delete my account','Your account was deleted.'))}
   </div>`;
@@ -526,6 +575,8 @@ async function accountSettings() {
         ${panel('Your care area','<p>Set the area you use to browse professionals and request care.</p><button type="button" class="btn btn-secondary" data-request-area>Choose your request area</button>')}</div>
       <details class="account-security-details"><summary>Sign-in and security</summary>${security}</details>`
     : `<p>${escape(account.email)}</p>${panel('Your name',form('account/name',nameField,'Save name','Name updated.'))}${account.role === 'admin' ? '' : phonePanel(account)}${security}`);
+  const choose = main.querySelector('[data-choose-password]');
+  if (choose) choose.onclick = () => { auth(null); recoverPassword(document.querySelector('#auth-dialog'),account.email); };
   if (family) familyNavigation(main,'account');
 }
 
@@ -958,6 +1009,14 @@ document.addEventListener('submit',async event => {
     }
     return;
   }
+  if (element.matches('[data-connect]')) {
+    event.preventDefault();
+    const problem = element.querySelector('.error');
+    problem.hidden = true;
+    try { await leaveToSignIn(element.querySelector('button'),{provider:element.dataset.connect,connect:true,...formBody(element)}); }
+    catch (failure) { problem.textContent = failure.message; problem.hidden = false; }
+    return;
+  }
   if (!element.matches('form[data-api]')) return;
   event.preventDefault();
   if (element.dataset.confirm && !window.confirm(say(element.dataset.confirm))) return;
@@ -1012,6 +1071,9 @@ document.addEventListener('submit',async event => {
       return;
     }
     if (result.filename) { download(result.filename,result.content,'text/csv'); notify(element.dataset.message,'success'); return; }
+    if (path === 'phone/code') { signInStep(document.querySelector('#auth-dialog'),codeStep(body.phone,body.role),'[name="code"]'); notify(element.dataset.message,'success'); return; }
+    if (result.finish) { signInStep(document.querySelector('#auth-dialog'),finishStep(await api('sign-in/pending',{}),policies),'[name="name"]'); return; }
+    if (path === 'account/phone/send-code') { notify(element.dataset.message,'success'); element.parentElement.querySelector('[data-api="account/phone/confirm"] [name="code"]').focus(); return; }
     if (result.codeRequired) { signInCode(document.querySelector('#auth-dialog'),result); return; }
     if (path === 'team/join') { auth(null,document.querySelector('#auth-dialog')); notify(element.dataset.message,'success'); return; }
     if (user?.role === 'admin' && businessSections[operations.section] && element.closest('.business-section')) {
@@ -1029,7 +1091,7 @@ document.addEventListener('submit',async event => {
       notify(element.dataset.message,'success');
       return;
     }
-    const signedIn = ['login','login/code','register','people/join','people/sign-in'].includes(path);
+    const signedIn = ['login','login/code','register','people/join','people/sign-in','phone/sign-in','sign-in/finish'].includes(path);
     if (signedIn || ['account/name','account/profile','account/email/verify','account/email-notifications','account/sign-in-code','account/phone','account/email/add'].includes(path) || body.phone) await refresh();
     if (signedIn && user.role === 'family') {
       const back = sessionStorage.getItem('foundingReturn');
@@ -1091,6 +1153,12 @@ function hashView() {
     history.replaceState(history.state, '', location.pathname);
     if (user) notify('Sign out first, then open the link again.','info');
     else void openLink(token).catch(error => notify(error.message,'error'));
+    return true;
+  }
+  if (location.pathname === '/' && /^#sign-in=[a-z]+$/.test(location.hash)) {
+    const outcome = location.hash.slice(9);
+    history.replaceState(history.state, '', location.pathname);
+    void backFromSignIn(outcome).catch(error => notify(error.message,'error'));
     return true;
   }
   if (location.pathname === '/' && location.hash === '#updates') {
@@ -1155,6 +1223,9 @@ updateServiceIsland();
 updateRequestArea();
 try {
   await refresh();
+  // Opened before we knew which ways to sign in are set up. Left alone once someone starts typing.
+  const early = document.querySelector('#auth-dialog');
+  if (early && !user && early.querySelector('.auth-tabs') && ![...early.querySelectorAll('input:not([type=hidden]):not([type=checkbox])')].some(input => input.value)) auth(early.dataset.asking === 'sign-in' ? null : early.dataset.asking);
   if (location.hash) hashView();
   else if (user && user.role !== 'family' && location.pathname === '/') await dashboard();
 } catch (error) { notify(error.message,'error'); }
