@@ -182,7 +182,7 @@ const descriptions = {
   policy_draft_saved:'Policy draft saved', policy_published:'Policy published', policy_accepted:'Policy accepted', area_opened:'Area opened', area_closed:'Area closed',
   plan_saved:'Plan saved', plan_published:'Plan published', plan_draft:'Plan hidden', plan_retired:'Plan retired',
   team_invited:'Administrator invited', team_invitation_revoked:'Administrator invitation cancelled', team_joined:'Administrator joined',
-  team_removed:'Administrator removed', team_sign_in_code_off:'Sign-in code turned off for a colleague',
+  team_removed:'Administrator removed', admin_reset_from_server:'Administrator sign-in reset from the server', team_sign_in_code_off:'Sign-in code turned off for a colleague',
   sign_in_code_on:'Sign-in code turned on', sign_in_code_off:'Sign-in code turned off', recovery_code_used:'Signed in with a recovery code',
   profile_approved: 'Profile approved',
   profile_unapproved: 'Profile approval removed',

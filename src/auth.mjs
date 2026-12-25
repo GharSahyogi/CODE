@@ -98,3 +98,30 @@ export async function bootstrapAdmin({ get, run }, env = process.env) {
       adminEmail, await passwordHash(env.ADMIN_PASSWORD));
   }
 }
+
+// The way back in when email isn't working. Whoever runs the server sets ADMIN_RESET to any new word, and at the next
+// start the ADMIN_EMAIL administrator gets ADMIN_PASSWORD (README: Locked out). Each word works once, so a restart
+// never repeats it. Returns what to write in the log. It never stops the site from starting.
+export async function resetAdmin({ get, run, transaction, audit }, env = process.env, now = Date.now) {
+  const word = env.ADMIN_RESET?.trim();
+  if (!word) return null;
+  const done = get("SELECT value FROM settings WHERE key='admin_reset'");
+  if (done && JSON.parse(done.value).word === digest(word)) return 'ADMIN_RESET was already used. Remove it, or set a new word to reset again.';
+  const email = env.ADMIN_EMAIL?.trim().toLowerCase();
+  const password = env.ADMIN_PASSWORD ?? '';
+  if (!validEmail(email) || password.length < 12 || password.length > 128) return 'ADMIN_RESET did nothing: set a valid ADMIN_EMAIL and an ADMIN_PASSWORD of 12–128 characters.';
+  const hash = await passwordHash(password);
+  return transaction(() => {
+    const account = get('SELECT id,role FROM users WHERE email=?', email);
+    if (account && account.role !== 'admin') return 'ADMIN_RESET did nothing: ADMIN_EMAIL belongs to a family or professional. Use a different email.';
+    if (account) run('UPDATE users SET password=?,password_set=1,sign_in_code=0 WHERE id=?', hash, account.id);
+    else run("INSERT INTO users(email,name,password,role) VALUES (?,'Administrator',?,'admin')", email, hash);
+    const { id } = get('SELECT id FROM users WHERE email=?', email);
+    // Anyone signed in with the old password is signed out, and old codes stop working.
+    for (const table of ['sessions', 'verification_codes', 'recovery_codes', 'sign_in_challenges']) run(`DELETE FROM ${table} WHERE user_id=?`, id);
+    run(`INSERT INTO settings(key,value,updated_at,updated_by) VALUES ('admin_reset',?,?,?)
+      ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at,updated_by=excluded.updated_by`, JSON.stringify({ word:digest(word) }), now(), id);
+    audit(id, 'admin_reset_from_server', id);
+    return `Administrator sign-in ${account ? 'reset' : 'created'}. Now remove ADMIN_RESET.`;
+  });
+}
