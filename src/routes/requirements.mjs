@@ -23,9 +23,8 @@ export function requirementRoutes({ db, get, all, run, audit, transaction, setti
       const plan = body.plan === undefined || body.plan === '' ? null
         : get("SELECT id,revision,name,includes,visits,visit_minutes,price_paise,period,notice_days FROM plans WHERE id=? AND category=? AND status='published'", recordId(body, 'plan'), service);
       if (plan === undefined) planChanged('That plan is no longer offered for this service. Choose another.');
-      // The website sends the revision the family was looking at, so nobody confirms terms they haven't seen.
-      const seen = body.plan_revision ?? '';
-      if (plan && seen !== '' && String(seen) !== String(plan.revision)) {
+      // The revision the family was looking at has to come with the plan, so nobody confirms terms they haven't seen.
+      if (plan && String(body.plan_revision ?? '') !== String(plan.revision)) {
         planChanged('This plan changed while you were choosing. Check the new terms above, then confirm again.');
       }
       const asked = visitDuration(body);

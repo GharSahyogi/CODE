@@ -55,7 +55,7 @@ test('strange input is refused politely and never breaks the server', async () =
 // Starts from a request that makes sense and spoils one field at a time, so later checks are reached too.
 test('one bad field at a time never breaks the server', async () => {
   const today = new Date().toISOString().slice(0, 10);
-  const known = {id:1, agreement:1, enquiry:pair.enquiry, professional:cook.id, visit:1, plan:1, category:'Cooking', city:'pune', locality:'Baner', localities:'Baner', days:['mon'], periods:['evening'],
+  const known = {id:1, agreement:1, enquiry:pair.enquiry, professional:cook.id, visit:1, plan:1, plan_revision:1, category:'Cooking', city:'pune', locality:'Baner', localities:'Baner', days:['mon'], periods:['evening'],
     schedule:'Mondays', budget:500, budget_unit:'visit', duration_minutes:60, amount:'10', price:'10', pay:'10', reference:'R', reason:'Because', details:'Details', note:'Note', message:'Message', title:'Title', name:'Name',
     starts_on:today, ends_on:today, paid_on:today, from:'2026-01-01', to:today, month:today.slice(0, 7), start:today + 'T18:00', end:today + 'T19:00', started:today + 'T01:00', finished:today + 'T02:00',
     revision:1, version:1, offset:0, experience:3, skills:'Skills', availability:'Evenings', charges:100, charges_unit:'visit', consent:true, visible:true, directoryConsent:true, body:'x'.repeat(60), issued:today};

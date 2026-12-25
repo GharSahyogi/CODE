@@ -95,10 +95,31 @@ function setLastDay(deps, routine, ends_on, now) {
   deps.run('UPDATE routines SET ends_on=?,filled_until=min(coalesce(filled_until,?),?) WHERE id=?', ends_on, ends_on, ends_on, routine.id);
   fill(deps, { ...routine, ends_on, filled_until:[routine.filled_until ?? ends_on, ends_on].sort()[0] }, now);
 }
+// Visits that were handed to someone else belong to a new introduction, so ending this one has to follow them there, also
+// when the stand-in was replaced as well. routine: only days from regular visits. Returns who has to be told.
+function cancelReplacements(deps, enquiry, from, now, routine = false) {
+  const handed = deps.all(`WITH RECURSIVE handed(id) AS (
+      SELECT x.new_visit_id FROM visit_replacements x JOIN visits o ON o.id=x.visit_id WHERE o.enquiry_id=? AND x.status='completed' ${routine ? 'AND o.routine_id IS NOT NULL' : ''}
+      UNION SELECT x.new_visit_id FROM handed h JOIN visit_replacements x ON x.visit_id=h.id AND x.status='completed')
+    SELECT v.id,e.professional_id FROM handed h JOIN visits v ON v.id=h.id JOIN enquiries e ON e.id=v.enquiry_id WHERE v.status='confirmed' AND v.starts_at>? AND v.starts_at>=?`, enquiry, now, from);
+  for (const visit of handed) deps.run("UPDATE visits SET status='cancelled' WHERE id=?", visit.id);
+  // Someone may still be deciding whether to stand in for a visit that is now cancelled.
+  const asked = deps.all(`SELECT x.id,x.professional_id FROM visit_replacements x JOIN visits v ON v.id=x.visit_id WHERE x.status IN ('requested','proposed','accepted') AND v.status='cancelled'
+    AND (v.enquiry_id=? OR v.id IN (${handed.map(() => '?').join(',')}))`, enquiry, ...handed.map(visit => visit.id));
+  for (const item of asked) deps.run("UPDATE visit_replacements SET status='withdrawn' WHERE id=?", item.id);
+  return { cancelled:handed, withdrawn:asked.filter(item => item.professional_id) };
+}
+function tellStandIns(deps, { cancelled, withdrawn }) {
+  const notices = notifier(deps);
+  const told = new Set();
+  for (const visit of cancelled) if (!told.has(visit.professional_id)) { told.add(visit.professional_id); notices.notify(visit.professional_id, 'visit_cancelled', visit.id); }
+  for (const item of withdrawn) notices.notify(item.professional_id, 'replacement_withdrawn', item.id);
+}
 // When an agreement ends, so nobody keeps being booked for work that has stopped being paid for.
 export function stopRoutines(deps, enquiry, ends_on, now = Date.now()) {
   deps.run("UPDATE routines SET status='withdrawn' WHERE enquiry_id=? AND status='offered'", enquiry);
   for (const routine of deps.all("SELECT * FROM routines WHERE enquiry_id=? AND status='active' AND (ends_on IS NULL OR ends_on>?)", enquiry, ends_on)) setLastDay(deps, routine, ends_on, now);
+  tellStandIns(deps, cancelReplacements(deps, enquiry, startOf(addDays(ends_on, 1), 0), now, true));
 }
 
 // When an agreement is cancelled before its first day: nothing between this pair is left booked or on offer.
@@ -106,6 +127,7 @@ export function stopEverything(deps, enquiry, now = Date.now()) {
   deps.run("UPDATE routines SET status='withdrawn' WHERE enquiry_id=? AND status='offered'", enquiry);
   deps.run("UPDATE routines SET status='ended',ends_on=? WHERE enquiry_id=? AND status='active'", indiaDate(now), enquiry);
   deps.run("UPDATE visits SET status='cancelled' WHERE enquiry_id=? AND status IN ('offered','confirmed') AND starts_at>?", enquiry, now);
+  tellStandIns(deps, cancelReplacements(deps, enquiry, now, now));
 }
 
 export function routineRoutes(deps) {
