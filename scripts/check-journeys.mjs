@@ -1,7 +1,7 @@
 // Runs every browser journey, a few at a time so a small machine keeps up, and fails if any of them does.
 import { spawn } from 'node:child_process';
 import { availableParallelism } from 'node:os';
-const journeys = ['first-visit', 'location', 'plan-changes', 'benefits', 'visits', 'directory', 'business', 'care', 'push', 'hindi', 'reach', 'regular', 'money', 'bad-day', 'sign-in'];
+const journeys = ['pickers', 'first-visit', 'location', 'plan-changes', 'benefits', 'visits', 'directory', 'business', 'care', 'push', 'hindi', 'reach', 'regular', 'money', 'bad-day', 'sign-in'];
 const run = name => new Promise(resolve => {
   const child = spawn(process.execPath, [new URL(`./check-${name}.mjs`, import.meta.url).pathname], {stdio:['ignore', 'pipe', 'pipe']});
   let output = '';
