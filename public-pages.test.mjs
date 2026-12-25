@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {publicPage, publicPaths} from './public-pages.mjs';
 const template = readFileSync(new URL('./public/index.html', import.meta.url), 'utf8');
+const plan = {id:7,category:'Cooking',name:'Weekday dinners',summary:'',includes:'',visits:22,visit_minutes:90,price_paise:850000,period:'month',notice_days:7};
 test('public routes have canonical metadata and unknown routes are rejected', () => {
   for (const path of publicPaths) {
     const html = publicPage(path, template);
@@ -47,10 +48,10 @@ test('structured data follows each public route without speculative pricing', ()
 
 test('registration, care requests and professional profiles show required consent and privacy links', async () => {
   const {form} = await import('./public/components.js');
-  const {requestView} = await import('./public/family-view.js');
+  const {subscribeView} = await import('./public/family-view.js');
   const {professionalView} = await import('./public/operations-view.js');
   const profile = professionalView({enquiries:[]}, ['Cooking']);
-  for (const html of [form('register','','Register',''),requestView('Cooking',['Cooking'],'Delhi'),profile]) {
+  for (const html of [form('register','','Register',''),subscribeView('Cooking',{plans:[plan],place:{}}),profile]) {
     assert.match(html, /type="checkbox"[^>]*required/);
     assert.match(html, /href="\/privacy"/);
   }
@@ -77,12 +78,36 @@ test('the week planner uses request ids and describes a plan in plain words', as
   assert.equal(planComplete(plan(['mon'],[])), false);
 });
 
-test('planned days and times arrive checked in the request form', async () => {
-  const {requestView} = await import('./public/family-view.js');
-  const html = requestView('Cooking',['Cooking'],{city:'',locality:''},{days:['sat'],periods:['morning']});
+test('planned days and times arrive checked in the subscription form', async () => {
+  const {subscribeView} = await import('./public/family-view.js');
+  const html = subscribeView('Cooking',{plans:[plan],place:{city:'',locality:''},times:{days:['sat'],periods:['morning']}});
   assert.match(html, /value="sat" data-multi checked/);
   assert.match(html, /value="morning" data-multi checked/);
   assert.equal((html.match(/data-multi checked/g) || []).length, 2);
+});
+
+test('no page offers a request, and a service without a price says so', () => {
+  for (const site of [{}, {plans:[plan]}]) for (const path of publicPaths.filter(path => !['/privacy','/terms'].includes(path))) {
+    assert.doesNotMatch(publicPage(path, template, site).replace(/<script[\s\S]*?<\/script>/g, ''), /Request |Send a request|your request/i, path);
+  }
+  assert.match(publicPage('/plans', template, {plans:[plan]}), /₹8,500 per month[\s\S]*About ₹386 a visit/);
+  assert.equal((publicPage('/plans', template, {plans:[plan]}).match(/aren’t published yet/g)).length, 3);
+});
+
+test('the calendar shows the next full month and the closest plan', async () => {
+  const {closestPlan, nextMonth, planner, visitsIn} = await import('./public/planner.js');
+  const january = nextMonth(Date.parse('2026-12-26T12:00:00Z'));
+  assert.deepEqual(january, {name:'January 2027', offset:4, length:31});
+  // Late on the last evening in UTC it is already the next month in India.
+  assert.equal(nextMonth(Date.parse('2026-12-31T20:00:00Z')).name, 'February 2027');
+  const weekdays = ['mon','tue','wed','thu','fri'];
+  assert.equal(visitsIn({days:weekdays, periods:['evening']}, january), 21);
+  assert.equal(visitsIn({days:weekdays, periods:['morning','evening']}, january), 42);
+  const twice = {...plan, id:8, visits:44};
+  assert.equal(closestPlan([plan, twice], 'Cooking', 42).id, 8);
+  assert.equal(closestPlan([plan, twice], 'Babysitting', 4), null);
+  assert.match(planner({plans:[plan]}), /name="plan" value="7"/);
+  assert.match(planner(), /aren’t published yet/);
 });
 
 test('assets revalidate with ETags, media is cached and broken links get a page', async t => {

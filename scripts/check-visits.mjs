@@ -210,7 +210,7 @@ try {
   await adminSupport.getByText('Send response',{exact:true}).click();
   await family.page.reload();
   const familySupport=family.page.locator('[data-support-panel]');
-  await familySupport.getByText('Resolved requests',{exact:true}).click();
+  await familySupport.getByText('Resolved',{exact:true}).click();
   await familySupport.getByText('Read and respond',{exact:true}).click();
   await familySupport.locator('form[data-api="support/reply"] [name=message]').fill('Please reopen this request.');
   await familySupport.getByText('Reopen with reply',{exact:true}).click();

@@ -107,10 +107,10 @@ try {
   const cook = await professional(admin,'Asha Pillai');
   const phoneFamily = await page(390);
   await phoneFamily.goto(base+'/services/cooking');
-  await phoneFamily.getByText('₹9,000 per month').waitFor();
+  await phoneFamily.getByText('₹9,000 per month',{exact:true}).waitFor();
   await phoneFamily.getByText('Open in Aundh and Baner in Pune.').waitFor();
   await settled(phoneFamily,'service-with-plan');
-  await phoneFamily.getByRole('button',{name:/Ask for this plan/}).click();
+  await phoneFamily.getByRole('button',{name:/Choose this plan/}).click();
   const signUp = phoneFamily.locator('#auth-dialog form');
   await signUp.locator('[name=name]').fill('Meera Shah');
   await signUp.locator('[name=email]').fill('meera@example.test');
@@ -120,13 +120,11 @@ try {
   await signUp.locator('[type=submit]').click();
   const request = phoneFamily.locator('form[data-api=requirements]');
   await request.waitFor();
-  assert.equal(await request.locator('[name=plan] option:checked').innerText(),'Weekday dinners, ₹9,000 per month');
+  assert.equal((await request.locator('[name=plan]:checked + span').innerText()).split('\n').slice(0,2).join(', '),'Weekday dinners, ₹9,000 per month');
   await request.locator('[name=city]').selectOption('pune');
   await request.locator('[name=locality]').fill('Kothrud');
   for (const pick of ['Mon','Evening']) await request.locator('label.pick',{hasText:pick}).click();
   await request.locator('[name=schedule]').fill('Weekdays, 6 pm');
-  await request.locator('[name=budget]').fill('9000');
-  await request.locator('[name=budget_unit]').selectOption('month');
   await request.locator('[type=checkbox][required]').check();
   await request.locator('[type=submit]').click();
   await settled(phoneFamily,'area-not-open');
@@ -149,11 +147,11 @@ try {
   await area.getByRole('button',{name:'Send to the family'}).click();
   await area.getByText('Waiting for an answer').waitFor();
   await phoneFamily.goto(base+'/#dashboard');
-  const offer = phoneFamily.locator('.panel').filter({hasText:'An agreement for you to read'});
+  const offer = phoneFamily.locator('.panel').filter({hasText:'Your subscription is ready to start'});
   await offer.waitFor();
   await settled(phoneFamily,'agreement-offer');
-  await offer.getByRole('button',{name:'Accept'}).click();
-  const owed = phoneFamily.locator('.panel').filter({hasText:'Agreements and payments'});
+  await offer.getByRole('button',{name:'Start subscription'}).click();
+  const owed = phoneFamily.locator('.panel').filter({hasText:'Tell us you’ve paid'});
   await owed.getByText('UPI: example@bank').waitFor();
   await owed.getByText('Tell us you’ve paid').click();
   await owed.locator('[name=reference]').fill('UPI-0001');
@@ -175,6 +173,16 @@ try {
   await cook.page.getByText('₹350 per visit').waitFor();
   assert.equal(await cook.page.getByText('₹9,000 per month').count(),1,'only the family’s own stated budget');
   await settled(cook.page,'agreed-work');
+
+  // The family stops by itself, and sees the last day before confirming.
+  await phoneFamily.goto(base+'/');
+  await phoneFamily.goto(base+'/#dashboard');
+  await phoneFamily.locator('summary',{hasText:'Cancel subscription'}).click();
+  await phoneFamily.getByText(/If you cancel today, your last day is/).waitFor();
+  await settled(phoneFamily,'cancel');
+  await phoneFamily.getByRole('button',{name:'Cancel subscription'}).click();
+  await phoneFamily.getByText('Your subscription is cancelled.').waitFor();
+  await phoneFamily.getByText('Ending',{exact:true}).waitFor();
 
   assert.deepEqual(errors,[]);
   console.log('Team, settings, policies, areas, plans, agreements and receipts passed');

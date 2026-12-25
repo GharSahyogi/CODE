@@ -230,8 +230,8 @@ To roll back a release that changed the database, deploy the previous release wi
 ## Try the manual introduction flow
 
 1. Register a professional, create a profile, and consent to profile review.
-2. In a separate browser session, register a family and submit a request with the same service and locality.
-3. Sign in as the administrator, review the profile and request an introduction.
+2. In a separate browser session, register a family and choose a published plan with the same service and locality. (Publish one first in Plans and prices.)
+3. Sign in as the administrator, review the profile, open New subscriptions and choose Ask this professional.
 4. Sign in as the professional and accept or decline. If accepted, the family chooses whether to continue; the administrator can mark the introduction connected only after both sides agree.
 
 The administrator dashboard lets the team search family requests by service, locality or family details, filter by workflow status, and review recent profile, request, review and introduction actions. The checks each professional must pass are recorded there too.

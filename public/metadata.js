@@ -9,10 +9,11 @@ const organization = {
 export function metadata(path, info) {
   const service = services.find(item => path === '/services/' + item.id);
   const catalogue = path === '/services';
-  const name = service?.name || info?.[0] || (catalogue ? 'Our services' : 'Care and cooking for your home');
+  const name = service?.name || info?.[0] || (catalogue ? 'Our services' : path === '/plans' ? 'Plans and prices' : 'Monthly help for your home');
   const description = service?.description || info?.[1] || (catalogue
-    ? 'Compare care and cooking services, included duties and service limits before requesting an introduction.'
-    : 'Explore babysitting, nanny services, cooking and non-medical elderly care with GharSahyogi.');
+    ? 'Compare care and cooking services, included duties and service limits before choosing a plan.'
+    : path === '/plans' ? 'Compare monthly plans for cooking, childcare and non-medical elder care.'
+    : 'Monthly plans for cooking, childcare and non-medical elder care at home.');
   const url = origin + path;
   const structured = {
     '@context': 'https://schema.org',

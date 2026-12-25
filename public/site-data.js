@@ -14,33 +14,38 @@ export const planTerms = plan => [
   plan.notice_days && `${plan.notice_days} days’ notice to stop`
 ].filter(Boolean).join(', ');
 
-// Plans for one service on its public page. Nothing is shown until a plan is published.
-export function planSection(service, site) {
-  const plans = (site.plans ?? []).filter(plan => plan.category === service.name);
-  if (!plans.length) return '';
-  return `<section id="care-plans" aria-labelledby="care-plans-title"><h2 id="care-plans-title">Plans and prices</h2>
-    <div class="plan-list">${plans.map(plan => `<article class="plan">
-      <div class="plan-head"><h3>${own(plan.name)}</h3><p class="plan-price">${planPrice(plan)}</p></div>
-      ${plan.summary ? `<p>${own(plan.summary)}</p>` : ''}
-      ${planTerms(plan) ? `<p class="muted">${escape(planTerms(plan))}</p>` : ''}
-      ${plan.includes ? `<ul data-own>${plan.includes.split('\n').map(line => `<li>${escape(line)}</li>`).join('')}</ul>` : ''}
-      <button type="button" class="btn btn-secondary" data-action="family" data-category="${escape(service.name)}" data-plan="${plan.id}">Ask for this plan<span class="visually-hidden">: ${escape(plan.name)}</span></button>
-    </article>`).join('')}</div>
-    <p class="muted">You agree the final plan with our team before anything starts.</p></section>`;
+// What one visit comes to, so plans of different sizes can be compared.
+const eachVisit = plan => plan.visits && plan.period !== 'visit' ? `About ${paise(Math.round(plan.price_paise / plan.visits / 100) * 100)} a visit` : '';
+
+export const planLines = plan => plan.includes ? `<ul class="inclusions" data-own>${plan.includes.split('\n').map(line => `<li>${escape(line)}</li>`).join('')}</ul>` : '';
+// Plans side by side. The same facts sit on the same line in each, and the price is always shown.
+export const planCards = (plans, heading = 'h3') => `<div class="plan-list">${plans.map(plan => `<article class="plan">
+      <${heading}>${own(plan.name)}</${heading}>
+      <p class="plan-summary">${own(plan.summary)}</p>
+      <div class="plan-cost"><p class="plan-price">${planPrice(plan)}</p>${eachVisit(plan) ? `<p class="muted">${eachVisit(plan)}</p>` : ''}</div>
+      <p class="plan-terms">${escape(planTerms(plan))}</p>
+      <div>${planLines(plan)}</div>
+      <button type="button" class="btn btn-primary" data-action="subscribe" data-category="${escape(plan.category)}" data-plan="${plan.id}">Choose this plan<span class="visually-hidden" data-own>: ${escape(plan.name)}</span></button>
+    </article>`).join('')}</div>`;
+export const notYet = category => `<div class="plan-soon"><p>Prices for this service aren’t published yet.</p>
+  <button type="button" class="btn btn-secondary" data-action="subscribe" data-category="${escape(category)}">Tell me when it opens</button></div>`;
+export const plansFor = (service, site) => (site.plans ?? []).filter(plan => plan.category === service.name);
+// "From ₹8,500 per month", for the smallest plan.
+export function priceFrom(service, site) {
+  const [cheapest] = plansFor(service, site).sort((a, b) => a.price_paise - b.price_paise);
+  return cheapest ? `From ${planPrice(cheapest)}` : '';
 }
+export const planPromise = 'You pay nothing until you’ve approved your professional and accepted the terms.';
 
 // Where a service is offered, once the founder has chosen areas.
 export function openText(service, site) {
   if (!site.areas?.length) return '';
   const places = site.areas.filter(area => !area.service || area.service === service.name);
-  if (!places.length) return 'Not open yet. Send a request to join the waiting list.';
+  if (!places.length) return 'Not open yet. Choose a plan to join the waiting list.';
   return `Open in ${places.map(area => area.localities.length ? servesText(area) : 'all of ' + area.cityName).join('; ')}.`;
 }
 
-export function planChoice(site, chosen) {
-  const plans = site.plans ?? [];
-  if (!plans.length) return '';
-  const groups = [...new Set(plans.map(plan => plan.category))];
-  return `<label>Plan (optional)<select name="plan"><option value="">Not sure yet</option>${groups.map(group => `<optgroup label="${escape(group)}">
-    ${plans.filter(plan => plan.category === group).map(plan => `<option value="${plan.id}" ${plan.id === Number(chosen) ? 'selected' : ''}>${escape(plan.name)}, ${planPrice(plan)}</option>`).join('')}</optgroup>`).join('')}</select></label>`;
-}
+// The plans for one service as choices in the subscription form.
+export const planChoice = (plans, chosen) => `<fieldset class="plan-choice"><legend>Plan</legend>${plans.map((plan, index) => `<label>
+    <input type="radio" name="plan" value="${plan.id}" required data-minutes="${plan.visit_minutes ?? ''}" ${plan.id === Number(chosen) || (index === 0 && !plans.some(item => item.id === Number(chosen))) ? 'checked' : ''}>
+    <span><strong>${own(plan.name)}</strong><b>${planPrice(plan)}</b><small>${escape(planTerms(plan))}</small></span></label>`).join('')}</fieldset>`;

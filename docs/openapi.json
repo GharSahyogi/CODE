@@ -1503,7 +1503,7 @@
         "tags": [
           "Requests"
         ],
-        "summary": "Submit a support request",
+        "summary": "Start a subscription",
         "x-role": "family",
         "requestBody": {
           "required": true,
@@ -4522,7 +4522,7 @@
         "tags": [
           "Requests"
         ],
-        "summary": "Wait for an area to open",
+        "summary": "Wait for an area to open or a plan to be published",
         "x-role": "family",
         "requestBody": {
           "required": true,
@@ -5115,6 +5115,65 @@
                   "id",
                   "revision",
                   "answer"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          }
+        }
+      }
+    },
+    "/agreements/cancel": {
+      "post": {
+        "tags": [
+          "Agreements"
+        ],
+        "summary": "Cancel an active subscription",
+        "x-role": "family",
+        "description": "The last day is today plus the notice in the accepted terms. Regular visits stop after it.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "integer"
+                  },
+                  "revision": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "id",
+                  "revision"
                 ]
               }
             }
@@ -9560,7 +9619,8 @@
           "budget": {
             "type": "integer",
             "minimum": 0,
-            "maximum": 1000000
+            "maximum": 1000000,
+            "description": "Required without a plan. Ignored with one."
           },
           "budget_unit": {
             "enum": [
@@ -9588,7 +9648,7 @@
           "plan": {
             "type": "integer",
             "minimum": 1,
-            "description": "Optional. A published plan for this service that the family is interested in."
+            "description": "A published plan for this service. It sets the budget, budget_unit and, unless given, duration_minutes. The website always sends one."
           },
           "start": {
             "type": "string",
@@ -9600,12 +9660,16 @@
               "string"
             ],
             "description": "Send true only when the family has been told that a professional will read the details before accepting. Otherwise only the team sees them."
+          },
+          "start_on": {
+            "type": "string",
+            "format": "date",
+            "description": "Optional. The day the family would like to start, from today onwards in India."
           }
         },
         "required": [
           "category",
-          "schedule",
-          "budget"
+          "schedule"
         ]
       },
       "ProfessionalProfile": {

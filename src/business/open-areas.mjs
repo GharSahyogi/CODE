@@ -13,6 +13,20 @@ export function areaOpen(get, service, { city, locality }) {
   return Boolean(get(`SELECT 1 FROM open_areas WHERE ${covers}`, service, city ?? '', localityKey(locality)));
 }
 
+// A family can subscribe once its area is open and the service has a published plan.
+const hasPlan = (get, service) => Boolean(get("SELECT 1 FROM plans WHERE category=? AND status='published'", service));
+
+// Tells everyone who was waiting for something that is now offered. Called when an area opens and when a plan is published.
+export function tellWaiting({ get, all, run }, notices, now) {
+  const told = new Set();
+  for (const item of all('SELECT * FROM waiting_list WHERE told_at IS NULL')) {
+    if (!areaOpen(get, item.category, item) || !hasPlan(get, item.category)) continue;
+    run('UPDATE waiting_list SET told_at=? WHERE id=?', now, item.id);
+    if (!told.has(item.user_id)) notices.notify(item.user_id, 'area_opened', item.id);
+    told.add(item.user_id);
+  }
+}
+
 export function requireOpenArea(get, service, area) {
   if (areaOpen(get, service, area)) return;
   throw Object.assign(new Error(`We’re not open for ${service.toLowerCase()} in ${servesText({ city:area.city, localities:[area.locality] })} yet. Join the waiting list and we’ll tell you when we are.`),
@@ -53,14 +67,7 @@ export function openAreaRoutes(deps) {
       if (areas.some(area => !area.city || !cityName(area.city))) fail(400, 'Choose a listed city.');
       transaction(() => {
         for (const area of areas) run('INSERT OR IGNORE INTO open_areas(category,city,locality,locality_key) VALUES (?,?,?,?)', service, area.city, area.locality, localityKey(area.locality));
-        // Tell the families who were waiting for exactly these places.
-        const told = new Set();
-        for (const item of all('SELECT * FROM waiting_list WHERE told_at IS NULL')) {
-          if (!areaOpen(get, item.category, item)) continue;
-          run('UPDATE waiting_list SET told_at=? WHERE id=?', now(), item.id);
-          if (!told.has(item.user_id)) notices.notify(item.user_id, 'area_opened', item.id);
-          told.add(item.user_id);
-        }
+        tellWaiting(deps, notices, now());
         audit(user.id, 'area_opened', user.id);
       });
     },
@@ -79,7 +86,7 @@ export function openAreaRoutes(deps) {
       const service = category(body);
       const area = requestArea(body);
       transaction(() => {
-        if (areaOpen(get, service, area)) fail(409, 'We’re already open there. You can send your request.');
+        if (areaOpen(get, service, area) && hasPlan(get, service)) fail(409, 'We’re already open there. You can choose a plan now.');
         if (get('SELECT count(*) AS n FROM waiting_list WHERE user_id=? AND told_at IS NULL', user.id).n >= 20) fail(409, 'You’re already waiting for 20 areas.');
         run(`INSERT INTO waiting_list(user_id,category,city,locality,locality_key,created_at) VALUES (?,?,?,?,?,?)
           ON CONFLICT(user_id,category,city,locality_key) DO UPDATE SET told_at=NULL`,

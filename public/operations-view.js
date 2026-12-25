@@ -79,13 +79,13 @@ export function professionalView(data, categories, {urgent = '', later = '', hel
       <p class="pilot-note">Saving profile details withdraws open time offers and returns your profile to Pending internal review. Confirmed visits stay on your schedule. Completed checks stay recorded, but changing your account name means showing your ID and police document again.</p>
       ${form('profile', fields, 'Save profile', 'Profile saved for internal review.')}
     </details>`;
-  const introductions = panel('Incoming introduction requests', incoming.map(item => row(
-      enquiry(item, [['Family budget', rate(item.budget, item.budget_unit)], ['Duties or preferences', own(item.details), 'long']]) +
+  const introductions = panel('Families who need you', incoming.map(item => row(
+      enquiry(item, [['Family budget', item.budget === null ? '' : rate(item.budget, item.budget_unit)], ['Duties or preferences', own(item.details), 'long']]) +
       (item.details_private ? '<p class="muted">The family wrote about duties. Ask our team about them before you start.</p>' : '') + askedForYou(item) +
       (item.status === 'connected' && p.approved && p.visible && p.category === item.category ? routineForm(item, data.routines) + offerVisit(item) : '') +
       (item.status === 'requested' ? `<div class="actions">${action('Accept', 'enquiries/respond', item.id, 'data-status="accepted"', 'primary')}
         ${action('Decline', 'enquiries/respond', item.id, 'data-status="declined" data-confirm="Decline this introduction?"', 'danger')}</div>` : '')
-    )).join('') || empty(p.approved ? 'No requests yet. New ones appear here, and in Updates.' : 'No introductions have been sent to you. New requests will appear here once your profile is approved.'));
+    )).join('') || empty(p.approved ? 'No families yet. New ones appear here, and in Updates.' : 'Families will appear here once your profile is approved.'));
   const answerFirst = incoming[0]?.status === 'requested';
   return `<div class="columns professional-workspace">
     <div class="column-main pro-main">
@@ -112,15 +112,17 @@ const sectionGroups = {
   'Running the site':['Launch checklist', 'Business details', 'Open areas', 'Policies', 'Invite people', 'Team'],
   Records:['Founding 100', 'Activity', 'People’s data', 'Backups']
 };
+// The first two keep their old names in the code and API.
+const sectionNames = {Requests:'New subscriptions', Introductions:'Matches'};
 function sidebar() {
   const all = [...sections, ...Object.keys(businessSections)];
   const grouped = new Set(Object.values(sectionGroups).flat());
   return Object.entries({...sectionGroups, Records:[...sectionGroups.Records, ...all.filter(name => !grouped.has(name))]}).map(([group, names], index) =>
     `<div class="sidebar-group" role="group" aria-labelledby="sidebar-${index}"><p id="sidebar-${index}">${group}</p>${names.filter(name => all.includes(name)).map(name =>
-      `<button class="btn btn-ghost" type="button" data-operations-section="${name}">${name}</button>`).join('')}</div>`).join('');
+      `<button class="btn btn-ghost" type="button" data-operations-section="${name}">${sectionNames[name] ?? name}</button>`).join('')}</div>`).join('');
 }
 const requestFilters = [
-  ['all', 'All'], ['needs', 'Needs intro'], ['requested', 'Awaiting pro'], ['accepted', 'Ready for family'],
+  ['all', 'All'], ['needs', 'Needs a professional'], ['requested', 'Awaiting pro'], ['accepted', 'Ready for family'],
   ['family_accepted', 'Ready to connect'], ['connected', 'Connected'], ['closed', 'Closed']
 ];
 const profileFilters = [['all', 'All'], ['pending', 'Pending review'], ['reviewed', 'Approved'], ['paused', 'Paused'], ['renew', 'Renewal due']];
@@ -147,7 +149,7 @@ export function matching(item) {
   if (candidates.length) return note + form('admin/introduce',
     `<input type="hidden" name="id" value="${item.id}"><label>Matching professional<select name="professional" required>${candidates.map(p =>
       `<option value="${p.user_id}">${escape(p.name)}${requested === 'available' && p.user_id === item.requested_professional_id ? ' (asked for)' : ''}, ${availability(p) || escape(p.availability)}, ${rate(p.charges, p.charges_unit)}</option>`).join('')}</select></label>`,
-    'Request introduction', 'Introduction requested.') + controls;
+    'Ask this professional', 'Professional asked.') + controls;
   return note + `<div class="pilot-note"><p>No reviewed, open profiles match this service, city, locality and requested times.</p>
     ${busy ? `<p>${busy} same-area profiles are reviewed but not available at the requested times.</p>` : ''}
     ${pending ? `<p>${pending} same-area profiles awaiting review.</p><button class="btn btn-secondary" data-operations-section="Professionals" data-operation-filter="pending">Review profiles</button>` : ''}
@@ -162,7 +164,7 @@ const descriptions = {
   visit_reschedule_requested:'Family requested a new visit time', replacement_requested:'Replacement requested', replacement_proposed:'Replacement proposed', replacement_accept:'Replacement accepted by professional', replacement_decline:'Replacement declined', replacement_confirmed:'Visit transferred to replacement', replacement_withdrawn:'Replacement withdrawn', visit_started:'Visit start recorded', visit_attendance_confirmed:'Family confirmed visit attendance', support_created:'Support request opened', support_replied:'Support reply added', support_resolved:'Support request resolved', visit_offered:'Visit time offered', visit_confirmed:'Visit confirmed', visit_moved:'Visit rescheduled',
   visit_cancelled:'Visit cancelled', visit_completed:'Visit marked complete', visit_withdrawn:'Visit offer closed',
   ...Object.fromEntries(checks.flatMap(check => [[`check_${check.id}_passed`, check.name + ' check recorded'], [`check_${check.id}_problem`, check.name + ' problem reported']])),
-  agreement_offered:'Agreement offered', agreement_withdrawn:'Agreement withdrawn', agreement_accepted:'Agreement accepted by family', agreement_declined:'Agreement declined by family', agreement_ended:'Agreement ended',
+  agreement_offered:'Agreement offered', agreement_cancelled:'Subscription cancelled by family', agreement_withdrawn:'Agreement withdrawn', agreement_accepted:'Agreement accepted by family', agreement_declined:'Agreement declined by family', agreement_ended:'Agreement ended',
   account_phone_saved:'Mobile number saved', account_phone_removed:'Mobile number removed', phone_shared:'Showing their number for booked visits', phone_hidden:'Stopped showing their number',
   visit_place_saved:'Visit address saved', visit_place_removed:'Visit address removed', person_invited:'Joining link made', person_link_cancelled:'Link cancelled', person_joined:'Joined with a link',
   sign_in_link_made:'Sign-in link made', signed_in_with_link:'Signed in with a link', account_email_added:'Added an email to their account', account_language_updated:'Language changed',
@@ -185,8 +187,8 @@ const descriptions = {
   profile_approved: 'Profile approved',
   profile_unapproved: 'Profile approval removed',
   professional_profile_saved: 'Profile saved',
-  requirement_submitted: 'Family request submitted',
-  requirement_cancelled: 'Family request cancelled',
+  requirement_submitted: 'Family chose a plan',
+  requirement_cancelled: 'Family cancelled before starting',
   introduction_requested: 'Introduction requested',
   introduction_accepted: 'Professional accepted introduction',
   introduction_declined: 'Professional declined introduction',
@@ -245,7 +247,7 @@ const renderers = {
   Requests: item => row(
     `<div class="entry-header"><h3>${escape(item.category)}</h3>${badge(item.status)}</div>
     ${facts([['Sent', sentAgo(item.created_at)], ['Family', `${escape(item.family_name)}${item.family_email ? ', ' + escape(item.family_email).replace('@', '<wbr>@') : ''}`], ['Mobile', phoneLink(item.family_phone)], ...requestFacts(item),
-      ['Budget', rate(item.budget, item.budget_unit)], ['Asked for', escape(item.requested_name)], ['First visit wanted', item.requested_start ? visitTime(item.requested_start, item.duration_minutes) : ''], ['Interested in', escape(item.plan_name)], ['Details', escape(item.details), 'long']])}
+      ['Budget', rate(item.budget, item.budget_unit)], ['Asked for', escape(item.requested_name)], ['First visit wanted', item.requested_start ? visitTime(item.requested_start, item.duration_minutes) : ''], ['Plan', escape(item.plan_name)], ['Start from', item.start_on ? dateText(Date.parse(item.start_on)) : ''], ['Details', escape(item.details), 'long']])}
     ${item.matching ? `<div data-matches="${item.id}">${matching(item)}</div>` : ''}`),
   Professionals: p => row(
     `<div class="entry-header"><h3 tabindex="-1" data-professional="${p.user_id}">${escape(p.name)}</h3>${badge(p.approved ? 'Approved' : checksLeft(p.checks).length ? 'Checks needed' : 'Ready to approve')}</div>
@@ -292,7 +294,7 @@ export function activityPage(data) {
 export function operationsView(data, state, invitation = '') {
   const counts = data.counts ?? {};
   const metrics = [
-    ['Open requests', counts.open_requests ?? 0, 'Requests', 'open'],
+    ['New subscriptions', counts.open_requests ?? 0, 'Requests', 'open'],
     ['Profiles to review', counts.profiles_to_review ?? 0, 'Professionals', 'pending'],
     ['Ready to connect', counts.ready_to_connect ?? 0, 'Introductions', 'ready'],
     ['Founding 100 enrolled', data.founding?.counts?.enrolled || 0, 'Founding 100', 'all']
@@ -314,9 +316,9 @@ export function operationsView(data, state, invitation = '') {
         ${counts.payments_to_check ? `<button type="button" class="btn btn-haldi" data-operations-section="Agreements">${counts.payments_to_check} ${counts.payments_to_check === 1 ? 'payment' : 'payments'} to check</button>` : ''}
         ${counts.families_late ? `<button type="button" class="btn btn-haldi" data-operations-section="Money">${counts.families_late} ${counts.families_late === 1 ? 'payment' : 'payments'} over a week late</button>` : ''}
         ${counts.families_unhappy ? `<button type="button" class="btn btn-haldi" data-operations-section="Feedback">${counts.families_unhappy} ${counts.families_unhappy === 1 ? 'family needs' : 'families need'} a call</button>` : ''}</div>` : ''}
-      ${queuePanel('Requests', 'Family requests', '', 'Search requests', requestFilters, state)}
+      ${queuePanel('Requests', 'New subscriptions', '', 'Search subscriptions', requestFilters, state)}
       ${queuePanel('Professionals', 'Professional profiles', '<p class="muted">Families can only be introduced to professionals who have passed every check. Look at original documents. Don’t record ID numbers or keep copies.</p>', 'Search profiles', profileFilters, state)}
-      ${queuePanel('Introductions', 'Introductions', '', '', introFilters, state)}
+      ${queuePanel('Introductions', 'Matches', '', '', introFilters, state)}
       ${visitPanel(data.visits,'admin')}
       ${replacementPanel(data.replacements,'admin')}
       ${timeOffPanel(data.timeOff,true)}

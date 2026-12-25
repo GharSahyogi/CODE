@@ -1,7 +1,7 @@
 import { escape, own, form, panel, empty } from './components.js';
 
 const topics = {general:'General support', visit:'Visit support', attendance:'Attendance dispute'};
-const filters = [['open','Open requests'], ['resolved','Resolved requests'], ['all','All requests']];
+const filters = [['open','Open'], ['resolved','Resolved'], ['all','All']];
 const time = new Intl.DateTimeFormat('en-IN', {timeZone:'Asia/Kolkata', dateStyle:'medium', timeStyle:'short'});
 
 function message(item, admin) {
@@ -29,11 +29,11 @@ export function supportCases(data, role) {
           <label>Reply<textarea name="message" required maxlength="2000" rows="3"></textarea></label>${status}`,
           admin ? 'Send response' : open ? 'Send reply' : 'Reopen with reply', admin ? 'Response sent.' : 'Reply sent.')}
       </details></article>`;
-  }).join('') || empty('No support requests in this view.');
+  }).join('') || empty('No messages in this view.');
 }
 
 export const supportMore = data => data.nextBefore
-  ? `<button type="button" class="btn btn-secondary" data-api="support/older" data-before="${data.nextBefore}" data-filter="${data.filter}">Older requests</button>` : '';
+  ? `<button type="button" class="btn btn-secondary" data-api="support/older" data-before="${data.nextBefore}" data-filter="${data.filter}">Older messages</button>` : '';
 
 function visitChoice(visits) {
   return `<label>Visit (needed for visit and attendance topics)<select name="visit"><option value="">Not about a visit</option>
@@ -48,12 +48,12 @@ export function supportPanel(data = {items:[], filter:'open'}, role, visits = []
     ${visits.length ? visitChoice(visits) : ''}
     <label>What happened?<textarea name="message" required maxlength="2000" rows="4"></textarea></label>
     <small>Share only what we need to look into it. Never send passwords or payment details.</small>`,
-    'Send to support', 'Support request sent.')}</details>`;
+    'Send to support', 'Message sent.')}</details>`;
   return panel('Support', `<p class="muted">${admin
       ? 'Attendance disputes do not change recorded visit times.'
       : 'Only you and our support team can read these messages. This inbox is not monitored for emergencies: call 112 if someone is in danger.'}</p>
     ${admin ? '' : create}
-    <div class="actions" role="group" aria-label="Filter support requests">${filters.map(([id, label]) =>
+    <div class="actions" role="group" aria-label="Filter support messages">${filters.map(([id, label]) =>
       `<button type="button" class="btn btn-secondary" data-api="support/filter" data-filter="${id}" aria-pressed="${data.filter === id}">${label}</button>`).join('')}</div>
     <div data-support-cases>${supportCases(data, role)}</div><div data-support-more>${supportMore(data)}</div>`,
     admin ? 'data-operations-panel="Support" data-support-panel' : 'data-support-panel');

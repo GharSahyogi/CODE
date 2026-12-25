@@ -1,13 +1,14 @@
 import { fail } from '../http.mjs';
 import { requireRole } from '../auth.mjs';
 import { notifier } from '../notifications.mjs';
-import { category, field, integer, phoneNumber, rateUnit, recordId, visitDuration } from '../validation.mjs';
+import { category, dateOf, field, integer, phoneNumber, rateUnit, recordId, visitDuration } from '../validation.mjs';
 import { requestArea } from '../areas.mjs';
 import { requestedProfessional } from './directory.mjs';
 import { requireOpenArea } from '../business/open-areas.mjs';
 import { missingChecks } from '../checks.mjs';
 import { isOpen, patternOf } from '../openings.mjs';
 import { indiaTime } from '../time-off.mjs';
+import { indiaDate } from '../../public/agreement-terms.js';
 
 export function requirementRoutes({ db, get, all, run, audit, transaction, settings, now = Date.now }) {
   const notices = notifier({ get, all, run });
@@ -16,7 +17,13 @@ export function requirementRoutes({ db, get, all, run, audit, transaction, setti
       requireRole(user, 'family');
       const area = requestArea(body);
       const service = category(body);
-      const duration = visitDuration(body);
+      // A subscription names a published plan, which brings its own price and visit length.
+      const plan = body.plan === undefined || body.plan === '' ? null
+        : get("SELECT id,price_paise,period,visit_minutes FROM plans WHERE id=? AND category=? AND status='published'", recordId(body, 'plan'), service);
+      if (plan === undefined) fail(409, 'That plan is no longer offered for this service. Choose another.');
+      const duration = visitDuration(body) ?? plan?.visit_minutes ?? null;
+      const start_on = body.start_on === undefined || body.start_on === '' ? null : dateOf(body, 'start_on', 'Start date');
+      if (start_on && start_on < indiaDate(now())) fail(400, 'Choose a start date from today onwards.');
       const phone = phoneNumber(body.phone);
       if (!phone && !user.phone && settings.read('booking').phone) fail(400, 'Add a mobile number, so our team can call you.');
       // Optional: a first visit at one of that person's open times.
@@ -29,9 +36,6 @@ export function requirementRoutes({ db, get, all, run, audit, transaction, setti
       }
       transaction(() => {
         requireOpenArea(get, service, area);
-        // Optional: the published plan the family is interested in.
-        const plan = body.plan === undefined || body.plan === '' ? null : recordId(body, 'plan');
-        if (plan && !get("SELECT 1 FROM plans WHERE id=? AND category=? AND status='published'", plan, service)) fail(409, 'That plan is no longer offered for this service. Choose another, or leave it open.');
         // Optional: the person the family found in the directory.
         const requested = body.professional === undefined || body.professional === '' ? null
           : requestedProfessional({ db, all }, recordId(body, 'professional'), service, area);
@@ -41,11 +45,11 @@ export function requirementRoutes({ db, get, all, run, audit, transaction, setti
           if (get(`SELECT 1 FROM visits v JOIN enquiries e ON e.id=v.enquiry_id JOIN requirements r ON r.id=e.requirement_id
             WHERE r.family_id=? AND r.category=? AND v.status='confirmed' AND v.starts_at<? AND v.ends_at>?`, user.id, service, start + duration * 60_000, start)) fail(409, 'You already have a visit at that time. Choose another.');
         }
-        const result = run(`INSERT INTO requirements(family_id,category,city,locality,avail_days,avail_periods,schedule,budget,details,budget_unit,duration_minutes,requested_professional_id,plan_id,requested_start,details_shared)
-          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        const result = run(`INSERT INTO requirements(family_id,category,city,locality,avail_days,avail_periods,schedule,budget,details,budget_unit,duration_minutes,requested_professional_id,plan_id,requested_start,start_on,details_shared)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
           user.id, service, area.city, area.locality, area.avail_days, area.avail_periods, field(body,'schedule',180),
-          integer(body,'budget',1000000), field(body,'details',1200,true),
-          rateUnit(body,'budget_unit'), duration, requested?.user_id ?? null, plan, start,
+          plan ? Math.round(plan.price_paise / 100) : integer(body,'budget',1000000), field(body,'details',1200,true),
+          plan ? plan.period : rateUnit(body,'budget_unit'), duration, requested?.user_id ?? null, plan?.id ?? null, start, start_on,
           // Only a form that tells the family who will read their duties sends this.
           [true, 'true'].includes(body.detailsShown) ? 1 : 0);
         const id = Number(result.lastInsertRowid);

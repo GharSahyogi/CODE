@@ -105,7 +105,7 @@ test('pages come in the language chosen on the device', async () => {
   assert.match(chosen.text, /<html lang="hi">[\s\S]*<h1>खाना बनाना<\/h1>/);
   assert.notEqual(chosen.headers.etag, english.headers.etag);
   const hindi = await request('/', {cookie:'gs_other=1; lang=hi'});
-  assert.match(hindi.text, /घर पर मदद, जिन दिनों ज़रूरत हो।/);
+  assert.match(hindi.text, /हर महीने घर पर मदद, जिन दिनों आप टिक करें।/);
   assert.match(hindi.text, /data-city="Pune">पुणे/);
   assert.match(hindi.text, /href="\?lang=en"[^>]*>English</);
   assert.equal((await request('/', {cookie:'lang=hi'})).headers['set-cookie'], undefined);
@@ -113,7 +113,7 @@ test('pages come in the language chosen on the device', async () => {
   assert.match((await request('/?lang=<script>')).text, /<html lang="en">/);
   // Legal wording stays in English, and says so.
   const terms = await request('/terms', {cookie:'lang=hi'});
-  assert.match(terms.text, /यह जानकारी अभी सिर्फ़ अंग्रेज़ी में है।[\s\S]*<article class="editorial-prose" data-own lang="en"><h2>Requests and introductions/);
+  assert.match(terms.text, /यह जानकारी अभी सिर्फ़ अंग्रेज़ी में है।[\s\S]*<article class="editorial-prose" data-own lang="en"><h2>Subscriptions and introductions/);
   const missing = await request('/nothing-here', {cookie:'lang=hi', headers:{accept:'text/html'}});
   assert.deepEqual([missing.status, /यह पेज नहीं मिला/.test(missing.text)], [404, true]);
 });
@@ -139,7 +139,7 @@ test('an account keeps its language for emails and codes, and administrators wor
   await sendNotificationEmails();
   const [notice] = delivery.outbox.filter(item => item.kind === 'notice' && item.to === 'hindi.family@example.test');
   assert.equal(notice.subject, 'GharSahyogi से अपडेट');
-  assert.equal(notice.text, 'एक प्रोफ़ेशनल की हाँ आ गई है। तय करें कि आगे बढ़ना है या नहीं।\n\nअपने अपडेट देखें: https://gharsahyogi.in/#updates\n\nये ईमेल अकाउंट सेटिंग में बंद कर सकते हैं।');
+  assert.equal(notice.text, 'आपके लिए एक प्रोफ़ेशनल तैयार हैं। उनकी जाँच देखें और तय करें।\n\nअपने अपडेट देखें: https://gharsahyogi.in/#updates\n\nये ईमेल अकाउंट सेटिंग में बंद कर सकते हैं।');
 
   // Forgetting a password sends the code in the same language.
   await call('password/forgot', {email:'hindi.family@example.test'});

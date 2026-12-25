@@ -10,9 +10,9 @@ import { services } from './services.js';
 import { dayParts, weekdays } from './areas.js';
 import { foundingAdmin } from './founding-admin.js';
 import { escape, own, facts, field, form, panel, area, areaFields, checksDone, formBody, usualWeek, policyConsent, policyLinks, columns } from './components.js';
-import { findServices, serviceDirectory, serviceIcon, servicePage, serviceUrl } from './catalogue-view.js';
+import { findServices, plansPage, serviceDirectory, serviceIcon, servicePage, serviceUrl } from './catalogue-view.js';
 import { localityPreference, preferredArea, setupLocation } from './location.js';
-import { familyActivity, familyNavigation, familyOverview, familyGuides, olderRequestsButton, openTimesList, requestCards, requestNote, requestView } from './family-view.js';
+import { familyActivity, familyNavigation, familyOverview, nextNote, olderRequestsButton, openTimesList, requestCards, subscribeView } from './family-view.js';
 import { safetyPanel, statementView } from './care-view.js';
 import { choosePassword, codeStep, finishStep, phoneStep, signInOutcomes, signInWays, waysPanel } from './sign-in-view.js';
 import { copyResult, downloadCopy, returnCopy } from './copies-view.js';
@@ -150,7 +150,7 @@ function renderServiceDestination(focusHeading) {
   const catalogue = location.pathname === '/services';
   search.value = new URLSearchParams(location.search).get('q') || '';
   closeSuggestions();
-  render(service ? servicePage(service,siteData()) : catalogue ? serviceDirectory('h1') : landing, false);
+  render(service ? servicePage(service,siteData()) : catalogue ? serviceDirectory('h1') : location.pathname === '/plans' ? plansPage(siteData()) : landing, false);
   const {title, description, url, structured} = metadata(location.pathname);
   document.title = title;
   document.querySelector('meta[name="description"]').content = description;
@@ -188,7 +188,7 @@ window.addEventListener('popstate', event => {
 function updateRequestArea() {
   const area = localityPreference();
   for (const label of main.querySelectorAll('[data-request-area]')) {
-    label.textContent = area ? 'Request area: ' + area : 'Choose your request area';
+    label.textContent = area ? 'Your area: ' + area : 'Set your area';
   }
 }
 
@@ -349,7 +349,7 @@ async function backFromSignIn(outcome) {
     sessionStorage.removeItem('foundingReturn');
     if (user.role === 'family' && (place?.startsWith('/founding-100#') || place === '/founding-100')) { location.assign(place); return; }
     const request = user.role === 'family' && saved ? JSON.parse(saved) : null;
-    if (request) openRequest(request.category,request.place,request.times,undefined,request.plan);
+    if (request) openSubscribe(request.category,request.place,request.times,undefined,request.plan);
     else if (user.role !== 'family') await dashboard();
   } else if (user) await accountSettings();
   else auth(null);
@@ -467,7 +467,7 @@ async function notificationsView() {
       <p class="error" role="alert" hidden></p><button class="btn btn-ghost" type="submit">Mark all as read</button></form>` : ''}</div>
     ${notifications.length ? `<ul class="notification-list">${updateRows(notifications, account)}</ul>
       ${nextBefore ? `<button type="button" class="btn btn-secondary" data-action="older-updates" data-before="${nextBefore}">Show older updates</button>` : ''}`
-      : '<p class="muted">You have no updates yet. News about your requests and introductions will appear here.</p>'}</section>`;
+      : '<p class="muted">You have no updates yet. News about your subscription and visits will appear here.</p>'}</section>`;
   const invitation = pushInvitation(user);
   workspace('Updates', invitation ? columns(list, invitation) : list);
 }
@@ -488,19 +488,20 @@ async function dashboard(view = 'dashboard') {
     }));
   } else {
     const activity = view === 'family-activity';
-    workspace(activity ? 'Your requests' : `Welcome, ${user.name}`, columns(policyReminder(data.policies) + replacementPanel(data.replacements,'family') + familyAgreementPanels(data) + routinePanel(data.routines,'family') + placePanel(data.visits,data.lastPlace,user) + feedbackPanel(data.feedbackDue) + visitPanel(data.visits,'family',activity) + (activity ? familyActivity(data) : familyOverview(data)),
-      (data.requirements.length ? phoneInvitation(user) : '') + (activity ? '' : pushInvitation(user)) + supportPanel(data.support,'family',data.visits) + safetyPanel(data), activity ? '' : familyGuides()));
+    workspace(activity ? 'Your subscriptions' : `Welcome, ${user.name}`, columns(policyReminder(data.policies) + replacementPanel(data.replacements,'family') + familyAgreementPanels(data) + routinePanel(data.routines,'family') + placePanel(data.visits,data.lastPlace,user) + feedbackPanel(data.feedbackDue) + visitPanel(data.visits,'family',activity) + (activity ? familyActivity(data) : familyOverview(data)),
+      (data.requirements.length ? phoneInvitation(user) : '') + (activity ? '' : pushInvitation(user)) + supportPanel(data.support,'family',data.visits) + safetyPanel(data)));
     familyNavigation(main, view);
   }
 }
 
-function openRequest(category = '', place, times, person, plan) {
-  workspace(person ? 'Request ' + person.name : 'Request care',
-    requestView(category,categories,place?.city || place?.locality ? place : preferredArea(), times, person, plan, user.phone));
+function openSubscribe(category, place, times, person, plan) {
+  workspace(person ? 'Subscribe with ' + person.name : 'Subscribe',
+    subscribeView(category,{place:place?.city || place?.locality ? place : preferredArea(), times, person, plan, phone:user.phone}));
   familyNavigation(main,person ? 'directory' : 'dashboard');
   if (person?.shares_openings) void loadOpenTimes();
 }
-// Reloads when the visit length changes, because a longer visit fits in fewer places.
+const visitMinutes = form => Number(form.querySelector('[name=plan]:checked')?.dataset.minutes) || 60;
+// Reloads when the plan changes, because a longer visit fits in fewer places.
 let openTimesRevision = 0;
 async function loadOpenTimes() {
   const form = main.querySelector('form[data-api="requirements"]');
@@ -509,7 +510,7 @@ async function loadOpenTimes() {
   if (!target || !id) return;
   const revision = ++openTimesRevision;
   try {
-    const data = await api('directory/openings',{id:Number(id),duration_minutes:form.elements.duration_minutes.value || 60});
+    const data = await api('directory/openings',{id:Number(id),duration_minutes:visitMinutes(form)});
     if (revision === openTimesRevision && target.isConnected) target.innerHTML = openTimesList(data,new FormData(form).get('start') || '');
   } catch (error) {
     if (revision === openTimesRevision && target.isConnected) target.querySelector('[role=status]').textContent = error.message;
@@ -567,10 +568,10 @@ async function accountSettings() {
         account.email_notifications ? 'Update emails turned off.' : 'Update emails turned on.'))}
     ${panel('Signed-in devices',deviceList(sessions) + (sessions.some(item => !item.current)
       ? form('account/revoke-sessions','','Sign out all other devices','Other sessions signed out.') : ''))}
-    ${account.role === 'admin' ? '' : panel('Your data','<p>Download a copy of what we hold about you: your details, requests, visits, agreements, messages and updates.</p><button type="button" class="btn btn-secondary" data-action="export-data">Download my data</button>')}
+    ${account.role === 'admin' ? '' : panel('Your data','<p>Download a copy of what we hold about you: your details, subscriptions, visits, messages and updates.</p><button type="button" class="btn btn-secondary" data-action="export-data">Download my data</button>')}
     ${account.role === 'admin' ? '' : panel('Delete account',
       `<p>This signs you out everywhere and removes your sign-in, contact details${family ? ', profile and photo' : ' and profile details'}. 
-      Open ${family ? 'requests are cancelled' : 'introductions are withdrawn'}. Open visit offers and upcoming visits are cancelled. Past requests, introductions and visit records stay without your name. Agreements end today. Receipts keep the name they were issued to, and safety reports are kept. This cannot be undone.</p>` +
+      ${family ? 'Plans being set up are cancelled' : 'Open introductions are withdrawn'}. Open visit offers and upcoming visits are cancelled. Past subscription and visit records stay without your name. Agreements end today. Receipts keep the name they were issued to, and safety reports are kept. This cannot be undone.</p>` +
       form('account/delete',
         (account.link_only || !account.password_set ? '' : field('Your password','password','','password','required maxlength="128" autocomplete="current-password"')) +
         field('Type DELETE to confirm','confirm','','text','required pattern="DELETE" autocomplete="off"'),
@@ -582,7 +583,7 @@ async function accountSettings() {
     ? `${banner}
       <div class="settings">${panel('Personal details','<p class="muted">Your photo, birthday and preferences are private to your account.</p>' + profileForm)}
         ${phonePanel(account)}
-        ${panel('Your care area','<p>Set the area you use to browse professionals and request care.</p><button type="button" class="btn btn-secondary" data-request-area>Choose your request area</button>')}</div>
+        ${panel('Your care area','<p>Set the area you use to browse professionals and subscribe.</p><button type="button" class="btn btn-secondary" data-request-area>Set your area</button>')}</div>
       <details class="account-security-details"><summary>Sign-in and security</summary>${security}</details>`
     : `${banner}<div class="settings">${panel('Your name',form('account/name',nameField,'Save name','Name updated.'))}${account.role === 'admin' ? '' : phonePanel(account)}</div>${security}`);
   const choose = main.querySelector('[data-choose-password]');
@@ -665,12 +666,12 @@ async function directory(reset = true) {
     results.innerHTML = data.professionals.map(p => `<article class="directory-card">
       <div class="directory-person"><div><h2>${own(p.name)}</h2><p class="muted">${escape(p.category)}</p></div>
         <p>${own(p.skills)}</p>
-        ${usualWeek(p)}${p.shares_openings ? '<p>Shares open times you can ask for.</p>' : ''}
-        <button class="btn btn-secondary" data-action="request-professional" data-id="${p.id}">Request ${escape(p.name)}</button></div>
+        ${usualWeek(p)}${p.shares_openings ? '<p>Shares open times you can pick from.</p>' : ''}
+        <button class="btn btn-secondary" data-action="choose-professional" data-id="${p.id}">Choose ${escape(p.name)}</button></div>
       <div class="directory-about">${facts([['Experience', `${p.experience} years`], ['Serves', area({...p,locality:p.localities.join(', ') || p.locality})], ['Availability notes', own(p.availability), 'long']])}
         ${checksDone(p.checks)}</div>
-      </article>`).join('') || `<div class="directory-empty"><p>Try another area or send a request so our team can help you look.</p>
-      <button class="btn btn-secondary" data-action="directory-request" data-category="${escape(directoryQuery.category)}" data-city="${escape(directoryQuery.city)}" data-locality="${escape(directoryQuery.locality)}">Request care</button></div>`;
+      </article>`).join('') || `<div class="directory-empty"><p>Try another area, or choose a plan and our team will look for you.</p>
+      <button class="btn btn-secondary" data-action="subscribe" data-category="${escape(directoryQuery.category)}" data-city="${escape(directoryQuery.city)}" data-locality="${escape(directoryQuery.locality)}">Choose a plan</button></div>`;
     previous.hidden = directoryOffset === 0;
     next.hidden = !data.hasMore;
   } catch (error) {
@@ -718,7 +719,7 @@ document.addEventListener('focusin', event => {
 document.addEventListener('change', event => {
   if (event.target.matches('[data-directory-form] [name="category"], [data-directory-form] [name="city"], [data-directory-form] [data-multi]')) void applyDirectoryFilters(event.target.form);
   if (event.target.matches('[data-city-select]')) void suggestLocalities(event.target.form);
-  if (event.target.matches('form[data-api="requirements"] [name="duration_minutes"]')) void loadOpenTimes();
+  if (event.target.matches('form[data-api="requirements"] [name="plan"]')) void loadOpenTimes();
 });
 document.addEventListener('click', async event => {
   const section = event.target.closest('[data-operations-section]');
@@ -776,19 +777,6 @@ document.addEventListener('click', async event => {
     if (heading) { heading.tabIndex = -1; heading.focus(); }
     return;
   }
-  const schedule = event.target.closest('[data-schedule]');
-  if (schedule) {
-    const input = schedule.form.elements.schedule;
-    const entries = input.value.split(';').map(entry => entry.trim()).filter(Boolean);
-    const suggestion = say(schedule.dataset.schedule); // As the button reads.
-    if (!entries.includes(suggestion)) {
-      const combined = [...entries,suggestion].join('; ');
-      if (combined.length <= input.maxLength) input.value = combined;
-      else notify('The schedule is full. Shorten it before adding another suggestion.','info');
-    }
-    input.focus();
-    return;
-  }
   if (event.target.closest('[data-request-area]')) {
     document.querySelector('#choose-location').click();
     return;
@@ -817,8 +805,7 @@ document.addEventListener('click', async event => {
   button.disabled = true;
   try {
     const {action: intent, category, city, locality, plan, api: path, id, status, approved} = button.dataset;
-    const wantsRequest = ['new-family-request','request-service','directory-request'].includes(intent) ||
-      (intent === 'family' && (category || button.hasAttribute('data-open-request')));
+    const wantsPlan = intent === 'subscribe';
     if (intent === 'visit-safety') {
       const target = main.querySelector('[data-safety-panel]');
       const editor = target.querySelector('form[data-api="safety/report"]');
@@ -901,7 +888,7 @@ document.addEventListener('click', async event => {
     } else if (path) {
       await api(path,{id,status,approved:approved === 'true'});
       await dashboard(main.querySelector('.family-activity') ? 'family-activity' : 'dashboard');
-      notify(path === 'requirements/cancel' ? 'Request cancelled.' : 'Decision saved.','success');
+      notify(path === 'requirements/cancel' ? 'Cancelled. You owe nothing.' : 'Decision saved.','success');
     } else if (intent === 'receipt') {
       const {receipt} = await api('payments/receipt',{id:Number(id)});
       workspace(receipt.kind === 'refund' ? 'Refund receipt' : 'Payment receipt',receiptView(receipt));
@@ -949,23 +936,24 @@ document.addEventListener('click', async event => {
       }
     }
     else if (intent === 'refresh-dashboard' && user?.role === 'admin') { await dashboard(); notify('Dashboard refreshed.','success'); }
-    else if (intent === 'request-professional' && user?.role === 'family') {
+    else if (intent === 'choose-professional' && user?.role === 'family') {
       const person = directoryPeople.find(item => item.id === Number(id));
       // The family's own locality is left for them to fill in: the professional may serve several.
-      if (person) openRequest(person.category,{city:person.city,locality:directoryQuery.locality},undefined,person);
+      if (person) openSubscribe(person.category,{city:person.city,locality:directoryQuery.locality},undefined,person);
     } else if (intent === 'any-professional') {
       const editor = button.closest('.request-editor');
       editor.querySelector('[name="professional"]').remove();
       editor.querySelector('[data-open-times]')?.remove();
       editor.querySelector('.error').hidden = true;
-      button.closest('[data-requested-person]').outerHTML = requestNote;
+      button.closest('[data-requested-person]').outerHTML = nextNote;
       const heading = main.querySelector('h1');
-      heading.textContent = 'Request care';
+      heading.textContent = 'Subscribe';
       heading.focus();
       notify('Our team will choose who to ask.','info');
     }
-    else if (wantsRequest && user?.role === 'family') openRequest(category,{city,locality},undefined,undefined,plan);
-    else if (wantsRequest && user) notify('Sign in with a family account to request support.','info');
+    else if (wantsPlan && !category) location.assign('/plans');
+    else if (wantsPlan && user?.role === 'family') openSubscribe(category,{city,locality},undefined,undefined,plan);
+    else if (wantsPlan && user) notify('Sign in with a family account to subscribe.','info');
     else if (intent === 'professional' && user && user.role !== 'professional') notify('Sign out to create a professional account.','info');
     else if (intent === 'account' && user) await accountSettings();
     else if (intent === 'notifications' && user) await notificationsView();
@@ -987,7 +975,7 @@ document.addEventListener('click', async event => {
       results.focus();
     } else if (user) await dashboard(main.querySelector('.family-activity') ? 'family-activity' : 'dashboard');
     else {
-      afterAuth = wantsRequest ? {category,place:{city,locality},plan} : undefined;
+      afterAuth = wantsPlan ? {category,place:{city,locality},plan} : undefined;
       auth(intent === 'login' ? null : intent === 'professional' ? 'professional' : 'family');
     }
   } catch (error) { notify(error.message,'error'); }
@@ -1012,10 +1000,10 @@ document.addEventListener('submit',async event => {
     event.preventDefault();
     const plan = readPlan(element);
     if (!planComplete(plan)) { notify(describePlan(plan),'error'); return; }
-    if (user?.role === 'family') openRequest(plan.category,undefined,plan);
-    else if (user) notify('Sign in with a family account to request support.','info');
+    if (user?.role === 'family') openSubscribe(plan.category,undefined,plan,undefined,plan.plan);
+    else if (user) notify('Sign in with a family account to subscribe.','info');
     else {
-      afterAuth = {category:plan.category,times:plan};
+      afterAuth = {category:plan.category,times:plan,plan:plan.plan};
       auth('family');
     }
     return;
@@ -1075,6 +1063,8 @@ document.addEventListener('submit',async event => {
       notify(element.dataset.message,'success');
       return;
     }
+    // An open time needs to know how long the visit is, which the plan decides.
+    if (path === 'requirements' && body.start) body.duration_minutes = visitMinutes(element);
     const result = await api(path,body);
     if (result.statement) {
       const target = (element.closest('details') ?? element.parentElement).querySelector('[data-statement]');
@@ -1123,7 +1113,7 @@ document.addEventListener('submit',async event => {
       dialog?.close();
       document.querySelector('#pay-dialog')?.close();
       if (signedIn && dialog?.dataset.destination === 'updates') await notificationsView();
-      else if (request) openRequest(request.category,request.place,request.times,undefined,request.plan);
+      else if (request) openSubscribe(request.category,request.place,request.times,undefined,request.plan);
       else if (signedIn && user.role === 'family') {
         if (location.pathname !== '/' || location.hash) {
           location.assign('/');

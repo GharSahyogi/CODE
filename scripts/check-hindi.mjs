@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import {password, start} from './harness.mjs';
 
-const {base,errors,delivery,page,session,professional,connect,settled,stop} = await start();
+const {base,errors,delivery,page,session,professional,publishPlan,connect,settled,stop} = await start();
 
 // Words that stay in English on a Hindi screen: names of things, codes, and places as people typed them.
 const stays = /GharSahyogi|Founding 100|UPI(?: PIN| ID)?|UPI-0001|IST|GST|PIN|PDF|DELETE|iPhone|iPad|Chrome|Safari|Mac|Linux|Windows|Share|Add to Home Screen|English|GS\/[\d-]+\/\d+|[\w.]+@[\w.]+|#\d+|Baner|Aundh|Kothrud|Sector 56/g;
@@ -26,17 +26,18 @@ const check = async (tab, name, extra) => { await noEnglish(tab,name,extra); awa
 
 try {
   const admin = await session('admin','admin');
+  await publishPlan(admin);
 
   // Someone who reads Hindi finds the switch on the homepage, and it is remembered.
   const phone = await page(360);
   await phone.goto(base + '/');
   assert.equal(await phone.locator('html').getAttribute('lang'),'en');
   await phone.locator('.header-language').click();
-  await phone.getByRole('heading',{name:'घर पर मदद, जिन दिनों ज़रूरत हो।'}).waitFor();
+  await phone.getByRole('heading',{name:'हर महीने घर पर मदद, जिन दिनों आप टिक करें।'}).waitFor();
   await check(phone,'home');
   await phone.locator('.planner [value=mon]').uncheck({force:true});
   await phone.getByText('खाना बनाना: मंगलवार, बुधवार, गुरुवार और शुक्रवार, शाम।').waitFor();
-  for (const [path,name] of [['/services','services'],['/services/elderly-care','service'],['/how-it-works','how'],['/join','join'],['/help','help'],['/terms','terms'],['/nothing-here','missing']]) {
+  for (const [path,name] of [['/plans','plans'],['/services','services'],['/services/elderly-care','service'],['/how-it-works','how'],['/join','join'],['/help','help'],['/terms','terms'],['/nothing-here','missing']]) {
     await phone.goto(base + path);
     await check(phone,name);
   }
@@ -74,14 +75,11 @@ try {
   const family = {page:phone,get,post};
 
   // The form still sends the values the site understands.
-  await phone.getByRole('button',{name:'सोम से शुक्र, शाम 4–8'}).click();
-  assert.equal(await phone.locator('[name=schedule]').inputValue(),'सोम से शुक्र, शाम 4–8');
-  await phone.locator('[name=budget]').fill('9000');
-  await phone.locator('[name=budget_unit]').selectOption('month');
+  await phone.locator('[name=schedule]').fill('शाम 6 बजे');
   await phone.locator('[name=details]').fill('Dinner for up to four. Request care');
   await phone.locator('form[data-api=requirements] .consent input').check();
   await phone.locator('form[data-api=requirements] [type=submit]').click();
-  await phone.getByText('रिक्वेस्ट भेज दी गई।').waitFor();
+  await phone.getByText('प्लान पक्का हो गया।').waitFor();
   const [sent] = (await get('dashboard')).requirements;
   assert.deepEqual([sent.category,sent.city,sent.locality,sent.days,sent.periods,sent.budget_unit],['Cooking','pune','Baner',['mon','tue','wed','thu','fri'],['evening'],'month']);
   await phone.getByText('Dinner for up to four. Request care').waitFor();
@@ -99,15 +97,13 @@ try {
   await phone.getByText('Asha Pillai',{exact:true}).waitFor();
   await phone.locator('.directory-days summary').click();
   await check(phone,'directory',['Asha Pillai']);
-  await phone.locator('[data-action="request-professional"]').click();
+  await phone.locator('[data-action="choose-professional"]').click();
   await phone.locator('.open-time').nth(1).waitFor();
   await check(phone,'request-person',['Asha Pillai']);
   await phone.locator('[name=locality]').last().fill('Kothrud');
   await phone.locator('[name=days][value=mon]').check({force:true});
   await phone.locator('[name=periods][value=evening]').check({force:true});
   await phone.locator('[name=schedule]').fill('Evenings');
-  await phone.locator('[name=budget]').fill('500');
-  await phone.locator('[name=budget_unit]').selectOption('visit');
   await phone.locator('form[data-api=requirements] .consent input').check();
   await phone.locator('form[data-api=requirements] [type=submit]').click();
   await phone.locator('form[data-api=requirements] .error').getByText('Asha Pillai के काम के इलाके: Baner और Aundh, पुणे।').waitFor();
@@ -115,7 +111,7 @@ try {
   await phone.locator('.open-time').nth(1).click();
   await phone.locator('[name=details]').fill('No peanuts please');
   await phone.locator('form[data-api=requirements] [type=submit]').click();
-  await phone.getByText('रिक्वेस्ट भेज दी गई।').waitFor();
+  await phone.getByText('प्लान पक्का हो गया।').waitFor();
   const request = (await get('dashboard')).requirements.find(item => item.status === 'submitted');
   await admin.post('admin/introduce',{id:request.id,professional:asha.id});
 
@@ -183,10 +179,10 @@ try {
   const today = new Date(Date.now() + 330 * 60_000).toISOString().slice(0,10);
   await admin.post('admin/agreements/offer',{enquiry:asked.id,title:'Weekday dinners',price:'9000',period:'month',visits:20,visit_minutes:90,notice_days:7,starts_on:today,includes:'Dinner for four\nTidying the kitchen',pay:'350',pay_unit:'visit'});
   await dashboard(phone);
-  await phone.getByRole('heading',{name:'आपके पढ़ने के लिए एक समझौता'}).waitFor();
+  await phone.getByRole('heading',{name:'आपका सब्सक्रिप्शन शुरू होने को तैयार है'}).waitFor();
   await check(phone,'agreement',['May Shah','Asha Pillai','Evenings']);
   await phone.locator('[data-your-turn] form').first().locator('[type=submit]').click();
-  await phone.getByText('समझौता मंज़ूर हो गया।').waitFor();
+  await phone.getByText('आपका सब्सक्रिप्शन शुरू हो गया है।').waitFor();
   const [agreement] = (await get('dashboard')).agreements;
   await phone.getByRole('button',{name:'UPI से ₹9,000 दें'}).click();
   await phone.locator('#pay-dialog').getByText('मैंने पैसे दे दिए').waitFor();

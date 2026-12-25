@@ -2,14 +2,15 @@ import { languageLink } from './language.js';
 import { serviceUrl } from './catalogue-view.js';
 import { setupPlanner } from './planner.js';
 import { services } from './services.js';
+import { siteData } from './site-data.js';
 
-export const homeNavigation = () => `<details class="care-menu"><summary>Services<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2.5 4.5 3.5 3.5 3.5-3.5"/></svg></summary><div><a href="/services">All services</a>${services.map(s => `<a href="${serviceUrl(s.id)}">${s.name}</a>`).join('')}</div></details>
+export const homeNavigation = () => `<a href="/plans">Plans</a><details class="care-menu"><summary>Services<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2.5 4.5 3.5 3.5 3.5-3.5"/></svg></summary><div><a href="/services">All services</a>${services.map(s => `<a href="${serviceUrl(s.id)}">${s.name}</a>`).join('')}</div></details>
   <a href="/how-it-works">How it works</a><a href="/join">Work with us</a><a href="/help">Help</a>${languageLink('btn btn-ghost language-link')}
   <button type="button" class="btn btn-ghost" data-action="login">Sign in</button>
-  <button type="button" class="btn btn-primary" data-action="family" data-open-request>Request care</button>`;
+  <a class="btn btn-primary" href="/plans">Choose a plan</a>`;
 
 export function setupHomepage(main, nav) {
-  setupPlanner(main);
+  setupPlanner(main, siteData);
   document.addEventListener('click', event => {
     const menu = nav.querySelector('details');
     if (menu && !menu.contains(event.target)) menu.open = false;

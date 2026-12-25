@@ -1,58 +1,91 @@
 import { services } from './services.js';
 import { weekdays, dayParts, whenText } from './areas.js';
-import { escape } from './components.js';
+import { escape, own } from './components.js';
+import { planPrice, planTerms } from './site-data.js';
 
-// The homepage week planner, drawn as an urli: a bowl of water where each chosen day opens a flower. Days and times of day use the same ids as a care request,
-// so the choice carries straight into the request form.
+// The homepage plan builder, drawn as the wall calendar where many homes already tick off the days their help comes.
+// It shows a real month, so a family sees how many visits its week adds up to and which plan is closest.
+// Days and times use the same ids as the subscription form, so the choice carries straight into it.
 const start = {category:'Cooking', days:['mon','tue','wed','thu','fri'], periods:['evening']};
 const partLabel = label => label.match(/^(.*?) \((.*)\)$/).slice(1);
+const monthText = new Intl.DateTimeFormat('en-IN', {month:'long', year:'numeric', timeZone:'UTC'});
+
+// The next full month in India: the first one a new subscription would run all the way through.
+export function nextMonth(now = Date.now()) {
+  const today = new Date(now + 330 * 60_000);
+  const first = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 1, 1));
+  const length = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+  return {name:monthText.format(first), offset:(first.getUTCDay() + 6) % 7, length};
+}
+// Every date in the month that falls on one weekday (0 is Monday), with a gap where the month hasn't started.
+function datesOf(index, {offset, length}) {
+  const first = index - offset + 1;
+  return Array.from({length:Math.ceil((offset + length) / 7)}, (_, week) => first + week * 7).map(date => date > 0 && date <= length ? date : null);
+}
+export const visitsIn = ({days, periods}, month) => periods.length * weekdays.reduce((sum, [id], index) =>
+  sum + (days.includes(id) ? datesOf(index, month).filter(Boolean).length : 0), 0);
 
 export function describePlan({category, days, periods}) {
   if (!days.length) return 'Choose at least one day.';
   if (!periods.length) return 'Choose at least one time of day.';
   return `${category} ${whenText({days, periods})}.`;
 }
-
 export const planComplete = plan => Boolean(plan.days.length && plan.periods.length);
 
 export function readPlan(form) {
   const data = new FormData(form);
-  return {category:data.get('category'), days:data.getAll('days'), periods:data.getAll('periods')};
+  return {category:data.get('category'), days:data.getAll('days'), periods:data.getAll('periods'), plan:data.get('plan') || ''};
 }
 
-export function planner() {
-  return `<form class="planner" data-planner aria-labelledby="planner-title">
-    <h2 id="planner-title">When do you need help?</h2>
-    <fieldset class="planner-services"><legend class="visually-hidden">Service</legend>
+// The published plan for this service whose visits are nearest to what was ticked.
+export function closestPlan(plans = [], category, visits) {
+  const away = plan => plan.visits ? Math.abs(plan.visits - visits) : Infinity;
+  return plans.filter(plan => plan.category === category).sort((a, b) => away(a) - away(b) || a.price_paise - b.price_paise)[0] ?? null;
+}
+
+function result(choice, plans, month) {
+  const visits = visitsIn(choice, month);
+  const plan = planComplete(choice) ? closestPlan(plans, choice.category, visits) : null;
+  return `<div role="status"><p data-plan-summary>${escape(describePlan(choice))}</p>
+      ${visits ? `<p class="planner-count">${visits} ${visits === 1 ? 'visit' : 'visits'} in ${month.name}</p>` : ''}</div>
+    ${plan ? `<input type="hidden" name="plan" value="${plan.id}">
+      <div class="planner-plan"><p>Closest plan: <strong>${own(plan.name)}</strong></p>
+        <p class="plan-price">${planPrice(plan)}</p>
+        ${planTerms(plan) ? `<p class="muted">${escape(planTerms(plan))}</p>` : ''}</div>
+      <div class="actions"><button class="btn btn-primary" type="submit">Choose this plan</button><a class="btn btn-ghost" href="/plans">Compare all plans</a></div>`
+    : `<div class="planner-plan"><p>${plans.some(item => item.category === choice.category) ? 'Tick the days and times to see your plan.' : 'Prices for this service aren’t published yet.'}</p></div>
+      <div class="actions"><button class="btn btn-primary" type="submit">${plans.some(item => item.category === choice.category) ? 'Choose this plan' : 'Tell me when it opens'}</button></div>`}`;
+}
+
+export function planner({plans = []} = {}, now = Date.now()) {
+  const month = nextMonth(now);
+  return `<form class="planner" data-planner data-month="${escape(JSON.stringify(month))}" aria-labelledby="planner-title">
+    <h2 id="planner-title" class="visually-hidden">Build your month</h2>
+    <fieldset class="planner-services"><legend>What do you need?</legend>
       ${services.map(({name}) => `<label><input type="radio" name="category" value="${escape(name)}" ${name === start.category ? 'checked' : ''}><span>${escape(name)}</span></label>`).join('')}
     </fieldset>
     <fieldset class="planner-days"><legend class="visually-hidden">Days</legend>
-      <div class="urli">
-        ${weekdays.map(([id, label]) => `<label data-day="${id}"><input type="checkbox" name="days" value="${id}" ${start.days.includes(id) ? 'checked' : ''}><i class="flower"></i><span>${label}</span></label>`).join('')}
+      <div class="calendar">
+        <p class="calendar-month">${month.name}</p>
+        <div class="calendar-days">${weekdays.map(([id, label], index) => `<label data-day="${id}"><input type="checkbox" name="days" value="${id}" ${start.days.includes(id) ? 'checked' : ''}><span>${label}</span>
+          <span class="dates" aria-hidden="true">${datesOf(index, month).map(date => `<i${date ? '' : ' data-empty'}>${date ?? ''}</i>`).join('')}</span></label>`).join('')}</div>
       </div>
     </fieldset>
-    <fieldset class="planner-times"><legend class="visually-hidden">Times of day</legend>
+    <fieldset class="planner-times"><legend>What time of day?</legend>
       ${dayParts.map(([id, label]) => {
         const [name, hours] = partLabel(label);
         return `<label><input type="checkbox" name="periods" value="${id}" ${start.periods.includes(id) ? 'checked' : ''}><span>${name}<small>${hours}</small></span></label>`;
       }).join('')}
     </fieldset>
-    <div class="planner-result">
-      <p role="status" data-plan-summary>${escape(describePlan(start))}</p>
-      <button class="btn btn-primary" type="submit">Request ${escape(start.category.toLowerCase())}</button>
-      <small>Free to send. You add your area and budget next.</small>
-    </div>
+    <div class="planner-result" data-plan-result>${result(start, plans, month)}</div>
   </form>`;
 }
 
-export function setupPlanner(root) {
+export function setupPlanner(root, site) {
   root.addEventListener('change', event => {
     const form = event.target.closest('[data-planner]');
     if (!form) return;
-    form.dataset.touched = ''; // Ends the opening animation, so flowers answer taps at once.
-    event.target.closest('[data-day]')?.toggleAttribute('data-opened', event.target.checked); // Ripples around this flower only.
-    const plan = readPlan(form);
-    form.querySelector('[data-plan-summary]').textContent = describePlan(plan);
-    form.querySelector('[type=submit]').textContent = 'Request ' + plan.category.toLowerCase();
+    form.dataset.touched = ''; // Ends the opening animation, so ticks answer at once.
+    form.querySelector('[data-plan-result]').innerHTML = result(readPlan(form), site().plans ?? [], JSON.parse(form.dataset.month));
   });
 }
