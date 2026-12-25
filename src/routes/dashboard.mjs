@@ -48,7 +48,7 @@ export function dashboardRoutes({ db, get, all, founding, settings }) {
       const visits = withPlaces(all,user,schedule(all,user));
       const requirements = `SELECT r.*, u.name AS family_name, asked.name AS requested_name, (SELECT p.name FROM plans p WHERE p.id=r.plan_id) AS plan_name FROM requirements r JOIN users u ON u.id=r.family_id
         LEFT JOIN users asked ON asked.id=r.requested_professional_id`;
-      const enquiries = `SELECT e.*,r.category,r.city,r.locality,r.avail_days,r.avail_periods,r.schedule,r.budget,r.budget_unit,r.duration_minutes,u.name AS professional_name,
+      const enquiries = `SELECT e.*,r.category,r.city,r.locality,r.avail_days,r.avail_periods,r.schedule,r.budget,r.budget_unit,r.duration_minutes,r.plan_id,r.start_on,u.name AS professional_name,
         coalesce(r.requested_professional_id=e.professional_id,0) AS asked_for,
         CASE WHEN r.requested_professional_id=e.professional_id THEN r.requested_start END AS requested_start
         FROM enquiries e JOIN requirements r ON r.id=e.requirement_id JOIN users u ON u.id=e.professional_id`;
@@ -68,7 +68,8 @@ export function dashboardRoutes({ db, get, all, founding, settings }) {
       if (user.role === 'professional') return {
         policies, safety:ownConcerns(all, user.id), agreements:professionalAgreements(all, user.id), support:supportList({all},user), replacements:replacementList(all,user), visits, routines:routineList(all,user), timeOff:timeOffList(all,user),
         profile: ownProfile(user.id),
-        enquiries: all(enquiries.replace('SELECT e.*,', `SELECT e.*,${duties} AS details,(r.details_shared=0 AND r.details<>'') AS details_private,`) + " WHERE e.professional_id=? AND e.status NOT IN ('cancelled') ORDER BY e.status IN ('requested','accepted','family_accepted') DESC,e.id DESC LIMIT 100", user.id)
+        // The price of a plan is between the family and the business, so a professional never sees it.
+        enquiries: all(enquiries.replace('SELECT e.*,', `SELECT e.*,${duties} AS details,(r.details_shared=0 AND r.details<>'') AS details_private,`) + " WHERE e.professional_id=? AND e.status NOT IN ('cancelled') ORDER BY e.status IN ('requested','accepted','family_accepted') DESC,e.id DESC LIMIT 100", user.id).map(item => item.plan_id ? { ...item, budget:null, budget_unit:null } : item)
       };
       // Queues are paged through POST /api/admin/queue (src/routes/operations.mjs).
       const activityRows = all(`SELECT a.id,a.action,a.subject,a.created_at,u.name AS actor_name

@@ -1,5 +1,5 @@
 // Agreements, payments and receipts, as the family, the professional and the team see them.
-import { agreementTotals, indiaDate, leftToPay } from './agreement-terms.js';
+import { agreementTotals, indiaDate, lastDayAfterNotice, leftToPay } from './agreement-terms.js';
 import { at, choice, hidden, quickForm, termsFields } from './business-view.js';
 import { empty, escape, own, facts, field, form, paise, panel, row } from './components.js';
 import { planPrice, planTerms, siteData } from './site-data.js';
@@ -41,22 +41,24 @@ function dueOnAccepting(item) {
   return due ? `If you accept today, ${paise(due)} is due for the time since ${day(item.starts_on)}.` : `The first payment is due ${item.period === 'visit' ? 'after your first visit' : 'on ' + day(item.starts_on)}.`;
 }
 export function familyAgreementPanels({agreements = [], payTo = {}}) {
-  const offers = agreements.filter(item => item.status === 'offered').map(item => panel('An agreement for you to read', `
+  const offers = agreements.filter(item => item.status === 'offered').map(item => panel('Your subscription is ready to start', `
     <p><strong>${own(item.title)}</strong> with ${escape(item.professional_name)}</p>
     ${facts([['Price', planPrice(item)], ['Terms', escape(planTerms(item))], ['Starts', day(item.starts_on)]])}${lines(item.includes)}
     <p>Nothing starts, and nothing is owed, until you accept. ${dueOnAccepting(item)}${(siteData().pages ?? []).filter(page => page.path === '/cancellation').map(page => ` Read our rules on <a href="${page.path}" target="_blank" rel="noopener">cancellations and refunds</a>.`).join('')}</p>
-    <div class="actions">${quickForm('agreements/answer', {id:item.id, revision:item.revision, answer:'accept'}, 'Accept', 'Agreement accepted.', {variant:'primary', confirm:`Accept “${item.title}” at ${planPrice(item)}, starting ${day(item.starts_on)}?`})}
-      ${quickForm('agreements/answer', {id:item.id, revision:item.revision, answer:'decline'}, 'Decline', 'Agreement declined.', {confirm:'Decline this agreement?'})}</div>`, 'data-your-turn')).join('');
+    <div class="actions">${quickForm('agreements/answer', {id:item.id, revision:item.revision, answer:'accept'}, 'Start subscription', 'Your subscription has started.', {variant:'primary', confirm:`Start “${item.title}” at ${planPrice(item)}, starting ${day(item.starts_on)}?`})}
+      ${quickForm('agreements/answer', {id:item.id, revision:item.revision, answer:'decline'}, 'Decline', 'You declined these terms.', {confirm:'Decline these terms? Nothing starts and you owe nothing.'})}</div>`, 'data-your-turn')).join('');
   const current = agreements.filter(item => ['active', 'ended'].includes(item.status));
-  return offers + (current.length ? panel('Agreements and payments', current.map(item => row(`
-    <div class="entry-header"><h3>${own(item.title)}</h3>${badge(item.status, item.status === 'active' && item.ends_on ? 'Ending' : undefined)}</div>
+  return offers + (current.length ? panel('Your subscription', current.map(item => row(`
+    <div class="entry-header"><h3>${own(item.title)}</h3>${badge(item.status, item.ends_on && item.ends_on >= indiaDate() ? 'Ending' : undefined)}</div>
     ${facts([['With', own(item.professional_name)], ['Price', planPrice(item)], ['Dates', runs(item)], ['Terms', escape(planTerms(item))]])}
     ${totals(item)}
     ${payTo.upi_id && leftToPay(item.totals.balance, item.payments) ? `<p><button type="button" class="btn btn-primary" data-action="pay-upi" data-id="${item.id}">Pay ${paise(leftToPay(item.totals.balance, item.payments))} by UPI</button></p>` : ''}
     ${item.status === 'active' && (payTo.upi_id || payTo.instructions) ? `<div class="pilot-note"><p><strong>How to pay</strong></p>${payTo.upi_id ? `<p>UPI: ${escape(payTo.upi_id)}</p>` : ''}${payTo.instructions ? `<p>${own(payTo.instructions)}</p>` : ''}</div>` : ''}
     ${item.includes ? `<details><summary>What’s included</summary>${lines(item.includes)}</details>` : ''}
     <details ${item.payments.length ? 'open' : ''}><summary>Payments and receipts</summary>${paymentRows(item)}</details>
-    ${item.totals.balance > 0 || item.status === 'active' ? `<details><summary>Tell us you’ve paid</summary>${form('payments/tell', hidden({agreement:item.id}) + paymentFields(item.totals.balance) + '<small>We check our account before the payment counts, then your receipt appears here. Never send card numbers or a UPI PIN.</small>', 'Send to our team', 'Thank you. We’ll check and confirm it here.')}</details>` : ''}`)).join('')) : '');
+    ${item.totals.balance > 0 || item.status === 'active' ? `<details><summary>Tell us you’ve paid</summary>${form('payments/tell', hidden({agreement:item.id}) + paymentFields(item.totals.balance) + '<small>We check our account before the payment counts, then your receipt appears here. Never send card numbers or a UPI PIN.</small>', 'Send to our team', 'Thank you. We’ll check and confirm it here.')}</details>` : ''}
+    ${item.status === 'active' ? `<details><summary>Cancel subscription</summary><p>${item.notice_days ? `Your plan has ${item.notice_days} days’ notice. ` : ''}If you cancel today, your last day is ${day(lastDayAfterNotice(item))}. Regular visits stop after it. Anything already owed stays due.</p>
+      ${quickForm('agreements/cancel', {id:item.id, revision:item.revision}, 'Cancel subscription', 'Your subscription is cancelled.', {variant:'danger', confirm:`Cancel this subscription? Your last day will be ${day(lastDayAfterNotice(item))}.`})}</details>` : ''}`)).join('')) : '');
 }
 
 const payText = item => item.pay_paise ? `${paise(item.pay_paise)} per ${item.pay_unit}` : '';
@@ -80,7 +82,7 @@ export function agreementsSection({items, ready, plans, filter, nextBefore}) {
           `<fieldset><legend>What the professional is paid (optional)</legend><p class="muted">Only your team and the professional see this. It is used for their monthly statement.</p><div class="rate-fields">${field('Amount (₹)', 'pay', '', 'text', 'inputmode="decimal" maxlength="12"')}
           ${choice('For each', 'pay_unit', [['visit', 'Visit'], ['hour', 'Hour'], ['month', 'Month']])}</div></fieldset>`, 'Send to the family', 'Agreement sent to the family.')}</details>`);
   };
-  const entry = item => row(`<div class="entry-header"><h3>${escape(item.title)}</h3>${badge(item.status, item.status === 'active' && item.ends_on ? 'Ending' : undefined)}</div>
+  const entry = item => row(`<div class="entry-header"><h3>${escape(item.title)}</h3>${badge(item.status, item.ends_on && item.ends_on >= indiaDate() ? 'Ending' : undefined)}</div>
     ${facts([['Family', escape(item.family_name)], ['Professional', escape(item.professional_name)], ['Price', planPrice(item)], ['Dates', runs(item)], ['Terms', escape(planTerms(item))], ['Professional is paid', payText(item)], ['Reason it ended', escape(item.end_reason)]])}
     ${totals(item)}
     ${['active', 'ended'].includes(item.status) ? `<details ${item.payments.length ? 'open' : ''}><summary>Payments</summary>${paymentRows(item, true)}</details>

@@ -456,6 +456,10 @@ export const migrations = [
       CREATE TRIGGER phone_changed AFTER UPDATE OF phone ON users WHEN NEW.phone IS NOT OLD.phone AND NEW.phone_verified_at IS NOT NULL
         BEGIN UPDATE users SET phone_verified_at=NULL WHERE id=NEW.id; END;`);
     }
+  },
+  {
+    name: 'when a subscription should start',
+    up(db) { db.exec('ALTER TABLE requirements ADD COLUMN start_on TEXT'); }
   }
 ];
 

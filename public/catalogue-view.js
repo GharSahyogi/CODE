@@ -1,4 +1,4 @@
-import { openText, planSection } from './site-data.js';
+import { notYet, openText, planCards, planPromise, plansFor, priceFrom } from './site-data.js';
 import { services } from './services.js';
 import { escape } from './components.js';
 
@@ -56,7 +56,7 @@ export function serviceDirectory(heading = 'h2') {
   <p class="empty-state" role="status" data-no-services hidden>No services match your search. Try cooking, childcare or elder care.</p>`;
   if (heading !== 'h1') return `<section class="service-directory-band" id="services"><div class="shell">${list}</div></section>`;
 
-  return `<section class="subpage-hero is-haldi">
+  return `<section class="subpage-hero">
     <div class="shell">
       <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">Services</span></nav>
       <h1>Our services</h1>
@@ -97,8 +97,8 @@ const careGuidelines = {
 };
 
 export function servicePage(service, site = {}) {
-  const name = escape(service.name.toLowerCase());
-  return `<section class="subpage-hero is-haldi care-detail-hero">
+  const plans = plansFor(service, site);
+  return `<section class="subpage-hero care-detail-hero">
     <div class="shell">
       <div>
         <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/services">Services</a><span aria-hidden="true">/</span><span aria-current="page">${escape(service.name)}</span></nav>
@@ -106,51 +106,53 @@ export function servicePage(service, site = {}) {
         <p class="service-lead">${escape(service.description)}</p>
         ${service.compare ? `<p class="service-compare">${escape(service.compare.text)} <a href="${serviceUrl(service.compare.id)}">See ${escape(services.find(item => item.id === service.compare.id).name.toLowerCase())}</a></p>` : ''}
         ${openText(service, site) ? `<p class="open-areas">${escape(openText(service, site))}</p>` : ''}
-        <button class="btn btn-primary hero-request" type="button" data-action="family" data-category="${escape(service.name)}">Request ${name}</button>
+        ${plans.length ? `<p class="plan-price">${priceFrom(service, site)}</p>` : ''}
+        <a class="btn btn-primary hero-plans" href="#care-plans">${plans.length ? 'See plans' : 'Plans and prices'}</a>
       </div>
       ${servicePhoto(service.id, {eager:true})}
     </div>
   </section>
-  <div class="shell service-detail-body service-detail-grid">
-    <div class="care-detail-content">
-      <nav class="page-links" aria-label="On this page">
-        <a href="#care-scope">What’s covered</a>
-        ${planSection(service, site) ? '<a href="#care-plans">Plans and prices</a>' : ''}
-        <a href="#care-guidelines">What to agree first</a>
-        <a href="#care-trust">What to expect from us</a>
-      </nav>
-      <section id="care-scope" aria-labelledby="care-scope-title">
-        <h2 id="care-scope-title">What’s covered</h2>
-        <div class="care-scope-grid">
-          <article class="scope-card is-included"><h3>Can include</h3><ul>${service.includes.map(duty => `<li>${escape(duty)}</li>`).join('')}</ul></article>
-          <article class="scope-card is-excluded"><h3>Outside this service</h3><ul>${service.excludes.map(duty => `<li>${escape(duty)}</li>`).join('')}</ul></article>
-        </div>
-      </section>
-      ${planSection(service, site)}
-      <section id="care-guidelines" aria-labelledby="care-guidelines-title">
-        <h2 id="care-guidelines-title">What to agree first</h2>
-        <p class="muted">${escape(service.prepare)}</p>
-        <div class="care-guideline-list">
-          ${careGuidelines[service.id].map(([title,copy]) => `<details><summary>${title}</summary><p>${copy}</p></details>`).join('')}
-        </div>
-      </section>
-      <section id="care-trust" class="care-trust-panel" aria-labelledby="care-trust-title">
-        <h2 id="care-trust-title">What to expect from us</h2>
-        <dl>
-          <div><dt>Team review</dt><dd>Before an introduction, our team sees the professional’s original photo ID, confirms their address, contacts two references and sees a police verification document. Checks can’t guarantee how someone will behave, so meet in person before work begins.</dd></div>
-          <div><dt>Your choice to connect</dt><dd>Our team reviews your needs and checks availability. An introduction moves forward after both sides agree.</dd></div>
-          <div><dt>Request fees and cancellation</dt><dd>Submitting a request is free. You can cancel it in Activity before you’re connected. Nothing is owed until you accept an agreement that shows the price.</dd></div>
-          <div><dt>Privacy</dt><dd>Share your locality, schedule and duties in the request. Leave out your full address. You add it once a visit is booked, and only our team and that professional can see it.</dd></div>
-        </dl>
-        <nav aria-label="More about GharSahyogi"><a href="/how-it-works">How it works</a><a href="/privacy">Privacy</a><a href="/terms">Service terms</a><a href="/help">Help</a></nav>
-      </section>
-    </div>
-    <aside id="care-request" class="service-next care-request-card" aria-labelledby="care-request-title">
-      <h2 id="care-request-title">Request an introduction</h2>
-      <p>Tell us where and when you need help and which duties matter to you.</p>
-      <button class="btn btn-secondary request-area" type="button" data-request-area>Choose your request area</button>
-      <button class="btn btn-haldi" type="button" data-action="family" data-category="${escape(service.name)}">Request ${name}</button>
-      <small>No payment is collected when you request an introduction.</small>
-    </aside>
+  <div class="shell service-detail-body">
+    <section id="care-plans" class="service-next" aria-labelledby="care-plans-title">
+      <h2 id="care-plans-title">Plans and prices</h2>
+      ${plans.length ? `${planCards(plans)}<p class="muted">${planPromise}</p>` : notYet(service.name)}
+    </section>
+    <section id="care-scope" aria-labelledby="care-scope-title">
+      <h2 id="care-scope-title">What’s covered</h2>
+      <div class="care-scope-grid">
+        <article class="scope-card is-included"><h3>Can include</h3><ul>${service.includes.map(duty => `<li>${escape(duty)}</li>`).join('')}</ul></article>
+        <article class="scope-card is-excluded"><h3>Outside this service</h3><ul>${service.excludes.map(duty => `<li>${escape(duty)}</li>`).join('')}</ul></article>
+      </div>
+    </section>
+    <section id="care-guidelines" class="side-by-side" aria-labelledby="care-guidelines-title">
+      <div><h2 id="care-guidelines-title">What to agree first</h2>
+        <p class="muted">${escape(service.prepare)}</p></div>
+      <div class="care-guideline-list">
+        ${careGuidelines[service.id].map(([title,copy]) => `<details><summary>${title}</summary><p>${copy}</p></details>`).join('')}
+      </div>
+    </section>
+    <section id="care-trust" class="care-trust-panel side-by-side" aria-labelledby="care-trust-title">
+      <h2 id="care-trust-title">What to expect from us</h2>
+      <div><dl>
+        <div><dt>Checks before you meet</dt><dd>Our team sees the professional’s original photo ID, confirms their address, contacts two references and sees a police verification document. Checks can’t guarantee how someone will behave, so meet in person before work begins.</dd></div>
+        <div><dt>You approve your professional</dt><dd>We match someone to your days and area. Nothing goes ahead until you both say yes.</dd></div>
+        <div><dt>Cancel from your dashboard</dt><dd>You don’t need to call us. Your last day follows the notice shown on your plan.</dd></div>
+        <div><dt>Your address stays private</dt><dd>You add it once a visit is booked, and only our team and that professional can see it.</dd></div>
+      </dl>
+      <nav aria-label="More about GharSahyogi"><a href="/how-it-works">How it works</a><a href="/privacy">Privacy</a><a href="/terms">Service terms</a><a href="/help">Help</a></nav></div>
+    </section>
   </div>`;
 }
+
+// Every published plan on one page, grouped by service.
+export const plansPage = (site = {}) => `<section class="subpage-hero"><div class="shell">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">Plans</span></nav>
+    <h1>Plans and prices</h1>
+    <p class="service-lead">${planPromise} Cancel from your dashboard at any time.</p>
+    <nav class="page-links" aria-label="On this page">${services.map(service => `<a href="#plans-${service.id}">${escape(service.name)}</a>`).join('')}</nav>
+  </div></section>
+  <div class="shell plans-page">${services.map(service => `<section id="plans-${service.id}" aria-labelledby="plans-${service.id}-title">
+    <div class="plans-service">${servicePhoto(service.id, {described:false})}<div><h2 id="plans-${service.id}-title">${escape(service.name)}</h2>
+      <p>${escape(service.summary)}</p><a href="${serviceUrl(service.id)}">What’s covered<span class="visually-hidden"> by ${escape(service.name)}</span></a></div></div>
+    ${plansFor(service, site).length ? planCards(plansFor(service, site)) : notYet(service.name)}
+  </section>`).join('')}</div>`;

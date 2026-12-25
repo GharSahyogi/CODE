@@ -30,7 +30,7 @@ test('family, professional and administrator complete an introduction with isola
   const otherFamily = await signUp('other','family');
   const professional = await signUp('professional','professional');
   const service = {category:'Cooking',locality:'Test locality'};
-  assert.match((await exchange('/')).body, /Care and cooking for your home/);
+  assert.match((await exchange('/')).body, /Monthly help for your home/);
   const catalogue = await exchange('/api/v1/catalog');
   assert.equal(catalogue.status,200);
   const catalogueServices = JSON.parse(catalogue.body).services;

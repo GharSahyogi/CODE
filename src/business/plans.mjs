@@ -4,6 +4,8 @@ import { requireRole } from '../auth.mjs';
 import { fail } from '../http.mjs';
 import { category, field, integer, recordId } from '../validation.mjs';
 import { paise } from '../money.mjs';
+import { notifier } from '../notifications.mjs';
+import { tellWaiting } from './open-areas.mjs';
 
 export const periods = ['visit', 'week', 'month'];
 const optional = (body, name, max, label) => {
@@ -23,7 +25,9 @@ export function readTerms(body) {
 export const publishedPlans = all => all(`SELECT id,category,name,summary,includes,visits,visit_minutes,price_paise,period,notice_days
   FROM plans WHERE status='published' ORDER BY category,price_paise,id`);
 
-export function planRoutes({ get, all, run, transaction, audit, now = Date.now }) {
+export function planRoutes(deps) {
+  const { get, all, run, transaction, audit, now = Date.now } = deps;
+  const notices = notifier(deps);
   return {
     'POST /api/admin/plans': ({ user }) => {
       requireRole(user, 'admin');
@@ -60,6 +64,7 @@ export function planRoutes({ get, all, run, transaction, audit, now = Date.now }
         if (!plan) fail(404, 'Plan unavailable.');
         if (body.status === 'published' && plan.revision !== integer(body, 'revision', 1_000_000)) fail(409, 'This plan changed. Read it again before publishing.');
         run('UPDATE plans SET status=?,updated_at=? WHERE id=?', body.status, now(), id);
+        if (body.status === 'published') tellWaiting(deps, notices, now());
         audit(user.id, 'plan_' + body.status, id);
       });
     }

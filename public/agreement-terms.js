@@ -6,6 +6,9 @@ const daysBetween = (from, to) => Math.round((Date.parse(to + 'T00:00:00Z') - Da
 // Today's date in India, as YYYY-MM-DD.
 export const indiaDate = (time = Date.now()) => new Date(time + 330 * 60_000).toISOString().slice(0, 10);
 
+// The last day if a family cancels today: today itself, plus any notice it agreed to.
+export const lastDayAfterNotice = ({ notice_days }, today = indiaDate()) => new Date(Date.parse(today + 'T00:00:00Z') + (notice_days ?? 0) * day).toISOString().slice(0, 10);
+
 // How many weeks or months have started, counting the first day. A month that starts on the 31st renews on
 // the last day of a shorter month.
 export function periodsStarted({ period, starts_on, ends_on }, today = indiaDate()) {

@@ -268,3 +268,10 @@ Administrators only.
 3. For someone new, `POST /sign-in/pending` says who they are and `POST /sign-in/finish` creates the account. Both need the cookie set in step 1 or 2, so these are for browsers.
 
 `GET /account/sign-in`, `/account/sign-in/remove`, `/account/phone/send-code` and `/account/phone/confirm` manage them. Adding one needs the account password if there is one.
+
+## Subscriptions
+
+- `POST /api/v1/requirements` with a published `plan` starts a subscription. The plan sets `budget`, `budget_unit` and, unless given, `duration_minutes`. `start_on` (YYYY-MM-DD, today or later in India) is optional. The website always sends a plan; `budget` is still required without one.
+- Professionals get `budget:null` for a subscription, because a plan's price is between the family and the business.
+- `POST /api/v1/agreements/cancel` (family): `{id, revision}` for an active agreement. The last day is today plus `notice_days`, and regular visits stop after it. One-off visits stay booked.
+- `POST /api/v1/waiting-list/join` also accepts an open area while its service has no published plan. Families are told once both are in place.

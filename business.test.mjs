@@ -21,9 +21,9 @@ test('nothing public changes until the founder fills it in', async () => {
   const home = await page('/');
   assert.ok(!home.includes('<address>'));
   assert.match(home, /id="site-data">\{"plans":\[\],"areas":\[\]\}/);
-  assert.ok(!(await page('/services/cooking')).includes('Plans and prices'));
+  assert.ok(!(await page('/services/cooking')).includes('data-plan='), 'no price is invented');
   assert.equal((await request('/cancellation', {headers:{accept:'text/html'}})).status, 404);
-  assert.match(await page('/terms'), /Commercial terms/);
+  assert.match(await page('/terms'), /pending approval/);
   assert.deepEqual((await call('session')).policies, []);
   assert.ok(!(await page('/sitemap.xml')).includes('/cancellation'));
 });
@@ -37,9 +37,9 @@ test('business details are checked, escaped and shown everywhere', async () => {
   assert.ok(footer.includes('help@example.test'));
   assert.equal((await call('admin/settings', {}, admin)).business.unknown, undefined);
   assert.match(await page('/help'), /<h2>Contact us<\/h2><p>help@example\.test<\/p>/);
-  assert.ok(!(await page('/how-it-works')).includes('goes straight to them'));
+  assert.ok(!(await page('/how-it-works')).includes('we ask them straight away'));
   await call('admin/settings/save', {key:'booking', review:false}, admin);
-  assert.ok((await page('/how-it-works')).includes('goes straight to them'));
+  assert.ok((await page('/how-it-works')).includes('we ask them straight away'));
   await call('admin/settings/save', {key:'booking', review:true}, admin);
 });
 
@@ -55,7 +55,7 @@ test('a policy is published only when it is complete, and is then frozen', async
   assert.match(blocked.error, /which courts apply/);
   await call('admin/policies/save', {kind:'terms', body:text.replace(/\[Decide.*\]/, 'Pune courts apply.'), revision:1}, admin);
   await call('admin/policies/publish', {kind:'terms', revision:2, approved:false}, admin, 400);
-  assert.match(await page('/terms'), /Commercial terms/, 'a draft is not public');
+  assert.match(await page('/terms'), /pending approval/, 'a draft is not public');
   await call('admin/policies/publish', {kind:'terms', revision:2, approved:true}, admin);
   const live = await page('/terms');
   assert.match(live, /Pune courts apply/);
@@ -91,14 +91,21 @@ test('requests outside open areas are offered the waiting list', async () => {
   assert.match(refused.error, /cooking in Baner in Pune yet/);
   await call('waiting-list/join', care, family);
   await call('waiting-list/join', care, family); // Asking twice counts once.
-  await call('waiting-list/join', {...care, locality:'Aundh'}, family, 409);
   assert.deepEqual((await call('admin/areas', {}, admin)).waiting, [{category:'Cooking', city:'pune', locality:'Baner', families:1}]);
   await call('requirements', {...care, locality:'aundh'}, family);
   await call('requirements', {...care, category:'Babysitting', locality:'Aundh'}, family, 409);
   assert.match(await page('/services/cooking'), /Open in Aundh and Kothrud in Pune/);
   assert.match(await page('/services/nanny'), /Not open yet/);
 
+  // An open area is no use without a price, so families hear once both are there.
+  const told = async () => (await call('notifications', undefined, family)).notifications.some(item => item.kind === 'area_opened');
   await call('admin/areas/open', {city:'pune'}, admin);
+  assert.equal(await told(), false);
+  await call('admin/plans/save', {category:'Cooking', name:'Weeknights', price:'9000', period:'month', visits:22}, admin);
+  const {plans:[plan]} = await call('admin/plans', {}, admin);
+  await call('admin/plans/status', {id:plan.id, status:'published', revision:plan.revision}, admin);
+  await call('waiting-list/join', care, family, 409);
+  await call('admin/plans/status', {id:plan.id, status:'retired'}, admin);
   assert.ok((await call('notifications', undefined, family)).notifications.some(item => item.kind === 'area_opened'));
   assert.deepEqual((await call('admin/areas', {}, admin)).waiting, []);
   await call('requirements', care, family);
@@ -123,7 +130,7 @@ test('plans are drafts until published and appear on their service page', async 
   await call('admin/plans/status', {id:saved.id, status:'published', revision:1}, admin);
   const shown = await page('/services/cooking');
   for (const text of ['Weekday dinners', '₹9,000.50 per month', '20 visits a month', '7 days’ notice to stop', '<li>Dinner for four</li>']) assert.ok(shown.includes(text), text);
-  assert.ok(!(await page('/services/nanny')).includes('<h2 id="care-plans-title"'));
+  assert.ok(!(await page('/services/nanny')).includes('data-plan='));
   await call('requirements', {...care, category:'Babysitting', plan:saved.id}, family, 409);
   await call('requirements', {...care, plan:saved.id}, family);
   assert.equal((await call('dashboard', undefined, family)).requirements[0].plan_name, 'Weekday dinners');

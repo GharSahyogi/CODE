@@ -105,7 +105,7 @@ test('updates reach every device once, privately, and stop when a device is gone
   site.notices.notify(3, 'introduction_requested', 1);
   site.state.time += 1000;
   await site.send();
-  assert.equal(other.open(site.state.sent.at(-1).body).body, 'आपके लिए एक नया परिचय आया है। डैशबोर्ड पर देखें।');
+  assert.equal(other.open(site.state.sent.at(-1).body).body, 'एक परिवार को आपके जैसे हुनर की ज़रूरत है। डैशबोर्ड पर उनकी ज़रूरत पढ़ें, फिर हाँ या ना बताएँ।');
   assert.equal(site.state.sent[0].redirect, 'error');
 
   // Read on another screen first, so the phone stays quiet.

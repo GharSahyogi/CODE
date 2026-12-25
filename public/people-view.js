@@ -8,10 +8,10 @@ export const phoneField = (value = '', required = false) =>
 
 // On the account page.
 export const phonePanel = user => panel('Mobile number', form('account/phone', phoneField(phoneText(user.phone)) +
-  '<small>Our team uses it to call you about requests and visits. Nobody else sees it unless you choose to show it. Leave it empty to remove it.</small>', 'Save number', user.phone ? 'Your number was updated.' : 'Your number was saved.'));
+  '<small>Our team uses it to call you about your visits. Nobody else sees it unless you choose to show it. Leave it empty to remove it.</small>', 'Save number', user.phone ? 'Your number was updated.' : 'Your number was saved.'));
 // On the dashboard, until there is a number to call.
 export const phoneInvitation = user => user.phone ? '' : panel('How can our team reach you?', form('account/phone', phoneField('', true) +
-  '<small>For calls about your requests and visits. Nobody else sees it unless you choose to show it.</small>', 'Save number', 'Your number was saved.'), 'data-phone-panel');
+  '<small>For calls about your visits. Nobody else sees it unless you choose to show it.</small>', 'Save number', 'Your number was saved.'), 'data-phone-panel');
 
 // A family's address for each request that has a booked visit.
 export function placePanel(visits = [], last, user) {

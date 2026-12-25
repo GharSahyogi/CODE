@@ -1,7 +1,7 @@
 // An agreement fixes what a family pays for a connected professional. The team offers it, and it starts only
 // when the family accepts. Payments are recorded against it, never edited: a mistake is cancelled with a reason.
 import QRCode from 'qrcode';
-import { agreementTotals, indiaDate, leftToPay, periodStart, unitsPaid } from '../../public/agreement-terms.js';
+import { agreementTotals, indiaDate, lastDayAfterNotice, leftToPay, periodStart, unitsPaid } from '../../public/agreement-terms.js';
 import { requireRole } from '../auth.mjs';
 import { fail } from '../http.mjs';
 import { paise } from '../money.mjs';
@@ -168,6 +168,24 @@ export function agreementRoutes(deps) {
         audit(user.id, accept ? 'agreement_accepted' : 'agreement_declined', id);
         notices.admins(accept ? 'agreement_accepted' : 'agreement_declined', id);
         if (accept) notices.notify(item.professional_id, 'agreement_started', id);
+      });
+    },
+
+    // A family can always stop by itself. The last day follows the notice in the terms it accepted.
+    'POST /api/agreements/cancel': ({ body, user }) => {
+      requireRole(user, 'family');
+      const id = recordId(body);
+      transaction(() => {
+        const item = find(id);
+        if (item.family_id !== user.id) fail(404, 'Agreement unavailable.');
+        if (item.status !== 'active' || item.revision !== recordId(body, 'revision')) fail(409, 'This subscription changed. Refresh and read it again.');
+        const ends_on = lastDayAfterNotice(item, indiaDate(now()));
+        run("UPDATE agreements SET status='ended',ends_on=?,end_reason=?,revision=revision+1 WHERE id=?", ends_on, 'Cancelled by the family', id);
+        stopRoutines(deps, item.enquiry_id, ends_on, now());
+        audit(user.id, 'agreement_cancelled', id);
+        notices.admins('agreement_cancelled', id);
+        notices.notify(item.family_id, 'agreement_ended', id);
+        notices.notify(item.professional_id, 'agreement_ended', id);
       });
     },
 

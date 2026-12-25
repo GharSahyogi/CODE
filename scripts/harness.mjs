@@ -50,6 +50,13 @@ export async function start(settings = {}) {
     await admin.post('admin/review', {id, approved:true});
     return {...person, id};
   }
+  // Publishes a plan, so families can subscribe.
+  async function publishPlan(admin, plan = {}) {
+    await admin.post('admin/plans/save', {category:'Cooking', name:'Weekday dinners', summary:'Dinner, five evenings a week', includes:'Dinner for up to four', visits:22, visit_minutes:60, price:9000, period:'month', notice_days:7, ...plan});
+    const saved = (await admin.post('admin/plans')).plans.find(item => item.status === 'draft');
+    await admin.post('admin/plans/status', {id:saved.id, status:'published', revision:saved.revision});
+    return saved.id;
+  }
   // Takes a family's request to a connected introduction.
   async function connect(admin, family, person, request = {}) {
     await family.post('requirements', {category:'Cooking', city:'pune', locality:'Baner', days:['mon', 'tue', 'wed', 'thu', 'fri'], periods:['evening'], schedule:'Weekdays, 6 pm',
@@ -99,5 +106,5 @@ export async function start(settings = {}) {
     server.closeAllConnections();
     server.close();
   }
-  return {...app, base, engine, errors, page, session, professional, connect, settled, nothingCovered, section, stop};
+  return {...app, base, engine, errors, page, session, professional, publishPlan, connect, settled, nothingCovered, section, stop};
 }

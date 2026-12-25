@@ -4,7 +4,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { launch } from './browser.mjs';
 import axe from 'axe-core';
 import { badge, panel, row, action, empty, statuses } from '../public/components.js';
-import { requestView } from '../public/family-view.js';
+import { subscribeView } from '../public/family-view.js';
 import { professionalView } from '../public/operations-view.js';
 import { services } from '../public/services.js';
 import { publicPaths } from '../public-pages.mjs';
@@ -84,10 +84,11 @@ try {
       await page.waitForSelector('#auth-dialog',{state:'hidden'});
       // Render shared controls in isolation, without a production demo route.
       const categories = services.map(s => s.name);
+      const plan = {id:1,category:'Cooking',name:'Weekday dinners',visits:22,visit_minutes:90,price_paise:850000,period:'month',notice_days:7};
       const gallery = [
-        panel('Request states', Object.keys(statuses).map(s => row(badge(s))).join('')),
+        panel('Subscription states', Object.keys(statuses).map(s => row(badge(s))).join('')),
         panel('Introductions', empty('No pending introductions.') + action('Review','review',1)),
-        panel('Request care',requestView('Cooking',categories,{city:'delhi-ncr',locality:'Sector 56'})),
+        panel('Subscribe',subscribeView('Cooking',{plans:[plan],place:{city:'delhi-ncr',locality:'Sector 56'}})),
         professionalView({enquiries:[]},categories)
       ].join('');
       await page.evaluate(html => {
@@ -95,12 +96,11 @@ try {
       },gallery);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       assert.equal(await page.locator('main input[type=checkbox]:required').count(),2);
-      for (const name of ['budget_unit','charges_unit']) {
+      for (const name of ['charges_unit']) {
         const unit = page.locator('select[name="' + name + '"]');
         assert.ok(await unit.evaluate(el => el.validity.valueMissing));
         await unit.selectOption('visit');
       }
-      await page.fill('input[name="duration_minutes"]','90');
       await page.screenshot({path:out + '/controls-' + width + '.png',fullPage:true});
       // Seed more than one page of admin updates in the in-memory server, then follow an email link.
       const post = async (path, data) => {
@@ -137,7 +137,7 @@ try {
       const firstVisit = await browser.newPage({viewport:{width,height:960}});
       await firstVisit.goto(base);
       // First visit: no dialog in the way, and a planned week survives registration.
-      await firstVisit.waitForSelector('#nav [data-open-request]',{state:'attached'});
+      await firstVisit.waitForSelector('#nav a.btn-primary[href="/plans"]',{state:'attached'});
       assert.equal(await firstVisit.locator('#location-dialog[open]').count(),0);
       await firstVisit.locator('.planner-services label').filter({hasText:'Nanny'}).click();
       await firstVisit.locator('[data-day=mon]').click();
@@ -151,11 +151,11 @@ try {
       await firstVisit.fill('#auth-dialog [name=password]','local-planner-test');
       await firstVisit.check('#auth-dialog [type=checkbox]');
       await firstVisit.click('#auth-dialog button[type=submit]');
+      // No plan is published here, so the family is offered an update instead of a form it can't finish.
       const request = firstVisit.locator('#customer-request');
       await request.waitFor();
       assert.equal(await request.locator('[name=category]').inputValue(),'Nanny services');
-      assert.deepEqual(await request.locator('[data-multi]:checked').evaluateAll(inputs => inputs.map(i => i.value)),
-        ['tue','wed','thu','fri','sun','morning','evening']);
+      assert.equal(await request.locator('form').getAttribute('data-api'),'waiting-list/join');
       await firstVisit.close();
     }
     await writeFile(out + '/results.json',JSON.stringify(results,null,2));

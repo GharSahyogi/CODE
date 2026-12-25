@@ -22,8 +22,8 @@ export const paise = value => new Intl.NumberFormat('en-IN', {
 }).format(value / 100);
 
 export const statuses = {
-  submitted:'Submitted', requested:'Introduction requested', accepted:'Professional accepted',
-  family_accepted:'Family agreed to connect', declined:'Declined', connected:'Connected', cancelled:'Cancelled'
+  submitted:'Finding a professional', requested:'Asking a professional', accepted:'Ready for approval',
+  family_accepted:'Approved by family', declined:'Declined', connected:'Matched', cancelled:'Cancelled'
 };
 
 export const badge = status => `<span class="status" data-status="${escape(status)}">${escape(statuses[status] || status)}</span>`;
@@ -53,7 +53,7 @@ export function form(path, fields, label, message) {
     register:'I consent to GharSahyogi using my details to create and manage my account.',
     'people/join':'I consent to GharSahyogi using my details to create and manage my account.',
     'sign-in/finish':'I consent to GharSahyogi using my details to create and manage my account.',
-    requirements:'I consent to GharSahyogi using these details to review my request and coordinate an introduction.'
+    requirements:'I consent to GharSahyogi using these details to set up my subscription and find a professional.'
   })[path];
   return `<form data-api="${path}" data-message="${message}">
     ${fields}${consent ? `<label class="consent"><input type="checkbox" name="consent" required><span>${consent} <a href="/privacy">Privacy notice</a></span></label>` : ''}
@@ -125,7 +125,7 @@ export function areaFields({city = '', locality = ''} = {}, {multiple = false, r
 }
 
 export function availabilityFields({days = [], periods = []} = {}, legend = 'When is help needed?',
-  hint = 'Introductions need an overlap with the professional’s availability.') {
+  hint = 'We match you with someone who is free then.') {
   const boxes = (name, choices, chosen) => choices.map(([value, label]) => {
     const [title, hours] = label.split(' (');
     return `<label class="pick"><input type="checkbox" name="${name}" value="${value}" data-multi ${chosen.includes(value) ? 'checked' : ''}><span>${escape(title)}${hours ? `<small>${escape(hours.slice(0, -1))}</small>` : ''}</span></label>`;

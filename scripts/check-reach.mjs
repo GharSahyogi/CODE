@@ -2,10 +2,11 @@
 import assert from 'node:assert/strict';
 import {start} from './harness.mjs';
 
-const {base,errors,page,session,professional,connect,settled,nothingCovered,section,stop} = await start();
+const {base,errors,page,session,professional,publishPlan,connect,settled,nothingCovered,section,stop} = await start();
 const dashboard = async tab => { await tab.goto(base + '/'); await tab.goto(base + '/#dashboard'); await tab.locator('#main > .workspace').waitFor(); };
 try {
   const admin = await session('admin','admin');
+  await publishPlan(admin);
   await admin.page.goto(base + '/#dashboard');
 
   // The team speaks to a cook who has no email, and makes a link in Hindi.
@@ -62,9 +63,9 @@ try {
   const family = await session('Meera Shah','family',360);
   const asha = await professional(admin,'Asha Pillai',{},360);
   await family.page.goto(base + '/services/cooking');
-  await family.page.locator('.hero-request').click();
+  await family.page.getByRole('button',{name:/^Choose this plan/}).click();
   const form = family.page.locator('form[data-api=requirements]');
-  await nothingCovered(family.page,'form[data-api=requirements]','The request form');
+  await nothingCovered(family.page,'form[data-api=requirements]','The subscription form');
   // Taps the visible day or time, as a person does.
   const pick = value => form.locator('label.pick').filter({has:family.page.locator(`[value=${value}]`)}).click();
   await form.locator('[name=phone]').fill('12');
@@ -74,15 +75,13 @@ try {
   await pick('evening');
   assert.equal(await form.locator('input[data-multi]:checked').count(),6);
   await form.locator('[name=schedule]').fill('Weekdays, 6 pm');
-  await form.locator('[name=budget]').fill('9000');
-  await form.locator('[name=budget_unit]').selectOption('month');
   await form.locator('.consent input').check();
   await settled(family.page,'reach-request');
   await form.locator('[type=submit]').click();
   await form.locator('.error').getByText('Enter a mobile number, such as 98765 43210.').waitFor();
   await form.locator('[name=phone]').fill('98123 45678');
   await form.locator('[type=submit]').click();
-  await family.page.getByText('Request submitted.').waitFor();
+  await family.page.getByText('Plan confirmed.').waitFor();
   await family.post('requirements/cancel',{id:(await family.get('dashboard')).requirements[0].id});
   area = await section(admin,'Requests');
   await area.getByRole('link',{name:'+91 98123 45678'}).first().waitFor();

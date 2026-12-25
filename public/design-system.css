@@ -15,34 +15,38 @@
   unicode-range: U+20B9;
 }
 
-/* Still water. Cool is where you rest, warm is where you act.
-   Chosen from research on colour and feeling; the sources and their limits are in docs/COLOUR.md.
-   - Light colours read as positive and dark ones as negative, so nothing large or pressed is dark. Text is the darkest thing.
-   - Blue goes with comfort and rest: the start of a page, quiet surfaces, and whatever is chosen or done.
-   - Warm colour goes with warmth and trust, and wakes people up a little: buttons that move things on, and decisions waiting.
-   - Strong colour is stimulating and grey is gloomy, so everything stays between the two.
-   - Flower colours belong inside the urli only. The logo keeps its own green and orange. */
+/* The kitchen calendar. Many homes tick off the days their help comes on a calendar by the kitchen door, so a
+   subscription looks like one. The reasons and sources are in docs/DESIGN.md.
+   - Pista, the green of a painted kitchen wall, is where a page opens and where things rest.
+   - White is paper: whatever you read, fill in or compare.
+   - Leaf green, from the logo, is the one colour of the main button.
+   - The orange pen, also from the logo, only ever marks a day or a step that is yours. It is never text.
+   - Marigold means we are waiting for you. Red is for Sundays, as on any calendar, and for things that end. */
 :root {
   color-scheme: light;
 
   /* Colour */
-  --warm: #f8cda4;
-  --warm-soft: #fdf1e4;
-  --warm-deep: #dfa368;
-  --warm-lit: #fad8b7;    /* a warm button under the pointer */
-  --glyph: #4a7d92;       /* ticks, progress and lines: 3:1 on every surface. Never a large area. */
-  --chosen: #bcdde9;
-  --ink: #2b4654;
-  --muted: #52687a;
+  --leaf: #064b32;
+  --leaf-lit: #0b6645;    /* the main button under the pointer */
+  --pen: #e9611b;
+  --sunday: #b3261e;
+  --warm: #ffc93d;        /* marigold */
+  --warm-soft: #fff5d6;
+  --warm-deep: #a87400;
+  --warm-lit: #ffd766;
+  --glyph: #1d7a50;       /* ticks, progress and lines: 3:1 on every surface */
+  --chosen: #c3e0ae;
+  --ink: #10291f;
+  --muted: #4a6155;
   --white: #ffffff;
-  --page: #fbfdfe;
-  --water: #dcecf3;
-  --steel-50: #f3f8fa;
-  --steel-100: #e8f1f5;
-  --steel-200: #d2e2e9;
-  --steel-500: #6d8794;   /* control outlines, 3:1 on white and steel-50 */
-  --danger: #a34238;
-  --danger-tint: #fcedea;
+  --page: #ffffff;
+  --water: #dcebcf;       /* pista */
+  --steel-50: #f4f8f0;
+  --steel-100: #ebf3e4;
+  --steel-200: #cfdec4;
+  --steel-500: #667d6c;   /* control outlines, 3:1 on white and steel-50 */
+  --danger: #a32a20;
+  --danger-tint: #fdecea;
 
   /* Movement: answers at once, then settles. Things leave a little faster than they arrive. */
   --settle: cubic-bezier(.22, .75, .3, 1);
@@ -50,26 +54,22 @@
   --arrive: .3s;
   --leave: .2s;
 
-  /* The urli */
-  --bronze: #c9a66f;
-  --pad: #b4d3bd;
-  --pad-deep: #9dc3a9;
+  /* Shape: printed paper has nearly square corners. Buttons are a little softer, so they read as pressable. */
+  --round: 10px;
+  --surface: 12px;
+  --field: 8px;
+  --lift: 0 18px 40px -20px rgb(16 41 31 / 35%);
 
-  /* Shape: round things are chosen or pressed, surfaces have soft corners, fields sit between. */
-  --round: 999px;
-  --surface: 26px;
-  --field: 14px;
-  --lift: 0 20px 50px -18px rgb(43 70 84 / 20%);
-
-  /* Type */
+  /* Type: one family. Headlines are heavy and narrow, like the numerals on a printed calendar. */
   --body: "Anek Latin", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --narrow: 80%;
   --step-1: .9rem;
   --step0: 1.0625rem;
   --step1: 1.25rem;
   --step2: 1.6rem;
-  --step3: clamp(1.75rem, 1.4rem + 1.4vw, 2.35rem);
-  --step4: clamp(2.1rem, 1.5rem + 2.6vw, 3.35rem);
-  --step5: clamp(2.6rem, 1.6rem + 3.9vw, 4.7rem);
+  --step3: clamp(2rem, 1.5rem + 2vw, 3rem);
+  --step4: clamp(2.4rem, 1.7rem + 3vw, 4rem);
+  --step5: clamp(2.9rem, 1.6rem + 5.2vw, 5.9rem);
 
   --gutter: clamp(16px, 4vw, 48px);
   --header: 76px;
