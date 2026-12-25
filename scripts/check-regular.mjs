@@ -41,6 +41,14 @@ try {
   assert.equal(await family.page.locator('.visit-card:visible').count(),2,'the month is folded away');
   await settled(family.page,'regular-family');
 
+  // The team can see that nobody could step in for her.
+  await admin.page.goto(base + '/#dashboard');
+  const cover = await section(admin,'Cover');
+  await cover.getByText('Nobody can step in on Mon evening, Tue evening, Wed evening, Thu evening, Fri evening, when families have regular visits.').waitFor();
+  await cover.getByText('When they are free').click();
+  assert.equal(await cover.locator('[data-alone]').count(),5);
+  await settled(admin.page,'cover');
+
   // One day is cancelled. The rest stay, and the gap is shown.
   await family.page.locator('.visit-card').first().getByRole('button',{name:'Cancel visit'}).click();
   await family.page.getByText('Visit schedule updated.').waitFor();
@@ -82,6 +90,7 @@ try {
   assert.ok((await family.get('dashboard')).visits.filter(item => item.status === 'confirmed').every(item => item.starts_at < Date.parse(india(21) + 'T00:00:00+05:30')));
 
   // For someone who prefers the phone, the team sends the suggestion.
+  await admin.page.goto(base + '/help');
   await admin.page.goto(base + '/#dashboard');
   const area = await section(admin,'Introductions');
   await area.locator('[data-queue-filter]').filter({hasText:'Connected'}).last().click();
