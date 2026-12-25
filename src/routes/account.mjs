@@ -2,7 +2,7 @@ import { closeVisits } from './visits.mjs';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { fail, limitAuth, setCookie } from '../http.mjs';
 import { passwordHash, requireRole } from '../auth.mjs';
-import { categories, field } from '../validation.mjs';
+import { categories, field, phoneNumber } from '../validation.mjs';
 import { notifier } from '../notifications.mjs';
 import { endAgreements } from '../business/agreements.mjs';
 
@@ -18,7 +18,7 @@ export function accountRoutes({ get, all, run, audit, transaction }) {
     const id = account.id;
     closeVisits({get,all,run}, account, true);
     endAgreements({all, run, notify:notices.notify}, account, 'The account was closed.');
-    run(`UPDATE users SET email=?, name='Deleted account', password=?, email_verified_at=NULL, language=NULL, deleted_at=? WHERE id=?`,
+    run(`UPDATE users SET email=?, name='Deleted account', password=?, email_verified_at=NULL, language=NULL, phone=NULL, link_only=0, deleted_at=? WHERE id=?`,
       `deleted-${id}@deleted.invalid`, password, new Date().toISOString(), id);
     run("UPDATE support_messages SET message='Removed after account deletion' WHERE author_id=? OR request_id IN (SELECT id FROM support_requests WHERE reporter_id=?)",id,id);
     run("UPDATE support_requests SET status='resolved',version=version+1 WHERE reporter_id=?",id);
@@ -29,6 +29,8 @@ export function accountRoutes({ get, all, run, audit, transaction }) {
     run('DELETE FROM verification_codes WHERE user_id=?', id);
     run('DELETE FROM notifications WHERE user_id=?', id);
     run('DELETE FROM waiting_list WHERE user_id=?', id);
+    run('DELETE FROM people_links WHERE user_id=? OR used_by=?', id, id);
+    run('DELETE FROM visit_places WHERE requirement_id IN (SELECT id FROM requirements WHERE family_id=?)', id);
     run('UPDATE founding_invitations SET mobile=NULL, locality=NULL, household_reference=\'\' WHERE family_id=?', id);
     if (account.role === 'family') {
       for (const item of all(`SELECT e.professional_id, e.requirement_id FROM enquiries e JOIN requirements r ON r.id=e.requirement_id
@@ -42,7 +44,7 @@ export function accountRoutes({ get, all, run, audit, transaction }) {
         WHERE e.professional_id=? AND e.status IN ('accepted','family_accepted')`, id)) notices.notify(item.family_id, 'introduction_withdrawn', item.id);
       run(`UPDATE requirements SET status='submitted' WHERE id IN (SELECT requirement_id FROM enquiries WHERE professional_id=? AND status IN ${open})`, id);
       run(`UPDATE enquiries SET status='cancelled' WHERE professional_id=? AND status IN ${open}`, id);
-      run(`UPDATE professionals SET visible=0, approved=0, directory_consent_at=NULL, openings_consent_at=NULL, skills='', availability='' WHERE user_id=?`, id);
+      run(`UPDATE professionals SET visible=0, approved=0, directory_consent_at=NULL, openings_consent_at=NULL, phone_consent_at=NULL, skills='', availability='' WHERE user_id=?`, id);
       run('DELETE FROM professional_localities WHERE professional_id=?', id);
       run('UPDATE requirements SET requested_professional_id=NULL WHERE requested_professional_id=?', id);
     }
@@ -111,6 +113,7 @@ export function accountRoutes({ get, all, run, audit, transaction }) {
       signedIn(user);
       limitAuth(req, user.id);
       const account = get('SELECT password FROM users WHERE id=?', user.id);
+      if (user.link_only) fail(409, 'Add an email first.');
       const current = typeof body.currentPassword === 'string' ? body.currentPassword : '';
       const next = typeof body.newPassword === 'string' ? body.newPassword : '';
       if (current.length > 128 || !current || next.length < 12 || next.length > 128) fail(400, 'Enter your current password and a new password of 12–128 characters.');
@@ -158,10 +161,13 @@ export function accountRoutes({ get, all, run, audit, transaction }) {
       if (user.role === 'admin') fail(403, 'Administrator accounts cannot be deleted here.');
       if (body.confirm !== 'DELETE') fail(400, 'Type DELETE to confirm.');
       const account = get('SELECT id, role, password FROM users WHERE id=?', user.id);
-      const current = typeof body.password === 'string' ? body.password : '';
-      if (!current || current.length > 128) fail(400, 'Enter your password.');
-      const candidate = await passwordHash(current, account.password.split(':')[0]);
-      if (!timingSafeEqual(Buffer.from(candidate), Buffer.from(account.password))) fail(403, 'Password is incorrect.');
+      // People who joined with a link have no password to enter.
+      if (!user.link_only) {
+        const current = typeof body.password === 'string' ? body.password : '';
+        if (!current || current.length > 128) fail(400, 'Enter your password.');
+        const candidate = await passwordHash(current, account.password.split(':')[0]);
+        if (!timingSafeEqual(Buffer.from(candidate), Buffer.from(account.password))) fail(403, 'Password is incorrect.');
+      }
       // A random password nobody knows; the account can never sign in again.
       const unusable = await passwordHash(randomBytes(32).toString('hex'));
       transaction(() => {
@@ -171,6 +177,21 @@ export function accountRoutes({ get, all, run, audit, transaction }) {
         anonymise(account, unusable);
       });
       setCookie(res, '', 0);
+      return { ok: true };
+    },
+
+    // For the team to call. An empty number removes it, and stops showing it to anyone else.
+    'POST /api/account/phone': ({ body, user }) => {
+      signedIn(user);
+      const phone = phoneNumber(body.phone);
+      transaction(() => {
+        run('UPDATE users SET phone=? WHERE id=?', phone || null, user.id);
+        if (!phone) {
+          run('UPDATE professionals SET phone_consent_at=NULL WHERE user_id=?', user.id);
+          run('UPDATE visit_places SET share_phone=0 WHERE requirement_id IN (SELECT id FROM requirements WHERE family_id=?)', user.id);
+        }
+        audit(user.id, phone ? 'account_phone_saved' : 'account_phone_removed', user.id);
+      });
       return { ok: true };
     },
 

@@ -16,6 +16,7 @@ import { familyActivity, familyNavigation, familyOverview, olderRequestsButton, 
 import { safetyPanel, statementView } from './care-view.js';
 import { businessSections } from './business-sections.js';
 import { quickForm } from './business-view.js';
+import { linkDialog, linkMessage, phoneInvitation, phonePanel, placePanel } from './people-view.js';
 import { familyAgreementPanels, professionalAgreementPanel, receiptView } from './agreements-view.js';
 import { siteData } from './site-data.js';
 import { confirmPush, forgetDevice, notNow, pushInvitation, pushSettings, startWorker, testPush, turnOff, turnOn } from './push.js';
@@ -260,7 +261,7 @@ function auth(role, existingDialog) {
     <div class="auth-tabs" role="group" aria-label="Account mode">${modes.map(([mode,label]) =>
       `<button type="button" class="btn btn-secondary" data-auth-mode="${mode || ''}" aria-pressed="${mode === role}">${label}</button>`).join('')}</div>
     ${form(register ? 'register' : 'login',fields,register ? 'Create account' : 'Sign in',register ? 'Account created.' : 'Signed in.')}
-    ${register ? '' : '<button type="button" class="btn btn-ghost" data-forgot-password>Forgot password?</button>'}
+    ${register ? '' : '<button type="button" class="btn btn-ghost" data-forgot-password>Forgot password?</button><small>Joined with a link from our team? Ask them for a new one.</small>'}
   </div>`;
   dialog.querySelector('.modal-close').onclick = () => dialog.close();
   const forgot = dialog.querySelector('[data-forgot-password]');
@@ -315,6 +316,16 @@ function joinTeam(token) {
       '<small>Use at least 12 characters.</small>','Create account','Account ready. Sign in to continue.')}</div>`;
   dialog.querySelector('.modal-close').onclick = () => dialog.close();
   dialog.querySelector('[name="name"]').focus();
+}
+
+// Opened from a link the team sent to someone without an email (/#join=…).
+async function openLink(token) {
+  const link = await api('people/open',{token});
+  auth(null);
+  const dialog = document.querySelector('#auth-dialog');
+  dialog.innerHTML = `<div class="auth-main">${linkDialog(link,token,policies)}</div>`;
+  dialog.querySelector('.modal-close').onclick = () => dialog.close();
+  dialog.querySelector('[type="submit"]').focus();
 }
 
 // Two steps in the sign-in dialog: request a code by email, then enter it with a new password.
@@ -399,20 +410,20 @@ async function dashboard(view = 'dashboard') {
     updateOperations(main,operations);
     await loadQueue();
   } else if (user.role === 'professional') {
-    workspace(`Welcome, ${user.name}`,professionalView(data,categories,{
+    workspace(`Welcome, ${user.name}`,professionalView(data,categories,{user,
       urgent:pushInvitation(user) + policyReminder(data.policies) + replacementPanel(data.replacements,'professional') + visitPanel(data.visits,'professional') + professionalAgreementPanel(data),
       later:timeOffPanel(data.timeOff) + supportPanel(data.support,'professional',data.visits) + safetyPanel(data)
     }));
   } else {
     const activity = view === 'family-activity';
-    workspace(activity ? 'Your requests' : `Welcome, ${user.name}`, (activity ? '' : pushInvitation(user)) + policyReminder(data.policies) + replacementPanel(data.replacements,'family') + familyAgreementPanels(data) + visitPanel(data.visits,'family',activity) + (activity ? familyActivity(data) : familyOverview(data)) + supportPanel(data.support,'family',data.visits) + safetyPanel(data));
+    workspace(activity ? 'Your requests' : `Welcome, ${user.name}`, (activity ? '' : pushInvitation(user)) + policyReminder(data.policies) + replacementPanel(data.replacements,'family') + familyAgreementPanels(data) + placePanel(data.visits,data.lastPlace,user) + (data.requirements.length ? phoneInvitation(user) : '') + visitPanel(data.visits,'family',activity) + (activity ? familyActivity(data) : familyOverview(data)) + supportPanel(data.support,'family',data.visits) + safetyPanel(data));
     familyNavigation(main, view);
   }
 }
 
 function openRequest(category = '', place, times, person, plan) {
   workspace(person ? 'Request ' + person.name : 'Request care',
-    requestView(category,categories,place?.city || place?.locality ? place : preferredArea(), times, person, plan));
+    requestView(category,categories,place?.city || place?.locality ? place : preferredArea(), times, person, plan, user.phone));
   familyNavigation(main,person ? 'directory' : 'dashboard');
   if (person?.shares_openings) void loadOpenTimes();
 }
@@ -432,6 +443,18 @@ async function loadOpenTimes() {
   }
 }
 
+// For people who sign in with an email and a password.
+const signInPanels = account => `${panel('Change password',form('account/password',
+      field('Current password','currentPassword','','password','required maxlength="128" autocomplete="current-password"') +
+      field('New password','newPassword','','password','required minlength="12" maxlength="128" autocomplete="new-password"') +
+      '<small>Use 12–128 characters. Changing your password signs out your other sessions.</small>',
+      'Change password','Password changed. Other sessions were signed out.'))}
+    ${panel('Email verification',account.email_verified
+      ? `<p>${escape(account.email)} is verified.</p>`
+      : `<p>Confirm that ${escape(account.email)} is yours. We will send a 6-digit code that expires in 15 minutes.</p>` +
+        form('account/email/send-code','','Send code','Code sent. Check your email.') +
+        form('account/email/verify',field('6-digit code','code','','text','required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code"'),
+          'Verify email','Email verified.'))}`;
 async function accountSettings() {
   const account = user;
   const family = account.role === 'family';
@@ -452,17 +475,9 @@ async function accountSettings() {
       ${categories.map(item => `<option ${profile.favorite_service === item ? 'selected' : ''}>${escape(item)}</option>`).join('')}</select></label>`,
     'Save profile','Profile saved.');
   const security = `<div class="dashboard-grid account-security">
-    ${panel('Change password',form('account/password',
-      field('Current password','currentPassword','','password','required maxlength="128" autocomplete="current-password"') +
-      field('New password','newPassword','','password','required minlength="12" maxlength="128" autocomplete="new-password"') +
-      '<small>Use 12–128 characters. Changing your password signs out your other sessions.</small>',
-      'Change password','Password changed. Other sessions were signed out.'))}
-    ${panel('Email verification',account.email_verified
-      ? `<p>${escape(account.email)} is verified.</p>`
-      : `<p>Confirm that ${escape(account.email)} is yours. We will send a 6-digit code that expires in 15 minutes.</p>` +
-        form('account/email/send-code','','Send code','Code sent. Check your email.') +
-        form('account/email/verify',field('6-digit code','code','','text','required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code"'),
-          'Verify email','Email verified.'))}
+    ${account.link_only ? panel('Add an email','<p>You joined with a link from our team. Add an email and a password to sign in by yourself, on any device.</p>' + form('account/email/add',
+      field('Email','email','','email','required maxlength="254" autocomplete="email"') + field('New password','password','','password','required minlength="12" maxlength="128" autocomplete="new-password"') +
+      '<small>Use at least 12 characters.</small>','Save','Your email was added. You can sign in with it now.')) : signInPanels(account)}
     ${account.role === 'admin' ? panel('Sign-in code',(account.sign_in_code
         ? '<p>Signing in needs a code from your email, or a recovery code.</p>'
         : `<p>Ask for an emailed code as well as your password when you sign in.${account.email_verified ? '' : ' Verify your email first.'}</p>`) +
@@ -470,7 +485,7 @@ async function accountSettings() {
         field('Your password','password','','password','required maxlength="128" autocomplete="current-password"'),
         account.sign_in_code ? 'Turn off sign-in code' : 'Turn on sign-in code',account.sign_in_code ? 'Sign-in code turned off.' : 'Sign-in code turned on.') : '')) : ''}
     ${panel('Notifications on this device',pushSettings(account))}
-    ${panel('Update emails', (account.email_notifications
+    ${account.link_only ? '' : panel('Update emails', (account.email_notifications
       ? `<p>We email you a copy of each update${account.email_verified ? '' : ' once your email address is verified'}.</p>`
       : '<p>Update emails are off. You will still see updates in GharSahyogi.</p>') +
       form('account/email-notifications', `<input type="hidden" name="enabled" value="${account.email_notifications ? 'false' : 'true'}">`,
@@ -483,7 +498,7 @@ async function accountSettings() {
       `<p>This signs you out everywhere and removes your sign-in, contact details${family ? ', profile and photo' : ' and profile details'}. 
       Open ${family ? 'requests are cancelled' : 'introductions are withdrawn'}. Open visit offers and upcoming visits are cancelled. Past requests, introductions and visit records stay without your name. Agreements end today. Receipts keep the name they were issued to, and safety reports are kept. This cannot be undone.</p>` +
       form('account/delete',
-        field('Your password','password','','password','required maxlength="128" autocomplete="current-password"') +
+        (account.link_only ? '' : field('Your password','password','','password','required maxlength="128" autocomplete="current-password"')) +
         field('Type DELETE to confirm','confirm','','text','required pattern="DELETE" autocomplete="off"'),
         'Delete my account','Your account was deleted.'))}
   </div>`;
@@ -491,9 +506,10 @@ async function accountSettings() {
     ? `<div class="account-profile-banner"><div class="account-avatar">${photo}</div>
       <div><h2>${own(account.name)}</h2><p>${escape(account.email)}</p></div></div>
       <div class="account-layout">${panel('Personal details','<p class="muted">Your photo, birthday and preferences are private to your account.</p>' + profileForm)}
+        ${phonePanel(account)}
         ${panel('Your care area','<p>Set the area you use to browse professionals and request care.</p><button type="button" class="btn btn-secondary" data-request-area>Choose your request area</button>')}</div>
       <details class="account-security-details"><summary>Sign-in and security</summary>${security}</details>`
-    : `<p>${escape(account.email)}</p>${panel('Your name',form('account/name',nameField,'Save name','Name updated.'))}${security}`);
+    : `<p>${escape(account.email)}</p>${panel('Your name',form('account/name',nameField,'Save name','Name updated.'))}${account.role === 'admin' ? '' : phonePanel(account)}${security}`);
   if (family) familyNavigation(main,'account');
 }
 
@@ -906,9 +922,9 @@ document.addEventListener('submit',async event => {
     return;
   }
   // Looks something up in a business section without changing anything.
-  if (element.matches('[data-visit-lookup],[data-month-lookup]')) {
+  if (element.matches('[data-visit-lookup],[data-month-lookup],[data-people-lookup]')) {
     event.preventDefault();
-    operations.business[operations.section] = element.matches('[data-visit-lookup]') ? {visit:Number(element.elements.visit.value)} : {month:element.elements.month.value};
+    operations.business[operations.section] = element.matches('[data-people-lookup]') ? {search:element.elements.search.value} : element.matches('[data-visit-lookup]') ? {visit:Number(element.elements.visit.value)} : {month:element.elements.month.value};
     await loadQueue();
     return;
   }
@@ -934,7 +950,7 @@ document.addEventListener('submit',async event => {
   error.hidden = true;
   try {
     const path = element.dataset.api;
-    if (['account/email-notifications','account/sign-in-code','profile/openings'].includes(path)) body.enabled = body.enabled === 'true';
+    if (['account/email-notifications','account/sign-in-code','profile/openings','profile/phone'].includes(path)) body.enabled = body.enabled === 'true';
     if (path === 'account/profile') {
       const { photoFile, removePhoto } = body;
       delete body.photoFile;
@@ -967,7 +983,8 @@ document.addEventListener('submit',async event => {
     if (path === 'team/join') { auth(null,document.querySelector('#auth-dialog')); notify(element.dataset.message,'success'); return; }
     if (user?.role === 'admin' && businessSections[operations.section] && element.closest('.business-section')) {
       await loadQueue();
-      if (result.link) showOnce('Invitation link',`Send this link to ${body.email}. It works once and expires after ${result.hours} hours. You won’t see it again.`,[result.link]);
+      if (result.link && result.name) showOnce('Send this message',`Paste it into WhatsApp or a text to ${result.name}. The link works once, and you won’t see it again.`,[linkMessage(result)]);
+      else if (result.link) showOnce('Invitation link',`Send this link to ${body.email}. It works once and expires after ${result.hours} hours. You won’t see it again.`,[result.link]);
       notify(element.dataset.message,'success');
       return;
     }
@@ -979,8 +996,8 @@ document.addEventListener('submit',async event => {
       notify(element.dataset.message,'success');
       return;
     }
-    const signedIn = ['login','login/code','register'].includes(path);
-    if (signedIn || ['account/name','account/profile','account/email/verify','account/email-notifications','account/sign-in-code'].includes(path)) await refresh();
+    const signedIn = ['login','login/code','register','people/join','people/sign-in'].includes(path);
+    if (signedIn || ['account/name','account/profile','account/email/verify','account/email-notifications','account/sign-in-code','account/phone','account/email/add'].includes(path) || body.phone) await refresh();
     if (signedIn && user.role === 'family') {
       const back = sessionStorage.getItem('foundingReturn');
       sessionStorage.removeItem('foundingReturn');
@@ -988,7 +1005,9 @@ document.addEventListener('submit',async event => {
     }
     if (path === 'account/delete') { location.assign('/'); return; }
     if (path === 'notifications/read') { await notificationsView(); notify(element.dataset.message,'success'); return; }
-    if (path.startsWith('account/')) {
+    // Saved from the dashboard as well as the account page.
+    if (path === 'account/phone' && element.closest('.panel') && !main.querySelector('.account-security')) await dashboard(main.querySelector('.family-activity') ? 'family-activity' : 'dashboard');
+    else if (path.startsWith('account/')) {
       await accountSettings();
       if (result.recoveryCodes) showOnce('Your recovery codes','Each code signs you in once if you can’t get an email. Keep them somewhere safe. You won’t see them again.',result.recoveryCodes);
     }
@@ -1031,6 +1050,13 @@ function hashView() {
     history.replaceState(history.state, '', location.pathname);
     if (user) notify('Sign out first, then open the invitation link again.','info');
     else joinTeam(token);
+    return true;
+  }
+  if (location.pathname === '/' && /^#join=[a-f0-9]{64}$/.test(location.hash)) {
+    const token = location.hash.slice(6);
+    history.replaceState(history.state, '', location.pathname);
+    if (user) notify('Sign out first, then open the link again.','info');
+    else void openLink(token).catch(error => notify(error.message,'error'));
     return true;
   }
   if (location.pathname === '/' && location.hash === '#updates') {

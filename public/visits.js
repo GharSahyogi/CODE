@@ -1,4 +1,4 @@
-import { escape, own, rate, action, form, field, panel, empty } from './components.js';
+import { escape, own, rate, action, form, field, panel, empty, phoneLink } from './components.js';
 
 const date = new Intl.DateTimeFormat('en-IN', {timeZone:'Asia/Kolkata', weekday:'short', day:'numeric', month:'short', year:'numeric'});
 const clock = new Intl.DateTimeFormat('en-IN', {timeZone:'Asia/Kolkata', hour:'numeric', minute:'2-digit'});
@@ -30,6 +30,18 @@ export function offerVisit(item) {
   </details>`;
 }
 
+// Where to go and whom to call, while the visit is booked (src/places.mjs decides who sees what).
+// Weekly visits share one address, so only the next one repeats it in full.
+function place(v, role, next) {
+  if (!('place' in v)) return '';
+  if (!next) return role === 'professional' && v.place ? '<p class="muted">Same address as your next visit.</p>' : '';
+  if (role === 'family') return v.professional_phone ? `<p>Call ${escape(v.professional_name)}: ${phoneLink(v.professional_phone)}</p>` : '';
+  const address = v.place ? `<p>${own(v.place.address)}</p>${v.place.directions ? `<p>${own(v.place.directions)}</p>` : ''}` : '';
+  if (role === 'professional') return v.place ? `<div class="visit-place"><p><strong>Where to go</strong></p>${address}
+      <p>Ask for ${escape(v.place.family_name)}.${v.place.family_phone ? ` ${phoneLink(v.place.family_phone)}` : ''}</p></div>` : '<p class="muted">The family hasn’t added the address yet.</p>';
+  return `<div class="visit-place"><p>Family: ${escape(v.family_name)}${v.family_phone ? ', ' + phoneLink(v.family_phone) : ', no number'}</p>
+    <p>Professional: ${escape(v.professional_name)}${v.professional_phone ? ', ' + phoneLink(v.professional_phone) : ', no number'}</p>${address || '<p class="muted">No address yet.</p>'}</div>`;
+}
 const corrected = v => v.correction ? `<p>Corrected by our team: ${escape(v.correction)}</p>` : '';
 export function visitPanel(visits = [], role, history = true) {
   const admin = role === 'admin';
@@ -100,6 +112,7 @@ export function visitPanel(visits = [], role, history = true) {
       ${v.status === 'confirmed' && v.reschedule_requested ? `<p class="time-off-warning">New time requested. ${family ? 'Your professional has been notified. Accept a new offer to move this visit; the current booking stays in place until then.' : 'The family is waiting for another time. Offer an alternative through the connected introduction.'}</p>` : ''}
       <h3>${escape(v.category)}, ${escape(v.locality)}</h3>
       <p>${escape(when(v))}</p>
+      ${place(v, role, confirmed.filter(c => c.request_id === v.request_id && 'place' in c).sort((a,b) => a.starts_at-b.starts_at)[0] === v)}
       ${series.length ? `<details class="visit-dates"><summary>${series.length} weekly visits through ${date.format(series.at(-1).starts_at)}</summary>
         <ol>${series.map(c => `<li>${escape(when(c))}</li>`).join('')}</ol></details>` : ''}
       ${v.checked_in_at ? `<p>Start recorded by professional: ${escape(date.format(v.checked_in_at)+', '+clock.format(v.checked_in_at)+' IST')}</p>` : v.status==='completed' ? '<p>No visit start was recorded.</p>' : ''}

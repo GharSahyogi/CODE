@@ -1,5 +1,5 @@
 // A copy of someone's own data, and clearing old records after the periods the founder chose.
-import { requireRole } from '../auth.mjs';
+import { emailOf, requireRole } from '../auth.mjs';
 import { decoded, withAreas } from '../areas.mjs';
 import { fail } from '../http.mjs';
 import { notificationMessage } from '../notifications.mjs';
@@ -13,7 +13,7 @@ export const olderPage = 20;
 export const closedRequests = "('connected','cancelled','declined')";
 
 export function personalData({ db, get, all }, user) {
-  const account = get('SELECT id,name,email,role,email_verified_at,email_notifications,language FROM users WHERE id=?', user.id);
+  const account = get(`SELECT id,name,${emailOf('users')} AS email,phone,role,email_verified_at,email_notifications,language FROM users WHERE id=?`, user.id);
   const visits = all(`SELECT v.id,v.starts_at,v.ends_at,v.status,v.checked_in_at,v.completed_at,v.family_confirmed_at,r.category FROM visits v JOIN enquiries e ON e.id=v.enquiry_id JOIN requirements r ON r.id=e.requirement_id
     WHERE ${user.role === 'family' ? 'r.family_id' : 'e.professional_id'}=? ORDER BY v.id`, user.id);
   const shared = {
@@ -28,6 +28,7 @@ export function personalData({ db, get, all }, user) {
     profile:get('SELECT birthday,language,favorite_service,photo FROM family_profiles WHERE user_id=?', user.id) ?? null,
     requests:all('SELECT id,category,city,locality,avail_days,avail_periods,schedule,budget,budget_unit,duration_minutes,details,status,created_at FROM requirements WHERE family_id=? ORDER BY id', user.id).map(({ avail_days, avail_periods, ...row }) => ({ ...row, ...decoded({ avail_days, avail_periods }) })),
     agreements:familyAgreements(all, user.id),
+    visit_addresses:all('SELECT pl.requirement_id AS request,pl.address,pl.directions,pl.share_phone FROM visit_places pl JOIN requirements r ON r.id=pl.requirement_id WHERE r.family_id=?', user.id),
     waiting_list:all('SELECT category,city,locality,created_at FROM waiting_list WHERE user_id=?', user.id),
     founding_100:get('SELECT member_id,mobile,locality,enrolled_at FROM founding_invitations WHERE family_id=?', user.id) ?? null };
   const [profile] = withAreas(db, all('SELECT * FROM professionals WHERE user_id=?', user.id));
@@ -44,7 +45,7 @@ export function peopleDataRoutes(deps) {
   function due() {
     const { requests, support } = settings.read('retention');
     return {
-      requests: requests ? all(`SELECT r.id FROM requirements r WHERE r.status IN ${closedRequests} AND unixepoch(r.created_at)*1000<? AND (r.details<>'' OR r.schedule<>'')
+      requests: requests ? all(`SELECT r.id FROM requirements r WHERE r.status IN ${closedRequests} AND unixepoch(r.created_at)*1000<? AND (r.details<>'' OR r.schedule<>'' OR EXISTS (SELECT 1 FROM visit_places pl WHERE pl.requirement_id=r.id))
         AND NOT EXISTS (SELECT 1 FROM agreements a JOIN enquiries e ON e.id=a.enquiry_id WHERE e.requirement_id=r.id AND a.status IN ('offered','active'))
         AND NOT EXISTS (SELECT 1 FROM visits v JOIN enquiries e ON e.id=v.enquiry_id WHERE e.requirement_id=r.id AND v.ends_at>?)`, now() - requests * month, now() - requests * month).map(row => row.id) : [],
       support: support ? all(`SELECT s.id FROM support_requests s WHERE s.status='resolved' AND (SELECT max(m.created_at) FROM support_messages m WHERE m.request_id=s.id)<?
@@ -77,7 +78,10 @@ export function peopleDataRoutes(deps) {
       transaction(() => {
         const { requests, support } = due();
         if (requests.length !== integer(body, 'requests', 1_000_000) || support.length !== integer(body, 'support', 1_000_000)) fail(409, 'The numbers changed. Look at the preview again before clearing.');
-        for (const id of requests) run("UPDATE requirements SET details='',schedule='' WHERE id=?", id);
+        for (const id of requests) {
+          run("UPDATE requirements SET details='',schedule='' WHERE id=?", id);
+          run('DELETE FROM visit_places WHERE requirement_id=?', id);
+        }
         for (const id of support) run("UPDATE support_messages SET message='Removed after the retention period' WHERE request_id=?", id);
         audit(user.id, 'retention_cleared', user.id);
       });

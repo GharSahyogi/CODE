@@ -29,8 +29,14 @@ export function deviceLabel(agent) {
   return browser || system || 'Unknown device';
 }
 
+// The email to show for an account. People who joined with a link have none.
+export const emailOf = alias => `CASE WHEN ${alias}.link_only=1 THEN '' ELSE ${alias}.email END`;
+
 // Signs an account in on this device. prepare runs in the same transaction, for new accounts.
+const day = 86_400_000;
 const sessionSeconds = 604800;
+// Someone who joined with a link can't sign in again by themselves, so their phone stays signed in for longer.
+const lasts = account => account.link_only ? 90 * 86_400 : sessionSeconds;
 export function startSession({ run, transaction }, { req, res, session, mobileAuth }, account, prepare) {
   const token = randomBytes(32).toString('hex');
   transaction(() => {
@@ -38,21 +44,20 @@ export function startSession({ run, transaction }, { req, res, session, mobileAu
     const now = Date.now();
     run('DELETE FROM sessions WHERE expires<=? OR token=?', now, session ?? '');
     run('INSERT INTO sessions(token,user_id,expires,created_at,last_seen_at,client,device,public_id) VALUES (?,?,?,?,?,?,?,lower(hex(randomblob(8))))',
-      digest(token), account.id, now + sessionSeconds * 1000, now, now, mobileAuth ? 'mobile' : 'web', deviceLabel(req.headers['user-agent']));
+      digest(token), account.id, now + lasts(account) * 1000, now, now, mobileAuth ? 'mobile' : 'web', deviceLabel(req.headers['user-agent']));
   });
-  if (mobileAuth) return { ok: true, accessToken: token, tokenType: 'Bearer', expiresIn: sessionSeconds };
-  setCookie(res, token, sessionSeconds);
+  if (mobileAuth) return { ok: true, accessToken: token, tokenType: 'Bearer', expiresIn: lasts(account) };
+  setCookie(res, token, lasts(account));
   return { ok: true };
 }
 
 // Keeps families and professionals signed in while they use the site at least once a week, for up to 90 days.
 // Administrators still sign in every week.
-const day = 86_400_000;
 export function renewSession({ get, run }, { req, res, user, session }, now = Date.now()) {
   const token = req.headers.cookie?.match(/(?:^|;\s*)gs_session=([a-f0-9]{64})(?:;|$)/)?.[1];
   if (!user || user.role === 'admin' || req.headers.authorization || !token) return;
   const { expires, created_at: created } = get('SELECT expires,created_at FROM sessions WHERE token=?', session);
-  const until = Math.min(now + sessionSeconds * 1000, (created ?? 0) + 90 * day);
+  const until = Math.min(now + lasts(user) * 1000, (created ?? 0) + (user.link_only ? 365 : 90) * day);
   if (until - expires < day) return;
   run('UPDATE sessions SET expires=? WHERE token=?', until, session);
   setCookie(res, token, Math.floor((until - now) / 1000));
@@ -65,8 +70,8 @@ export function authenticate(req, { get, run }) {
   const token = authorization ? authorization.slice(7) : req.headers.cookie?.match(/(?:^|;\s*)gs_session=([a-f0-9]{64})(?:;|$)/)?.[1];
   const session = token && digest(token);
   const now = Date.now();
-  const row = session && get(`SELECT u.id,u.name,u.email,u.role,u.email_verified_at IS NOT NULL AS email_verified, u.email_notifications,
-    u.sign_in_code, u.language, s.last_seen_at FROM users u JOIN sessions s ON s.user_id=u.id WHERE s.token=? AND s.expires>?`, session, now);
+  const row = session && get(`SELECT u.id,u.name,${emailOf('u')} AS email,u.role,u.email_verified_at IS NOT NULL AS email_verified, u.email_notifications,
+    u.sign_in_code, u.language, u.phone, u.link_only, s.last_seen_at FROM users u JOIN sessions s ON s.user_id=u.id WHERE s.token=? AND s.expires>?`, session, now);
   if (!row) return { session, user: undefined };
   const { last_seen_at: seen, ...user } = row;
   // Recorded at most every few minutes so ordinary requests stay read-only.

@@ -59,6 +59,8 @@ const messages = {
   visit_offered: 'A professional offered a visit time. Review it in your dashboard.',
   visit_confirmed: 'A family confirmed a visit. Check your schedule.',
   visit_moved: 'A family changed a visit time. Check your schedule.',
+  visit_place_saved: 'A family added or changed the address for a visit. Open your dashboard to see it.',
+  visit_place_waiting: 'Your visit is booked. Add the address, so the professional knows where to come.',
   visit_cancelled: 'A scheduled visit was cancelled. Check your dashboard.',
   visit_declined: 'A family declined a proposed time. You can offer another time.',
   visit_withdrawn: 'A proposed visit time is no longer available.',

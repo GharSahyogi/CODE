@@ -9,6 +9,10 @@ export const escape = value => String(value ?? '').replace(/[&<>"']/g, character
 // What people typed or are called: shown as they wrote it, and never translated.
 export const own = text => text ? `<span data-own>${escape(text)}</span>` : '';
 
+// "+91 98765 43210", ready to call.
+export const phoneText = phone => String(phone ?? '').replace(/^\+91(\d{5})(\d{5})$/, '+91 $1 $2');
+export const phoneLink = phone => phone ? `<a class="phone" href="tel:${escape(phone)}">${escape(phoneText(phone))}</a>` : '';
+
 export const money = value => new Intl.NumberFormat('en-IN', {
   style:'currency', currency:'INR', maximumFractionDigits:0
 }).format(value);
@@ -44,10 +48,11 @@ export function category(value, categories) {
 export function form(path, fields, label, message) {
   const consent = ({
     register:'I consent to GharSahyogi using my details to create and manage my account.',
+    'people/join':'I consent to GharSahyogi using my details to create and manage my account.',
     requirements:'I consent to GharSahyogi using these details to review my request and coordinate an introduction.'
   })[path];
   return `<form data-api="${path}" data-message="${message}">
-    ${fields}${consent ? `<label class="consent"><input type="checkbox" required><span>${consent} <a href="/privacy">Privacy notice</a></span></label>` : ''}
+    ${fields}${consent ? `<label class="consent"><input type="checkbox" name="consent" required><span>${consent} <a href="/privacy">Privacy notice</a></span></label>` : ''}
     <p class="error" role="alert" hidden></p><button class="btn btn-primary" type="submit">${label}</button>
   </form>`;
 }

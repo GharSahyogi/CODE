@@ -58,6 +58,8 @@ export function replacementRoutes(deps) {
   const original=get('SELECT * FROM requirements WHERE id=?',x.request_id);
   const keys=Object.keys(original).filter(k=>!['id','created_at','requested_professional_id','requested_start'].includes(k));
   const request=Number(run(`INSERT INTO requirements(${keys.join(',')}) VALUES (${keys.map(()=>'?').join(',')})`,...keys.map(k=>original[k])).lastInsertRowid);
+  // The visit is still at the same home.
+  run('INSERT INTO visit_places SELECT ?,address,directions,share_phone,updated_at FROM visit_places WHERE requirement_id=?',request,x.request_id);
   const enquiry=Number(run("INSERT INTO enquiries(requirement_id,professional_id,status) VALUES (?,?,'connected')",request,x.professional_id).lastInsertRowid);
   run("UPDATE visits SET status='moved' WHERE id=?",x.visit_id);
   const visit=Number(run("INSERT INTO visits(enquiry_id,starts_at,ends_at,status) VALUES (?,?,?,'confirmed')",enquiry,x.starts_at,x.ends_at).lastInsertRowid);

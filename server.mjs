@@ -8,6 +8,7 @@ import { servePublic } from './src/static.mjs';
 import { createSite } from './src/business/site.mjs';
 import { prunePushes, sendDuePushes } from './src/push.mjs';
 import { queueNudges } from './src/nudges.mjs';
+import { prunePeopleLinks } from './src/business/people.mjs';
 import { foundingCampaign } from './founding.mjs';
 import { createDelivery } from './src/delivery.mjs';
 import { sendDueEmails } from './src/notifications.mjs';
@@ -53,6 +54,7 @@ export function pruneExpired(now = Date.now()) {
     database.run('DELETE FROM sessions WHERE expires<=?', now);
     database.run('DELETE FROM verification_codes WHERE expires<=?', now);
     database.run('DELETE FROM sign_in_challenges WHERE expires<=?', now);
+    prunePeopleLinks(database, now);
   });
 }
 

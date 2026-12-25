@@ -3,6 +3,7 @@ import { services } from './services.js';
 import { escape, own, facts, rate, rateFields, visitLength, usualWeek, badge, category, field, form, action, area, availability, areaFields, availabilityFields, checksDone } from './components.js';
 import { servesText } from './areas.js';
 import { planChoice, siteData } from './site-data.js';
+import { phoneField } from './people-view.js';
 import { visitTime } from './visits.js';
 import { preferredArea } from './location.js';
 
@@ -154,7 +155,7 @@ export function openTimesList({days}, chosen = '') {
       <span>${clock.format(Date.parse(`${day.date}T${time}Z`))}</span></label>`).join('')}</div></div>`; }).join('')}`;
 }
 
-export function requestView(service, categories, place = preferredArea(), times = {}, person = null, plan = '') {
+export function requestView(service, categories, place = preferredArea(), times = {}, person = null, plan = '', phone = '') {
   const presets = ['Weekdays 9am–1pm','Weekdays 4–8pm','Full-day routine','Weekend hours'];
   const fields = (person ? `<input type="hidden" name="professional" value="${person.id}">` : '') +
     category(service, categories) +
@@ -167,6 +168,7 @@ export function requestView(service, categories, place = preferredArea(), times 
       `<button class="btn btn-secondary" type="button" data-schedule="${schedule}">${schedule}</button>`).join('')}</div>` +
     field(person?.shares_openings ? 'Minutes per visit' : 'Minutes per visit (optional)','duration_minutes',person?.shares_openings ? 60 : '','number','min="1" max="1440" step="1" placeholder="Example: 90"') +
     rateFields('budget') +
+    (phone ? '' : phoneField('', siteData().phone) + '<small>For our team to call you about this request. Nobody else sees it unless you choose to show it.</small>') +
     '<label>Duties or preferences<textarea name="details" maxlength="1200"></textarea><small>For care, describe non-medical duties. Leave out names, home addresses and medical details.</small></label>';
   return `<div class="request-editor" id="customer-request">
     ${person ? `<div class="requested-person" data-requested-person>

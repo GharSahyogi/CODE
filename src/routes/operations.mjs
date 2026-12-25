@@ -4,7 +4,7 @@
 // route enforces.
 import { areaMatches, availabilityOverlaps, areaText } from '../../public/areas.js';
 import { fail } from '../http.mjs';
-import { requireRole } from '../auth.mjs';
+import { emailOf, requireRole } from '../auth.mjs';
 import { checkRecords } from '../checks.mjs';
 import { decoded, withAreas } from '../areas.mjs';
 import { integer } from '../validation.mjs';
@@ -71,10 +71,10 @@ export function operationsRoutes({ db, get, all }) {
   const queues = {
     requests(filter, search, offset) {
       const where = requestFilters[filter];
-      const text = searchClause(search, ['r.category','r.city','r.locality','u.name','u.email','r.schedule','r.details']);
+      const text = searchClause(search, ['r.category','r.city','r.locality','u.name',emailOf('u'),'u.phone','r.schedule','r.details']);
       const from = `FROM requirements r JOIN users u ON u.id=r.family_id WHERE ${where} AND ${text.sql}`;
       const total = get(`SELECT count(*) AS total ${from}`, ...text.params).total;
-      const items = all(`SELECT r.*, u.name AS family_name, u.email AS family_email,
+      const items = all(`SELECT r.*, u.name AS family_name, ${emailOf('u')} AS family_email, u.phone AS family_phone,
         (SELECT asked.name FROM users asked WHERE asked.id=r.requested_professional_id) AS requested_name,
         (SELECT p.name FROM plans p WHERE p.id=r.plan_id) AS plan_name ${from} ORDER BY r.id DESC LIMIT ? OFFSET ?`,
         ...text.params, pageSize, offset).map(row => ({ ...row, ...decoded(row) }));
@@ -88,21 +88,21 @@ export function operationsRoutes({ db, get, all }) {
       return { items, total };
     },
     professionals(filter, search, offset) {
-      const text = searchClause(search, ['u.name','u.email','p.category','p.city','p.locality','p.skills']);
+      const text = searchClause(search, ['u.name',emailOf('u'),'u.phone','p.category','p.city','p.locality','p.skills']);
       const from = `FROM professionals p JOIN users u ON u.id=p.user_id WHERE ${profileFilters[filter]} AND ${text.sql}`;
       const total = get(`SELECT count(*) AS total ${from}`, ...text.params).total;
-      const items = withAreas(db, all(`SELECT p.*, u.name, u.email ${from} ORDER BY p.user_id DESC LIMIT ? OFFSET ?`, ...text.params, pageSize, offset));
+      const items = withAreas(db, all(`SELECT p.*, u.name, ${emailOf('u')} AS email, u.phone, u.link_only ${from} ORDER BY p.user_id DESC LIMIT ? OFFSET ?`, ...text.params, pageSize, offset));
       const records = checkRecords(all, items.map(item => item.user_id));
       for (const item of items) item.checks = records.get(item.user_id);
       return { items, total };
     },
     introductions(filter, search, offset) {
-      const text = searchClause(search, ['u.name','r.category','r.city','r.locality']);
-      const from = `FROM enquiries e JOIN requirements r ON r.id=e.requirement_id JOIN users u ON u.id=e.professional_id
+      const text = searchClause(search, ['u.name','f.name','r.category','r.city','r.locality']);
+      const from = `FROM enquiries e JOIN requirements r ON r.id=e.requirement_id JOIN users u ON u.id=e.professional_id JOIN users f ON f.id=r.family_id
         WHERE ${introductionFilters[filter]} AND ${text.sql}`;
       const total = get(`SELECT count(*) AS total ${from}`, ...text.params).total;
       const items = all(`SELECT e.*, r.category, r.city, r.locality, r.avail_days, r.avail_periods, r.schedule, r.budget, r.budget_unit,
-        r.duration_minutes, u.name AS professional_name, coalesce(r.requested_professional_id=e.professional_id,0) AS asked_for ${from}
+        r.duration_minutes, u.name AS professional_name, u.phone AS professional_phone, f.name AS family_name, f.phone AS family_phone, coalesce(r.requested_professional_id=e.professional_id,0) AS asked_for ${from}
         ORDER BY e.status='family_accepted' DESC, e.id DESC LIMIT ? OFFSET ?`, ...text.params, pageSize, offset);
       return { items, total };
     }

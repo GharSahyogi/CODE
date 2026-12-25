@@ -2,8 +2,10 @@ import { businessSections } from './business-sections.js';
 import {supportPanel} from './support.js';
 import { timeOffPanel } from './time-off.js';
 import { checks, checkState, checksLeft } from './checks.js';
+import { phoneChoice, phoneField } from './people-view.js';
+import { siteData } from './site-data.js';
 import { offerVisit, visitPanel, visitTime, replacementPanel } from './visits.js';
-import { escape, facts, rate, rateFields, visitLength, badge, row, panel, empty, field, category, form, action, area, availability, areaFields, availabilityFields, dateText } from './components.js';
+import { escape, facts, rate, rateFields, visitLength, badge, row, panel, empty, field, category, form, action, area, availability, areaFields, availabilityFields, dateText, phoneLink } from './components.js';
 
 const requestFacts = item => [['Area', area(item)], ['Hours', escape(item.schedule)],
   ['Each visit', visitLength(item.duration_minutes)], ['Requested times', availability(item)]];
@@ -53,7 +55,7 @@ function reviewChecks(p) {
 }
 
 // urgent and later are ready-made panels (visits, then time off and support) placed around the introductions.
-export function professionalView(data, categories, {urgent = '', later = ''} = {}) {
+export function professionalView(data, categories, {urgent = '', later = '', user = {}} = {}) {
   const p = data.profile ?? {};
   const fields = category(p.category, categories) +
     areaFields({city:p.city, locality:p.localities?.length ? p.localities.join(', ') : p.locality ?? ''}, {multiple:true}) +
@@ -62,6 +64,7 @@ export function professionalView(data, categories, {urgent = '', later = ''} = {
     availabilityFields(p, 'When are you available?', 'Families are only introduced when their requested times overlap.') +
     field('Availability notes', 'availability', p.availability, 'text', 'required maxlength="180" placeholder="Example: Weekdays from 5 pm, alternate Saturdays"') +
     rateFields('charges', p.charges, p.charges_unit) +
+    (user.phone ? '' : phoneField('', siteData().phone) + '<small>For our team to call you about your checks and visits. Nobody else sees it unless you choose to show it.</small>') +
     `<fieldset><legend>Visibility and consent</legend>
       <label class="check"><input type="checkbox" name="visible" ${p.visible || !data.profile ? 'checked' : ''}> Consider my profile for introductions</label>
       <label class="check"><input type="checkbox" name="directoryConsent" ${p.directory_consent_at ? 'checked' : ''}> Share my reviewed profile with signed-in families in the staff directory.</label>
@@ -93,7 +96,7 @@ export function professionalView(data, categories, {urgent = '', later = ''} = {
       <div><dt>Introductions</dt><dd>${p.visible ? 'Open to introductions' : 'Paused'}</dd></div>
       <div><dt>Staff directory</dt><dd>${p.visible && p.approved && p.directory_consent_at ? 'Listed in directory' : 'Hidden'}</dd></div>
     </dl>` : empty('Create a profile so the team can review your experience and availability.'))}
-    ${data.profile && p.directory_consent_at ? panel('Your open times', openTimesChoice(p)) : ''}${waiting ? '' : checkPanel}</div>
+    ${data.profile ? phoneChoice(p, user) : ''}${data.profile && p.directory_consent_at ? panel('Your open times', openTimesChoice(p)) : ''}${waiting ? '' : checkPanel}</div>
   </div>`;
 }
 
@@ -142,6 +145,9 @@ const descriptions = {
   visit_cancelled:'Visit cancelled', visit_completed:'Visit marked complete', visit_withdrawn:'Visit offer closed',
   ...Object.fromEntries(checks.flatMap(check => [[`check_${check.id}_passed`, check.name + ' check recorded'], [`check_${check.id}_problem`, check.name + ' problem reported']])),
   agreement_offered:'Agreement offered', agreement_withdrawn:'Agreement withdrawn', agreement_accepted:'Agreement accepted by family', agreement_declined:'Agreement declined by family', agreement_ended:'Agreement ended',
+  account_phone_saved:'Mobile number saved', account_phone_removed:'Mobile number removed', phone_shared:'Showing their number for booked visits', phone_hidden:'Stopped showing their number',
+  visit_place_saved:'Visit address saved', visit_place_removed:'Visit address removed', person_invited:'Joining link made', person_link_cancelled:'Link cancelled', person_joined:'Joined with a link',
+  sign_in_link_made:'Sign-in link made', signed_in_with_link:'Signed in with a link', account_email_added:'Added an email to their account', account_language_updated:'Language changed',
   phone_notifications_on:'Turned on phone notifications', phone_notifications_off:'Turned off phone notifications',
   safety_reported:'Safety concern reported', safety_open:'Safety concern reopened', safety_looking:'Safety concern being looked into', safety_closed:'Safety concern closed', attendance_corrected:'Visit record corrected',
   report_exported:'Spreadsheet downloaded', retention_cleared:'Old records cleared', account_exported:'Someone downloaded their own data', settings_launch:'Launch checklist updated',
@@ -215,19 +221,19 @@ export const queues = { Requests: 'requests', Professionals: 'professionals', In
 const renderers = {
   Requests: item => row(
     `<div class="entry-header"><h3>${escape(item.category)}</h3>${badge(item.status)}</div>
-    ${facts([['Sent', sentAgo(item.created_at)], ['Family', `${escape(item.family_name)}, ${escape(item.family_email).replace('@', '<wbr>@')}`], ...requestFacts(item),
+    ${facts([['Sent', sentAgo(item.created_at)], ['Family', `${escape(item.family_name)}${item.family_email ? ', ' + escape(item.family_email).replace('@', '<wbr>@') : ''}`], ['Mobile', phoneLink(item.family_phone)], ...requestFacts(item),
       ['Budget', rate(item.budget, item.budget_unit)], ['Asked for', escape(item.requested_name)], ['First visit wanted', item.requested_start ? visitTime(item.requested_start, item.duration_minutes) : ''], ['Interested in', escape(item.plan_name)], ['Details', escape(item.details), 'long']])}
     ${item.matching ? `<div data-matches="${item.id}">${matching(item)}</div>` : ''}`),
   Professionals: p => row(
     `<div class="entry-header"><h3 tabindex="-1" data-professional="${p.user_id}">${escape(p.name)}</h3>${badge(p.approved ? 'Approved' : checksLeft(p.checks).length ? 'Checks needed' : 'Ready to approve')}</div>
-    ${facts([['Service', escape(p.category)], ['Serves', area({...p, locality:p.localities.join(', ') || p.locality})],
+    ${facts([['Mobile', phoneLink(p.phone)], ['Email', p.link_only ? 'None. Signs in with a link' : escape(p.email).replace('@', '<wbr>@')], ['Service', escape(p.category)], ['Serves', area({...p, locality:p.localities.join(', ') || p.locality})],
       ['Experience', `${p.experience} years`], ['Introductions', p.visible ? 'Open to introductions' : 'Paused'],
       ['Available', availability(p)], ['Availability notes', escape(p.availability)], ['Rate', rate(p.charges, p.charges_unit)], ['Skills', escape(p.skills), 'long']])}
     ${reviewChecks(p)}
     ${p.approved ? action('Remove approval', 'admin/review', p.user_id, 'data-approved="false" data-confirm="Remove approval? Open introductions and visit offers are withdrawn. Confirmed visits stay booked."')
       : checksLeft(p.checks).length ? `<p class="muted">Still needed before approval: ${checksLeft(p.checks).map(check => check.name).join(', ')}.</p>`
       : action('Approve profile', 'admin/review', p.user_id, 'data-approved="true"', 'primary')}`),
-  Introductions: item => row(enquiry(item, [['Professional', escape(item.professional_name) + (item.asked_for ? ' (asked for by the family)' : '')]]) +
+  Introductions: item => row(enquiry(item, [['Professional', escape(item.professional_name) + (item.asked_for ? ' (asked for by the family)' : '')], ['Professional’s mobile', phoneLink(item.professional_phone)], ['Family', escape(item.family_name)], ['Family’s mobile', phoneLink(item.family_phone)]]) +
     (item.status === 'family_accepted' ? action('Mark as connected', 'admin/connect', item.id, '', 'primary') : ''))
 };
 

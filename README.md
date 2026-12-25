@@ -95,6 +95,14 @@ Sign in as an administrator and open **Launch checklist**. It shows what is read
 
 Online payment is not available yet. It needs a payment provider, its business verification, and an adapter in `src/business/online-payments.mjs`.
 
+## Phone numbers, addresses and people without an email
+
+**Phone numbers.** Families are asked for a mobile number with their first request, and professionals with their profile. It is optional unless you tick "Ask every family and professional for a mobile number" under Business details, Booking rules. Your team sees numbers on requests, profiles, introductions and visits, and can press one to call. A professional or family can choose to show their number to the other side, only while a visit is booked.
+
+**Where to come.** Once a visit is confirmed, the family is asked for the address, and reminded once if they forget. A professional sees it only while a visit for that request is booked. It goes from their screen when the visit is complete or cancelled, or a day after it should have ended. A replacement the family accepts sees it too. The rules are in `src/places.mjs`.
+
+**People who don't use email.** Speak to them first, then open **Invite people**, enter their name and number, and paste the message into WhatsApp or a text. They open the link, agree to your terms themselves, and are in: no email and no password. Links work once and expire after 7 days. They stay signed in on that phone while they use it at least once every 90 days, for up to a year. If they lose it, find them under **Invite people** and make a new sign-in link, which signs the old phone out. Check who you are speaking to first: whoever opens the link is signed in as them. Each link is recorded in Activity. They can add an email and password later in Account.
+
 ## Notifications and reminders
 
 People choose to turn on notifications for each device. They use the open Web Push standard, so there is no account to set up: the site makes its own key pair and keeps it in the database. Messages are encrypted for one device and never include names or addresses. Signing out, changing a password or removing a device stops them. Android and desktop browsers work from the site. iPhones need it added to the Home Screen first.

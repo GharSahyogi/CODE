@@ -7,6 +7,7 @@ import {replacementList} from '../replacements.mjs';
 import { timeOffList } from '../time-off.mjs';
 import { checkRecords, publicChecks } from '../checks.mjs';
 import { schedule } from './visits.mjs';
+import { lastPlace, withPlaces } from '../places.mjs';
 import { requireRole } from '../auth.mjs';
 import { integer } from '../validation.mjs';
 import { fail } from '../http.mjs';
@@ -39,7 +40,7 @@ export function dashboardRoutes({ db, get, all, founding, settings }) {
     },
     'GET /api/dashboard': async ({ user }) => {
       if (!user) fail(401, 'Sign in to view your dashboard.');
-      const visits = schedule(all,user);
+      const visits = withPlaces(all,user,schedule(all,user));
       const requirements = `SELECT r.*, u.name AS family_name, asked.name AS requested_name, (SELECT p.name FROM plans p WHERE p.id=r.plan_id) AS plan_name FROM requirements r JOIN users u ON u.id=r.family_id
         LEFT JOIN users asked ON asked.id=r.requested_professional_id`;
       const enquiries = `SELECT e.*,r.category,r.city,r.locality,r.avail_days,r.avail_periods,r.schedule,r.budget,r.budget_unit,r.duration_minutes,u.name AS professional_name,
@@ -55,7 +56,7 @@ export function dashboardRoutes({ db, get, all, founding, settings }) {
         return { requirements: decorate([...open, ...shown].sort((a, b) => b.id - a.id)), olderRequests: closed.length > olderPage ? shown.at(-1).id : null };
       };
       if (user.role === 'family') return {
-        policies, safety:ownConcerns(all, user.id), agreements:familyAgreements(all, user.id), payTo:payTo(settings), support:supportList({all},user), replacements:replacementList(all,user), visits,
+        policies, safety:ownConcerns(all, user.id), agreements:familyAgreements(all, user.id), payTo:payTo(settings), support:supportList({all},user), replacements:replacementList(all,user), visits, lastPlace:lastPlace(all,user.id),
         ...familyRequests(user.id),
         enquiries: withChecks(all(enquiries + ' WHERE r.family_id=? ORDER BY e.id DESC', user.id))
       };

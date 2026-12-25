@@ -833,6 +833,13 @@ details.panel > summary { padding-block: 0; }
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
 }
 
+/* ---------- Reaching people ---------- */
+.visit-place { display: grid; gap: 4px; margin: 12px 0; padding: 14px 18px; border-radius: 16px; background: var(--steel-100); }
+.visit-place > * { margin: 0; }
+/* An address keeps the lines it was typed in. */
+:is(.visit-place, [data-place-panel]) [data-own] { white-space: pre-line; }
+.phone { display: inline-flex; align-items: center; min-height: 44px; font-weight: 650; white-space: nowrap; }
+
 /* ---------- Hindi ---------- */
 /* Hindi letters carry marks above and below, so lines need room and letters must not be squeezed together. */
 [lang=hi] body { line-height: 1.65; }

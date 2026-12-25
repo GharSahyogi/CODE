@@ -1,6 +1,7 @@
 import { foundingBenefits } from './founding-benefits.mjs';
 import { randomBytes } from 'node:crypto';
 import QRCode from 'qrcode';
+import { emailOf } from './src/auth.mjs';
 
 const fail = (status, message) => { throw Object.assign(new Error(message), { status }); };
 const COUPON_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -224,7 +225,7 @@ export function foundingCampaign(db, transaction) {
         f.id, f.member_id, f.mobile, f.locality, f.invite_coupon, f.coupon,
         f.coupon_used_at, f.coupon_reset_at, f.enrolled_at, f.first_scan_at,
         f.scan_count, f.hamper_status, f.household_reference,
-        u.name AS family_name, u.email AS family_email
+        u.name AS family_name, ${emailOf('u')} AS family_email
       FROM founding_invitations f
       LEFT JOIN users u ON u.id = f.family_id
       WHERE f.family_id IS NOT NULL
@@ -236,7 +237,7 @@ export function foundingCampaign(db, transaction) {
     if (['/api/admin/founding/list', '/api/admin/founding/export', '/api/admin/founding/preview'].includes(path)) {
       const preview = path.endsWith('/preview');
       if (preview && (!Number.isInteger(body.id) || body.id < 1 || body.id > 100)) fail(400, 'Choose an invitation between 1 and 100.');
-      const rows = all(`SELECT f.*, u.name AS family_name, u.email AS family_email
+      const rows = all(`SELECT f.*, u.name AS family_name, ${emailOf('u')} AS family_email
         FROM founding_invitations f
         LEFT JOIN users u ON u.id = f.family_id
         WHERE (? IS NULL OR f.id=?) ORDER BY f.id`, preview ? body.id : null, preview ? body.id : null);

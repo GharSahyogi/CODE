@@ -377,6 +377,22 @@ export const migrations = [
     // The language someone chose for screens, emails and notifications. NULL until they choose.
     name: 'account language',
     up(db) { db.exec("ALTER TABLE users ADD COLUMN language TEXT CHECK (language IN ('en','hi'))"); }
+  },
+  {
+    // Mobile numbers, the address for booked visits (src/places.mjs), and links for people without an email
+    // (src/business/people.mjs). link_only accounts hold a made-up address in email, which is never shown or used.
+    name: 'phones, visit addresses and links for people without email',
+    up(db) {
+      db.exec(`ALTER TABLE users ADD COLUMN phone TEXT;
+      ALTER TABLE users ADD COLUMN link_only INTEGER NOT NULL DEFAULT 0;
+      ALTER TABLE professionals ADD COLUMN phone_consent_at TEXT;
+      CREATE TABLE visit_places(requirement_id INTEGER PRIMARY KEY REFERENCES requirements(id), address TEXT NOT NULL, directions TEXT NOT NULL DEFAULT '',
+        share_phone INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL);
+      CREATE TABLE people_links(id INTEGER PRIMARY KEY, token_hash TEXT NOT NULL UNIQUE, role TEXT NOT NULL CHECK (role IN ('family','professional')),
+        name TEXT NOT NULL, phone TEXT NOT NULL, language TEXT NOT NULL CHECK (language IN ('en','hi')), user_id INTEGER REFERENCES users(id), expires INTEGER NOT NULL,
+        created_by INTEGER NOT NULL REFERENCES users(id), created_at INTEGER NOT NULL, used_at INTEGER, used_by INTEGER REFERENCES users(id), revoked_at INTEGER);
+      CREATE INDEX people_links_open ON people_links(expires) WHERE used_at IS NULL AND revoked_at IS NULL;`);
+    }
   }
 ];
 

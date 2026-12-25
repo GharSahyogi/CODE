@@ -159,7 +159,8 @@ export function watchPage(root = document) {
   function text(node) {
     if (done.get(node) === node.data || (!latin.test(node.data) && node.data.trim() !== '.')) return;
     const parent = node.parentElement;
-    if (!parent || parent.closest(skip)) return;
+    // What is inside a text box was typed by someone.
+    if (!parent || parent.localName === 'textarea' || parent.closest(skip)) return;
     // An option without a value sends its text, which has to stay in English.
     if (parent.localName === 'option' && !parent.hasAttribute('value')) parent.setAttribute('value', clean(node.data));
     const result = inHindi(node.data);

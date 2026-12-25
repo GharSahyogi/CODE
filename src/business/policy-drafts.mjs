@@ -7,9 +7,10 @@ export const policyDrafts = {
 
 ## What we collect
 
-- Your name, email and password. We store the password in a form that nobody can read back.
+- Your name, email and password. We store the password in a form that nobody can read back. If you join with a link from our team, there is no email or password.
+- Your mobile number, if you add it or give it to our team.
 - The language you choose, in your account and in a cookie on your device.
-- For families: requests, areas, times, budgets and duties you describe, and an optional photo, birthday and preferences.
+- For families: requests, areas, times, budgets and duties you describe, the address for a booked visit, and an optional photo, birthday and preferences.
 - For professionals: your profile, the areas and times you work, your rate, and the result of the checks we carry out.
 - Introductions, visits, agreements, payment records, support messages and safety reports.
 - The type of browser and device used to sign in, so you can see and sign out your devices.
@@ -25,7 +26,7 @@ We use this information to introduce families and professionals, arrange visits,
 ## Who sees it
 
 - Our team, to run the service.
-- The family or professional you are introduced to, but only what they need for the introduction and visits.
+- The family or professional you are introduced to, but only what they need for the introduction and visits. A professional sees a family’s name and address only while a visit is booked. Mobile numbers are shown to the other side only if you choose that, and only while a visit is booked.
 - Families who are signed in can see a professional’s profile if that professional agreed to be in the directory.
 - Companies that host the site and send our emails, who act for us.
 - If you turn on notifications, your browser’s own service delivers them. Each message is encrypted, so that service can’t read it.

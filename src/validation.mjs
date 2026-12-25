@@ -36,4 +36,13 @@ export function category(body) {
   if (!categories.includes(body.category)) fail(400, 'Choose a service category.');
   return body.category;
 }
+// A mobile number in international form, such as +919876543210. Ten digits on their own are Indian.
+export function phoneNumber(value, { required = false } = {}) {
+  const text = (typeof value === 'string' ? value : '').slice(0, 40).replace(/[०-९]/g, digit => digit.charCodeAt(0) - 0x966).replace(/[\s().-]/g, '').replace(/^00/, '+');
+  if (!text && !required) return '';
+  const indian = text.match(/^(?:\+91|91|0)?([6-9]\d{9})$/)?.[1];
+  if (indian) return '+91' + indian;
+  if (!/^\+(?!91)[1-9]\d{7,14}$/.test(text)) fail(400, 'Enter a mobile number, such as 98765 43210. Add the country code if it isn’t Indian.');
+  return text;
+}
 export function validEmail(email) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email); }

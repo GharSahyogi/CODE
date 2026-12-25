@@ -19,6 +19,7 @@ Every step is built and tested. Nothing new shows to the public until it is fill
 | 10. People's data | Built | People's data for retention. Downloads are in each person's Account |
 | After the plan: nothing missed | Built. Phone notifications, an installable app, and reminders for anything left waiting | Each person turns notifications on for their own device. Reminders are always on |
 | After the plan: Hindi | Built. Every screen, email and notification for families and professionals | People choose it for themselves. The site opens in English until they do |
+| After the plan: reaching people | Built. Mobile numbers, the address for booked visits, and joining links for people without an email | Numbers are optional until you tick the box in Booking rules. The team makes links when it needs them |
 
 ## For the founder, in this order
 
@@ -27,7 +28,7 @@ Every step is built and tested. Nothing new shows to the public until it is fill
 3. **Decide the rules**: notice for changing a visit, what is refunded and how fast, how long data is kept, and whether professionals are employed by you or introduced by you. The policy drafts list each one.
 4. **Policies**: put those decisions in, ask a lawyer to review all four, then publish.
 5. **Areas and prices**: list the first areas and publish at least one plan.
-6. **People**: recruit and check the first professionals, invite a second administrator, and agree who watches Safety and Support each day.
+6. **People**: recruit and check the first professionals (use **Invite people** for anyone without an email), invite a second administrator, and agree who watches Safety and Support each day.
 7. **Phones**: try a full request on a real iPhone and Android phone, turn on notifications on each, and send yourself a test from Account. Ask every professional to do the same when you approve them.
 8. **Hindi**: ask someone who reads Hindi every day to go through the site before you promote it. The wording was not written by a native speaker. Ask your lawyer whether the policies are needed in Hindi too.
 9. **Monitoring**: point an outside uptime monitor at `/healthz`.
@@ -40,4 +41,5 @@ Every step is built and tested. Nothing new shows to the public until it is fill
 - Statements use booked visit lengths and show monthly pay for a full month. They are not payslips.
 - Updates are in the app, by email, and as phone notifications for people who turn them on. There are no text messages.
 - iPhones show notifications only after the site is added to the Home Screen. That is Apple's rule.
+- Mobile numbers are not checked with a code, so a mistyped number is only found when you call. The site does not send WhatsApp messages or texts itself.
 - Families and professionals can use the site in Hindi. Policies and terms, the Founding 100 pages, and plan names and descriptions are only in English. Other languages are not available yet.
