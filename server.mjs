@@ -1,7 +1,7 @@
 import {queueVisitReminders} from './src/visit-reminders.mjs';
 import { createServer } from 'node:http';
 import { openDatabase } from './src/db.mjs';
-import { bootstrapAdmin } from './src/auth.mjs';
+import { bootstrapAdmin, resetAdmin } from './src/auth.mjs';
 import { fail } from './src/http.mjs';
 import { createApi } from './src/api.mjs';
 import { servePublic } from './src/static.mjs';
@@ -44,6 +44,8 @@ catch (error) {
 }
 const founding = foundingCampaign(database.db, database.transaction);
 await bootstrapAdmin(database);
+const adminReset = await resetAdmin(database);
+if (adminReset) console.log(adminReset);
 const site = createSite(database);
 const api = createApi({ ...database, founding, delivery, report });
 
@@ -113,6 +115,10 @@ if (process.env.GHARS_TEST !== '1') {
       process.exit(1);
     });
   }
+  // Shows at a glance, after every deploy, that the same database came back.
+  const { families, professionals, team } = database.get(`SELECT coalesce(sum(role='family'),0) AS families,coalesce(sum(role='professional'),0) AS professionals,coalesce(sum(role='admin'),0) AS team FROM users WHERE deleted_at IS NULL`);
+  console.log(`Accounts: ${families} families, ${professionals} professionals, ${team} on the team.`);
+  if (delivery.name === 'stub') console.warn('Email is not set up, so codes and updates are not sent. Set RESEND_API_KEY.');
   if (!process.env.ALERT_EMAIL) console.warn('ALERT_EMAIL is not set, so problems are only written to this log.');
   const hourly = () => {
     try { pruneExpired(); prunePushes(database); } catch (error) { void report(error, 'expired sign-in cleanup'); }

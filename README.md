@@ -193,6 +193,18 @@ Before approving a professional, an administrator records four checks under Prof
 
 The list lives in `public/checks.js`. The public pages describe these checks as done before every introduction, so only record a check that was really carried out.
 
+## Locked out
+
+Use **Forgot password?** first. If no code arrives and nobody else on the team can sign in, whoever runs the server can reset one administrator:
+
+1. In the service variables, set `ADMIN_EMAIL` and a new `ADMIN_PASSWORD` (12–128 characters), and set `ADMIN_RESET` to any word you haven't used before.
+2. Deploy. The log says `Administrator sign-in reset` (or `created`, if no account had that email).
+3. Sign in, change the password in Account, then remove `ADMIN_RESET` and `ADMIN_PASSWORD`.
+
+It signs that administrator out everywhere and turns off their sign-in code. Nothing else changes, and the reset is recorded in Activity. Each word works once.
+
+After every deploy the log also says how many accounts there are, such as `Accounts: 12 families, 5 professionals, 1 on the team.`
+
 ## Error alerts
 
 Set `ALERT_EMAIL` to the address that should hear about problems. The server emails it when a request fails unexpectedly, a daily backup fails, update emails are given up, startup fails or the process crashes. The same problem is sent at most once an hour, with no more than ten alerts an hour in total. Alerts leave out request contents, and emails, tokens and long numbers are removed from the error text.
