@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {start} from './harness.mjs';
 
-const {base,errors,page,session,professional,connect,settled,section,stop} = await start();
+const {base,errors,page,session,professional,connect,settled,nothingCovered,section,stop} = await start();
 const dashboard = async tab => { await tab.goto(base + '/'); await tab.goto(base + '/#dashboard'); await tab.locator('#main > .workspace').waitFor(); };
 try {
   const admin = await session('admin','admin');
@@ -64,11 +64,15 @@ try {
   await family.page.goto(base + '/services/cooking');
   await family.page.locator('.hero-request').click();
   const form = family.page.locator('form[data-api=requirements]');
+  await nothingCovered(family.page,'form[data-api=requirements]','The request form');
+  // Taps the visible day or time, as a person does.
+  const pick = value => form.locator('label.pick').filter({has:family.page.locator(`[value=${value}]`)}).click();
   await form.locator('[name=phone]').fill('12');
   await form.locator('[name=city]').selectOption('pune');
   await form.locator('[name=locality]').fill('Baner');
-  for (const day of ['mon','tue','wed','thu','fri']) await form.locator(`[name=days][value=${day}]`).check({force:true});
-  await form.locator('[name=periods][value=evening]').check({force:true});
+  for (const day of ['mon','tue','wed','thu','fri']) await pick(day);
+  await pick('evening');
+  assert.equal(await form.locator('input[data-multi]:checked').count(),6);
   await form.locator('[name=schedule]').fill('Weekdays, 6 pm');
   await form.locator('[name=budget]').fill('9000');
   await form.locator('[name=budget_unit]').selectOption('month');

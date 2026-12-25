@@ -72,6 +72,21 @@ export async function start(settings = {}) {
     assert.deepEqual(await tab.evaluate(() => [...document.querySelectorAll('button,a.btn,select,input:not([type=checkbox]):not([type=radio]):not([type=hidden])')]
       .filter(item => { const box = item.getBoundingClientRect(); return box.width && box.height && box.height < 40; }).map(item => item.outerHTML.slice(0, 90))), [], name + ' has small controls');
   }
+  // Every field in a form can be reached without ending up behind the bars at the top and bottom of a phone screen.
+  async function nothingCovered(tab, form, name) {
+    assert.deepEqual(await tab.locator(form).evaluate(element => {
+      const covered = [];
+      for (const from of [0, document.body.scrollHeight]) for (const field of element.querySelectorAll('input:not([type=hidden]),select,textarea,button')) {
+        window.scrollTo({top:from, behavior:'instant'});
+        field.scrollIntoView({block:'nearest', behavior:'instant'});
+        const box = field.getBoundingClientRect();
+        const bar = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)?.closest('.site-header,.family-nav,.service-island');
+        if (bar) covered.push(`${field.name || field.textContent.trim()} behind ${bar.className}`);
+      }
+      window.scrollTo({top:0, behavior:'instant'});
+      return covered;
+    }), [], name + ' has fields that can hide behind a bar');
+  }
   // Opens one section of the operations dashboard.
   async function section(admin, name) {
     await admin.page.locator(`.operations-sidebar [data-operations-section="${name}"]`).click();
@@ -84,5 +99,5 @@ export async function start(settings = {}) {
     server.closeAllConnections();
     server.close();
   }
-  return {...app, base, engine, errors, page, session, professional, connect, settled, section, stop};
+  return {...app, base, engine, errors, page, session, professional, connect, settled, nothingCovered, section, stop};
 }
