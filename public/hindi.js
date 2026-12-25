@@ -233,6 +233,17 @@ export const lines = {
 
   // Emails
   'Update from GharSahyogi':'GharSahyogi से अपडेट', 'You can turn off these emails in Account settings.':'ये ईमेल अकाउंट सेटिंग में बंद कर सकते हैं।', 'Reset your GharSahyogi password':'अपना GharSahyogi पासवर्ड बदलें', 'Verify your GharSahyogi email address':'अपने GharSahyogi ईमेल की पुष्टि करें',
+  // Pickers
+  'Previous month':'पिछला महीना',
+  'Next month':'अगला महीना',
+  'Previous year':'पिछला साल',
+  'Next year':'अगला साल',
+  'Previous years':'पिछले साल',
+  'Next years':'अगले साल',
+  'Today':'आज',
+  'This month':'इस महीने',
+  'Clear':'हटाएँ',
+  'Options':'विकल्प',
   // Subscriptions
   'Regular help at home, for one monthly price.':'घर पर नियमित मदद, एक मासिक कीमत पर।',
   'Tell us who you need and when.':'बताएँ कि किसकी और कब ज़रूरत है।',

@@ -54,6 +54,8 @@ const assets = new Map([
   ['/care/anek-latin.woff2', ['care/anek-latin.woff2','font/woff2']],
   ['/care/anek-rupee.woff2', ['care/anek-rupee.woff2','font/woff2']],
   ['/homepage.css', ['homepage.css','text/css; charset=utf-8']],
+  ['/date-picker.js', ['date-picker.js','text/javascript; charset=utf-8']],
+  ['/picker.js', ['picker.js','text/javascript; charset=utf-8']],
   ['/planner.js', ['planner.js','text/javascript; charset=utf-8']],
   ['/homepage.js', ['homepage.js','text/javascript; charset=utf-8']],
   ['/design-system.css', ['design-system.css','text/css; charset=utf-8']],

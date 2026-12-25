@@ -3,6 +3,8 @@ import { timeOffPanel, timeOffPreview } from './time-off.js';
 import { visitPanel, replacementPanel, replacementCandidates } from './visits.js';
 import { metadata } from './metadata.js';
 import { setupHomepage, homeNavigation } from './homepage.js';
+import { setupPickers, suggest } from './picker.js';
+import { setupDatePickers } from './date-picker.js';
 import { languageLink, matchAccount, say, setupLanguage, startLanguage } from './language.js';
 import { describePlan, planComplete, readPlan, restorePlan } from './planner.js';
 import { createApiClient } from './api-client.js';
@@ -34,6 +36,8 @@ const main = document.querySelector('#main');
 const nav = document.querySelector('#nav');
 const landing = main.innerHTML;
 setupHomepage(main, nav);
+setupPickers();
+setupDatePickers();
 restorePlan(main, siteData());
 setupLanguage(api, () => user);
 const search = document.querySelector('#header-search');
@@ -735,6 +739,8 @@ async function suggestLocalities(formElement) {
   const names = await localityOptions.get(city);
   if (formElement.elements.city.value !== city) return;
   list.replaceChildren(...names.map(name => Object.assign(document.createElement('option'), {value:name})));
+  const field = formElement.querySelector('[data-suggest]');
+  if (field) suggest(field); // The names have arrived while someone waits in the field.
 }
 document.addEventListener('focusin', event => {
   if (event.target.matches('[name="locality"], [name="localities"]')) void suggestLocalities(event.target.form);
