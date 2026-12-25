@@ -29,6 +29,8 @@ try {
   await form.locator('[name=start_on]').dispatchEvent('change');
   await form.getByText('No open times from your start date in the next two weeks.').waitFor();
   await form.locator('[name=start_on]').fill('');
+  // Safari's engine calls a date invalid once after a script empties it. Clearing it by hand is fine.
+  await form.locator('[name=start_on]').evaluate(input => { input.value = ''; });
 
   // The price goes up while the form is open: the family sees it before agreeing, and what they typed stays.
   await form.locator('[name=locality]').fill('Baner');
