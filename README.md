@@ -95,6 +95,18 @@ Sign in as an administrator and open **Launch checklist**. It shows what is read
 
 Online payment is not available yet. It needs a payment provider, its business verification, and an adapter in `src/business/online-payments.mjs`.
 
+## Money
+
+Open **Money** to see who owes you, how much and since when, with the longest first and a number to call. The dashboard shows a yellow button when something is over a week late.
+
+**Reminders to pay** are off until you choose them: on the day a payment is due, three days later and a week later. Each is sent once for each payment, between 8 am and 9 pm, and not while you are checking a payment the family told you about. You can also send one by hand, once a day. Your team always hears when something is a week late.
+
+**Paying by UPI.** Add your UPI ID under Business details. A family then sees "Pay ₹9,000 by UPI" on their agreement, which opens their own UPI app with the amount filled in, or shows a code to scan. The note says `GharSahyogi` and the agreement number, so you can match it. The site never handles the money and can't see whether it arrived: the family tells you the transaction number, you check your account, then confirm. Try it with your own UPI ID and a small amount before you rely on it. Some UPI apps limit links to personal IDs, so a business UPI ID works best.
+
+**Paying professionals.** Under Money, choose the month of work. Each person's pay is worked out from completed visits and the pay in their agreements. After you have paid them, record it. They are told, and see it on their monthly statement. A wrong entry is cancelled with a reason, not edited.
+
+**When work stops.** Ending an agreement stops its regular visits on the same day, unless you untick the box. Stopping regular visits does not end the agreement, so its price carries on: your team is told, and the family sees a note.
+
 ## Regular visits
 
 For help on the same days every week, such as a cook from Monday to Friday, the professional opens **Set regular days** on a connected introduction and picks the days, time and first day. For someone who would rather do it by phone, your team does it under **Introductions**, Connected, after agreeing the days with them.

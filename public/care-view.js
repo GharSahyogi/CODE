@@ -52,11 +52,13 @@ function attendanceSection({visit, corrections = []}) {
       ${corrections.length ? `<h4>Earlier corrections</h4><ul class="plain-list">${corrections.map(item => `<li>${at(item.created_at)}, ${escape(item.corrected_by)}: ${outcomes[item.before.status]} changed to ${outcomes[item.after.status].toLowerCase()}. ${escape(item.reason)}</li>`).join('')}</ul>` : ''}`) : ''}`);
 }
 
+const paidDate = new Intl.DateTimeFormat('en-IN', {dateStyle:'medium', timeZone:'UTC'});
 const monthName = new Intl.DateTimeFormat('en-IN', {month:'long', year:'numeric', timeZone:'UTC'});
 export const monthText = month => monthName.format(Date.parse(month + '-01T00:00:00Z'));
 export function statementView(item) {
   return `<article class="statement"><h3>${own(item.name)}, ${monthText(item.month)}</h3>
-    ${facts([['Completed visits', String(item.visits.length)], ['Time', visitLength(item.minutes) || 'None'], ['For visits and hours', paise(item.pay)], ...item.monthly.map(work => [`Monthly pay: ${escape(work.title)}`, paise(work.pay_paise)])])}
+    ${facts([['Completed visits', String(item.visits.length)], ['Time', visitLength(item.minutes) || 'None'], ['For visits and hours', paise(item.pay)], ...item.monthly.map(work => [`Monthly pay: ${escape(work.title)}`, paise(work.pay_paise)]), ['Total for the month', paise(item.total)], ['Paid so far', paise(item.paid)]])}
+    ${item.payouts.length ? `<ul class="plain-list">${item.payouts.map(entry => `<li>${paise(entry.amount_paise)}, ${{upi:'UPI', bank:'Bank transfer', cash:'Cash'}[entry.method]}, ${paidDate.format(Date.parse(entry.paid_on + 'T00:00:00Z'))}${entry.reference ? `, reference ${escape(entry.reference)}` : ''}</li>`).join('')}</ul>` : ''}
     ${item.unpriced ? `<p>${item.unpriced} ${item.unpriced === 1 ? 'visit has' : 'visits have'} no agreed pay in the records.</p>` : ''}
     ${item.visits.length ? `<div class="table-scroll" tabindex="0" role="region" aria-label="Visits in this statement"><table><thead><tr><th>Visit</th><th>Service</th><th>Length</th><th>Pay</th></tr></thead><tbody>${item.visits.map(visit => `<tr><td>${at(visit.starts_at)}</td><td>${escape(visit.category)}</td><td>${visitLength(visit.minutes)}</td>
       <td>${visit.pay !== null ? paise(visit.pay) : visit.pay_unit === 'month' ? 'In monthly pay' : 'Not agreed'}</td></tr>`).join('')}</tbody></table></div>` : ''}
@@ -66,9 +68,9 @@ function reportsSection({summary:sum, professionals}) {
   const today = indiaDate();
   const thisMonth = today.slice(0, 7);
   return panel(monthText(sum.month), `<form class="inline-lookup" data-month-lookup><label>Month<input name="month" type="month" required max="${thisMonth}" value="${sum.month}"></label><button class="btn btn-secondary" type="submit">Show month</button></form>
-      ${facts([['Received', paise(sum.received)], ['Refunded', paise(sum.refunded)], ['Owed by families today', paise(sum.owed_now)], ['New requests', String(sum.requests)], ['Agreements accepted', String(sum.agreements)], ['Visits completed', String(sum.visits)],
+      ${facts([['Received', paise(sum.received)], ['Refunded', paise(sum.refunded)], ['Paid to professionals', paise(sum.paid_out)], ['Owed by families today', paise(sum.owed_now)], ['New requests', String(sum.requests)], ['Agreements accepted', String(sum.agreements)], ['Visits completed', String(sum.visits)],
         ['Past visits not marked complete', String(sum.missed)], ['Safety concerns', String(sum.safety)]])}`) +
-    panel('Download a spreadsheet', form('admin/reports/export', choice('Records', 'report', [['payments', 'Payments and receipts'], ['agreements', 'Agreements'], ['visits', 'Visits'], ['requests', 'Requests']]) +
+    panel('Download a spreadsheet', form('admin/reports/export', choice('Records', 'report', [['payments', 'Payments and receipts'], ['payouts', 'Paid to professionals'], ['agreements', 'Agreements'], ['visits', 'Visits'], ['requests', 'Requests']]) +
       `<div class="rate-fields">${field('From', 'from', thisMonth + '-01', 'date', 'required')}${field('To', 'to', today, 'date', 'required')}</div><small>These files hold personal details. Keep them safe, and delete copies you no longer need.</small>`, 'Download', 'Spreadsheet downloaded.')) +
     panel('A professional’s month', professionals.length ? form('admin/statements', choice('Professional', 'professional', professionals.map(person => [person.id, person.name])) + field('Month', 'month', thisMonth, 'month', `required max="${thisMonth}"`), 'Show statement', '') + '<div data-statement></div>'
       : empty('Statements appear once a professional is connected with a family.'));

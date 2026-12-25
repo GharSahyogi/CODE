@@ -6,7 +6,7 @@ import {password, start} from './harness.mjs';
 const {base,errors,delivery,page,session,professional,connect,settled,stop} = await start();
 
 // Words that stay in English on a Hindi screen: names of things, codes, and places as people typed them.
-const stays = /GharSahyogi|Founding 100|UPI(?: PIN)?|UPI-0001|IST|GST|PIN|PDF|DELETE|iPhone|iPad|Chrome|Safari|Mac|Linux|Windows|Share|Add to Home Screen|English|GS\/[\d-]+\/\d+|[\w.]+@[\w.]+|#\d+|Baner|Aundh|Kothrud|Sector 56/g;
+const stays = /GharSahyogi|Founding 100|UPI(?: PIN| ID)?|UPI-0001|IST|GST|PIN|PDF|DELETE|iPhone|iPad|Chrome|Safari|Mac|Linux|Windows|Share|Add to Home Screen|English|GS\/[\d-]+\/\d+|[\w.]+@[\w.]+|#\d+|Baner|Aundh|Kothrud|Sector 56/g;
 async function noEnglish(tab, name, extra = []) {
   const found = await tab.evaluate(() => {
     const left = [];
@@ -186,6 +186,10 @@ try {
   await phone.locator('[data-your-turn] form').first().locator('[type=submit]').click();
   await phone.getByText('समझौता मंज़ूर हो गया।').waitFor();
   const [agreement] = (await get('dashboard')).agreements;
+  await phone.getByRole('button',{name:'UPI से ₹9,000 दें'}).click();
+  await phone.locator('#pay-dialog').getByText('मैंने पैसे दे दिए').waitFor();
+  await check(phone,'pay',['May Shah','Asha Pillai','Evenings']);
+  await phone.locator('#pay-dialog .modal-close').click();
   await post('payments/tell',{agreement:agreement.id,amount:'9000',method:'upi',paid_on:today,reference:'UPI-0001'});
   await dashboard(phone);
   await phone.getByText('हम यह पेमेंट देख रहे हैं।').waitFor();
@@ -221,6 +225,7 @@ try {
 
   // A statement and time off for the professional.
   await dashboard(pro);
+  await admin.post('admin/payouts/record',{professional:asha.id,month:today.slice(0,7),amount:'500',method:'bank',paid_on:today,reference:'UPI-0001'});
   await pro.getByText('महीने का हिसाब').click();
   await pro.getByRole('button',{name:'हिसाब दिखाएँ'}).click();
   await pro.locator('.statement').waitFor();

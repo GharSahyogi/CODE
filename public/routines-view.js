@@ -17,14 +17,14 @@ const about = (item, role) => `<h3>${escape(item.category)} <small>Request #${it
   ['First visit', item.first_date && (item.status === 'offered' || item.starts_on > indiaDate()) ? longDate.format(at(item.first_date)) : ''], ['Last day', item.ends_on ? longDate.format(at(item.ends_on)) : '']]);
 
 // Setting a last day. Families and professionals use it as well as the team.
-const stopForm = item => {
+const stopForm = (item, role) => {
   const notice = item.notice_days ? addDays(indiaDate(), item.notice_days) : indiaDate();
   return `<details><summary>${item.ends_on ? 'Change the last day' : 'Stop these visits'}</summary>${form('routines/end', hidden({id:item.id}) + field('Last day', 'ends_on', item.ends_on ?? notice, 'date', `required min="${indiaDate()}"`) +
-    `<small>${item.notice_days ? `The agreement asks for ${item.notice_days} days’ notice. ` : ''}Visits after this day are cancelled, and the other side is told.</small>`, 'Save last day', 'Last day saved.')}</details>`;
+    `<small>${item.notice_days ? `The agreement asks for ${item.notice_days} days’ notice. ` : ''}Visits after this day are cancelled, and the other side is told.${role === 'family' && item.agreement ? ' Your agreement and its price carry on until our team ends it. Write to us in Support to stop that too.' : ''}</small>`, 'Save last day', 'Last day saved.')}</details>`;
 };
 const current = (item, role) => row(`${about(item, role)}
   ${item.missing.length ? `<p class="time-off-warning">No visit on these days: <strong>${item.missing.slice(0, 8).map(date => dates.format(at(date))).join('; ')}${item.missing.length > 8 ? '…' : ''}</strong></p>` : ''}
-  ${stopForm(item)}`);
+  ${stopForm(item, role)}`);
 
 export function routinePanel(routines = [], role) {
   const offers = routines.filter(item => item.status === 'offered');

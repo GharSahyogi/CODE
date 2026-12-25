@@ -45,6 +45,11 @@ const definitions = {
     start: { review: true, phone: false },
     read: body => ({ review: yes(body.review), phone: body.phone === true })
   },
+  // Messages to families about money they owe. All off until the founder decides (src/business/books.mjs).
+  reminders: {
+    start: { due: false, three: false, seven: false },
+    read: body => ({ due: body.due === true, three: body.three === true, seven: body.seven === true })
+  },
   // What the founder has confirmed outside the site (Launch checklist).
   launch: {
     start: {},

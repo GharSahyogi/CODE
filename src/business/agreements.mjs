@@ -1,11 +1,13 @@
 // An agreement fixes what a family pays for a connected professional. The team offers it, and it starts only
 // when the family accepts. Payments are recorded against it, never edited: a mistake is cancelled with a reason.
-import { agreementTotals, indiaDate } from '../../public/agreement-terms.js';
+import QRCode from 'qrcode';
+import { agreementTotals, indiaDate, leftToPay, periodStart, unitsPaid } from '../../public/agreement-terms.js';
 import { requireRole } from '../auth.mjs';
 import { fail } from '../http.mjs';
 import { paise } from '../money.mjs';
 import { notifier } from '../notifications.mjs';
-import { field, recordId } from '../validation.mjs';
+import { dateOf, field, recordId } from '../validation.mjs';
+import { stopRoutines } from '../routines.mjs';
 import { readTerms } from './plans.mjs';
 import { policiesToAccept } from './policies.mjs';
 
@@ -13,28 +15,35 @@ export const pageSize = 20;
 export const methods = ['upi', 'bank', 'cash'];
 const payUnits = ['visit', 'hour', 'month'];
 
-export function dateOf(body, name, label) {
-  const value = body[name];
-  const time = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? Date.parse(value + 'T00:00:00Z') : NaN;
-  if (!Number.isFinite(time) || new Date(time).toISOString().slice(0, 10) !== value || value < '2020-01-01' || value > '2100-01-01') fail(400, `${label}: choose a date.`);
-  return value;
-}
-
-const columns = `a.id,a.enquiry_id,a.family_id,a.professional_id,a.plan_id,a.category,a.title,a.includes,a.visits,a.visit_minutes,a.price_paise,a.period,
+// The completed visits for a request, including any that a replacement did. CROSS JOIN makes SQLite start from the
+// request instead of reading every visit: this runs for every agreement whenever the team looks at what is owed.
+const workFor = request => `SELECT v.id,v.starts_at,date((v.starts_at+19800000)/1000,'unixepoch') AS day FROM enquiries e CROSS JOIN visits v ON v.enquiry_id=e.id WHERE e.requirement_id=${request} AND v.status='completed'
+  UNION SELECT v.id,v.starts_at,date((v.starts_at+19800000)/1000,'unixepoch') FROM enquiries e CROSS JOIN visits o ON o.enquiry_id=e.id CROSS JOIN visit_replacements x ON x.visit_id=o.id CROSS JOIN visits v ON v.id=x.new_visit_id WHERE e.requirement_id=${request} AND o.status='moved' AND v.status='completed'`;
+const columns = `a.id,a.enquiry_id,i.requirement_id,a.family_id,a.professional_id,a.plan_id,a.category,a.title,a.includes,a.visits,a.visit_minutes,a.price_paise,a.period,
   a.notice_days,a.starts_on,a.ends_on,a.status,a.revision,a.end_reason,a.created_at,a.answered_at,p.name AS professional_name,
-  (SELECT count(*) FROM visits v JOIN enquiries e ON e.id=v.enquiry_id WHERE v.status='completed' AND (e.requirement_id=i.requirement_id
-    OR v.id IN (SELECT r.new_visit_id FROM visit_replacements r JOIN visits o ON o.id=r.visit_id JOIN enquiries oe ON oe.id=o.enquiry_id WHERE oe.requirement_id=i.requirement_id))
-    AND date((v.starts_at+19800000)/1000,'unixepoch')>=a.starts_on AND (a.ends_on IS NULL OR date((v.starts_at+19800000)/1000,'unixepoch')<=a.ends_on)) AS completed_visits`;
+  (SELECT count(*) FROM (${workFor('i.requirement_id')}) w WHERE w.day>=a.starts_on AND (a.ends_on IS NULL OR w.day<=a.ends_on)) AS completed_visits`;
 const from = `FROM agreements a JOIN enquiries i ON i.id=a.enquiry_id JOIN users p ON p.id=a.professional_id JOIN users f ON f.id=a.family_id`;
 
-function withPayments(all, items, forTeam = false) {
+function withPayments(all, items, forTeam = false, today = indiaDate()) {
   return items.map(item => {
     const payments = all(`SELECT id,kind,status,method,amount_paise,reference,paid_on,receipt_number,created_at,void_reason
       ${forTeam ? ',(SELECT name FROM users WHERE id=recorded_by) AS recorded_by' : ''} FROM payments WHERE agreement_id=? ORDER BY id DESC`, item.id);
-    return { ...item, payments, totals:agreementTotals(item, payments) };
+    const totals = agreementTotals(item, payments, today);
+    return { ...item, payments, totals, ...dueDates(all, item, totals) };
   });
 }
-export const familyAgreements = (all, id) => withPayments(all, all(`SELECT ${columns} ${from} WHERE a.family_id=? AND a.status<>'withdrawn' ORDER BY a.status='offered' DESC,a.status='active' DESC,a.id DESC LIMIT 50`, id));
+// Since when a family has owed, or when the next week or month falls due. A price for each visit is due when the visit is complete.
+function dueDates(all, item, totals) {
+  if (!['active', 'ended'].includes(item.status)) return { owed_since:null, next_due:null };
+  const paid = unitsPaid(item, totals);
+  if (totals.balance > 0) return { owed_since:item.period !== 'visit' ? periodStart(item, paid) : all(`SELECT day FROM (${workFor('?')}) WHERE day>=? AND day<=? ORDER BY starts_at LIMIT 1 OFFSET ?`,
+    item.requirement_id, item.requirement_id, item.starts_on, item.ends_on ?? '9999', paid)[0]?.day ?? item.starts_on, next_due:null };
+  const next = item.period === 'visit' ? null : periodStart(item, paid);
+  return { owed_since:null, next_due:next && item.status === 'active' && !(item.ends_on && item.ends_on < next) ? next : null };
+}
+// Every agreement that has ever charged something, for the team's lists of what is owed.
+export const everyAgreement = (all, today = indiaDate()) => withPayments(all, all(`SELECT ${columns},f.name AS family_name,f.phone AS family_phone ${from} WHERE a.status IN ('active','ended')`), true, today);
+export const familyAgreements = (all, id, today = indiaDate()) => withPayments(all, all(`SELECT ${columns} ${from} WHERE a.family_id=? AND a.status<>'withdrawn' ORDER BY a.status='offered' DESC,a.status='active' DESC,a.id DESC LIMIT 50`, id), false, today);
 // Professionals see what they are paid, never what the family pays.
 export const professionalAgreements = (all, id) => all(`SELECT a.id,a.enquiry_id,a.category,a.title,a.includes,a.visits,a.visit_minutes,a.starts_on,a.ends_on,a.status,a.pay_paise,a.pay_unit
   FROM agreements a WHERE a.professional_id=? AND a.status IN ('active','ended') ORDER BY a.status='active' DESC,a.id DESC LIMIT 50`, id);
@@ -172,6 +181,7 @@ export function agreementRoutes(deps) {
         if (item.status !== 'active') fail(409, 'Only an active agreement can be ended.');
         if (ends_on < item.starts_on) fail(400, 'The last day cannot be before the start.');
         run("UPDATE agreements SET status='ended',ends_on=?,end_reason=?,revision=revision+1 WHERE id=?", ends_on, reason, id);
+        if (body.stopVisits === true) stopRoutines(deps, item.enquiry_id, ends_on, now());
         audit(user.id, 'agreement_ended', id);
         notices.notify(item.family_id, 'agreement_ended', id);
         notices.notify(item.professional_id, 'agreement_ended', id);
@@ -196,6 +206,24 @@ export function agreementRoutes(deps) {
         audit(user.id, kind + '_recorded', id);
         notices.notify(agreement.family_id, kind + '_recorded', id);
       });
+    },
+
+    // A link and code that open the family's own UPI app with the amount filled in. Nothing passes through this site.
+    'POST /api/payments/upi': async ({ body, user }) => {
+      requireRole(user, 'family');
+      const id = recordId(body, 'agreement');
+      const { upi_id } = settings.read('payments');
+      if (!upi_id) fail(409, 'Paying by UPI isn’t set up yet. See “How to pay” on your agreement.');
+      const item = familyAgreements(all, user.id, indiaDate(now())).find(agreement => agreement.id === id && ['active', 'ended'].includes(agreement.status));
+      if (!item) fail(404, 'Agreement unavailable.');
+      if (item.totals.balance <= 0) fail(409, 'There is nothing to pay on this agreement now.');
+      const amount = leftToPay(item.totals.balance, item.payments);
+      if (!amount) fail(409, 'We’re already checking a payment for this.');
+      const payee = settings.read('business').legal_name || 'GharSahyogi';
+      const note = `GharSahyogi ${id}`;
+      const link = `upi://pay?pa=${upi_id}&pn=${encodeURIComponent(payee)}&am=${(amount / 100).toFixed(2)}&cu=INR&tn=${encodeURIComponent(note)}`;
+      const svg = await QRCode.toString(link, { type:'svg', errorCorrectionLevel:'M', margin:2, width:260 });
+      return { agreement:id, title:item.title, amount_paise:amount, upi_id, payee, note, link, qr:'data:image/svg+xml;base64,' + Buffer.from(svg).toString('base64') };
     },
 
     // A family says they have paid. The team checks the account before it counts.

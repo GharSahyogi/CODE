@@ -46,3 +46,10 @@ export function phoneNumber(value, { required = false } = {}) {
   return text;
 }
 export function validEmail(email) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email); }
+// A calendar day, as YYYY-MM-DD.
+export function dateOf(body, name, label) {
+  const value = body[name];
+  const time = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? Date.parse(value + 'T00:00:00Z') : NaN;
+  if (!Number.isFinite(time) || new Date(time).toISOString().slice(0, 10) !== value || value < '2020-01-01' || value > '2100-01-01') fail(400, `${label}: choose a date.`);
+  return value;
+}

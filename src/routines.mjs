@@ -6,8 +6,7 @@ import { weekdays, maskFrom, namesFrom } from '../public/areas.js';
 import { requireRole } from './auth.mjs';
 import { fail } from './http.mjs';
 import { notifier } from './notifications.mjs';
-import { dateOf } from './business/agreements.mjs';
-import { recordId, visitDuration } from './validation.mjs';
+import { dateOf, recordId, visitDuration } from './validation.mjs';
 import { clashSql, connectedPair, covers } from './routes/visits.mjs';
 
 const india = 330 * 60_000;
@@ -33,7 +32,8 @@ export const clash = (a, b) => slots(a).some(([from, to]) => slots(b).some(([sta
 
 const from = `FROM routines t JOIN enquiries e ON e.id=t.enquiry_id JOIN requirements r ON r.id=e.requirement_id JOIN users p ON p.id=e.professional_id`;
 const columns = `t.*,e.requirement_id AS request_id,e.professional_id,r.family_id,r.category,r.locality,p.name AS professional_name,
-  (SELECT a.notice_days FROM agreements a WHERE a.enquiry_id=t.enquiry_id AND a.status='active') AS notice_days`;
+  (SELECT a.notice_days FROM agreements a WHERE a.enquiry_id=t.enquiry_id AND a.status='active') AS notice_days,
+  EXISTS (SELECT 1 FROM agreements a WHERE a.enquiry_id=t.enquiry_id AND a.status='active') AS agreement`;
 
 // Books the next four weeks of one timetable. Dates that are taken, or in time off, are left out.
 function fill(deps, routine, now) {
@@ -87,6 +87,20 @@ export function routineList(all, user, now = Date.now()) {
 export const routinesOf = (all, enquiries, now = Date.now()) => enquiries.length ? shown(all, all(`SELECT ${columns} ${from}
   WHERE t.status IN ('offered','active') AND t.enquiry_id IN (${enquiries.map(() => '?').join(',')}) ORDER BY t.id`, ...enquiries), now) : [];
 
+// Cancels what is booked from a date onwards. The change of timetable is what people are told, and what is recorded.
+const clear = ({ run }, id, date, now) => run("UPDATE visits SET status='cancelled' WHERE routine_id=? AND status='confirmed' AND starts_at>? AND starts_at>=?", id, now, startOf(date, 0));
+// A later last day books the days in between again.
+function setLastDay(deps, routine, ends_on, now) {
+  clear(deps, routine.id, addDays(ends_on, 1), now);
+  deps.run('UPDATE routines SET ends_on=?,filled_until=min(coalesce(filled_until,?),?) WHERE id=?', ends_on, ends_on, ends_on, routine.id);
+  fill(deps, { ...routine, ends_on, filled_until:[routine.filled_until ?? ends_on, ends_on].sort()[0] }, now);
+}
+// When an agreement ends, so nobody keeps being booked for work that has stopped being paid for.
+export function stopRoutines(deps, enquiry, ends_on, now = Date.now()) {
+  deps.run("UPDATE routines SET status='withdrawn' WHERE enquiry_id=? AND status='offered'", enquiry);
+  for (const routine of deps.all("SELECT * FROM routines WHERE enquiry_id=? AND status='active' AND (ends_on IS NULL OR ends_on>?)", enquiry, ends_on)) setLastDay(deps, routine, ends_on, now);
+}
+
 export function routineRoutes(deps) {
   const { get, all, run, transaction, audit, now = Date.now } = deps;
   const notices = notifier(deps);
@@ -96,8 +110,6 @@ export function routineRoutes(deps) {
     if (!statuses.includes(routine.status)) fail(409, 'These regular visits have changed. Refresh your dashboard.');
     return routine;
   };
-  // Cancels what is booked from a date onwards. The change of timetable is what people are told, and what is recorded.
-  const clear = (id, date) => run("UPDATE visits SET status='cancelled' WHERE routine_id=? AND status='confirmed' AND starts_at>? AND starts_at>=?", id, now(), startOf(date, 0));
   // The pattern has to suit both weeks, and leave room for everything else that repeats.
   function check(pair, pattern, except) {
     for (const date of datesOf(pattern, pattern.starts_on, addDays(pattern.starts_on, 6))) {
@@ -161,7 +173,7 @@ export function routineRoutes(deps) {
         check(pair, { ...routine, starts_on }, routine);
         if (routine.replaces) {
           const last = addDays(starts_on, -1);
-          clear(routine.replaces, starts_on);
+          clear(deps, routine.replaces, starts_on, now());
           run("UPDATE routines SET ends_on=?,status=CASE WHEN ?<? THEN 'ended' ELSE status END,filled_until=min(coalesce(filled_until,?),?) WHERE id=? AND status='active'", last, last, indiaDate(now()), last, last, routine.replaces);
         }
         run("UPDATE routines SET status='active',starts_on=?,accepted_at=? WHERE id=?", starts_on, now(), routine.id);
@@ -191,12 +203,11 @@ export function routineRoutes(deps) {
       transaction(() => {
         const routine = find(body, user, ['active']);
         if (routine.ends_on === ends_on) return;
-        clear(routine.id, addDays(ends_on, 1));
-        // A later last day books the days in between again.
-        run('UPDATE routines SET ends_on=?,filled_until=min(coalesce(filled_until,?),?) WHERE id=?', ends_on, ends_on, ends_on, routine.id);
-        fill(deps, { ...routine, ends_on, filled_until:[routine.filled_until ?? ends_on, ends_on].sort()[0] }, now());
+        setLastDay(deps, routine, ends_on, now());
         audit(user.id, 'routine_ended', routine.id);
         for (const side of ['family_id', 'professional_id']) if (routine[side] !== user.id) notices.notify(routine[side], 'routine_ending', routine.id);
+        // The price in an agreement carries on until the team ends it.
+        if (routine.agreement && user.role !== 'admin') notices.admins('visits_ending', routine.id);
       });
     }
   };
