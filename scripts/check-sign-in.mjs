@@ -87,6 +87,7 @@ try {
   await sunita.getByRole('button', {name:'मोबाइल नंबर से जारी रखें'}).click();
   await sunita.locator('[name=phone]').fill('98200 11111');
   await sunita.getByRole('button', {name:'SMS से कोड भेजें'}).click();
+  await sunita.locator('[name=code]').waitFor(); // The code has been sent by now.
   await sunita.locator('[name=code]').fill(code() === '000000' ? '111111' : '000000');
   await sunita.getByRole('button', {name:'आगे बढ़ें'}).click();
   await sunita.locator('#auth-dialog .error').waitFor();
