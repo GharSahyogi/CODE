@@ -10,6 +10,8 @@ import { isOpen, patternOf } from '../openings.mjs';
 import { indiaTime } from '../time-off.mjs';
 import { indiaDate } from '../../public/agreement-terms.js';
 
+const planChanged = message => { throw Object.assign(new Error(message), { status:409, code:'plan_changed' }); };
+
 export function requirementRoutes({ db, get, all, run, audit, transaction, settings, now = Date.now }) {
   const notices = notifier({ get, all, run });
   return {
@@ -19,15 +21,23 @@ export function requirementRoutes({ db, get, all, run, audit, transaction, setti
       const service = category(body);
       // A subscription names a published plan, which brings its own price and visit length.
       const plan = body.plan === undefined || body.plan === '' ? null
-        : get("SELECT id,price_paise,period,visit_minutes FROM plans WHERE id=? AND category=? AND status='published'", recordId(body, 'plan'), service);
-      if (plan === undefined) fail(409, 'That plan is no longer offered for this service. Choose another.');
-      const duration = visitDuration(body) ?? plan?.visit_minutes ?? null;
+        : get("SELECT id,revision,name,includes,visits,visit_minutes,price_paise,period,notice_days FROM plans WHERE id=? AND category=? AND status='published'", recordId(body, 'plan'), service);
+      if (plan === undefined) planChanged('That plan is no longer offered for this service. Choose another.');
+      // The website sends the revision the family was looking at, so nobody confirms terms they haven't seen.
+      const seen = body.plan_revision ?? '';
+      if (plan && seen !== '' && String(seen) !== String(plan.revision)) {
+        planChanged('This plan changed while you were choosing. Check the new terms above, then confirm again.');
+      }
+      const asked = visitDuration(body);
+      if (plan?.visit_minutes && asked && asked !== plan.visit_minutes) fail(400, 'Visits on this plan have a set length. Choose the plan again.');
+      const duration = asked ?? plan?.visit_minutes ?? null;
       const start_on = body.start_on === undefined || body.start_on === '' ? null : dateOf(body, 'start_on', 'Start date');
       if (start_on && start_on < indiaDate(now())) fail(400, 'Choose a start date from today onwards.');
       const phone = phoneNumber(body.phone);
       if (!phone && !user.phone && settings.read('booking').phone) fail(400, 'Add a mobile number, so our team can call you.');
       // Optional: a first visit at one of that person's open times.
       const start = body.start === undefined || body.start === '' ? null : indiaTime(body.start);
+      if (start && start_on && indiaDate(start) < start_on) fail(400, 'Choose a first visit on or after your start date.');
       if (start && !duration) fail(400, 'Choose how long the first visit should be.');
       if (start) {
         const needed = patternOf(start, start + duration * 60_000);
@@ -45,11 +55,12 @@ export function requirementRoutes({ db, get, all, run, audit, transaction, setti
           if (get(`SELECT 1 FROM visits v JOIN enquiries e ON e.id=v.enquiry_id JOIN requirements r ON r.id=e.requirement_id
             WHERE r.family_id=? AND r.category=? AND v.status='confirmed' AND v.starts_at<? AND v.ends_at>?`, user.id, service, start + duration * 60_000, start)) fail(409, 'You already have a visit at that time. Choose another.');
         }
-        const result = run(`INSERT INTO requirements(family_id,category,city,locality,avail_days,avail_periods,schedule,budget,details,budget_unit,duration_minutes,requested_professional_id,plan_id,requested_start,start_on,details_shared)
-          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        const result = run(`INSERT INTO requirements(family_id,category,city,locality,avail_days,avail_periods,schedule,budget,details,budget_unit,duration_minutes,requested_professional_id,plan_id,requested_start,start_on,plan_terms,details_shared)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
           user.id, service, area.city, area.locality, area.avail_days, area.avail_periods, field(body,'schedule',180),
+          // A plan's exact price is in plan_terms. This column only holds whole rupees.
           plan ? Math.round(plan.price_paise / 100) : integer(body,'budget',1000000), field(body,'details',1200,true),
-          plan ? plan.period : rateUnit(body,'budget_unit'), duration, requested?.user_id ?? null, plan?.id ?? null, start, start_on,
+          plan ? plan.period : rateUnit(body,'budget_unit'), duration, requested?.user_id ?? null, plan?.id ?? null, start, start_on, plan ? JSON.stringify(plan) : null,
           // Only a form that tells the family who will read their duties sends this.
           [true, 'true'].includes(body.detailsShown) ? 1 : 0);
         const id = Number(result.lastInsertRowid);

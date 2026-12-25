@@ -1,3 +1,4 @@
+import { indiaDate } from '../../public/agreement-terms.js';
 import { indiaTime, timeOffConflict } from '../time-off.mjs';
 import { requireRole } from '../auth.mjs';
 import { fail } from '../http.mjs';
@@ -113,9 +114,10 @@ function eligibleVisit(deps, id, start, end) {
 export function bookRequested(deps, enquiry, actor) {
   const {get, run, audit, now = Date.now} = deps;
   // The time was chosen from this person's calendar, so it means nothing for anyone else.
-  const request = get(`SELECT r.requested_start,r.duration_minutes,r.family_id,r.category,e.professional_id FROM enquiries e JOIN requirements r ON r.id=e.requirement_id
+  const request = get(`SELECT r.requested_start,r.start_on,r.duration_minutes,r.family_id,r.category,e.professional_id FROM enquiries e JOIN requirements r ON r.id=e.requirement_id
     WHERE e.id=? AND r.requested_professional_id=e.professional_id`, enquiry);
   if (!request?.requested_start || request.requested_start <= now()) return false;
+  if (request.start_on && indiaDate(request.requested_start) < request.start_on) return false;
   const start = request.requested_start;
   const end = start + (request.duration_minutes ?? 60) * 60000;
   try { eligibleVisit(deps, enquiry, start, end); }

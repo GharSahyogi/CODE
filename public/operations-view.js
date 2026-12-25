@@ -6,7 +6,7 @@ import { phoneChoice, phoneField } from './people-view.js';
 import { routineForm, teamRoutines } from './routines-view.js';
 import { siteData } from './site-data.js';
 import { offerVisit, visitPanel, visitTime, replacementPanel } from './visits.js';
-import { escape, own, facts, rate, rateFields, visitLength, badge, row, panel, empty, field, category, form, action, area, availability, areaFields, availabilityFields, dateText, phoneLink } from './components.js';
+import { escape, own, facts, rate, rateFields, visitLength, badge, row, panel, empty, field, category, form, action, area, availability, areaFields, availabilityFields, dateText, phoneLink, requestPrice } from './components.js';
 
 const requestFacts = item => [['Area', area(item)], ['Hours', escape(item.schedule)],
   ['Each visit', visitLength(item.duration_minutes)], ['Requested times', availability(item)]];
@@ -168,7 +168,7 @@ const descriptions = {
   account_phone_saved:'Mobile number saved', account_phone_removed:'Mobile number removed', phone_shared:'Showing their number for booked visits', phone_hidden:'Stopped showing their number',
   visit_place_saved:'Visit address saved', visit_place_removed:'Visit address removed', person_invited:'Joining link made', person_link_cancelled:'Link cancelled', person_joined:'Joined with a link',
   sign_in_link_made:'Sign-in link made', signed_in_with_link:'Signed in with a link', account_email_added:'Added an email to their account', account_language_updated:'Language changed',
-  feedback_given:'Family said how it is going', feedback_handled:'Feedback dealt with', contact_handled:'Help message answered', contact_deleted:'Help message deleted',
+  feedback_given:'Family said how it is going', feedback_handled:'Feedback dealt with', areas_limited:'Service limited to listed areas', areas_everywhere:'Service opened everywhere', contact_handled:'Help message answered', contact_deleted:'Help message deleted',
   payment_reminder_sent:'Reminded a family to pay', payout_recorded:'Payment to a professional recorded', payout_cancelled:'Payment to a professional cancelled', settings_reminders:'Payment reminders changed',
   routine_offered:'Regular visits suggested', routine_accepted:'Regular visits accepted by family', routine_declined:'Regular visits declined by family', routine_withdrawn:'Regular visits withdrawn', routine_ended:'Last day set for regular visits',
   phone_notifications_on:'Turned on phone notifications', phone_notifications_off:'Turned off phone notifications',
@@ -247,7 +247,7 @@ const renderers = {
   Requests: item => row(
     `<div class="entry-header"><h3>${escape(item.category)}</h3>${badge(item.status)}</div>
     ${facts([['Sent', sentAgo(item.created_at)], ['Family', `${escape(item.family_name)}${item.family_email ? ', ' + escape(item.family_email).replace('@', '<wbr>@') : ''}`], ['Mobile', phoneLink(item.family_phone)], ...requestFacts(item),
-      ['Budget', rate(item.budget, item.budget_unit)], ['Asked for', escape(item.requested_name)], ['First visit wanted', item.requested_start ? visitTime(item.requested_start, item.duration_minutes) : ''], ['Plan', escape(item.plan_name)], ['Start from', item.start_on ? dateText(Date.parse(item.start_on)) : ''], ['Details', escape(item.details), 'long']])}
+      [item.plan_name ? 'Price' : 'Budget', requestPrice(item)], ['Asked for', escape(item.requested_name)], ['First visit wanted', item.requested_start ? visitTime(item.requested_start, item.duration_minutes) : ''], ['Plan', escape(item.plan_name)], ['Start from', item.start_on ? dateText(Date.parse(item.start_on)) : ''], ['Details', escape(item.details), 'long']])}
     ${item.matching ? `<div data-matches="${item.id}">${matching(item)}</div>` : ''}`),
   Professionals: p => row(
     `<div class="entry-header"><h3 tabindex="-1" data-professional="${p.user_id}">${escape(p.name)}</h3>${badge(p.approved ? 'Approved' : checksLeft(p.checks).length ? 'Checks needed' : 'Ready to approve')}</div>

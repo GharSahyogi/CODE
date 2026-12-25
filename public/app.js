@@ -24,7 +24,7 @@ import { contactSent } from './contact-view.js';
 import { feedbackPanel } from './feedback-view.js';
 import { linkDialog, linkMessage, phoneInvitation, phonePanel, placePanel } from './people-view.js';
 import { familyAgreementPanels, professionalAgreementPanel, receiptView } from './agreements-view.js';
-import { siteData } from './site-data.js';
+import { planChoice, replacePlans, siteData } from './site-data.js';
 import { confirmPush, forgetDevice, notNow, pushInvitation, pushSettings, startWorker, testPush, turnOff, turnOn } from './push.js';
 import { matching, activityPage, foundingFeed, operationsView, professionalView, queues, renderQueue, updateOperations } from './operations-view.js';
 
@@ -509,7 +509,7 @@ function openSubscribe(category, place, times, person, plan) {
   if (person?.shares_openings) void loadOpenTimes();
 }
 const visitMinutes = form => Number(form.querySelector('[name=plan]:checked')?.dataset.minutes) || 60;
-// Reloads when the plan changes, because a longer visit fits in fewer places.
+// Reloads when the plan or start date changes: a longer visit fits in fewer places, and nothing is offered before the start.
 let openTimesRevision = 0;
 async function loadOpenTimes() {
   const form = main.querySelector('form[data-api="requirements"]');
@@ -517,12 +517,27 @@ async function loadOpenTimes() {
   const id = form?.elements.professional?.value;
   if (!target || !id) return;
   const revision = ++openTimesRevision;
+  const from = form.elements.start_on?.value ?? '';
   try {
-    const data = await api('directory/openings',{id:Number(id),duration_minutes:visitMinutes(form)});
-    if (revision === openTimesRevision && target.isConnected) target.innerHTML = openTimesList(data,new FormData(form).get('start') || '');
+    const data = await api('directory/openings',{id:Number(id),duration_minutes:visitMinutes(form),from});
+    if (revision === openTimesRevision && target.isConnected) target.innerHTML = openTimesList(data,new FormData(form).get('start') || '',from);
   } catch (error) {
     if (revision === openTimesRevision && target.isConnected) target.querySelector('[role=status]').textContent = error.message;
   }
+}
+
+// The team changed the plan while the form was open. Shows the plans as they are now, for the family to confirm again.
+async function showNewTerms(form) {
+  try {
+    const {plans} = await api('catalog');
+    replacePlans(plans);
+    const offered = plans.filter(plan => plan.category === form.elements.category.value);
+    const choice = form.querySelector('.plan-choice');
+    if (!offered.length || !choice) return;
+    choice.outerHTML = planChoice(offered,new FormData(form).get('plan'));
+    form.querySelector('[name=plan]:checked')?.focus();
+    void loadOpenTimes();
+  } catch { /* The message already says what happened. Reloading the page shows the new terms too. */ }
 }
 
 // For people who sign in with an email and a password.
@@ -733,7 +748,7 @@ document.addEventListener('change', event => {
   }
   if (event.target.matches('[data-directory-form] [name="category"], [data-directory-form] [name="city"], [data-directory-form] [data-multi]')) void applyDirectoryFilters(event.target.form);
   if (event.target.matches('[data-city-select]')) void suggestLocalities(event.target.form);
-  if (event.target.matches('form[data-api="requirements"] [name="plan"]')) void loadOpenTimes();
+  if (event.target.matches('form[data-api="requirements"] :is([name="plan"], [name="start_on"])')) void loadOpenTimes();
 });
 document.addEventListener('click', async event => {
   const section = event.target.closest('[data-operations-section]');
@@ -1078,6 +1093,7 @@ document.addEventListener('submit',async event => {
       return;
     }
     // An open time needs to know how long the visit is, which the plan decides.
+    if (path === 'requirements') body.plan_revision = element.querySelector('[name=plan]:checked')?.dataset.revision ?? '';
     if (path === 'requirements' && body.start) body.duration_minutes = visitMinutes(element);
     const result = await api(path,body);
     if (result.statement) {
@@ -1152,6 +1168,7 @@ document.addEventListener('submit',async event => {
     if (error.isConnected) {
       error.textContent = failure.message;
       error.hidden = false;
+      if (failure.code === 'plan_changed') await showNewTerms(element);
       if (failure.code === 'not_open') error.append(Object.assign(document.createElement('button'),{type:'button',className:'btn btn-secondary',textContent:'Join the waiting list',
         onclick:async () => {
           const {category:service,city,locality} = formBody(element);

@@ -1,5 +1,5 @@
 // Agreements, payments and receipts, as the family, the professional and the team see them.
-import { agreementTotals, indiaDate, lastDayAfterNotice, leftToPay } from './agreement-terms.js';
+import { agreementTotals, indiaDate, lastDayAfterNotice, leftToPay, neverStarted } from './agreement-terms.js';
 import { at, choice, hidden, quickForm, termsFields } from './business-view.js';
 import { empty, escape, own, facts, field, form, paise, panel, row } from './components.js';
 import { planPrice, planTerms, siteData } from './site-data.js';
@@ -10,7 +10,8 @@ const methodNames = {upi:'UPI', bank:'Bank transfer', cash:'Cash', online:'Onlin
 const statusNames = {offered:['requested', 'Waiting for an answer'], active:['active', 'Active'], ended:['used', 'Ended'], declined:['declined', 'Declined'], withdrawn:['used', 'Withdrawn']};
 const badge = (status, label) => `<span class="status" data-status="${statusNames[status][0]}">${label ?? statusNames[status][1]}</span>`;
 const lines = text => text ? `<ul class="inclusions" data-own>${text.split('\n').map(line => `<li>${escape(line)}</li>`).join('')}</ul>` : '';
-const runs = item => item.ends_on ? `${day(item.starts_on)} to ${day(item.ends_on)}` : `From ${day(item.starts_on)}`;
+const ending = item => item.ends_on && item.ends_on >= indiaDate() && !neverStarted(item) ? 'Ending' : undefined;
+const runs = item => neverStarted(item) ? 'Cancelled before it started' : item.ends_on ? `${day(item.starts_on)} to ${day(item.ends_on)}` : `From ${day(item.starts_on)}`;
 
 function totals({totals:sum, status, owed_since, next_due}) {
   if (!['active', 'ended'].includes(status)) return '';
@@ -49,7 +50,7 @@ export function familyAgreementPanels({agreements = [], payTo = {}}) {
       ${quickForm('agreements/answer', {id:item.id, revision:item.revision, answer:'decline'}, 'Decline', 'You declined these terms.', {confirm:'Decline these terms? Nothing starts and you owe nothing.'})}</div>`, 'data-your-turn')).join('');
   const current = agreements.filter(item => ['active', 'ended'].includes(item.status));
   return offers + (current.length ? panel('Your subscription', current.map(item => row(`
-    <div class="entry-header"><h3>${own(item.title)}</h3>${badge(item.status, item.ends_on && item.ends_on >= indiaDate() ? 'Ending' : undefined)}</div>
+    <div class="entry-header"><h3>${own(item.title)}</h3>${badge(item.status, ending(item))}</div>
     ${facts([['With', own(item.professional_name)], ['Price', planPrice(item)], ['Dates', runs(item)], ['Terms', escape(planTerms(item))]])}
     ${totals(item)}
     ${payTo.upi_id && leftToPay(item.totals.balance, item.payments) ? `<p><button type="button" class="btn btn-primary" data-action="pay-upi" data-id="${item.id}">Pay ${paise(leftToPay(item.totals.balance, item.payments))} by UPI</button></p>` : ''}
@@ -57,8 +58,9 @@ export function familyAgreementPanels({agreements = [], payTo = {}}) {
     ${item.includes ? `<details><summary>What’s included</summary>${lines(item.includes)}</details>` : ''}
     <details ${item.payments.length ? 'open' : ''}><summary>Payments and receipts</summary>${paymentRows(item)}</details>
     ${item.totals.balance > 0 || item.status === 'active' ? `<details><summary>Tell us you’ve paid</summary>${form('payments/tell', hidden({agreement:item.id}) + paymentFields(item.totals.balance) + '<small>We check our account before the payment counts, then your receipt appears here. Never send card numbers or a UPI PIN.</small>', 'Send to our team', 'Thank you. We’ll check and confirm it here.')}</details>` : ''}
-    ${item.status === 'active' ? `<details><summary>Cancel subscription</summary><p>${item.notice_days ? `Your plan has ${item.notice_days} days’ notice. ` : ''}If you cancel today, your last day is ${day(lastDayAfterNotice(item))}. Regular visits stop after it. Anything already owed stays due.</p>
-      ${quickForm('agreements/cancel', {id:item.id, revision:item.revision}, 'Cancel subscription', 'Your subscription is cancelled.', {variant:'danger', confirm:`Cancel this subscription? Your last day will be ${day(lastDayAfterNotice(item))}.`})}</details>` : ''}`)).join('')) : '');
+    ${item.status === 'active' ? `<details><summary>Cancel subscription</summary>${indiaDate() < item.starts_on ? `<p>It hasn’t started yet, so it stops at once and you owe nothing. Any visits already booked are cancelled.</p>
+      ${quickForm('agreements/cancel', {id:item.id, revision:item.revision}, 'Cancel subscription', 'Your subscription is cancelled.', {variant:'danger', confirm:'Cancel this subscription before it starts? You owe nothing.'})}` : `<p>${item.notice_days ? `Your plan has ${item.notice_days} days’ notice. ` : ''}If you cancel today, your last day is ${day(lastDayAfterNotice(item))}. Regular visits stop after it. Anything already owed stays due.</p>
+      ${quickForm('agreements/cancel', {id:item.id, revision:item.revision}, 'Cancel subscription', 'Your subscription is cancelled.', {variant:'danger', confirm:`Cancel this subscription? Your last day will be ${day(lastDayAfterNotice(item))}.`})}`}</details>` : ''}`)).join('')) : '');
 }
 
 const payText = item => item.pay_paise ? `${paise(item.pay_paise)} per ${item.pay_unit}` : '';
@@ -76,20 +78,22 @@ export function agreementsSection({items, ready, plans, filter, nextBefore}) {
     return row(`<div class="entry-header"><h3>${escape(item.family_name)} and ${escape(item.professional_name)}</h3></div>
       <p class="muted">${escape(item.category)}, request #${item.request_id}: ${escape(item.schedule)}</p>
       <details><summary>Prepare an agreement</summary>
-        ${own.length ? `<div class="schedule-suggestions" role="group" aria-label="Start from a plan"><p>Start from a plan</p>${own.map(plan => `<button type="button" class="btn btn-secondary" data-fill-plan="${escape(JSON.stringify(plan))}">${escape(plan.name)}, ${planPrice(plan)}</button>`).join('')}</div>` : ''}
+        ${item.chosen ? `<div class="schedule-suggestions" role="group" aria-label="What the family chose"><p>What the family chose</p><button type="button" class="btn btn-secondary" data-fill-plan="${escape(JSON.stringify(item.chosen))}">${escape(item.chosen.name)}, ${planPrice(item.chosen)}</button></div>` : ''}
+        ${own.length ? `<div class="schedule-suggestions" role="group" aria-label="Start from a plan"><p>${item.chosen ? 'Plans as they are now' : 'Start from a plan'}</p>${own.map(plan => `<button type="button" class="btn btn-secondary" data-fill-plan="${escape(JSON.stringify(plan))}">${escape(plan.name)}, ${planPrice(plan)}</button>`).join('')}</div>` : ''}
         ${form('admin/agreements/offer', hidden({enquiry:item.id, plan:''}) + field('Name of the agreement', 'title', '', 'text', 'required maxlength="80" placeholder="Example: Weekday dinners"') + termsFields() +
           field('Start date', 'starts_on', indiaDate(), 'date', 'required') +
           `<fieldset><legend>What the professional is paid (optional)</legend><p class="muted">Only your team and the professional see this. It is used for their monthly statement.</p><div class="rate-fields">${field('Amount (₹)', 'pay', '', 'text', 'inputmode="decimal" maxlength="12"')}
           ${choice('For each', 'pay_unit', [['visit', 'Visit'], ['hour', 'Hour'], ['month', 'Month']])}</div></fieldset>`, 'Send to the family', 'Agreement sent to the family.')}</details>`);
   };
-  const entry = item => row(`<div class="entry-header"><h3>${escape(item.title)}</h3>${badge(item.status, item.ends_on && item.ends_on >= indiaDate() ? 'Ending' : undefined)}</div>
+  const entry = item => row(`<div class="entry-header"><h3>${escape(item.title)}</h3>${badge(item.status, ending(item))}</div>
     ${facts([['Family', escape(item.family_name)], ['Professional', escape(item.professional_name)], ['Price', planPrice(item)], ['Dates', runs(item)], ['Terms', escape(planTerms(item))], ['Professional is paid', payText(item)], ['Reason it ended', escape(item.end_reason)]])}
     ${totals(item)}
     ${['active', 'ended'].includes(item.status) ? `<details ${item.payments.length ? 'open' : ''}><summary>Payments</summary>${paymentRows(item, true)}</details>
       <details><summary>Record a payment</summary>${form('admin/payments/record', hidden({agreement:item.id, kind:'payment'}) + paymentFields(item.totals.balance), 'Record payment', 'Payment recorded. The family can see the receipt.')}</details>
       ${item.totals.paid > 0 ? `<details><summary>Record a refund</summary>${form('admin/payments/record', hidden({agreement:item.id, kind:'refund'}) + paymentFields() + '<small>This records a refund you have already sent. It does not move any money.</small>', 'Record refund', 'Refund recorded.')}</details>` : ''}` : ''}
     ${item.status === 'offered' ? quickForm('admin/agreements/withdraw', {id:item.id}, 'Withdraw offer', 'Offer withdrawn.', {confirm:'Withdraw this offer?'}) : ''}
-    ${item.status === 'active' ? `<details><summary>End this agreement</summary>${form('admin/agreements/end', hidden({id:item.id}) + field('Last day', 'ends_on', indiaDate(), 'date', 'required') + field('Reason', 'reason', '', 'text', 'required maxlength="300"') + '<label class="check"><input type="checkbox" name="stopVisits" checked> Stop their regular visits after this day too</label><small>Other visits already booked are not cancelled. Cancel those in the visit schedule.</small>', 'End agreement', 'End date saved.')}</details>` : ''}`);
+    ${item.status === 'active' && indiaDate() < item.starts_on ? `<details><summary>Cancel before it starts</summary>${form('admin/agreements/end', hidden({id:item.id, ends_on:indiaDate()}) + field('Reason', 'reason', '', 'text', 'required maxlength="300"') + '<small>It stops at once, nothing is owed, and any booked visits are cancelled. If they have already paid, record the refund.</small>', 'Cancel agreement', 'Agreement cancelled.')}</details>` : ''}
+    ${item.status === 'active' && indiaDate() >= item.starts_on ? `<details><summary>End this agreement</summary>${form('admin/agreements/end', hidden({id:item.id}) + field('Last day', 'ends_on', indiaDate(), 'date', 'required') + field('Reason', 'reason', '', 'text', 'required maxlength="300"') + '<label class="check"><input type="checkbox" name="stopVisits" checked> Stop their regular visits after this day too</label><small>Other visits already booked are not cancelled. Cancel those in the visit schedule.</small>', 'End agreement', 'End date saved.')}</details>` : ''}`);
   return (ready.length ? panel('Ready for an agreement', `<p class="muted">These families and professionals are connected but have no agreement.</p>${ready.map(offer).join('')}`) : '') +
     panel('Agreements', `<div class="filter-chips" role="group" aria-label="Agreement status">${[['open', 'Current'], ['closed', 'Past']].map(([value, label]) =>
       `<button type="button" class="btn btn-secondary" data-business-filter="${value}" aria-pressed="${value === filter}">${label}</button>`).join('')}</div>

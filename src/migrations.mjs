@@ -469,6 +469,11 @@ export const migrations = [
         created_at INTEGER NOT NULL, handled_at INTEGER, handled_by INTEGER REFERENCES users(id));
       CREATE INDEX contact_open ON contact_messages(id) WHERE handled_at IS NULL;`);
     }
+  },
+  {
+    // The plan exactly as the family chose it, as JSON. Later changes to the plan don't change it.
+    name: 'the terms a family chose',
+    up(db) { db.exec('ALTER TABLE requirements ADD COLUMN plan_terms TEXT'); }
   }
 ];
 

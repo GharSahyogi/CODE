@@ -142,3 +142,18 @@ test('babysitting and nanny services explain how they differ and link to each ot
   assert.match(publicPage('/services/babysitting', template), /class="service-compare">[^<]+<a href="\/services\/nanny"/);
   assert.match(publicPage('/services/nanny', template), /class="service-compare">[^<]+<a href="\/services\/babysitting"/);
 });
+
+test('weekly, monthly and per-visit plans are compared over the same month', async () => {
+  const {closestPlan, planner, visitsIn} = await import('./public/planner.js');
+  const offer = (id, period, visits, rupees) => ({...plan, id, period, visits, price_paise:rupees * 100});
+  const [few, weekly, single] = [offer(1, 'month', 15, 5000), offer(2, 'week', 5, 1500), offer(3, 'visit', null, 400)];
+  assert.equal(closestPlan([few, weekly], 'Cooking', 20).id, 2, 'five a week is about twenty a month');
+  assert.equal(closestPlan([offer(4, 'month', 8, 1000), offer(5, 'week', 1, 400)], 'Cooking', visitsIn({days:['fri'], periods:['evening']})).id, 5);
+  // Plans that fit equally well are ordered by what the month costs, not by the price of one week or visit.
+  const full = offer(6, 'month', 21, 6000);
+  assert.equal(closestPlan([single, weekly, full], 'Cooking', 22).id, 6);
+  assert.equal(closestPlan([single, weekly], 'Cooking', 22).id, 2);
+  assert.equal(closestPlan([offer(7, 'month', null, 10), full], 'Cooking', 22).id, 6, 'a plan that names no visits comes last');
+  assert.match(planner({plans:[weekly]}), /₹1,500 per week<\/p>\s*<p>About ₹6,500 a month/);
+  assert.doesNotMatch(planner({plans:[full]}), /<p>About/);
+});

@@ -1,6 +1,6 @@
 import { servicePhoto } from './catalogue-view.js';
 import { services } from './services.js';
-import { escape, own, facts, rate, visitLength, usualWeek, badge, field, form, action, area, availability, areaFields, availabilityFields, checksDone } from './components.js';
+import { escape, own, facts, visitLength, usualWeek, badge, field, form, action, area, availability, areaFields, availabilityFields, checksDone, requestPrice } from './components.js';
 import { servesText } from './areas.js';
 import { planChoice, plansFor, priceFrom, siteData } from './site-data.js';
 import { indiaDate } from './agreement-terms.js';
@@ -58,7 +58,7 @@ function requestCard(request, introductions) {
         <div class="actions">${action('Approve','family/respond',item.id,'data-status="accepted"','primary')}
         ${action('Find someone else','family/respond',item.id,'data-status="declined" data-confirm="Say no to this professional? We’ll look for someone else."')}</div>
       </div>` : `<div class="introduced"><p><strong>${own(item.professional_name)}</strong></p>${checksDone(item.checks)}</div>`).join('')}
-    ${closed ? '<details><summary>Details</summary>' : ''}${facts([['Plan', own(request.plan_name)], [request.plan_name ? 'Price' : 'Budget', rate(request.budget, request.budget_unit)], ['Professional you chose', own(request.requested_name)], ['First visit wanted', request.requested_start ? visitTime(request.requested_start, request.duration_minutes) : ''],
+    ${closed ? '<details><summary>Details</summary>' : ''}${facts([['Plan', own(request.plan_name)], [request.plan_name ? 'Price' : 'Budget', requestPrice(request)], ['Professional you chose', own(request.requested_name)], ['First visit wanted', request.requested_start ? visitTime(request.requested_start, request.duration_minutes) : ''],
       ['Start from', request.start_on ? day(request.start_on) : ''], ['Area', area(request)], ['Days', availability(request)], ['Exact times', own(request.schedule)], ['Each visit', visitLength(request.duration_minutes)], ['Details', own(request.details), 'long']])}${closed ? '</details>' : ''}
     ${closed ? '' : `<div class="family-service-actions">${action('Cancel','requirements/cancel',request.id,'data-confirm="Cancel this subscription before it starts? You owe nothing."','ghost')}</div>`}
   </article>`;
@@ -126,8 +126,10 @@ const nextNote = '<div class="requested-person" data-next><h2>What happens next<
 const dayName = new Intl.DateTimeFormat('en-IN', {weekday:'short', day:'numeric', month:'short', timeZone:'UTC'});
 const clock = new Intl.DateTimeFormat('en-IN', {hour:'numeric', minute:'2-digit', timeZone:'UTC'});
 // Open times as buttons to pick from, a day at a time.
-export function openTimesList({days}, chosen = '') {
-  if (!days.length) return '<legend>Choose a first visit (optional)</legend><p class="muted" role="status">No open times of this length in the next two weeks. Continue without one, and agree a time together.</p>';
+// from: the start date the family gave, which leaves out earlier days.
+export function openTimesList({days}, chosen = '', from = '') {
+  if (!days.length) return `<legend>Choose a first visit (optional)</legend><p class="muted" role="status">${from ? 'No open times from your start date in the next two weeks.' : 'No open times of this length in the next two weeks.'} Continue without one, and agree a time together.</p>`;
+  if (!days.some(day => chosen.slice(0, 10) === day.date && day.times.includes(chosen.slice(11)))) chosen = '';
   return `<legend>Choose a first visit (optional)</legend><p class="muted" role="status">Open times for the next two weeks, in India.</p>
     <label class="open-time"><input type="radio" name="start" value="" ${chosen ? '' : 'checked'}><span>Not yet</span></label>
     ${days.map(day => { const name = dayName.format(Date.parse(day.date + 'T00:00Z')); return `<div role="group" aria-label="${name}"><p>${name}</p><div>${day.times.map(time => `<label class="open-time"><input type="radio" name="start" value="${day.date}T${time}" ${chosen === `${day.date}T${time}` ? 'checked' : ''}>

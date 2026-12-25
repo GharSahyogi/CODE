@@ -1,4 +1,5 @@
 // A copy of someone's own data, and clearing old records after the periods the founder chose.
+import { chosenPlan } from './plans.mjs';
 import { emailOf, requireRole } from '../auth.mjs';
 import { decoded, withAreas } from '../areas.mjs';
 import { fail } from '../http.mjs';
@@ -30,7 +31,7 @@ export function personalData({ db, get, all }, user) {
   };
   if (user.role === 'family') return { ...shared,
     profile:get('SELECT birthday,language,favorite_service,photo FROM family_profiles WHERE user_id=?', user.id) ?? null,
-    requests:all('SELECT id,category,city,locality,avail_days,avail_periods,schedule,budget,budget_unit,duration_minutes,details,status,created_at FROM requirements WHERE family_id=? ORDER BY id', user.id).map(({ avail_days, avail_periods, ...row }) => ({ ...row, ...decoded({ avail_days, avail_periods }) })),
+    requests:all('SELECT id,category,city,locality,avail_days,avail_periods,schedule,budget,budget_unit,duration_minutes,details,status,created_at,plan_terms FROM requirements WHERE family_id=? ORDER BY id', user.id).map(({ avail_days, avail_periods, plan_terms, ...row }) => ({ ...row, plan:plan_terms ? JSON.parse(plan_terms) : null, ...decoded({ avail_days, avail_periods }) })),
     agreements:familyAgreements(all, user.id),
     feedback:all('SELECT f.score,f.comment,f.created_at FROM feedback f JOIN enquiries e ON e.id=f.enquiry_id JOIN requirements r ON r.id=e.requirement_id WHERE r.family_id=? ORDER BY f.id', user.id),
     visit_addresses:all('SELECT pl.requirement_id AS request,pl.address,pl.directions,pl.share_phone FROM visit_places pl JOIN requirements r ON r.id=pl.requirement_id WHERE r.family_id=?', user.id),
@@ -69,7 +70,7 @@ export function peopleDataRoutes(deps) {
     'POST /api/requests/older': ({ body, user }) => {
       requireRole(user, 'family');
       const before = recordId(body, 'before');
-      const rows = all(`SELECT r.*,asked.name AS requested_name,(SELECT p.name FROM plans p WHERE p.id=r.plan_id) AS plan_name FROM requirements r LEFT JOIN users asked ON asked.id=r.requested_professional_id
+      const rows = all(`SELECT r.*,asked.name AS requested_name,${chosenPlan} FROM requirements r LEFT JOIN users asked ON asked.id=r.requested_professional_id
         WHERE r.family_id=? AND r.status IN ${closedRequests} AND r.id<? ORDER BY r.id DESC LIMIT ?`, user.id, before, olderPage + 1);
       const requirements = rows.slice(0, olderPage).map(row => ({ ...row, ...decoded(row) }));
       return { requirements, olderRequests:rows.length > olderPage ? requirements.at(-1).id : null };

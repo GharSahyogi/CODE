@@ -7,6 +7,12 @@ export function siteData() {
   catch { return {}; }
 }
 
+// Puts the plans as they are now into the page, so every view reads the same ones.
+export function replacePlans(plans) {
+  const element = document.querySelector('#site-data');
+  if (element) element.textContent = JSON.stringify({ ...siteData(), plans });
+}
+
 export const planPrice = plan => `${paise(plan.price_paise)} per ${plan.period}`;
 export const planTerms = plan => [
   plan.visits && (plan.period === 'visit' ? '' : `${plan.visits} ${plan.visits === 1 ? 'visit' : 'visits'} a ${plan.period}`),
@@ -39,13 +45,13 @@ export const planPromise = 'You pay nothing until you’ve approved your profess
 
 // Where a service is offered, once the founder has chosen areas.
 export function openText(service, site) {
-  if (!site.areas?.length) return '';
-  const places = site.areas.filter(area => !area.service || area.service === service.name);
+  if (!site.areas?.length && !site.limited) return '';
+  const places = (site.areas ?? []).filter(area => !area.service || area.service === service.name);
   if (!places.length) return 'Not open yet. Choose a plan to join the waiting list.';
   return `Open in ${places.map(area => area.localities.length ? servesText(area) : 'all of ' + area.cityName).join('; ')}.`;
 }
 
 // The plans for one service as choices in the subscription form.
 export const planChoice = (plans, chosen) => `<fieldset class="plan-choice"><legend>Plan</legend>${plans.map((plan, index) => `<label>
-    <input type="radio" name="plan" value="${plan.id}" required data-minutes="${plan.visit_minutes ?? ''}" ${plan.id === Number(chosen) || (index === 0 && !plans.some(item => item.id === Number(chosen))) ? 'checked' : ''}>
+    <input type="radio" name="plan" value="${plan.id}" required data-minutes="${plan.visit_minutes ?? ''}" data-revision="${plan.revision ?? ''}" ${plan.id === Number(chosen) || (index === 0 && !plans.some(item => item.id === Number(chosen))) ? 'checked' : ''}>
     <span><strong>${own(plan.name)}</strong><b>${planPrice(plan)}</b><small>${escape(planTerms(plan))}</small></span></label>`).join('')}</fieldset>`;

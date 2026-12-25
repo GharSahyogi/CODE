@@ -1,6 +1,6 @@
 import { services } from './services.js';
 import { weekdays, dayParts, whenText } from './areas.js';
-import { escape, own } from './components.js';
+import { escape, own, paise } from './components.js';
 import { planPrice, planTerms } from './site-data.js';
 
 // The homepage plan builder. The four services are four photos, and the chosen one opens up. Days and times use the
@@ -25,10 +25,22 @@ export function readPlan(form) {
   return {category:data.get('category'), days:data.getAll('days'), periods:data.getAll('periods'), plan:data.get('plan') || ''};
 }
 
-// The published plan for this service whose visits are nearest to what was ticked.
+// What a plan gives and costs over an average month, so weekly, monthly and per-visit prices can be compared.
+const weeksInMonth = 52 / 12;
+function overMonth(plan, visits) {
+  if (plan.period === 'visit') return {visits, cost:plan.price_paise * visits};
+  const times = plan.period === 'week' ? weeksInMonth : 1;
+  return {visits:plan.visits ? plan.visits * times : null, cost:Math.round(plan.price_paise * times)};
+}
+// The published plan for this service that fits what was chosen. Months differ by a few days, so plans within half a week's
+// visits fit equally well, and the one that costs least over the month comes first.
 export function closestPlan(plans = [], category, visits) {
-  const away = plan => plan.visits ? Math.abs(plan.visits - visits) : Infinity;
-  return plans.filter(plan => plan.category === category).sort((a, b) => away(a) - away(b) || a.price_paise - b.price_paise)[0] ?? null;
+  const halfWeek = visits / weeksInMonth / 2;
+  const ranked = plans.filter(plan => plan.category === category).map(plan => {
+    const month = overMonth(plan, visits);
+    return {plan, cost:month.cost, away:month.visits === null ? Number.MAX_VALUE : Math.max(0, Math.abs(month.visits - visits) - halfWeek)};
+  });
+  return ranked.sort((a, b) => a.away - b.away || a.cost - b.cost)[0]?.plan ?? null;
 }
 
 function result(choice, plans) {
@@ -39,6 +51,7 @@ function result(choice, plans) {
     ${plan ? `<input type="hidden" name="plan" value="${plan.id}">
       <div class="planner-plan"><p>Closest plan: <strong>${own(plan.name)}</strong></p>
         <p class="plan-price">${planPrice(plan)}</p>
+        ${plan.period === 'month' ? '' : `<p>About ${paise(Math.round(overMonth(plan, visits).cost / 100) * 100)} a month</p>`}
         ${planTerms(plan) ? `<p class="muted">${escape(planTerms(plan))}</p>` : ''}</div>
       <div class="actions"><button class="btn btn-primary" type="submit">Choose this plan</button><a class="btn btn-ghost" href="/plans">Compare all plans</a></div>`
     : `<div class="planner-plan"><p>${plans.some(item => item.category === choice.category) ? 'Choose your days and times to see your plan.' : 'Prices for this service aren’t published yet.'}</p></div>

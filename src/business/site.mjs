@@ -2,7 +2,7 @@
 import { settingsStore } from './settings.mjs';
 import { publishedPolicies } from './policies.mjs';
 import { publishedPlans } from './plans.mjs';
-import { openAreaList } from './open-areas.mjs';
+import { areasLimited, openAreaList } from './open-areas.mjs';
 
 export function createSite(database) {
   const settings = settingsStore(database);
@@ -13,7 +13,8 @@ export function createSite(database) {
       business: Object.fromEntries(Object.entries(business).filter(([, value]) => value)),
       policies: Object.fromEntries(publishedPolicies(database.all).map(({ kind, id, body, published_at }) => [kind, { id, body, published_at }])),
       plans: publishedPlans(database.all),
-      areas: openAreaList(database.all),
+      areas: areasLimited(database.get) ? openAreaList(database.all) : [],
+      limited: areasLimited(database.get),
       direct: !booking.review,
       phone: booking.phone,
       retention: Object.fromEntries(Object.entries(settings.read('retention')).filter(([, value]) => value))

@@ -1,4 +1,5 @@
 // What is ready for opening and what is still missing. It says whether something is set, never its value.
+import { areasLimited } from './open-areas.mjs';
 import { requireRole } from '../auth.mjs';
 import { backupFolder, listSnapshots } from '../backups.mjs';
 import { policyKinds } from '../../public/policy-text.js';
@@ -36,7 +37,7 @@ export function checklistRoutes({ get, all, settings, delivery, databasePath = p
             item('policies', !missingPolicies.length, 'Policies', missingPolicies.length ? `Not published yet: ${missingPolicies.join(', ')}.` : 'All four are published.', 'Policies'),
             item('retention', retention.requests && retention.support, 'How long you keep data', retention.requests && retention.support ? 'Periods are set.' : 'Choose how long to keep old requests and support messages.', 'People’s data')] },
           { title:'What you offer', items:[
-            item('areas', areas, 'Open areas', areas ? `${areas} listed.` : 'None listed, so families anywhere can send a request.', 'Open areas'),
+            item('areas', areas && areasLimited(get), 'Open areas', !areasLimited(get) ? 'Open everywhere, so families anywhere can subscribe.' : areas ? `${areas} listed.` : 'Closed everywhere. Open an area to take new subscriptions.', 'Open areas'),
             item('professionals', professionals, 'Checked professionals', professionals ? `${professionals} approved and open to work.` : 'Nobody is approved and open to work yet.', 'Professionals'),
             item('plans', plans, 'Plans and prices', plans ? `${plans} on the site.` : 'None published. You can still agree a price with each family.', 'Plans and prices'),
             item('payments', payments.upi_id || payments.instructions, 'How families pay you', payments.upi_id || payments.instructions ? 'Shown on each accepted agreement.' : 'Add your UPI ID or payment instructions.', 'Business details')] },

@@ -38,7 +38,7 @@ export function statement(all, professional, { month, from, to, first, next }) {
     const pay = visit.pay_unit === 'visit' ? visit.pay_paise : visit.pay_unit === 'hour' ? Math.round(visit.pay_paise * minutes / 60) : null;
     return { ...visit, minutes, pay };
   });
-  const monthly = all(`SELECT title,pay_paise,starts_on,ends_on FROM agreements WHERE professional_id=? AND pay_unit='month' AND status IN ('active','ended') AND starts_on<? AND (ends_on IS NULL OR ends_on>=?)`, professional, next, first);
+  const monthly = all(`SELECT title,pay_paise,starts_on,ends_on FROM agreements WHERE professional_id=? AND pay_unit='month' AND status IN ('active','ended') AND starts_on<? AND (ends_on IS NULL OR (ends_on>=? AND ends_on>=starts_on))`, professional, next, first);
   // What has been paid for this month's work. Monthly pay is counted in full.
   const payouts = all("SELECT id,amount_paise,method,reference,paid_on FROM payouts WHERE professional_id=? AND month=? AND status='recorded' ORDER BY id DESC", professional, month);
   const pay = visits.reduce((sum, visit) => sum + (visit.pay ?? 0), 0);
@@ -50,7 +50,7 @@ const exports = {
   requests: { name:'requests', head:['Request', 'Sent (IST)', 'Family', 'Email', 'Mobile', 'Service', 'Area', 'Hours', 'Budget (₹)', 'Budget period', 'Asked for', 'Status'],
     rows:(all, from, to) => all(`SELECT r.*,u.name AS family,${emailOf('u')} AS email,u.phone,(SELECT name FROM users WHERE id=r.requested_professional_id) AS asked FROM requirements r JOIN users u ON u.id=r.family_id
       WHERE unixepoch(r.created_at)*1000>=? AND unixepoch(r.created_at)*1000<? ORDER BY r.id`, from, to)
-      .map(r => [r.id, local(Date.parse(r.created_at.replace(' ', 'T') + 'Z')), r.family, r.email, r.phone ?? '', r.category, areaText(r), r.schedule, r.budget, r.budget_unit, r.asked, r.status]) },
+      .map(r => [r.id, local(Date.parse(r.created_at.replace(' ', 'T') + 'Z')), r.family, r.email, r.phone ?? '', r.category, areaText(r), r.schedule, r.plan_terms ? rupees(JSON.parse(r.plan_terms).price_paise) : r.budget, r.budget_unit, r.asked, r.status]) },
   visits: { name:'visits', head:['Visit', 'Starts (IST)', 'Ends (IST)', 'Service', 'Family', 'Professional', 'Status', 'Started (IST)', 'Marked complete (IST)', 'Family confirmed (IST)', 'Corrected'],
     rows:(all, from, to) => all(`SELECT v.*,r.category,f.name AS family,p.name AS professional,(SELECT count(*) FROM attendance_corrections c WHERE c.visit_id=v.id) AS corrected
       FROM visits v JOIN enquiries e ON e.id=v.enquiry_id JOIN requirements r ON r.id=e.requirement_id JOIN users f ON f.id=r.family_id JOIN users p ON p.id=e.professional_id

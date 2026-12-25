@@ -67,7 +67,7 @@ Sign in as an administrator and open **Launch checklist**. It shows what is read
 
 1. **Business details**: your legal name, address, contact details, who handles complaints, and how families pay you.
 2. **Policies**: read and edit the four drafts, replace each `[Decide: …]`, have a lawyer review them, then publish. A published version can't be edited. Write a new one instead, and people are asked to accept it.
-3. **Open areas**: list where each service is offered. Families elsewhere can join a waiting list.
+3. **Open areas**: list where each service is offered. Families elsewhere can join a waiting list. Closing the last area closes the service everywhere, until you open another or choose **Open everywhere**.
 4. **Plans and prices**: write a plan, check it, then publish it to the service page.
 5. **Team**: invite at least one other administrator, and turn on a sign-in code in Account.
 

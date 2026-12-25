@@ -175,7 +175,7 @@ Everything here starts empty or on its safest choice. Until an administrator fil
 - `POST /api/v1/admin/settings` reads and `/admin/settings/save` writes one group at a time: `business` (name, address, contact, complaints and registration details), `payments` (UPI ID and instructions), `booking` and `retention`.
 - `POST /api/v1/admin/policies` lists drafts of the privacy notice, terms, cancellation rules and complaints process. `gaps` names what is missing. `/admin/policies/publish` refuses while anything is missing, fills in the business details and freezes the text. Published versions are kept, with how many people accepted each.
 - `GET /api/v1/session` returns `policies`, the current terms and privacy notice. Send their ids as `policies` when registering, or to `POST /api/v1/policies/accept` later. Dashboards return the ones a person has not accepted.
-- `POST /api/v1/admin/areas/open` limits where a service is offered. With nothing listed, everywhere is open. A request from elsewhere returns 409 with `code:"not_open"`, and `POST /api/v1/waiting-list/join` adds the family to the waiting list. Opening an area tells the families waiting for it.
+- `POST /api/v1/admin/areas/open` limits where a service is offered. Everywhere is open until an area is listed or closed. After that only listed areas are open, so an empty list means closed. `POST /api/v1/admin/areas/limit` with `{limited:false}` opens everywhere again. A request from elsewhere returns 409 with `code:"not_open"`, and `POST /api/v1/waiting-list/join` adds the family to the waiting list. Opening an area tells the families waiting for it.
 - `POST /api/v1/admin/plans/save` and `/admin/plans/status` manage plans. Only published plans are public. `POST /api/v1/requirements` accepts an optional `plan`.
 
 ## Agreements, payments and receipts
@@ -191,7 +191,7 @@ Everything here starts empty or on its safest choice. Until an administrator fil
 
 - `POST /api/v1/directory/search` accepts `days` or `periods` alone. Profiles return `shares_openings`.
 - `POST /api/v1/profile/openings` with `{enabled}` lets a professional share their open times. It is off until they turn it on, needs directory consent, and does not send the profile back for review.
-- `POST /api/v1/directory/openings` with `{id, duration_minutes}` returns hourly start times for the next 14 days, at least 24 hours ahead. It leaves out visits, live offers and time off without saying that anything was left out.
+- `POST /api/v1/directory/openings` with `{id, duration_minutes, from}` returns hourly start times for the next 14 days, at least 24 hours ahead. It leaves out visits, live offers and time off without saying that anything was left out.
 - `POST /api/v1/requirements` accepts `start` with `professional` and `duration_minutes`. The time is checked again when the request is sent. It becomes a confirmed visit when that professional and the family are connected, if it is still free. If the team introduces somebody else, the time does not carry over.
 - The `booking` setting `review` starts as true: the team introduces every request. When false, a request that names a professional reaches them at once (`direct:1` on the introduction), and accepting connects them, provided their checks are complete. Requests that name nobody always come to the team.
 
@@ -276,7 +276,7 @@ Administrators only.
 
 ## Subscriptions
 
-- `POST /api/v1/requirements` with a published `plan` starts a subscription. The plan sets `budget`, `budget_unit` and, unless given, `duration_minutes`. `start_on` (YYYY-MM-DD, today or later in India) is optional. The website always sends a plan; `budget` is still required without one.
+- `POST /api/v1/requirements` with a published `plan` starts a subscription. The plan sets `budget` (whole rupees), `budget_unit` and `duration_minutes`; a different length is refused if the plan sets one. The exact price comes back as `plan_price_paise`, with the plan's terms as they were that day. Send `plan_revision` from `GET /api/v1/catalog`: if the plan has changed, the answer is 409 with `code:"plan_changed"`. A first visit (`start`) can't be before `start_on`. `start_on` (YYYY-MM-DD, today or later in India) is optional. The website always sends a plan; `budget` is still required without one.
 - Professionals get `budget:null` for a subscription, because a plan's price is between the family and the business.
-- `POST /api/v1/agreements/cancel` (family): `{id, revision}` for an active agreement. The last day is today plus `notice_days`, and regular visits stop after it. One-off visits stay booked.
+- `POST /api/v1/agreements/cancel` (family): `{id, revision}` for an active agreement. The last day is today plus `notice_days`, and regular visits stop after it. One-off visits stay booked. Before `starts_on` it stops at once instead: `ends_on` is today, nothing is owed and every booked visit is cancelled.
 - `POST /api/v1/waiting-list/join` also accepts an open area while its service has no published plan. Families are told once both are in place.
