@@ -5,7 +5,7 @@ import { fail, limitSurvey } from '../http.mjs';
 import { field, phoneNumber, recordId, validEmail } from '../validation.mjs';
 import { csv } from './reports.mjs';
 import { indiaDate } from '../../public/agreement-terms.js';
-import { answerText, questions, shownQuestions } from '../../public/survey-questions.js';
+import { answerText, noteLength, questions, shownQuestions } from '../../public/survey-questions.js';
 import { earlier, groupFor, groups, shownEarlier } from '../../public/survey-earlier.js';
 
 const pageSize = 20;
@@ -15,7 +15,8 @@ const wrong = () => fail(400, 'One of the answers can’t be read. Go back, chec
 const isEarlier = answers => earlier.some(question => Object.hasOwn(answers, question.id));
 
 function read({ options, many, most, alone }, value) {
-  const chosen = many ? value : [value];
+  // A page opened before a question took several answers sends one on its own.
+  const chosen = many && typeof value !== 'string' ? value : [value];
   if (!Array.isArray(chosen) || chosen.some(id => !options.some(([known]) => known === id)) || new Set(chosen).size > (most ?? options.length)) wrong();
   if (!many) return value;
   return alone && chosen.includes(alone) ? [alone] : options.map(([id]) => id).filter(id => chosen.includes(id));
@@ -32,6 +33,19 @@ export function readAnswers(given, group) {
     if (value.length) kept[question.id] = value;
   }
   return kept;
+}
+
+// What people wrote under a question, for the questions they were asked.
+function readNotes(given, answers) {
+  if (given === undefined) return {};
+  if (!given || typeof given !== 'object' || Array.isArray(given)) wrong();
+  const notes = {};
+  for (const { id } of shownQuestions(answers)) {
+    if (!Object.hasOwn(given, id)) continue;
+    if (typeof given[id] !== 'string' || given[id].length > noteLength) wrong();
+    if (given[id].trim()) notes[id] = given[id].trim();
+  }
+  return notes;
 }
 
 // Kept only when the person has agreed. A number and an email are both their choice.
@@ -59,6 +73,8 @@ export function surveyRoutes(deps) {
       const group = isEarlier(body.answers) ? groupFor(visit) ?? body.group : null;
       if (group !== null && !Object.hasOwn(groups, group)) wrong();
       const answers = readAnswers(body.answers, group);
+      const notes = group === null ? readNotes(body.notes, answers) : {};
+      if (Object.keys(notes).length) answers.notes = notes;
       const { name, home, phone, email, agreed } = readDetails(body.details);
       if (!Object.keys(answers).length && !agreed) fail(400, 'Answer at least one question before you send.');
       transaction(() => {
@@ -84,11 +100,13 @@ export function surveyRoutes(deps) {
       const saved = all('SELECT * FROM survey_answers ORDER BY id').map(row => ({ ...row, answers:JSON.parse(row.answers) }));
       // The questions asked before take up columns only while there are answers to them.
       const asked = saved.some(row => isEarlier(row.answers)) ? [...questions, ...earlier] : questions;
+      const noted = questions.filter(question => saved.some(row => row.answers.notes?.[question.id]));
       const rows = saved.map(row => [row.id, indiaDate(row.created_at), row.name, row.home, row.phone, row.email, row.agreed_at ? 'Yes' : 'No', row.visit, row.place, row.language === 'hi' ? 'Hindi' : 'English',
-        ...asked.map(question => Object.hasOwn(row.answers, question.id) ? answerText(question, row.answers[question.id]) : '')]);
+        ...asked.map(question => Object.hasOwn(row.answers, question.id) ? answerText(question, row.answers[question.id]) : ''),
+        ...noted.map(question => row.answers.notes?.[question.id] ?? '')]);
       audit(user.id, 'survey_downloaded', user.id);
       return { filename:`gharsahyogi-survey-${indiaDate(now())}.csv`, content:csv(['Number', 'Date', 'Name', 'Lives in', 'Mobile number', 'Email', 'Agreed to be contacted', 'Visit ID', 'Society or sector', 'Language',
-        ...asked.map(question => `${earlier.includes(question) ? 'Earlier survey, ' : ''}${question.number}. ${question.title}`)], rows) };
+        ...asked.map(question => `${earlier.includes(question) ? 'Earlier survey, ' : ''}${question.number}. ${question.title}`), ...noted.map(question => `${question.number}. In their own words`)], rows) };
     },
     'POST /api/admin/survey/delete': ({ body, user }) => {
       requireRole(user, 'admin');

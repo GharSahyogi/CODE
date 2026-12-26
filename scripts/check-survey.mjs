@@ -42,6 +42,7 @@ try {
     seen.push(number);
     if (number === '1') await pick(page, 'age_group', 'a36');
     if (number === '3') { await pick(page, 'family_includes', 'children'); await pick(page, 'family_includes', 'none'); assert.equal(await page.locator('[name=family_includes]:checked').count(), 1); }
+    if (number === '4') { await pick(page, 'managed_by', 'family'); await pick(page, 'managed_by', 'cook'); await page.locator('[name=note]').fill('My mother helps on Sundays'); }
     if (number === '7') {
       // Skipping takes back the answer, and with it the question that depended on it.
       await pick(page, 'ever_hired', 'yes');
@@ -59,7 +60,11 @@ try {
       // A refresh and going back keep what was chosen.
       await page.reload();
       await at(page, '6');
-      for (const before of ['5', '4', '3']) { await page.locator('[data-back]').click(); await at(page, before); }
+      for (const before of ['5', '4', '3']) {
+        await page.locator('[data-back]').click();
+        await at(page, before);
+        if (before === '4') assert.deepEqual([await page.locator('[name=note]').inputValue(), await page.locator('[name=managed_by]:checked').count()], ['My mother helps on Sundays', 2]);
+      }
       assert.equal(await page.locator('[name=family_includes]:checked').inputValue(), 'none');
       for (const after of ['4', '5', '6']) { await next(page); await at(page, after); }
     }
@@ -120,6 +125,7 @@ try {
   const { items } = await call('admin/survey', {}, admin);
   assert.deepEqual(items.map(item => [item.language, item.name, item.phone, item.answers.age_group]), [['hi', '', '', 'a25'], ['en', 'Neha Kulkarni', '+919820000001', 'a36']]);
   assert.deepEqual(items[1].answers.useful_support, ['cooking', 'nanny']);
+  assert.deepEqual([items[1].answers.managed_by, items[1].answers.notes], [['family', 'cook'], { managed_by:'My mother helps on Sundays' }]);
 
   const team = await open({ width:1280, height:900 });
   await team.goto(base + '/');

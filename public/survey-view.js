@@ -5,7 +5,10 @@ import { earlier } from './survey-earlier.js';
 import { answerText, questions } from './survey-questions.js';
 
 const kinds = questions.find(question => question.id === 'useful_support').options;
-const answered = answers => facts([...questions, ...earlier].map(question => [`${question.number}. ${question.title}`, Object.hasOwn(answers, question.id) ? escape(answerText(question, answers[question.id])) : '', 'long']));
+const answered = answers => facts([...questions, ...earlier].map(question => {
+  const note = answers.notes?.[question.id];
+  return [`${question.number}. ${question.title}`, [Object.hasOwn(answers, question.id) && escape(answerText(question, answers[question.id])), note && `“${own(note)}”`].filter(Boolean).join('<br>'), 'long'];
+}));
 
 function surveySection({ items, total, details, support, nextBefore }) {
   return panel('Survey QR code', `<div class="survey-code"><img src="/survey-qr.svg" width="200" height="200" alt="QR code for gharsahyogi.in/survey">

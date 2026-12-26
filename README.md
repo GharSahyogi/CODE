@@ -139,6 +139,7 @@ The QR code on the homepage opens `/survey`: a short introduction, the 15 questi
 - **Details are a choice.** Someone who wants to hear from you leaves a name and where they live, a mobile number and an email if they like, and ticks a box agreeing to it. Others send their answers without them. If someone asks you to remove their details, delete their answers.
 - Every home uses the same code. It is separate from the Founding 100 invitations.
 - `node scripts/survey-card.mjs` makes the printed card and a full page with the code, with a line for a visit ID if you want to match answers to your own notes.
+- Most questions take several answers, and each has a box for anything else. What people write there is shown under the answer, and in its own column of the spreadsheet.
 - To change a question, edit `public/survey-questions.js` and its Hindi in `public/hindi.js`. `node scripts/survey-qr.mjs` draws the code again.
 - Answers to the survey used before 26 December 2026 are kept, and marked "Earlier survey".
 

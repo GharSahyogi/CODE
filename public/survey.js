@@ -3,12 +3,12 @@
 import { createApiClient } from './api-client.js';
 import { escape } from './components.js';
 import { language, setupLanguage, startLanguage } from './language.js';
-import { shownQuestions } from './survey-questions.js';
+import { noteLength, shownQuestions } from './survey-questions.js';
 
 const main = document.querySelector('#survey');
 const api = createApiClient();
 const place = 'survey-15';
-const fresh = () => ({ attempt:crypto.randomUUID(), visit:'', place:'', at:null, answers:{} });
+const fresh = () => ({ attempt:crypto.randomUUID(), visit:'', place:'', at:null, answers:{}, notes:{} });
 
 // The answers are kept in this tab only, so a refresh or a change of language loses nothing. Cleared once they are
 // sent. Names and numbers are never kept here, because a phone or tablet may be shared.
@@ -74,8 +74,10 @@ function draw(focus = true) {
       <h1 id="question" tabindex="-1">${title}</h1>
       <fieldset aria-labelledby="question"><p class="survey-care">${most ? 'Choose up to two' : many ? 'Choose all that fit' : 'Choose one'}</p>
         <div class="survey-choices">${options.map(([value, label]) => `<label class="pick"><input type="${many ? 'checkbox' : 'radio'}" name="${id}" value="${value}"${chosen.includes(value) ? ' checked' : ''}><span>${label}</span></label>`).join('')}</div></fieldset>
+      <label><span>Anything else you want to say? (optional)</span><textarea name="note" maxlength="${noteLength}" rows="2"></textarea></label>
       <div class="survey-buttons"><button class="btn btn-secondary" type="button" data-back>Back</button><button class="btn btn-secondary" type="button" data-skip>Skip</button><button class="btn btn-primary" type="submit" data-next>Next</button></div>
     </form>`, focus);
+  main.querySelector('[name=note]').value = state.notes[id] ?? '';
   if (most) limit(question);
 }
 // With as many answers as allowed, the others can't be pressed until one is taken away.
@@ -112,6 +114,10 @@ main.addEventListener('input', event => {
   const question = asked().find(item => item.number === form?.dataset.question);
   if (!question) return;
   const { id, many, most, alone } = question;
+  if (event.target.name === 'note') {
+    state.notes[id] = event.target.value;
+    return keep();
+  }
   const boxes = [...form.querySelectorAll('input')];
   // "Never" and the like clear the other answers, and the other way round.
   if (alone && event.target.checked) for (const box of boxes) if ((box.value === alone) !== (event.target.value === alone)) box.checked = false;
@@ -135,7 +141,7 @@ main.addEventListener('submit', async event => {
   const { name, home, phone, email, agreed } = form.elements;
   for (const button of buttons) button.disabled = true;
   try {
-    await api('survey/send', { attempt:state.attempt, visit:state.visit, place:state.place, language:language(), answers:state.answers,
+    await api('survey/send', { attempt:state.attempt, visit:state.visit, place:state.place, language:language(), answers:state.answers, notes:state.notes,
       ...(shared ? { details:{ name:name.value, home:home.value, phone:phone.value, email:email.value, agreed:agreed.checked } } : {}) });
     state = fresh();
     forget();
@@ -149,7 +155,9 @@ main.addEventListener('click', event => {
   if (event.target.closest('[data-back]')) move(-1);
   // Skipping leaves the question unanswered, so it also takes back an answer someone would rather not give.
   if (event.target.closest('[data-skip]')) {
-    delete state.answers[asked().find(item => item.number === state.at).id];
+    const { id } = asked().find(item => item.number === state.at);
+    delete state.answers[id];
+    delete state.notes[id];
     move(1);
   }
   if (event.target.closest('[data-again]')) draw();
