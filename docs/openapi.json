@@ -9640,6 +9640,10 @@
                       "home",
                       "agreed"
                     ]
+                  },
+                  "notes": {
+                    "type": "object",
+                    "description": "What someone wrote under a question, by question id"
                   }
                 },
                 "required": [
