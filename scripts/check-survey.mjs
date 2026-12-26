@@ -32,6 +32,10 @@ try {
 
   const page = await open();
   await page.goto(base + '/survey');
+  // Nothing starts until they say where they live.
+  await page.locator('[type=submit]').click();
+  assert.equal(await page.locator('[data-question]').count(), 0);
+  await pick(page, 'city', 'gurugram');
   await page.locator('[name=place]').fill('Sector 49');
   await page.locator('[name=visit]').fill('G-014');
   await check(page, 'opening');
@@ -76,7 +80,7 @@ try {
 
   // The details come last. Nothing is sent until they are complete, and a dropped connection loses nothing.
   await page.locator('[data-details]').waitFor();
-  assert.equal(await page.locator('[name=home]').inputValue(), 'Sector 49');
+  assert.equal(await page.locator('[name=home]').inputValue(), 'Sector 49, Gurugram');
   await page.locator('[name=name]').fill('Neha Kulkarni');
   await page.locator('[name=phone]').fill('12345');
   await page.locator('[name=email]').fill('neha@example.test');
@@ -104,6 +108,8 @@ try {
   await hindi.locator('html[lang=hi]').waitFor();
   await check(hindi, 'opening-hindi');
   assert.doesNotMatch((await hindi.locator('main').innerText()).replaceAll(/GharSahyogi|ID/g, ''), /[A-Za-z]{2}/);
+  // Someone who lives in another city answers the same questions.
+  await pick(hindi, 'city', 'delhi');
   await hindi.locator('[type=submit]').click();
   const englishFree = async () => assert.doesNotMatch((await hindi.locator('main').innerText()).replaceAll(/GharSahyogi|Founding|Gmail|ID|OTP/g, ''), /[A-Za-z]{2}/);
   await at(hindi, '1');
@@ -123,6 +129,7 @@ try {
 
   const admin = await signInAdmin();
   const { items } = await call('admin/survey', {}, admin);
+  assert.deepEqual(items.map(item => item.answers.city), ['delhi', 'gurugram']);
   assert.deepEqual(items.map(item => [item.language, item.name, item.phone, item.answers.age_group]), [['hi', '', '', 'a25'], ['en', 'Neha Kulkarni', '+919820000001', 'a36']]);
   assert.deepEqual(items[1].answers.useful_support, ['cooking', 'nanny']);
   assert.deepEqual([items[1].answers.managed_by, items[1].answers.notes], [['family', 'cook'], { managed_by:'My mother helps on Sundays' }]);

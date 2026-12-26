@@ -546,11 +546,18 @@ Object.assign(lines, {
   'Tell us about a normal day at home':'अपने घर के एक आम दिन के बारे में बताएँ',
   'Meals, children, parents, work. Every home finds its own way to manage, and we would like to learn from yours.':'खाना, बच्चे, माता-पिता, काम। हर घर सब कुछ संभालने का अपना तरीका ढूँढ लेता है, और हम आपके घर से सीखना चाहते हैं।',
   'We are GharSahyogi, a small team building help for families with cooking, childcare and elderly care. Before we build more, we want to listen.':'हम GharSahyogi हैं, एक छोटी टीम। हम खाना बनाने, बच्चों और बुज़ुर्गों की देखभाल में परिवारों की मदद के लिए काम कर रहे हैं। आगे बढ़ने से पहले हम आपकी बात सुनना चाहते हैं।',
-  'There are 15 short questions, and they take about 4 to 5 minutes. Skip any you like. There are no right or wrong answers, and “we don’t need help” is a useful answer too.':'इसमें 15 छोटे सवाल हैं और लगभग 4 से 5 मिनट लगते हैं। जो सवाल चाहें, छोड़ दें। कोई जवाब सही या गलत नहीं है, और “हमें मदद नहीं चाहिए” भी हमारे काम का जवाब है।',
+  'First tell us where you live. Then there are 15 short questions, and they take about 4 to 5 minutes. Skip any you like. There are no right or wrong answers, and “we don’t need help” is a useful answer too.':'पहले बताएँ कि आप कहाँ रहते हैं। फिर 15 छोटे सवाल हैं, जिनमें लगभग 4 से 5 मिनट लगते हैं। जो सवाल चाहें, छोड़ दें। कोई जवाब सही या गलत नहीं है, और “हमें मदद नहीं चाहिए” भी हमारे काम का जवाब है।',
   'Would you like to hear from us?':'क्या आप चाहेंगे कि हम आपसे संपर्क करें?',
   'This part is up to you. Your answers help us just as much without your name.':'यह आपकी इच्छा पर है। नाम दिए बिना भी आपके जवाब हमारे उतने ही काम आते हैं।',
   'Mobile number (optional)':'मोबाइल नंबर (ज़रूरी नहीं)',
   'GharSahyogi may keep these details and use them to contact me about its services.':'GharSahyogi यह जानकारी रख सकता है और अपनी सेवाओं के बारे में मुझसे संपर्क करने के लिए इसका इस्तेमाल कर सकता है।',
   'We have your details too. Thank you for trusting us with them.':'आपकी जानकारी भी मिल गई। हम पर भरोसा करने के लिए धन्यवाद।',
-  'Tick the box so that we can keep your details.':'बॉक्स पर निशान लगाएँ, ताकि हम आपकी जानकारी रख सकें।'
+  'Tick the box so that we can keep your details.':'बॉक्स पर निशान लगाएँ, ताकि हम आपकी जानकारी रख सकें।',
+  'Where do you live?':'आप कहाँ रहते हैं?',
+  'Gurugram':'गुरुग्राम',
+  'Delhi':'दिल्ली',
+  'Noida or Greater Noida':'नोएडा या ग्रेटर नोएडा',
+  'Ghaziabad':'गाज़ियाबाद',
+  'Faridabad':'फ़रीदाबाद',
+  'Another city or town':'कोई और शहर या कस्बा'
 });

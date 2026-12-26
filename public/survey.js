@@ -3,7 +3,7 @@
 import { createApiClient } from './api-client.js';
 import { escape } from './components.js';
 import { language, setupLanguage, startLanguage } from './language.js';
-import { noteLength, shownQuestions } from './survey-questions.js';
+import { answerText, city, noteLength, shownQuestions } from './survey-questions.js';
 
 const main = document.querySelector('#survey');
 const api = createApiClient();
@@ -31,9 +31,11 @@ function opening(focus) {
   show(`<h1 tabindex="-1">Tell us about a normal day at home</h1>
     <p class="survey-lead">Meals, children, parents, work. Every home finds its own way to manage, and we would like to learn from yours.</p>
     <p>We are GharSahyogi, a small team building help for families with cooking, childcare and elderly care. Before we build more, we want to listen.</p>
-    <p>There are 15 short questions, and they take about 4 to 5 minutes. Skip any you like. There are no right or wrong answers, and “we don’t need help” is a useful answer too.</p>
+    <p>First tell us where you live. Then there are 15 short questions, and they take about 4 to 5 minutes. Skip any you like. There are no right or wrong answers, and “we don’t need help” is a useful answer too.</p>
     <p>One adult who helps arrange support at home should answer for the household.</p>
     <form method="post" data-start>
+      <fieldset><legend>${city.title}</legend>
+        <div class="survey-choices">${city.options.map(([value, label]) => `<label class="pick"><input type="radio" name="city" value="${value}" required${state.answers.city === value ? ' checked' : ''}><span>${label}</span></label>`).join('')}</div></fieldset>
       <label><span>Your society or sector</span><input name="place" maxlength="100" autocomplete="off"></label>
       <label><span>Visit ID (if there is one on your card)</span><input name="visit" maxlength="20" autocomplete="off" autocapitalize="characters"></label>
       <button class="btn btn-primary" type="submit">Agree and start</button>
@@ -57,7 +59,8 @@ function details(focus) {
       <div class="survey-send"><button class="btn btn-primary" type="submit" data-send>Send with my details</button><button class="btn btn-secondary" type="submit" formnovalidate data-send="without">Send without my details</button></div>
       <button class="btn btn-ghost" type="button" data-back>Back</button>
     </form>`, focus);
-  main.querySelector('[name=home]').value = state.place;
+  const lives = state.answers.city;
+  main.querySelector('[name=home]').value = [state.place, lives && lives !== 'other' && lives !== 'noida' && answerText(city, lives)].filter(Boolean).join(', ');
 }
 function draw(focus = true) {
   if (state.at === null) return opening(focus);
@@ -108,7 +111,8 @@ function move(step) {
 main.addEventListener('input', event => {
   const form = event.target.form;
   if (form?.matches('[data-start]')) {
-    state[event.target.name] = event.target.value;
+    if (event.target.name === 'city') state.answers.city = event.target.value;
+    else state[event.target.name] = event.target.value;
     return keep();
   }
   const question = asked().find(item => item.number === form?.dataset.question);

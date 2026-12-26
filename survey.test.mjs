@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import QRCode from 'qrcode';
 import { openDatabase } from './src/db.mjs';
 import { mostAnswers, readAnswers, surveyRoutes } from './src/business/survey.mjs';
-import { aboutText, questions, shownQuestions } from './public/survey-questions.js';
+import { aboutText, everyQuestion, questions, shownQuestions } from './public/survey-questions.js';
 import { earlier } from './public/survey-earlier.js';
 import { migrate, migrations } from './src/migrations.mjs';
 import { DatabaseSync } from 'node:sqlite';
@@ -14,11 +14,11 @@ import { call, join, request, signInAdmin } from './scripts/test-app.mjs';
 
 const numbers = answers => shownQuestions(answers).map(item => item.number);
 const details = { name:'Neha Kulkarni', home:'=Sector 49, Gurugram', phone:'98200 00001', email:'neha@example.test', agreed:true };
-const sent = { attempt:'survey-attempt-0001', visit:'G-014', place:'Sector 49', language:'en', answers:{ age_group:'a36', useful_support:['nanny', 'cooking'], visit_budget:['b500', 'depends'], would_use:'yes' }, details };
+const sent = { attempt:'survey-attempt-0001', visit:'G-014', place:'Sector 49', language:'en', answers:{ city:'gurugram', age_group:'a36', useful_support:['nanny', 'cooking'], visit_budget:['b500', 'depends'], would_use:'yes' }, details };
 
 test('the 15 questions follow the printed survey', () => {
   assert.equal(questions.length, 15);
-  for (const { id, options, alone, title } of questions) {
+  for (const { id, options, alone, title } of everyQuestion) {
     for (const part of [0, 1]) assert.equal(new Set(options.map(option => option[part])).size, options.length, id);
     assert.ok(!alone || options.some(([known]) => known === alone), id);
     assert.ok(!earlier.some(question => question.id === id), title);
@@ -35,7 +35,8 @@ test('answers are checked, and those to questions that were taken away are dropp
   assert.deepEqual(readAnswers({ family_includes:['children', 'none'], useful_support:[] }), { family_includes:['none'] });
   assert.deepEqual(readAnswers({ need:'cook', paid_month:'r7000', stay_why:['price'] }, 'A'), { need:'cook', paid_month:'r7000' }, 'a page opened before the change');
   assert.deepEqual(readAnswers({ challenge:'trust', hires_now:['no', 'part_time'] }), { challenge:['trust'], hires_now:['no'] }, 'one answer from a page opened earlier');
-  for (const bad of [null, [], { age_group:'old' }, { age_group:['a25'] }, { age_group:'' }, { age_group:null }, { useful_support:'x' }, { useful_support:7 }, { useful_support:['x'] }, { matters_most:['safety', 'skills', 'price'] }]) {
+  assert.deepEqual(readAnswers({ age_group:'a25', city:'delhi' }), { city:'delhi', age_group:'a25' }, 'everyone goes on, wherever they live');
+  for (const bad of [null, [], { city:'mars' }, { city:['delhi'] }, { age_group:'old' }, { age_group:['a25'] }, { age_group:'' }, { age_group:null }, { useful_support:'x' }, { useful_support:7 }, { useful_support:['x'] }, { matters_most:['safety', 'skills', 'price'] }]) {
     assert.throws(() => readAnswers(bad), { status:400 }, JSON.stringify(bad));
   }
 });
@@ -77,6 +78,11 @@ test('anyone can answer once, with or without details, and only the team can rea
   const words = (await call('admin/survey/download', {}, admin)).content;
   assert.match(words, /,9\. In their own words\r\n/);
   assert.match(words, /,'=My <b>cook<\/b> left\r\n/);
+  // Homes are counted by city. Answers from before the question was added have none.
+  await call('survey/send', { attempt:'survey-attempt-0006', answers:{ city:'noida', age_group:'a25' } });
+  const far = await call('admin/survey', {}, admin);
+  assert.deepEqual([far.items[0].answers, far.cities, far.total], [{ city:'noida', age_group:'a25' }, { gurugram:2, noida:1 }, 5]);
+  assert.match(surveySections.Survey.render(far), /Homes<\/dt><dd>5<[\s\S]*Gurugram<\/dt><dd>2<[\s\S]*Noida or Greater Noida<\/dt><dd>1</);
   // A number and an email are both a choice.
   await call('survey/send', { ...sent, attempt:'survey-attempt-0004', details:{ name:'Ila', home:'Sector 50', phone:'', email:'', agreed:true } });
   const [ila] = (await call('admin/survey', {}, admin)).items;
@@ -110,6 +116,6 @@ test('the QR code opens the survey page, which comes in both languages', async (
   const page = readFileSync(new URL('./public/survey.js', import.meta.url), 'utf8').replace(/<span class="visually-hidden">[^<]*<\/span>/g, '');
   const written = [...page.matchAll(/>([A-Z][^<>$`{}=;]+)</g)].map(match => match[1]);
   assert.ok(written.length > 10);
-  const texts = [...written, 'Anything else you want to say? (optional)', 'Choose one', 'Choose all that fit', 'Choose up to two', 'We have your details too. Thank you for trusting us with them.', 'They will help us plan our services.', ...aboutText, ...questions.flatMap(({ title, options }) => [title, ...options.map(([, label]) => label)])];
+  const texts = [...written, 'Anything else you want to say? (optional)', 'Choose one', 'Choose all that fit', 'Choose up to two', 'We have your details too. Thank you for trusting us with them.', 'They will help us plan our services.', ...aboutText, ...everyQuestion.flatMap(({ title, options }) => [title, ...options.map(([, label]) => label)])];
   assert.deepEqual(texts.filter(text => translate(text) === null), []);
 });
