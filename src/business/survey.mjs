@@ -5,7 +5,7 @@ import { fail, limitSurvey } from '../http.mjs';
 import { field, phoneNumber, recordId, validEmail } from '../validation.mjs';
 import { csv } from './reports.mjs';
 import { indiaDate } from '../../public/agreement-terms.js';
-import { answerText, noteLength, questions, shownQuestions } from '../../public/survey-questions.js';
+import { answerText, city, everyQuestion, heading, noteLength, questions, shownQuestions } from '../../public/survey-questions.js';
 import { earlier, groupFor, groups, shownEarlier } from '../../public/survey-earlier.js';
 
 const pageSize = 20;
@@ -26,7 +26,7 @@ export function readAnswers(given, group) {
   if (!given || typeof given !== 'object' || Array.isArray(given)) wrong();
   // In order, so that each condition only looks at answers that were themselves asked for.
   const kept = {};
-  const [list, shown] = isEarlier(given) ? [earlier, shownEarlier] : [questions, shownQuestions];
+  const [list, shown] = isEarlier(given) ? [earlier, shownEarlier] : [everyQuestion, answers => [city, ...shownQuestions(answers)]];
   for (const question of list) {
     if (!Object.hasOwn(given, question.id) || !shown(kept, group).includes(question)) continue;
     const value = read(question, given[question.id]);
@@ -92,6 +92,7 @@ export function surveyRoutes(deps) {
       const items = rows.slice(0, pageSize).map(row => ({ ...row, answers:JSON.parse(row.answers) }));
       return { items, total:get('SELECT count(*) AS n FROM survey_answers').n,
         details:get('SELECT count(*) AS n FROM survey_answers WHERE agreed_at IS NOT NULL').n,
+        cities:Object.fromEntries(all("SELECT json_extract(answers,'$.city') AS city,count(*) AS n FROM survey_answers WHERE city IS NOT NULL GROUP BY city").map(row => [row.city, row.n])),
         support:Object.fromEntries(all("SELECT j.value AS support,count(*) AS n FROM survey_answers s,json_each(s.answers,'$.useful_support') j GROUP BY j.value").map(row => [row.support, row.n])),
         nextBefore:rows.length > pageSize ? items.at(-1).id : null };
     },
@@ -99,14 +100,14 @@ export function surveyRoutes(deps) {
       requireRole(user, 'admin');
       const saved = all('SELECT * FROM survey_answers ORDER BY id').map(row => ({ ...row, answers:JSON.parse(row.answers) }));
       // The questions asked before take up columns only while there are answers to them.
-      const asked = saved.some(row => isEarlier(row.answers)) ? [...questions, ...earlier] : questions;
+      const asked = saved.some(row => isEarlier(row.answers)) ? [...everyQuestion, ...earlier] : everyQuestion;
       const noted = questions.filter(question => saved.some(row => row.answers.notes?.[question.id]));
       const rows = saved.map(row => [row.id, indiaDate(row.created_at), row.name, row.home, row.phone, row.email, row.agreed_at ? 'Yes' : 'No', row.visit, row.place, row.language === 'hi' ? 'Hindi' : 'English',
         ...asked.map(question => Object.hasOwn(row.answers, question.id) ? answerText(question, row.answers[question.id]) : ''),
         ...noted.map(question => row.answers.notes?.[question.id] ?? '')]);
       audit(user.id, 'survey_downloaded', user.id);
       return { filename:`gharsahyogi-survey-${indiaDate(now())}.csv`, content:csv(['Number', 'Date', 'Name', 'Lives in', 'Mobile number', 'Email', 'Agreed to be contacted', 'Visit ID', 'Society or sector', 'Language',
-        ...asked.map(question => `${earlier.includes(question) ? 'Earlier survey, ' : ''}${question.number}. ${question.title}`), ...noted.map(question => `${question.number}. In their own words`)], rows) };
+        ...asked.map(question => `${earlier.includes(question) ? 'Earlier survey, ' : ''}${heading(question)}`), ...noted.map(question => `${question.number}. In their own words`)], rows) };
     },
     'POST /api/admin/survey/delete': ({ body, user }) => {
       requireRole(user, 'admin');

@@ -7,6 +7,9 @@
 // The questions asked before 26 December 2026 are in survey-earlier.js, so their answers can still be read.
 export const aboutText = ['GharSahyogi is being developed as a family-support platform that aims to connect households with reliable, verified professionals for cooking services, babysitting, nanny services, pregnancy and postpartum support, and elderly care.'];
 
+// Asked on the opening page, before anything else. Everyone goes on, wherever they live: the team compares cities afterwards.
+export const city = { id:'city', title:'Where do you live?', options:[
+  ['gurugram', 'Gurugram'], ['delhi', 'Delhi'], ['noida', 'Noida or Greater Noida'], ['ghaziabad', 'Ghaziabad'], ['faridabad', 'Faridabad'], ['other', 'Another city or town']] };
 export const questions = [
   { number:'1', id:'age_group', title:'Which age group do you belong to?', options:[
     ['under25', 'Below 25'], ['a25', '25–35'], ['a36', '36–45'], ['a46', '46–60'], ['over60', 'Above 60']] },
@@ -41,6 +44,9 @@ export const questions = [
 ];
 export const noteLength = 300;
 export const shownQuestions = answers => questions.filter(item => !item.when || item.when(answers));
+
+export const everyQuestion = [city, ...questions];
+export const heading = ({ number, title }) => number ? `${number}. ${title}` : title;
 
 // One answer as people read it.
 export const answerText = (question, value) => [value].flat().map(id => question.options.find(([known]) => known === id)?.[1] ?? id).join(', ');

@@ -255,8 +255,8 @@ Everything here starts empty or on its safest choice. Until an administrator fil
 
 ## Household survey
 
-- `POST /api/v1/survey/send` (no account needed): `{attempt, visit, place, language, answers, details}`. The questions are in `public/survey-questions.js`. Each answer is an option's id, or a list of them where `many` is set. `notes` holds what someone wrote under a question, by the question's id, up to 300 letters each. `details` is left out unless the person agrees to be contacted: `{name, home, phone, email, agreed:true}`, where `phone` and `email` may be empty. Sending the same `attempt` again saves nothing. At most 40 a minute from one address.
-- `POST /api/v1/admin/survey` (administrators): `{before}` returns answers, newest first, with `total`, `details` (how many left theirs) and `support` counts. `/admin/survey/download` returns a spreadsheet and `/admin/survey/delete` takes `{id}`.
+- `POST /api/v1/survey/send` (no account needed): `{attempt, visit, place, language, answers, details}`. The questions are in `public/survey-questions.js`. Each answer is an option's id, or a list of them where `many` is set. `answers.city` is where they live. `notes` holds what someone wrote under a question, by the question's id, up to 300 letters each. `details` is left out unless the person agrees to be contacted: `{name, home, phone, email, agreed:true}`, where `phone` and `email` may be empty. Sending the same `attempt` again saves nothing. At most 40 a minute from one address.
+- `POST /api/v1/admin/survey` (administrators): `{before}` returns answers, newest first, with `total`, `cities` (homes in each), `details` (how many left theirs) and `support` counts. `/admin/survey/download` returns a spreadsheet and `/admin/survey/delete` takes `{id}`.
 
 ## Cover
 

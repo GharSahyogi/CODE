@@ -9771,6 +9771,9 @@
                     },
                     "support": {
                       "type": "object"
+                    },
+                    "cities": {
+                      "type": "object"
                     }
                   },
                   "required": [
@@ -9778,7 +9781,8 @@
                     "total",
                     "details",
                     "support",
-                    "nextBefore"
+                    "nextBefore",
+                    "cities"
                   ]
                 }
               }
