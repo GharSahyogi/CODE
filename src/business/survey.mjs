@@ -1,50 +1,30 @@
 // The household survey (public/survey-questions.js). Anyone with the link can answer, without an account or a name.
 import { requireRole } from '../auth.mjs';
 import { fail, limitSurvey } from '../http.mjs';
-import { dateOf, field, recordId } from '../validation.mjs';
+import { field, recordId } from '../validation.mjs';
 import { csv } from './reports.mjs';
 import { indiaDate } from '../../public/agreement-terms.js';
-import { answerText, groupFor, groups, questions, shownFields, shownQuestions } from '../../public/survey-questions.js';
+import { answerText, groupFor, groups, questions, shownQuestions } from '../../public/survey-questions.js';
 
 const pageSize = 20;
 export const mostAnswers = 5000; // Stops a flood from filling the disk.
 const wrong = () => fail(400, 'One of the answers can’t be read. Go back, check it and try again.');
 
-function read(item, value) {
-  if (item.type === 'text' || item.type === 'long') {
-    if (typeof value !== 'string' || value.trim().length > item.max) wrong();
-    return value.trim();
-  }
-  if (item.type === 'number') {
-    if (value === '') return '';
-    const amount = typeof value === 'string' || typeof value === 'number' ? Number(value) : NaN;
-    if (!Number.isFinite(amount) || amount < 0 || amount > item.max || (!item.step && !Number.isInteger(amount))) wrong();
-    return amount;
-  }
-  if (item.type === 'date') return value === '' ? '' : dateOf({ value }, 'value', 'Start date');
-  if (item.type === 'time') {
-    if (typeof value !== 'string' || !/^(([01]\d|2[0-3]):[0-5]\d)?$/.test(value)) wrong();
-    return value;
-  }
-  const chosen = item.type === 'many' ? value : value === '' ? [] : [value];
-  if (!Array.isArray(chosen) || chosen.some(id => !item.options.some(([known]) => known === id))) wrong();
-  if (item.type === 'one') return chosen[0] ?? '';
-  return item.alone && chosen.includes(item.alone) ? [item.alone] : item.options.map(([id]) => id).filter(id => chosen.includes(id));
+function read({ options, many, alone }, value) {
+  const chosen = many ? value : [value];
+  if (!Array.isArray(chosen) || chosen.some(id => !options.some(([known]) => known === id))) wrong();
+  if (!many) return value;
+  return alone && chosen.includes(alone) ? [alone] : options.map(([id]) => id).filter(id => chosen.includes(id));
 }
 // Keeps only what was asked: an answer to a question that a later change took away is dropped.
 export function readAnswers(given, group) {
   if (!given || typeof given !== 'object' || Array.isArray(given)) wrong();
-  const all = {};
-  for (const item of questions.flatMap(question => question.fields)) {
-    if (!Object.hasOwn(given, item.id)) continue;
-    const value = read(item, given[item.id]);
-    if (value !== '' && !(Array.isArray(value) && !value.length)) all[item.id] = value;
-  }
   // In order, so that each condition only looks at answers that were themselves asked for.
   const kept = {};
   for (const question of questions) {
-    if (!shownQuestions(kept, group).includes(question)) continue;
-    for (const item of question.fields) if (Object.hasOwn(all, item.id) && shownFields(question, kept).includes(item)) kept[item.id] = all[item.id];
+    if (!Object.hasOwn(given, question.id) || !shownQuestions(kept, group).includes(question)) continue;
+    const value = read(question, given[question.id]);
+    if (value.length) kept[question.id] = value;
   }
   return kept;
 }
@@ -74,20 +54,19 @@ export function surveyRoutes(deps) {
       const rows = all('SELECT id,visit,place,module,language,answers,created_at FROM survey_answers WHERE id<? ORDER BY id DESC LIMIT ?', before, pageSize + 1);
       const items = rows.slice(0, pageSize).map(row => ({ ...row, answers:JSON.parse(row.answers) }));
       return { items, total:get('SELECT count(*) AS n FROM survey_answers').n,
-        groups:Object.fromEntries(Object.keys(groups).map(group => [group, get("SELECT count(*) AS n FROM survey_answers WHERE module=? AND coalesce(json_extract(answers,'$.need'),'') NOT IN ('none','other')", group).n])),
+        groups:Object.fromEntries(Object.keys(groups).map(group => [group, get("SELECT count(*) AS n FROM survey_answers WHERE module=? AND coalesce(json_extract(answers,'$.need'),'cook') IN ('cook','babysitter','nanny','elder')", group).n])),
         needs:Object.fromEntries(all("SELECT json_extract(answers,'$.need') AS need,count(*) AS n FROM survey_answers WHERE need IS NOT NULL GROUP BY need").map(row => [row.need, row.n])),
         nextBefore:rows.length > pageSize ? items.at(-1).id : null };
     },
     'POST /api/admin/survey/download': ({ user }) => {
       requireRole(user, 'admin');
-      const columns = questions.flatMap(question => question.fields.map(item => ({ item, head:`${question.number}. ${question.title}${item.label ? ` ${item.label}` : ''}` })));
       const rows = all('SELECT * FROM survey_answers ORDER BY id').map(row => {
         const answers = JSON.parse(row.answers);
         return [row.id, indiaDate(row.created_at), row.visit, row.place, row.module, row.language === 'hi' ? 'Hindi' : 'English',
-          ...columns.map(({ item }) => !Object.hasOwn(answers, item.id) ? '' : item.type === 'number' ? answers[item.id] : answerText(item, answers[item.id]))];
+          ...questions.map(question => Object.hasOwn(answers, question.id) ? answerText(question, answers[question.id]) : '')];
       });
       audit(user.id, 'survey_downloaded', user.id);
-      return { filename:`gharsahyogi-survey-${indiaDate(now())}.csv`, content:csv(['Number', 'Date', 'Visit ID', 'Society or sector', 'Extra questions', 'Language', ...columns.map(({ head }) => head)], rows) };
+      return { filename:`gharsahyogi-survey-${indiaDate(now())}.csv`, content:csv(['Number', 'Date', 'Visit ID', 'Society or sector', 'Extra questions', 'Language', ...questions.map(({ number, title }) => `${number}. ${title}`)], rows) };
     },
     'POST /api/admin/survey/delete': ({ body, user }) => {
       requireRole(user, 'admin');

@@ -3,12 +3,8 @@ import { at, quickForm } from './business-view.js';
 import { empty, facts, own, panel, row, escape } from './components.js';
 import { answerText, groups, questions } from './survey-questions.js';
 
-const needs = questions.flatMap(question => question.fields).find(item => item.id === 'need').options;
-const answered = answers => questions.map(question => {
-  const given = question.fields.filter(item => Object.hasOwn(answers, item.id));
-  return given.length ? `<h4>${question.number}. ${question.title}</h4>${facts(given.map(item =>
-    [item.label || 'Answer', item.options ? escape(answerText(item, answers[item.id])) : own(answerText(item, answers[item.id])), item.type === 'long' ? 'long' : '']))}` : '';
-}).join('');
+const needs = questions.find(question => question.id === 'need').options;
+const answered = answers => facts(questions.map(question => [`${question.number}. ${question.title}`, Object.hasOwn(answers, question.id) ? escape(answerText(question, answers[question.id])) : '', 'long']));
 
 function surveySection({ items, total, groups:asked, needs:wanted, nextBefore }) {
   return panel('Survey QR code', `<div class="survey-code"><img src="/survey-qr.svg" width="200" height="200" alt="QR code for gharsahyogi.in/survey">

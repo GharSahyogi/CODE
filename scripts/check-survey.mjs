@@ -40,21 +40,27 @@ try {
   for (;;) {
     const number = await page.locator('[data-question]').getAttribute('data-question');
     seen.push(number);
-    if (number === '2') { await page.locator('[name=need_words]').fill('Dinner'); await pick(page, 'need', 'cook'); assert.equal(await page.locator('[name=need_words]').inputValue(), 'Dinner'); }
-    if (number === '3') { await pick(page, 'missed', 'some'); await page.locator('[name=missed_days]').fill('99'); await next(page); await at(page, '3'); await page.locator('[name=missed_days]').fill('4'); }
-    if (number === '4') { await pick(page, 'looked_where', 'app'); await pick(page, 'looked_where', 'never'); assert.equal(await page.locator('[name=looked_where]:checked').count(), 1); assert.equal(await page.locator('[name=looked_when]').count(), 0); }
-    if (number === '5') { await pick(page, 'paid', 'month'); await page.locator('[name=paid_amount]').fill('6000'); }
-    if (number === '8') { await pick(page, 'days', 'mon'); await page.locator('[name=from]').fill('18:00'); }
-    if (number === '12') { await pick(page, 'next', 'quote'); assert.equal(await page.locator('[data-next]').innerText(), 'Next'); }
-    if (number === '13') await pick(page, 'contact', 'yes');
-    await check(page, 'question-' + number);
+    if (number === '2') await pick(page, 'need', 'cook');
+    if (number === '3') await pick(page, 'missed_days', 'd4');
+    if (number === '4') { await pick(page, 'looked_where', 'app'); await pick(page, 'looked_where', 'never'); assert.equal(await page.locator('[name=looked_where]:checked').count(), 1); }
+    if (number === '5') await pick(page, 'paid_month', 'r7000');
+    if (number === '8b') { await pick(page, 'times', 't19'); await pick(page, 'times', 't6'); }
+    if (number === '12') { await pick(page, 'next_step', 'nothing'); assert.equal(await page.locator('[data-next]').innerText(), 'Send answers'); await pick(page, 'next_step', 'quote'); assert.equal(await page.locator('[data-next]').innerText(), 'Next'); }
+    if (number === '13') await pick(page, 'contact_how', 'whatsapp');
+    assert.ok([8, 9].includes(await page.locator('.survey-choices input').count()), number);
+    assert.equal(await page.locator('main textarea, main input:not([type=radio], [type=checkbox])').count(), 0, number + ' has nothing to type');
+    await check(page, 'question-' + number.replace(/\W+/g, '-'));
     if (number === '6') {
       // A refresh and going back keep what was typed.
       await page.reload();
       await at(page, '6');
       await page.locator('[data-back]').click();
+      await at(page, '5a');
+      await page.locator('[data-back]').click();
       await at(page, '5');
-      assert.equal(await page.locator('[name=paid_amount]').inputValue(), '6000');
+      assert.equal(await page.locator('[name=paid_month]:checked').inputValue(), 'r7000');
+      await next(page);
+      await at(page, '5a');
       await next(page);
       await at(page, '6');
     }
@@ -65,7 +71,7 @@ try {
     if (last) break;
     await page.waitForFunction(before => document.querySelector('[data-question]')?.dataset.question !== before, number);
   }
-  assert.deepEqual(seen, ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', 'B1', 'B2', '12', '13']);
+  assert.deepEqual(seen, ['1', '2', '3', '3b', '3c', '3d', '4', '5', '5a', '6', '7 (cook)', '8', '8a', '8b', '8c', '9', '9a', '10', '10a', '11', '11a', 'B1', 'B2', 'B2a', '12', '13']);
   await page.locator('a[href="/help"]').waitFor();
   await check(page, 'thanks');
   await page.locator('[data-again]').click();
@@ -82,14 +88,14 @@ try {
   await pick(hindi, 'need', 'none');
   await check(hindi, 'hindi');
   assert.doesNotMatch(await hindi.locator('main').innerText(), /[A-Za-z]{2}/);
-  for (const number of ['3', '4', '5', '6', '12']) { await next(hindi); await at(hindi, number); }
+  for (const number of ['2a', '3', '4', '4a', '4b', '5', '5a', '6', '12']) { await next(hindi); await at(hindi, number); }
   await next(hindi);
   await hindi.locator('[data-again]').waitFor();
 
   const admin = await signInAdmin();
   const { items } = await call('admin/survey', {}, admin);
   assert.deepEqual(items.map(item => [item.language, item.answers.need]), [['hi', 'none'], ['en', 'cook']]);
-  assert.deepEqual([items[1].answers.missed_days, items[1].answers.paid_amount, items[1].answers.days], [4, 6000, ['mon']]);
+  assert.deepEqual([items[1].answers.missed_days, items[1].answers.times], ['d4', ['t6', 't19']]);
 
   const team = await open({ width:1280, height:900 });
   await team.goto(base + '/');

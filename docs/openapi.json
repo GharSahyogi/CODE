@@ -9620,7 +9620,7 @@
                   },
                   "answers": {
                     "type": "object",
-                    "description": "Answers by field, as listed in public/survey-questions.js"
+                    "description": "Option ids by question, as listed in public/survey-questions.js"
                   }
                 },
                 "required": [

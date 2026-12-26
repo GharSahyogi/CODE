@@ -134,10 +134,10 @@ Each one is off until its values are set as Railway service variables, and appea
 
 ## Household survey
 
-The QR code on the homepage opens `/survey`, the household interview from the printed Founding 100 survey (pages 1 to 3). People answer on their own phone, in English or Hindi, without an account. Open **Survey** to download the code for printing, read the answers and download them as a spreadsheet.
+The QR code on the homepage opens `/survey`, based on the household interview in the printed Founding 100 survey (pages 1 to 3). Every question has 8 or 9 answers to tap, and nothing to type. People answer on their own phone, in English or Hindi, without an account. Open **Survey** to download the code for printing, read the answers and download them as a spreadsheet.
 
 - Every home uses the same code. It is separate from the Founding 100 invitations.
-- Each home gets one of the extra pairs, A, B or C, from the last digit of its visit ID, or at random without one.
+- Each home gets one extra set of questions, A, B or C, from the last digit of its visit ID, or at random without one.
 - Names and phone numbers are not asked for. Someone who agrees to be contacted is sent to the Help page to leave a number, and appears under **Help messages**.
 - To change a question, edit `public/survey-questions.js` and its Hindi in `public/hindi.js`. `node scripts/survey-qr.mjs` draws the code again.
 
