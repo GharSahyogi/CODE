@@ -1,6 +1,7 @@
 // Shared by the API tests: one server with an empty in-memory database, called without a network.
 import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
+import { withAttempt } from './attempt.mjs';
 import { passChecks } from './pass-checks.mjs';
 
 export const password = 'Local-pilot-password-123';
@@ -21,7 +22,8 @@ export async function request(url, {method = 'GET', body, cookie, headers = {}} 
   return {status:res.statusCode, text:res.body, headers:sent};
 }
 // Posts to the API as someone and checks the status. A missing body reads with GET.
-export async function call(path, body, cookie, status = 200) {
+export async function call(path, given, cookie, status = 200) {
+  const body = withAttempt(path, given);
   const response = await request('/api/' + path, {method:body === undefined ? 'GET' : 'POST', body, cookie});
   assert.equal(response.status, status, `${path}: ${response.text}`);
   return {...JSON.parse(response.text), cookie:response.headers['set-cookie']?.toString().split(';')[0]};

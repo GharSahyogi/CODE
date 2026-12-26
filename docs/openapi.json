@@ -5266,7 +5266,7 @@
                   },
                   "attempt": {
                     "type": "string",
-                    "description": "16 to 64 letters, digits or dashes, new for each thing to save. Send the same one when trying again: what was already saved is not saved twice."
+                    "description": "Required. 16 to 64 letters, digits or dashes, new for each payment. Kept with the payment for good. Send the same one when trying again."
                   },
                   "again": {
                     "type": "boolean",
@@ -5275,9 +5275,10 @@
                 },
                 "required": [
                   "agreement",
+                  "amount",
+                  "attempt",
                   "kind",
                   "method",
-                  "amount",
                   "paid_on"
                 ]
               }
@@ -5471,7 +5472,7 @@
                   },
                   "attempt": {
                     "type": "string",
-                    "description": "16 to 64 letters, digits or dashes, new for each thing to save. Send the same one when trying again: what was already saved is not saved twice."
+                    "description": "Required. 16 to 64 letters, digits or dashes, new for each payment. Kept with the payment for good. Send the same one when trying again."
                   },
                   "again": {
                     "type": "boolean",
@@ -5480,8 +5481,9 @@
                 },
                 "required": [
                   "agreement",
-                  "method",
                   "amount",
+                  "attempt",
+                  "method",
                   "paid_on"
                 ]
               }
@@ -8151,7 +8153,7 @@
                   },
                   "attempt": {
                     "type": "string",
-                    "description": "16 to 64 letters, digits or dashes, new for each thing to save. Send the same one when trying again: what was already saved is not saved twice."
+                    "description": "Required. 16 to 64 letters, digits or dashes, new for each payment. Kept with the payment for good. Send the same one when trying again."
                   },
                   "again": {
                     "type": "boolean",
@@ -8159,11 +8161,12 @@
                   }
                 },
                 "required": [
-                  "professional",
-                  "month",
                   "amount",
+                  "attempt",
                   "method",
-                  "paid_on"
+                  "month",
+                  "paid_on",
+                  "professional"
                 ]
               }
             }

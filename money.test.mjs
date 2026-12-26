@@ -1,3 +1,4 @@
+import { withAttempt } from './scripts/attempt.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { indiaDate, periodStart, unitsPaid } from './public/agreement-terms.js';
@@ -24,8 +25,8 @@ function world(terms = {}) {
   const agree = { price:900000, period:'month', starts:'2027-01-05', pay:700000, unit:'month', ...terms };
   db.run(`INSERT INTO agreements(id,enquiry_id,family_id,professional_id,category,title,includes,price_paise,period,notice_days,starts_on,status,revision,pay_paise,pay_unit,created_by,created_at) VALUES (1,1,2,3,'Cooking','Dinners','',?,?,7,?,'active',1,?,?,1,1)`, agree.price, agree.period, agree.starts, agree.pay, agree.unit);
   const routes = { ...bookRoutes(deps), ...agreementRoutes(deps), ...reportRoutes(deps), ...routineRoutes(deps) };
-  return { ...deps, people, call:(path, who, body = {}) => routes['POST /api/' + path]({ user:people[who], body }),
-    pay:(amount, reference, paid_on = '2027-01-05') => routes['POST /api/admin/payments/record']({ user:people.admin, body:{ agreement:1, amount, method:'upi', reference, paid_on } }),
+  return { ...deps, people, call:(path, who, body = {}) => routes['POST /api/' + path]({ user:people[who], body:withAttempt(path, body) }),
+    pay:(amount, reference, paid_on = '2027-01-05') => routes['POST /api/admin/payments/record']({ user:people.admin, body:withAttempt('admin/payments/record', { agreement:1, amount, method:'upi', reference, paid_on }) }),
     visit:(date, status = 'completed') => { const at = Date.parse(date + 'T18:00:00+05:30'); db.run('INSERT INTO visits(enquiry_id,starts_at,ends_at,status) VALUES (1,?,?,?)', at, at + 3_600_000, status); },
     first:() => familyAgreements(db.all, 2, indiaDate(time))[0], owes:() => owing(db.all, time).map(({ balance, since, days, reported }) => [balance, since, days, reported]),
     told:kind => db.all('SELECT user_id FROM notifications WHERE kind=? ORDER BY id', kind).map(row => row.user_id), pass:days => { time += days * day; }, remind:() => remindPayments(deps, time) };

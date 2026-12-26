@@ -2,7 +2,7 @@
 // Everything here is a record. Nothing on this site moves money.
 import { indiaDate } from '../../public/agreement-terms.js';
 import { requireRole } from '../auth.mjs';
-import { askFirst, attempts, wantsAnother } from '../attempts.mjs';
+import { alreadyPaid, askFirst, paymentNumber, sameDay, wantsAnother } from '../attempts.mjs';
 import { fail } from '../http.mjs';
 import { paise } from '../money.mjs';
 import { notifier } from '../notifications.mjs';
@@ -57,7 +57,6 @@ export const payoutsFor = (all, professional, month, forTeam = false) => all(`SE
 export function bookRoutes(deps) {
   const { get, all, run, transaction, audit, settings, now = Date.now } = deps;
   const notices = notifier(deps);
-  const sent = attempts({ get, run, now });
   return {
     'POST /api/admin/money': ({ body, user }) => {
       requireRole(user, 'admin');
@@ -86,7 +85,6 @@ export function bookRoutes(deps) {
     // Written down after the money has been sent some other way.
     'POST /api/admin/payouts/record': ({ body, user }) => {
       requireRole(user, 'admin');
-      if (sent.done(user, 'payout', body)) return;
       const { month } = monthOf(body);
       if (!methods.includes(body.method)) fail(400, 'Choose UPI, bank transfer or cash.');
       const amount = paise(body, 'amount');
@@ -96,16 +94,19 @@ export function bookRoutes(deps) {
       if (month > indiaDate(now()).slice(0, 7)) fail(400, 'Choose a month that has started.');
       const reference = field(body, 'reference', 80, true);
       if (body.method !== 'cash' && !reference) fail(400, 'Enter the transaction reference.');
+      const attempt = paymentNumber(body);
+      if (alreadyPaid(get('SELECT * FROM payouts WHERE created_by=? AND attempt=?', user.id, attempt),
+        { professional_id:recordId(body, 'professional'), month, method:body.method, amount_paise:amount, paid_on, reference })) return;
       transaction(() => {
         const person = get("SELECT id,name FROM users WHERE id=? AND role='professional' AND deleted_at IS NULL", recordId(body, 'professional'));
         if (!person) fail(404, 'Professional unavailable.');
         if (reference && get("SELECT 1 FROM payouts WHERE method=? AND reference=? COLLATE NOCASE AND status<>'void'", body.method, reference)) fail(409, 'A payment with this reference is already recorded.');
-        if (body.method === 'cash' && !wantsAnother(body) && get("SELECT 1 FROM payouts WHERE professional_id=? AND month=? AND method='cash' AND amount_paise=? AND paid_on=? AND status<>'void'", person.id, month, amount, paid_on)) {
-          askFirst('You already recorded a cash payment of this amount to them on this date. Is this a second one?');
-        }
-        sent.keep(user, 'payout', body);
-        const id = Number(run('INSERT INTO payouts(professional_id,month,amount_paise,method,reference,paid_on,paid_to,created_by,created_at) VALUES (?,?,?,?,?,?,?,?,?)',
-          person.id, month, amount, body.method, reference, paid_on, person.name, user.id, now()).lastInsertRowid);
+        const twin = body.method === 'cash' && !wantsAnother(body) && all(`SELECT o.*,u.name AS by_name FROM payouts o JOIN users u ON u.id=o.created_by
+          WHERE o.professional_id=? AND o.month=? AND o.method='cash' AND o.amount_paise=? AND o.status<>'void' ORDER BY o.id DESC`, person.id, month, amount).find(row => sameDay(row, paid_on, now()));
+        if (twin) askFirst('You already recorded a cash payment of this amount to them. Is this a second one?',
+          { amount_paise:twin.amount_paise, paid_on:twin.paid_on, entered_at:twin.created_at, receipt_number:null, status:twin.status, by:twin.by_name, by_family:false });
+        const id = Number(run('INSERT INTO payouts(professional_id,month,amount_paise,method,reference,paid_on,paid_to,created_by,created_at,attempt) VALUES (?,?,?,?,?,?,?,?,?,?)',
+          person.id, month, amount, body.method, reference, paid_on, person.name, user.id, now(), attempt).lastInsertRowid);
         audit(user.id, 'payout_recorded', id);
         notices.notify(person.id, 'payout_recorded', id);
       });
