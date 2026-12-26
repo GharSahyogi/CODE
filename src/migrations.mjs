@@ -504,6 +504,14 @@ export const migrations = [
       CREATE UNIQUE INDEX payment_attempt ON payments(created_by,attempt) WHERE attempt IS NOT NULL;
       CREATE UNIQUE INDEX payout_attempt ON payouts(created_by,attempt) WHERE attempt IS NOT NULL;`);
     }
+  },
+  {
+    // Answers to the household survey, without names or numbers (src/business/survey.mjs).
+    name: 'household survey',
+    up(db) {
+      db.exec(`CREATE TABLE survey_answers(id INTEGER PRIMARY KEY AUTOINCREMENT, attempt TEXT NOT NULL UNIQUE, visit TEXT NOT NULL DEFAULT '', place TEXT NOT NULL DEFAULT '',
+        module TEXT NOT NULL CHECK(module IN ('A','B','C')), language TEXT NOT NULL DEFAULT 'en', answers TEXT NOT NULL, created_at INTEGER NOT NULL)`);
+    }
   }
 ];
 

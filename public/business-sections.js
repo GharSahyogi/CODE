@@ -8,6 +8,7 @@ import { copiesSections } from './copies-view.js';
 import { coverSections } from './cover-view.js';
 import { contactSections } from './contact-view.js';
 import { feedbackSections } from './feedback-view.js';
+import { surveySections } from './survey-view.js';
 
 export const businessSections = {
   ...careSections.before,
@@ -15,6 +16,7 @@ export const businessSections = {
   ...moneySections,
   ...contactSections,
   ...feedbackSections,
+  ...surveySections,
   ...coverSections,
   ...peopleSections,
   ...careSections.after,

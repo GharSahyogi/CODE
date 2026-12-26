@@ -132,6 +132,15 @@ Each one is off until its values are set as Railway service variables, and appea
 - A mobile number signs someone in only after they enter a code sent to it. Numbers typed into a form or by the team don't count. Texts go to Indian numbers only, five a day each. A number not used here for 90 days is refused, because networks reuse numbers.
 - Some people hide their email with Apple. To reach them, register your sending address with Apple's private email relay.
 
+## Household survey
+
+The QR code on the homepage opens `/survey`, the household interview from the printed Founding 100 survey (pages 1 to 3). People answer on their own phone, in English or Hindi, without an account. Open **Survey** to download the code for printing, read the answers and download them as a spreadsheet.
+
+- Every home uses the same code. It is separate from the Founding 100 invitations.
+- Each home gets one of the extra pairs, A, B or C, from the last digit of its visit ID, or at random without one.
+- Names and phone numbers are not asked for. Someone who agrees to be contacted is sent to the Help page to leave a number, and appears under **Help messages**.
+- To change a question, edit `public/survey-questions.js` and its Hindi in `public/hindi.js`. `node scripts/survey-qr.mjs` draws the code again.
+
 ## Cover
 
 Open **Cover** before you promise a service somewhere, and before you approve time off. For each service and place it shows how many checked people are free at each time of the week, after regular visits are taken off. The ones that need attention come first: nobody works there, a request has no one, or families have regular visits at a time when nobody could step in. Time off and single visits are not counted, so check those when you arrange a replacement.

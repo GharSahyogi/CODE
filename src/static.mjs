@@ -67,6 +67,12 @@ const assets = new Map([
   ['/metadata.js', ['metadata.js','text/javascript; charset=utf-8']],
   ['/services.js', ['services.js','text/javascript; charset=utf-8']],
   ['/founding-100', ['founding.html','text/html; charset=utf-8']],
+  ['/survey.js', ['survey.js','text/javascript; charset=utf-8']],
+  ['/survey-questions.js', ['survey-questions.js','text/javascript; charset=utf-8']],
+  ['/survey-view.js', ['survey-view.js','text/javascript; charset=utf-8']],
+  ['/survey.css', ['survey.css','text/css; charset=utf-8']],
+  ['/survey-qr.svg', ['survey-qr.svg','image/svg+xml']],
+  ['/survey-qr.png', ['survey-qr.png','image/png']],
   ['/founding.js', ['founding.js','text/javascript; charset=utf-8']],
   ['/founding-admin.js', ['founding-admin.js','text/javascript; charset=utf-8']],
   ['/founding.css', ['founding.css','text/css; charset=utf-8']],
@@ -108,6 +114,14 @@ export function servePublic(req, res, path, site = () => ({})) {
     const hindi = pageLanguage(req, res) === 'hi';
     const page = () => publicPage(path, html.read(), details);
     sendPublic(req, res, {key:path + (hindi ? ' hi' : ''), version:html.version() + JSON.stringify(details), vary:'Cookie', content:() => hindi ? translatePage(page()) : page()});
+    return;
+  }
+  if (req.method === 'GET' && path === '/survey') {
+    const file = publicFile('survey.html');
+    const hindi = pageLanguage(req, res) === 'hi';
+    const page = () => readFileSync(file, 'utf8');
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    sendPublic(req, res, {key:path + (hindi ? ' hi' : ''), version:statSync(file).mtimeMs, vary:'Cookie', content:() => hindi ? translatePage(page()) : page()});
     return;
   }
   const asset = req.method === 'GET' && assets.get(path);

@@ -84,6 +84,13 @@ export function homepage(site = {}) {
       <img src="/care/team.webp" width="990" height="990" loading="lazy" alt="Illustrative portrait of a nanny holding a blanket and a cook holding a wooden spoon">
     </div></section>
 
+    <section class="shell band survey-invite">
+      <img src="/survey-qr.svg" width="200" height="200" alt="QR code that opens the household survey">
+      <div><h2>How do you manage help at home?</h2>
+        <p>Scan the code with your phone to answer a short survey. It takes 6 to 8 minutes, and you don’t need an account.</p>
+        <a class="btn btn-secondary" href="/survey">Answer on this device</a></div>
+    </section>
+
     <p class="shell invited">Received a Founding 100 card? <a href="/founding-100">See how to register</a></p>
   </div>`;
 }
