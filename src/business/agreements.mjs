@@ -3,7 +3,7 @@
 import QRCode from 'qrcode';
 import { agreementTotals, indiaDate, lastDayAfterNotice, leftToPay, periodStart, unitsPaid } from '../../public/agreement-terms.js';
 import { requireRole } from '../auth.mjs';
-import { askFirst, attempts, wantsAnother } from '../attempts.mjs';
+import { alreadyPaid, askFirst, paymentNumber, sameDay, wantsAnother } from '../attempts.mjs';
 import { fail } from '../http.mjs';
 import { paise } from '../money.mjs';
 import { notifier } from '../notifications.mjs';
@@ -79,7 +79,6 @@ export function issueReceipt(deps, id, user, time) {
 export function agreementRoutes(deps) {
   const { get, all, run, transaction, audit, settings, now = Date.now } = deps;
   const notices = notifier(deps);
-  const sent = attempts({ get, run, now });
   const find = id => get('SELECT * FROM agreements WHERE id=?', id) ?? fail(404, 'Agreement unavailable.');
   function payment(body) {
     if (!methods.includes(body.method)) fail(400, 'Choose UPI, bank transfer or cash.');
@@ -91,8 +90,10 @@ export function agreementRoutes(deps) {
     if (body.method !== 'cash' && !reference) fail(400, 'Enter the transaction reference.');
     return { method:body.method, amount, paid_on, reference };
   }
-  const insert = (agreement, kind, status, item, user) => Number(run(`INSERT INTO payments(agreement_id,kind,status,method,amount_paise,reference,paid_on,created_by,created_at)
-    VALUES (?,?,?,?,?,?,?,?,?)`, agreement.id, kind, status, item.method, item.amount, item.reference, item.paid_on, user.id, now()).lastInsertRowid);
+  const insert = (agreement, kind, status, item, user, attempt) => Number(run(`INSERT INTO payments(agreement_id,kind,status,method,amount_paise,reference,paid_on,created_by,created_at,attempt)
+    VALUES (?,?,?,?,?,?,?,?,?,?)`, agreement.id, kind, status, item.method, item.amount, item.reference, item.paid_on, user.id, now(), attempt).lastInsertRowid);
+  const saved = (user, attempt, agreement, kind, item) => alreadyPaid(get('SELECT * FROM payments WHERE created_by=? AND attempt=?', user.id, attempt),
+    { agreement_id:agreement, kind, method:item.method, amount_paise:item.amount, paid_on:item.paid_on, reference:item.reference });
   // The same UPI or bank reference twice is almost always a mistake.
   function requireNew(item, except = 0) {
     if (item.reference && get(`SELECT 1 FROM payments WHERE method=? AND reference=? COLLATE NOCASE AND status<>'void' AND id<>?`, item.method, item.reference, except)) {
@@ -100,12 +101,16 @@ export function agreementRoutes(deps) {
     }
   }
   // Cash has no reference, so the same amount on the same day needs a second look.
-  const cashTwin = (agreement, kind, amount, paid_on, status = "status<>'void'", except = 0) => get(`SELECT 1 FROM payments WHERE agreement_id=? AND kind=? AND method='cash' AND amount_paise=? AND paid_on=?
-    AND ${status} AND id<>?`, agreement, kind, amount, paid_on, except);
-  function askAboutCash(body, agreement, kind, item) {
-    if (item.method === 'cash' && !wantsAnother(body) && cashTwin(agreement.id, kind, item.amount, item.paid_on)) {
-      askFirst(kind === 'refund' ? 'A cash refund of this amount on this date is already here. Is this a second one?' : 'A cash payment of this amount on this date is already here. Is this a second one?');
-    }
+  function askAboutCash(body, user, { agreement, kind, method, amount, paid_on }, only = ['reported', 'recorded'], except = 0) {
+    if (method !== 'cash' || wantsAnother(body)) return;
+    const twin = all(`SELECT p.*,u.name AS by_name,u.role AS by_role FROM payments p JOIN users u ON u.id=coalesce(p.recorded_by,p.created_by)
+      WHERE p.agreement_id=? AND p.kind=? AND p.method='cash' AND p.amount_paise=? AND p.status<>'void' AND p.id<>? ORDER BY p.id DESC`, agreement, kind, amount, except)
+      .find(row => only.includes(row.status) && sameDay(row, paid_on, now()));
+    if (!twin) return;
+    askFirst(kind === 'refund' ? 'A cash refund of this amount is already here. Is this a second one?' : 'A cash payment of this amount is already here. Is this a second one?',
+      { amount_paise:twin.amount_paise, paid_on:twin.paid_on, entered_at:twin.recorded_at ?? twin.created_at, receipt_number:twin.receipt_number ?? null, status:twin.status,
+        // Families are not told which person on the team it was.
+        by:user.role === 'admin' ? twin.by_name : null, by_family:twin.by_role === 'family' });
   }
 
   return {
@@ -228,19 +233,19 @@ export function agreementRoutes(deps) {
       requireRole(user, 'admin');
       const kind = body.kind ?? 'payment';
       if (!['payment', 'refund'].includes(kind)) fail(400, 'Choose a payment or a refund.');
-      if (sent.done(user, 'payment', body)) return;
       const item = payment(body);
+      const attempt = paymentNumber(body);
+      if (saved(user, attempt, recordId(body, 'agreement'), kind, item)) return;
       transaction(() => {
         const agreement = find(recordId(body, 'agreement'));
         if (!['active', 'ended'].includes(agreement.status)) fail(409, 'Record payments once the family has accepted the agreement.');
         requireNew(item);
-        askAboutCash(body, agreement, kind, item);
+        askAboutCash(body, user, { ...item, agreement:agreement.id, kind });
         if (kind === 'refund') {
           const paid = get(`SELECT coalesce(sum(CASE kind WHEN 'payment' THEN amount_paise ELSE -amount_paise END),0) AS total FROM payments WHERE agreement_id=? AND status='recorded'`, agreement.id).total;
           if (item.amount > paid) fail(409, 'You cannot refund more than this family has paid.');
         }
-        const id = insert(agreement, kind, 'reported', item, user);
-        sent.keep(user, 'payment', body);
+        const id = insert(agreement, kind, 'reported', item, user, attempt);
         issueReceipt(deps, id, user, now());
         audit(user.id, kind + '_recorded', id);
         notices.notify(agreement.family_id, kind + '_recorded', id);
@@ -268,16 +273,16 @@ export function agreementRoutes(deps) {
     // A family says they have paid. The team checks the account before it counts.
     'POST /api/payments/tell': ({ body, user }) => {
       requireRole(user, 'family');
-      if (sent.done(user, 'payment', body)) return;
       const item = payment(body);
+      const attempt = paymentNumber(body);
+      if (saved(user, attempt, recordId(body, 'agreement'), 'payment', item)) return;
       transaction(() => {
         const agreement = find(recordId(body, 'agreement'));
         if (agreement.family_id !== user.id || !['active', 'ended'].includes(agreement.status)) fail(404, 'Agreement unavailable.');
         requireNew(item);
         if (get("SELECT count(*) AS n FROM payments WHERE agreement_id=? AND status='reported'", agreement.id).n >= 5) fail(409, 'We’re still checking your earlier payments. Write to Support if something is wrong.');
-        askAboutCash(body, agreement, 'payment', item);
-        const id = insert(agreement, 'payment', 'reported', item, user);
-        sent.keep(user, 'payment', body);
+        askAboutCash(body, user, { ...item, agreement:agreement.id, kind:'payment' });
+        const id = insert(agreement, 'payment', 'reported', item, user, attempt);
         notices.admins('payment_reported', id);
       });
     },
@@ -291,9 +296,7 @@ export function agreementRoutes(deps) {
         if (item.status !== 'reported') fail(409, 'This payment has already been dealt with.');
         requireNew(item, id);
         // The team may have recorded the same cash that the family told us about.
-        if (item.method === 'cash' && !wantsAnother(body) && cashTwin(item.agreement_id, item.kind, item.amount_paise, item.paid_on, "status='recorded'", id)) {
-          askFirst('You already recorded a cash payment of this amount on this date. Is this a second one?');
-        }
+        askAboutCash(body, user, { agreement:item.agreement_id, kind:item.kind, method:item.method, amount:item.amount_paise, paid_on:item.paid_on }, ['recorded'], id);
         issueReceipt(deps, id, user, now());
         audit(user.id, 'payment_recorded', id);
         notices.notify(item.family_id, 'payment_recorded', id);

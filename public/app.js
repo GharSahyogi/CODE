@@ -25,7 +25,7 @@ import { payDialog } from './money-view.js';
 import { contactSent } from './contact-view.js';
 import { feedbackPanel } from './feedback-view.js';
 import { linkDialog, linkMessage, phoneInvitation, phonePanel, placePanel } from './people-view.js';
-import { familyAgreementPanels, professionalAgreementPanel, receiptView } from './agreements-view.js';
+import { earlierPayment, familyAgreementPanels, professionalAgreementPanel, receiptView } from './agreements-view.js';
 import { planChoice, replacePlans, siteData } from './site-data.js';
 import { confirmPush, forgetDevice, notNow, pushInvitation, pushSettings, startWorker, testPush, turnOff, turnOn } from './push.js';
 import { matching, activityPage, foundingFeed, operationsView, professionalView, queues, renderQueue, updateOperations } from './operations-view.js';
@@ -1180,6 +1180,7 @@ document.addEventListener('submit',async event => {
       const unsure = savedOnce.includes(element.dataset.api) && (!failure.status || failure.status >= 500);
       error.textContent = unsure ? 'We didn’t get an answer, so we can’t tell if this was saved. Try again: it won’t be saved twice.' : failure.message;
       error.hidden = false;
+      if (failure.like) error.insertAdjacentHTML('beforeend',earlierPayment(failure.like));
       if (failure.code === 'repeat') error.append(Object.assign(document.createElement('button'),{type:'button',className:'btn btn-secondary',textContent:'Yes, add a second one',
         onclick:() => { element.dataset.again = 'true'; element.requestSubmit(submit); }}));
       if (failure.code === 'plan_changed') await showNewTerms(element);

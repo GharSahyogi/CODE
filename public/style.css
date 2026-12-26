@@ -735,6 +735,9 @@ details.panel > summary { padding-block: 0; }
 .quick-form { display: inline-grid; gap: 8px; }
 /* Grey is too faint on turmeric. */
 [data-your-turn] :is(.muted, small, .facts dt, .progress li) { color: var(--ink); }
+.earlier-payment { display: grid; gap: 4px; margin-top: 10px; color: var(--ink); font-weight: 400; }
+.earlier-payment > span { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 12px; }
+.earlier-payment > span > :last-child { font-weight: 600; overflow-wrap: anywhere; }
 .error .btn { display: flex; margin-top: 12px; --fill: var(--white); }
 .plain-list { display: grid; gap: 6px; margin: 0; padding: 0 0 8px 34px; list-style: none; }
 .policy-preview { padding: 4px 0 20px 34px; }

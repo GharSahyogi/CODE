@@ -245,8 +245,8 @@ Everything here starts empty or on its safest choice. Until an administrator fil
 
 ## Sending something twice
 
-- `/requirements`, `/payments/tell`, `/admin/payments/record` and `/admin/payouts/record` accept `attempt`: 16 to 64 letters, digits or dashes, new for each thing to save. When no answer came back, send the same body with the same `attempt`. If it was already saved, the answer is the same as the first time and nothing is saved again. A different body with that `attempt` gets 409. Kept for seven days.
-- These also answer 409 with `code:"repeat"` when something looks like a second copy: the same subscription while the first is being arranged, or the same amount of cash on the same day. Ask the person, then send `again:true`. `/admin/payments/confirm` does this for cash too.
+- `/requirements`, `/payments/tell`, `/admin/payments/record` and `/admin/payouts/record` accept `attempt`: 16 to 64 letters, digits or dashes, new for each thing to save. When no answer came back, send the same body with the same `attempt`. If it was already saved, the answer is the same as the first time and nothing is saved again. A different body with that `attempt` gets 409. For `/requirements` it is optional and kept for seven days. For the three payment routes it is **required** and kept with the payment for good. If that payment was cancelled since, the answer is 409 and nothing is recorded.
+- These also answer 409 with `code:"repeat"` when something looks like a second copy: the same subscription while the first is being arranged, or the same amount of cash on the same day (or entered as "today" within six hours, on either side of midnight in India). For payments the answer has `like`: `{amount_paise, paid_on, entered_at, receipt_number, status, by, by_family}`. `by` is empty for families. Ask the person, then send `again:true`. `/admin/payments/confirm` does this for cash too.
 
 ## Messages from the Help page
 

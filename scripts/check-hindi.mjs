@@ -1,5 +1,6 @@
 // Browser check: families and professionals can do everything in Hindi, no English is left on their screens,
 // and what people typed stays exactly as they wrote it.
+import { withAttempt } from './attempt.mjs';
 import assert from 'node:assert/strict';
 import {password, start} from './harness.mjs';
 
@@ -70,7 +71,7 @@ try {
   await phone.locator('form[data-api=requirements]').waitFor();
   await check(phone,'request-form');
   const get = async path => (await phone.request.get(base + '/api/v1/' + path)).json();
-  const post = async (path,data = {}) => { const response = await phone.request.post(base + '/api/v1/' + path,{data}); assert.equal(response.status(),200,path + ': ' + await response.text()); return response.json(); };
+  const post = async (path,data = {}) => { const response = await phone.request.post(base + '/api/v1/' + path,{data:withAttempt(path,data)}); assert.equal(response.status(),200,path + ': ' + await response.text()); return response.json(); };
   assert.equal((await get('session')).user.language,'hi');
   const family = {page:phone,get,post};
 

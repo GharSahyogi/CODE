@@ -101,6 +101,11 @@ export function agreementsSection({items, ready, plans, filter, nextBefore}) {
     ${nextBefore ? `<button type="button" class="btn btn-secondary" data-business-before="${nextBefore}">Older agreements</button>` : ''}`);
 }
 
+// The payment that a new one looks like, beside the question whether it is a second one. Sits inside the error line.
+export const earlierPayment = like => `<span class="earlier-payment">${[['Amount', paise(like.amount_paise)], ['Date paid', day(like.paid_on)], ['Entered', at(like.entered_at)],
+  ['Entered by', like.by ? own(like.by) : like.by_family ? 'You' : 'Our team'], ['Receipt', escape(like.receipt_number ?? '') || (like.status === 'reported' ? 'Waiting to be checked' : '')]]
+  .filter(([, value]) => value).map(([label, value]) => `<span><span>${label}</span> <span>${value}</span></span>`).join('')}</span>`;
+
 export function receiptView(receipt) {
   const {business} = receipt;
   const refund = receipt.kind === 'refund';
