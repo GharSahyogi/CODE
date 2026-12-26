@@ -9852,6 +9852,46 @@
           }
         }
       }
+    },
+    "/survey/privileges": {
+      "get": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "Confirmed Founding 100 benefits, shown before the survey",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "privileges": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "title": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "privileges"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {

@@ -61,6 +61,20 @@ test('anyone can answer once, and only the team can read, download or delete', a
   await call('admin/survey/delete', { id:list.items[0].id }, admin, 404);
 });
 
+test('the page before the survey lists only confirmed Founding 100 benefits', async () => {
+  const admin = await signInAdmin();
+  const titles = async () => (await call('survey/privileges')).privileges.map(item => item.title);
+  const before = await call('survey/privileges');
+  assert.equal(before.privileges.length, 7);
+  assert.doesNotMatch(JSON.stringify(before), /20%|status/);
+  assert.deepEqual(before.privileges.flatMap(item => [item.title, item.description]).filter(text => translate(text) === null), []);
+  const { benefits } = await call('admin/founding/benefits', {}, admin);
+  const { benefit } = await call('admin/founding/benefits/save', { ...benefits.find(item => item.title === 'Welcome hamper'), status:'hidden' }, admin);
+  assert.ok(!(await titles()).includes('Welcome hamper'));
+  await call('admin/founding/benefits/save', { ...benefit, status:'confirmed' }, admin);
+  assert.ok((await titles()).includes('Welcome hamper'));
+});
+
 test('a flood of answers stops at the limit', () => {
   const db = openDatabase(':memory:');
   const send = surveyRoutes(db)['POST /api/survey/send'];

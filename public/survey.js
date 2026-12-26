@@ -7,7 +7,7 @@ import { groupFor, shownQuestions } from './survey-questions.js';
 const main = document.querySelector('#survey');
 const api = createApiClient();
 const place = 'survey';
-const fresh = () => ({ attempt:crypto.randomUUID(), group:'ABC'[crypto.getRandomValues(new Uint8Array(1))[0] % 3], visit:'', place:'', at:null, answers:{} });
+const fresh = () => ({ attempt:crypto.randomUUID(), group:'ABC'[crypto.getRandomValues(new Uint8Array(1))[0] % 3], welcomed:false, visit:'', place:'', at:null, answers:{} });
 
 // Kept in this tab only, so a refresh or a change of language loses nothing. Cleared once the answers are sent.
 let state = fresh();
@@ -26,14 +26,25 @@ function show(html, focus = true) {
 }
 const problem = '<p class="error" role="alert" hidden></p>';
 
+// What Founding 100 families get, as the team has published it (founding-benefits.mjs).
+let privileges = [];
+function welcome(focus) {
+  show(`<img class="survey-hamper" src="/founding-hamper.webp" alt="">
+    <h1 tabindex="-1">Your Founding 100 privileges</h1>
+    <p class="survey-lead">Founding 100 is for the first 100 families of GharSahyogi. This is what members get.</p>
+    <ul class="survey-privileges">${privileges.map(item => `<li><h2>${escape(item.title)}</h2><p>${escape(item.description)}</p></li>`).join('')}</ul>
+    <p>First, please answer our survey. Our team then adds families to Founding 100 one by one, until all 100 places are taken.</p>
+    <p>There are no right or wrong answers. Please tell us what is true for your home.</p>
+    <div class="survey-continue"><button class="btn btn-primary" type="button" data-welcomed>Continue to the survey</button></div>`, focus);
+}
 function opening(focus) {
   show(`<h1 tabindex="-1">How does your household manage today?</h1>
     <p class="survey-lead">We are learning how families here manage help at home, so we can plan our services.</p>
-    <p>It takes 6 to 8 minutes. You can skip any question, or stop at any time. This does not register you for anything.</p>
+    <p>It takes 6 to 8 minutes. You can skip any question, or stop at any time. Taking part is free.</p>
     <p>One adult who helps arrange support at home should answer for the household.</p>
     <form method="post" data-start>
       <label><span>Your society or sector</span><input name="place" maxlength="100" autocomplete="off"></label>
-      <label><span>Visit ID (if our team gave you one)</span><input name="visit" maxlength="20" autocomplete="off" autocapitalize="characters"></label>
+      <label><span>Visit ID (written on your card)</span><input name="visit" maxlength="20" autocomplete="off" autocapitalize="characters"></label>
       <p class="survey-care">Please leave out your name, phone number and flat number.</p>
       <button class="btn btn-primary" type="submit">Agree and start</button>
       <p><a href="/privacy" target="_blank" rel="noopener">Privacy notice<span class="visually-hidden"> (opens in a new tab)</span></a></p>
@@ -42,6 +53,7 @@ function opening(focus) {
   main.querySelector('[name=visit]').value = state.visit;
 }
 function draw(focus = true) {
+  if (!state.welcomed && privileges.length) return welcome(focus);
   if (state.at === null) return opening(focus);
   const list = asked();
   const index = Math.max(0, list.findIndex(item => item.number === state.at));
@@ -124,9 +136,12 @@ main.addEventListener('submit', async event => {
 });
 main.addEventListener('click', event => {
   if (event.target.closest('[data-back]')) move(-1);
+  if (event.target.closest('[data-welcomed]')) { state.welcomed = true; keep(); draw(); }
   if (event.target.closest('[data-again]')) draw();
 });
 
 setupLanguage(api, () => null);
 await startLanguage();
+// Without them the survey still opens.
+({ privileges } = await api('survey/privileges').catch(() => ({ privileges })));
 draw(false);

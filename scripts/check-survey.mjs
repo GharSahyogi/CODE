@@ -32,6 +32,10 @@ try {
 
   const page = await open();
   await page.goto(base + '/survey');
+  await page.locator('[data-welcomed]').waitFor();
+  assert.equal(await page.locator('.survey-privileges li').count(), 7);
+  await check(page, 'privileges');
+  await page.locator('[data-welcomed]').click();
   await page.locator('[name=place]').fill('Sector 49');
   await page.locator('[name=visit]').fill('G-014');
   await check(page, 'opening');
@@ -75,6 +79,7 @@ try {
   await page.locator('a[href="/help"]').waitFor();
   await check(page, 'thanks');
   await page.locator('[data-again]').click();
+  await page.locator('[data-welcomed]').click();
   assert.equal(await page.locator('[name=place]').inputValue(), '', 'the next household starts empty');
 
   // In Hindi, someone who needs no help skips the questions about it.
@@ -82,6 +87,10 @@ try {
   await hindi.goto(base + '/survey');
   await hindi.locator('[data-language=hi]').click();
   await hindi.locator('html[lang=hi]').waitFor();
+  await hindi.locator('[data-welcomed]').waitFor();
+  await check(hindi, 'privileges-hindi');
+  assert.doesNotMatch((await hindi.locator('main').innerText()).replaceAll(/GharSahyogi|Founding|GS/g, ''), /[A-Za-z]{2}/);
+  await hindi.locator('[data-welcomed]').click();
   await hindi.locator('[type=submit]').click();
   await next(hindi);
   await at(hindi, '2');

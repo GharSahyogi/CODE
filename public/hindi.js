@@ -518,9 +518,9 @@ Object.assign(lines, {
   'Household survey | GharSahyogi':'घर का सर्वे | GharSahyogi', 'A short survey about how families manage help at home.':'परिवार घर के काम में मदद का इंतज़ाम कैसे करते हैं, इस पर एक छोटा सर्वे।',
   'This survey needs JavaScript. Please turn it on and refresh.':'इस सर्वे के लिए JavaScript ज़रूरी है। इसे चालू करके पेज फिर से खोलें।',
   'How does your household manage today?':'आज आपके घर का काम कैसे चलता है?', 'We are learning how families here manage help at home, so we can plan our services.':'हम समझना चाहते हैं कि यहाँ के परिवार घर के काम में मदद का इंतज़ाम कैसे करते हैं, ताकि अपनी सेवाओं की योजना बना सकें।',
-  'It takes 6 to 8 minutes. You can skip any question, or stop at any time. This does not register you for anything.':'इसमें 6 से 8 मिनट लगते हैं। आप कोई भी सवाल छोड़ सकते हैं या कभी भी रुक सकते हैं। इससे आपका कोई रजिस्ट्रेशन नहीं होता।',
+  'It takes 6 to 8 minutes. You can skip any question, or stop at any time. Taking part is free.':'इसमें 6 से 8 मिनट लगते हैं। आप कोई भी सवाल छोड़ सकते हैं या कभी भी रुक सकते हैं। इसमें हिस्सा लेना मुफ़्त है।',
   'One adult who helps arrange support at home should answer for the household.':'घर से एक ही वयस्क जवाब दें, जो घर के काम में मदद का इंतज़ाम करते हों।',
-  'Your society or sector':'आपकी सोसाइटी या सेक्टर', 'Visit ID (if our team gave you one)':'विज़िट ID (अगर हमारी टीम ने दी हो)', 'Please leave out your name, phone number and flat number.':'कृपया अपना नाम, फ़ोन नंबर और फ़्लैट नंबर न लिखें।',
+  'Your society or sector':'आपकी सोसाइटी या सेक्टर', 'Visit ID (written on your card)':'विज़िट ID (आपके कार्ड पर लिखी है)', 'Please leave out your name, phone number and flat number.':'कृपया अपना नाम, फ़ोन नंबर और फ़्लैट नंबर न लिखें।',
   'Agree and start':'सहमत हैं, शुरू करें', Progress:'कितना हुआ', Back:'पीछे', 'Send answers':'जवाब भेजें',
   'Thank you. Your answers are saved.':'धन्यवाद। आपके जवाब सेव हो गए।', 'They will help us plan our services.':'इनसे हमें अपनी सेवाओं की योजना बनाने में मदद मिलेगी।', 'Read about our services':'हमारी सेवाओं के बारे में पढ़ें',
   'Scan the QR code on your own printed invitation. Benefits are not final yet. We will never ask you for an OTP.':'अपने छपे हुए निमंत्रण का QR कोड स्कैन करें। फ़ायदे अभी तय नहीं हुए हैं। हम आपसे कभी OTP नहीं माँगेंगे।',
@@ -603,4 +603,26 @@ Object.assign(lines, {
   'May we contact you once about that? Choose how.':'क्या हम इस बारे में आपसे एक बार संपर्क कर सकते हैं? तरीका चुनें।', 'No, please don’t contact me':'नहीं, कृपया संपर्क न करें', 'Yes, on WhatsApp':'हाँ, WhatsApp पर', 'Yes, by SMS':'हाँ, SMS से', 'Yes, by email':'हाँ, ईमेल से',
   'Yes, call in the morning':'हाँ, सुबह फ़ोन करें', 'Yes, call in the afternoon':'हाँ, दोपहर में फ़ोन करें', 'Yes, call in the evening':'हाँ, शाम को फ़ोन करें', 'Yes, call at the weekend':'हाँ, शनिवार-रविवार को फ़ोन करें', 'Choose one':'एक चुनें',
   'Choose all that fit':'जो भी सही हों, सब चुनें'
+});
+// The privileges shown before the survey. Benefits the team rewrites in admin stay in English until they are added here.
+Object.assign(lines, {
+  'Your Founding 100 privileges':'आपके Founding 100 के ख़ास फ़ायदे',
+  'Founding 100 is for the first 100 families of GharSahyogi. This is what members get.':'Founding 100, GharSahyogi के पहले 100 परिवारों के लिए है। सदस्यों को ये फ़ायदे मिलते हैं।',
+  'First, please answer our survey. Our team then adds families to Founding 100 one by one, until all 100 places are taken.':'पहले कृपया हमारे सर्वे का जवाब दें। इसके बाद हमारी टीम एक-एक करके परिवारों को Founding 100 में जोड़ती है, जब तक सभी 100 जगहें भर न जाएँ।',
+  'There are no right or wrong answers. Please tell us what is true for your home.':'कोई जवाब सही या गलत नहीं है। आपके घर में जैसा है, वैसा ही बताएँ।',
+  'Continue to the survey':'सर्वे पर जाएँ',
+  'Complimentary lifetime membership':'मुफ़्त आजीवन सदस्यता',
+  'Your household keeps its Founding 100 membership without a renewal fee.':'आपके परिवार की Founding 100 सदस्यता बिना किसी रिन्यूअल फ़ीस के बनी रहती है।',
+  'Personal membership card':'आपका अपना सदस्यता कार्ड',
+  'Your physical card carries the same GS number as your digital card.':'आपके छपे हुए कार्ड पर वही GS नंबर होता है जो डिजिटल कार्ड पर है।',
+  'Seven days of early access':'सात दिन पहले सेवाएँ देखने का मौका',
+  'Explore available services seven days before public launch in your area.':'आपके इलाके में सबके लिए शुरू होने से सात दिन पहले उपलब्ध सेवाएँ देखें।',
+  'Priority matching':'प्रोफ़ेशनल ढूँढने में प्राथमिकता',
+  'Our team gives your request priority when matching professionals to your schedule and locality.':'आपके समय और इलाके के हिसाब से प्रोफ़ेशनल ढूँढते समय हमारी टीम आपकी रिक्वेस्ट को प्राथमिकता देती है।',
+  'Replacement assistance':'दूसरा प्रोफ़ेशनल ढूँढने में मदद',
+  'If your usual professional is unavailable, our team prioritises your request for a replacement. Availability varies.':'अगर आपके रोज़ के प्रोफ़ेशनल न आ सकें, तो दूसरा ढूँढने में हमारी टीम आपकी रिक्वेस्ट को प्राथमिकता देती है। यह उपलब्धता पर निर्भर है।',
+  'Welcome hamper':'स्वागत का तोहफ़ा',
+  'Your family will receive a welcome hamper after launch. Delivery dates will be shared separately.':'सेवा शुरू होने के बाद आपके परिवार को स्वागत का तोहफ़ा मिलेगा। डिलीवरी की तारीख़ें अलग से बताई जाएँगी।',
+  'Member offers':'सदस्यों के लिए ऑफ़र',
+  'Your household will have access to future Founding 100 offers. Each offer will have its own terms.':'आपके परिवार को Founding 100 के आने वाले ऑफ़र मिलेंगे। हर ऑफ़र की अपनी शर्तें होंगी।'
 });

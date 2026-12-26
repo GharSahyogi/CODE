@@ -32,6 +32,8 @@ export function readAnswers(given, group) {
 export function surveyRoutes(deps) {
   const { get, all, run, transaction, audit, now = Date.now } = deps;
   return {
+    // Shown before the survey. Only what is confirmed: nobody should answer because of something still being decided.
+    'GET /api/survey/privileges': () => ({ privileges:deps.founding.published().benefits.filter(item => item.status === 'confirmed').map(({ title, description }) => ({ title, description })) }),
     'POST /api/survey/send': ({ req, body }) => {
       limitSurvey(req);
       if (typeof body.attempt !== 'string' || !/^[a-zA-Z0-9-]{16,64}$/.test(body.attempt)) fail(400, 'Refresh the page and try again.');
