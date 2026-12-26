@@ -136,6 +136,8 @@ Each one is off until its values are set as Railway service variables, and appea
 
 The QR code on the homepage opens `/survey`, based on the household interview in the printed Founding 100 survey (pages 1 to 3). Every question has 8 or 9 answers to tap, and nothing to type. People answer on their own phone, in English or Hindi, without an account. Open **Survey** to download the code for printing, read the answers and download them as a spreadsheet.
 
+- The first page lists the Founding 100 benefits marked Confirmed in **Founding 100 → Manage member benefits**. Proposed and hidden ones are left out. Answering does not enrol anyone: the team does that.
+- `node scripts/survey-card.mjs` makes the printed card. Write a visit ID on each one and keep your own private list of whose it is, because the survey doesn't ask for names.
 - Every home uses the same code. It is separate from the Founding 100 invitations.
 - Each home gets one extra set of questions, A, B or C, from the last digit of its visit ID, or at random without one.
 - Names and phone numbers are not asked for. Someone who agrees to be contacted is sent to the Help page to leave a number, and appears under **Help messages**.

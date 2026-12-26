@@ -256,6 +256,7 @@ Everything here starts empty or on its safest choice. Until an administrator fil
 ## Household survey
 
 - `POST /api/v1/survey/send` (no account needed): `{attempt, visit, place, group:'A'|'B'|'C', language, answers}`. The questions, and which answers each accepts, are in `public/survey-questions.js`. Each answer is an option's id, or a list of them where `many` is set. The last digit of `visit` decides the group when there is one. Sending the same `attempt` again saves nothing. At most 40 a minute from one address.
+- `GET /api/v1/survey/privileges` (no account needed) returns the confirmed Founding 100 benefits. Proposed and hidden ones are left out.
 - `POST /api/v1/admin/survey` (administrators): `{before}` returns answers, newest first, with `total`, `needs` and `groups` counts. `groups` counts homes that reached the extra questions. `/admin/survey/download` returns a spreadsheet and `/admin/survey/delete` takes `{id}`.
 
 ## Cover

@@ -253,5 +253,5 @@ export function foundingCampaign(db, transaction) {
 
     fail(404, 'Campaign action unavailable.');
   }
-  return Object.assign(handle, { claim });
+  return Object.assign(handle, { claim, published:benefits.published });
 }

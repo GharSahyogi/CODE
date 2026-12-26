@@ -83,7 +83,7 @@ async function attack(cookie, name) {
       tries++;
       assert.ok(response.status < 500, `${name}: ${route} broke with ${response.text}`);
       if (secrets.test(response.text)) leaks.add(`${route} showed ${response.text.match(secrets)[0]}`);
-      if (!cookie && response.status === 200 && !['/catalog', '/session'].includes(route)) leaks.add(`${route} answered without signing in`);
+      if (!cookie && response.status === 200 && !['/catalog', '/session', '/survey/privileges'].includes(route)) leaks.add(`${route} answered without signing in`);
       if (/^\/admin\//.test(route) && response.status === 200) leaks.add(`${route} is open to them`);
     }
   }
