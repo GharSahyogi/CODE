@@ -42,7 +42,7 @@ try {
       page.on('response', r => { if (r.status() >= 400) errors.push(r.url()); });
       await page.addInitScript(() => sessionStorage.setItem('locationPromptSeen','1'));
       await page.addInitScript({content:axe.source});
-      for (const path of [...publicPaths,'/founding-100']) {
+      for (const path of [...publicPaths,'/founding-100','/survey']) {
         assert.equal((await page.goto(base + path)).status(),200);
         await page.locator('main h1').first().waitFor();
         await page.evaluate(() => document.fonts.ready);

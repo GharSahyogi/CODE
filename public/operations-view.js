@@ -107,7 +107,7 @@ const sections = ['Requests', 'Professionals', 'Introductions', 'Visits', 'Repla
 const sectionGroups = {
   Matching:['Requests', 'Professionals', 'Introductions'],
   'On the calendar':['Visits', 'Cover', 'Replacements', 'Time off', 'Visit records'],
-  'Looking after people':['Support', 'Help messages', 'Safety', 'Feedback'],
+  'Looking after people':['Support', 'Help messages', 'Safety', 'Feedback', 'Survey'],
   'Money and agreements':['Agreements', 'Money', 'Plans and prices', 'Reports'],
   'Running the site':['Launch checklist', 'Business details', 'Open areas', 'Policies', 'Invite people', 'Team'],
   Records:['Founding 100', 'Activity', 'People’s data', 'Backups']

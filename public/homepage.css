@@ -111,7 +111,12 @@
 .work h2 { max-width: 16ch; }
 .work p { max-width: 44ch; margin: 18px 0 28px; font-size: 1.15rem; }
 .work img { display: block; width: 100%; height: auto; margin-top: 28px; }
-.invited { padding-block: 26px; }
+/* The survey's QR code keeps its own white edge, which scanners need. */
+.survey-invite { display: flex; flex-wrap: wrap; align-items: center; gap: 20px clamp(24px, 4vw, 56px); padding-block: clamp(36px, 5vw, 64px); }
+.survey-invite img { width: 200px; height: 200px; margin: -14px; }
+.survey-invite > div { flex: 1 1 300px; }
+.survey-invite p { max-width: 48ch; margin: 12px 0 20px; font-size: 1.125rem; }
+.invited { padding-block: 26px; border-top: 1.5px solid var(--steel-200); }
 
 /* The builder replaces search on the homepage. */
 body:has(.care-home) :is(.header-search, .search-toggle) { display: none; }

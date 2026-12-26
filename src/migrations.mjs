@@ -494,6 +494,14 @@ export const migrations = [
         created_at INTEGER NOT NULL, PRIMARY KEY(user_id,attempt,kind));
       CREATE INDEX attempts_age ON attempts(created_at);`);
     }
+  },
+  {
+    // Answers to the household survey, without names or numbers (src/business/survey.mjs).
+    name: 'household survey',
+    up(db) {
+      db.exec(`CREATE TABLE survey_answers(id INTEGER PRIMARY KEY AUTOINCREMENT, attempt TEXT NOT NULL UNIQUE, visit TEXT NOT NULL DEFAULT '', place TEXT NOT NULL DEFAULT '',
+        module TEXT NOT NULL CHECK(module IN ('A','B','C')), language TEXT NOT NULL DEFAULT 'en', answers TEXT NOT NULL, created_at INTEGER NOT NULL)`);
+    }
   }
 ];
 

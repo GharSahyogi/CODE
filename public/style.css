@@ -1098,3 +1098,9 @@ small.file-name { display: block; font-weight: 400; }
 [lang=hi] body { line-height: 1.65; }
 [lang=hi] :is(h1, h2, h3, .panel > summary, .planner-result p, .plan-price, .progress li, .status, .pick span, [lang=hi] :is(.hero, .subpage-hero, .work-head) h1 { line-height: 1.25; letter-spacing: normal; }
 .english-only { max-width: 66ch; margin-bottom: 28px; padding: 16px 22px; border-radius: var(--surface); background: var(--steel-100); }
+
+/* The survey code on the team's page. */
+.survey-code { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px; }
+.survey-code > div { flex: 1 1 260px; }
+.survey-code .actions { margin-top: 16px; }
+[data-operations-panel="Survey"] details h4 { margin-block: 22px 8px; }
