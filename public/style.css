@@ -1106,4 +1106,3 @@ small.file-name { display: block; font-weight: 400; }
 .survey-code { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px; }
 .survey-code > div { flex: 1 1 260px; }
 .survey-code .actions { margin-top: 16px; }
-[data-operations-panel="Survey"] details h4 { margin-block: 22px 8px; }
