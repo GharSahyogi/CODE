@@ -85,7 +85,7 @@ function draw(focus = true) {
       <h1 id="question" tabindex="-1">${title}</h1>
       <fieldset aria-labelledby="question"><p class="survey-care">${most ? 'Choose up to two' : many ? 'Choose all that fit' : 'Choose one'}</p>
         <div class="survey-choices">${options.map(([value, label]) => `<label class="pick"><input type="${many ? 'checkbox' : 'radio'}" name="${id}" value="${value}"${chosen.includes(value) ? ' checked' : ''}><span>${label}</span></label>`).join('')}</div></fieldset>
-      <div class="survey-buttons"><button class="btn btn-secondary" type="button" data-back>Back</button><button class="btn btn-primary" type="submit" data-next>Next</button></div>
+      <div class="survey-buttons"><button class="btn btn-secondary" type="button" data-back>Back</button><button class="btn btn-secondary" type="button" data-skip>Skip</button><button class="btn btn-primary" type="submit" data-next>Next</button></div>
     </form>`, focus);
   if (most) limit(question);
 }
@@ -158,6 +158,11 @@ main.addEventListener('submit', async event => {
 });
 main.addEventListener('click', event => {
   if (event.target.closest('[data-back]')) move(-1);
+  // Skipping leaves the question unanswered, so it also takes back an answer someone would rather not give.
+  if (event.target.closest('[data-skip]')) {
+    delete state.answers[asked().find(item => item.number === state.at).id];
+    move(1);
+  }
   if (event.target.closest('[data-welcomed]')) { state.welcomed = true; keep(); draw(); }
   if (event.target.closest('[data-again]')) draw();
 });

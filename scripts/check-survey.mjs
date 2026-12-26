@@ -46,7 +46,16 @@ try {
     seen.push(number);
     if (number === '1') await pick(page, 'age_group', 'a36');
     if (number === '3') { await pick(page, 'family_includes', 'children'); await pick(page, 'family_includes', 'none'); assert.equal(await page.locator('[name=family_includes]:checked').count(), 1); }
-    if (number === '7') await pick(page, 'ever_hired', 'yes');
+    if (number === '7') {
+      // Skipping takes back the answer, and with it the question that depended on it.
+      await pick(page, 'ever_hired', 'yes');
+      await page.locator('[data-skip]').click();
+      await at(page, '9');
+      await page.locator('[data-back]').click();
+      await at(page, '7');
+      assert.equal(await page.locator('[name=ever_hired]:checked').count(), 0);
+      await pick(page, 'ever_hired', 'yes');
+    }
     if (number === '10') { await pick(page, 'matters_most', 'safety'); await pick(page, 'matters_most', 'skills'); assert.equal(await page.locator('[name=matters_most]:disabled').count(), 3); }
     if (number === '11') { await pick(page, 'useful_support', 'nanny'); await pick(page, 'useful_support', 'cooking'); }
     await check(page, 'question-' + number);
@@ -106,7 +115,7 @@ try {
     if (number === '1') await pick(hindi, 'age_group', 'a25');
     if (number === '7') await pick(hindi, 'ever_hired', 'no');
     if (number === '15') await check(hindi, 'hindi');
-    await next(hindi);
+    if (number === '15') await hindi.locator('[data-skip]').click(); else await next(hindi);
   }
   await hindi.locator('[data-details]').waitFor();
   await englishFree();
