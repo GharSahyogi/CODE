@@ -1,5 +1,5 @@
 // Makes the printed survey card in output/pdf: node scripts/survey-card.mjs
-// One file holds a single 89 × 51 mm card for a print shop, the other ten to an A4 sheet with lines to cut along.
+// A single 89 × 51 mm card for a print shop, ten to an A4 sheet with lines to cut along, and one full page with a large code.
 import { mkdir, readFile } from 'node:fs/promises';
 import { launch } from './browser.mjs';
 
@@ -8,7 +8,7 @@ const data = async (path, type) => `data:${type};base64,${(await file(path)).toS
 const [font, logo, code] = await Promise.all([data('care/anek-latin.woff2', 'font/woff2'), data('brand-mark.svg', 'image/svg+xml'), data('survey-qr.svg', 'image/svg+xml')]);
 const card = `<article><div class="words">
   <p class="brand"><img src="${logo}" alt="">GharSahyogi</p>
-  <h1>See your Founding&nbsp;100 privileges</h1>
+  <h1>How does your home manage?</h1>
   <p>Scan and answer a short survey.<br><span lang="hi">स्कैन करें और छोटे सर्वे का जवाब दें।</span></p>
   <p class="visit">Visit ID <i></i></p></div>
   <div class="code"><img src="${code}" alt=""><p>gharsahyogi.in/survey</p></div></article>`;
@@ -21,6 +21,11 @@ const style = `@font-face { font-family:Anek; src:url("${font}"); font-weight:40
   .code { align-self:center; text-align:center; font-weight:650; } .code img { display:block; width:36mm; height:36mm; }`;
 const sheet = `main { display:grid; grid-template-columns:89mm 89mm; justify-content:center; margin-top:21mm; } article { outline:.1mm dashed #9a9198; }`;
 
+const poster = `<section><p class="brand"><img src="${logo}" alt="">GharSahyogi</p><h1>How does your home manage?</h1>
+  <p>Scan and answer a short survey.<br><span lang="hi">स्कैन करें और छोटे सर्वे का जवाब दें।</span></p><img class="big" src="${code}" alt=""><p class="address">gharsahyogi.in/survey</p></section>`;
+const page4 = `section { display:flex; flex-direction:column; align-items:center; justify-content:center; height:296mm; padding:15mm; text-align:center; font-size:18pt; }
+  section .brand { gap:3mm; font-size:26pt; } section .brand img { width:17mm; height:17mm; } section h1 { margin:9mm 0 3mm; font-size:44pt; } .big { width:150mm; height:150mm; } .address { font-size:22pt; font-weight:650; }`;
+
 const out = new URL('../output/pdf/', import.meta.url);
 await mkdir(out, { recursive:true });
 const browser = await launch();
@@ -32,5 +37,6 @@ try {
     await page.pdf({ path:new URL(name, out).pathname, printBackground:true, ...size });
   };
   await print('GharSahyogi-Survey-Card.pdf', card, '', { width:'89mm', height:'51mm' });
+  await print('GharSahyogi-Survey-QR.pdf', poster, page4, { format:'A4' });
   await print('GharSahyogi-Survey-Cards-A4.pdf', card.repeat(10), sheet, { format:'A4' });
 } finally { await browser.close(); }

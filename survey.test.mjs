@@ -43,7 +43,7 @@ test('anyone can answer once, with or without details, and only the team can rea
   const admin = await signInAdmin();
   const family = await join('Survey Family', 'family');
   for (const changes of [{ attempt:'short' }, { answers:{}, details:undefined }, { answers:null }, { place:'x'.repeat(101) }, { details:null }, { details:'x' },
-    ...[{ agreed:false }, { agreed:'yes' }, { name:' ' }, { home:'' }, { phone:'' }, { phone:'12345' }, { email:'neha@' }].map(change => ({ details:{ ...details, ...change } }))]) await call('survey/send', { ...sent, ...changes }, undefined, 400);
+    ...[{ agreed:false }, { agreed:'yes' }, { name:' ' }, { home:'' }, { phone:'12345' }, { email:'neha@' }].map(change => ({ details:{ ...details, ...change } }))]) await call('survey/send', { ...sent, ...changes }, undefined, 400);
   assert.equal((await call('admin/survey', {}, admin)).total, 0);
   await call('survey/send', sent);
   await call('survey/send', sent);
@@ -67,6 +67,10 @@ test('anyone can answer once, with or without details, and only the team can rea
   await call('survey/send', { attempt:'survey-attempt-0003', visit:'', place:'', group:'B', answers:{ need:'cook' } });
   assert.match((await call('admin/survey/download', {}, admin)).content, /"?Earlier survey, 2\. Which task[\s\S]*Cooking meals/);
   assert.match(surveySections.Survey.render(await call('admin/survey', {}, admin)), /Earlier survey\.[\s\S]*Cooking meals/);
+  // A number and an email are both a choice.
+  await call('survey/send', { ...sent, attempt:'survey-attempt-0004', details:{ name:'Ila', home:'Sector 50', phone:'', email:'', agreed:true } });
+  const [ila] = (await call('admin/survey', {}, admin)).items;
+  assert.deepEqual([ila.name, ila.phone, ila.email, Boolean(ila.agreed_at)], ['Ila', '', '', true]);
   for (const { id } of (await call('admin/survey', {}, admin)).items) await call('admin/survey/delete', { id }, admin);
   await call('admin/survey/delete', { id:neha.id }, admin, 404);
 });
@@ -77,20 +81,6 @@ test('answers given before the change are kept by the upgrade', () => {
   db.exec(`INSERT INTO survey_answers(id,attempt,visit,place,module,language,answers,created_at) VALUES (7,'old','G-7','Sector 50','C','hi','{"need":"nanny"}',5)`);
   migrate(db);
   assert.deepEqual({ ...db.prepare('SELECT * FROM survey_answers').get() }, { id:7, attempt:'old', visit:'G-7', place:'Sector 50', module:'C', language:'hi', answers:'{"need":"nanny"}', created_at:5, name:'', home:'', phone:'', email:'', agreed_at:null });
-});
-
-test('the page before the survey lists only confirmed Founding 100 benefits', async () => {
-  const admin = await signInAdmin();
-  const titles = async () => (await call('survey/privileges')).privileges.map(item => item.title);
-  const before = await call('survey/privileges');
-  assert.equal(before.privileges.length, 7);
-  assert.doesNotMatch(JSON.stringify(before), /20%|status/);
-  assert.deepEqual(before.privileges.flatMap(item => [item.title, item.description]).filter(text => translate(text) === null), []);
-  const { benefits } = await call('admin/founding/benefits', {}, admin);
-  const { benefit } = await call('admin/founding/benefits/save', { ...benefits.find(item => item.title === 'Welcome hamper'), status:'hidden' }, admin);
-  assert.ok(!(await titles()).includes('Welcome hamper'));
-  await call('admin/founding/benefits/save', { ...benefit, status:'confirmed' }, admin);
-  assert.ok((await titles()).includes('Welcome hamper'));
 });
 
 test('a flood of answers stops at the limit', () => {
@@ -104,11 +94,12 @@ test('the QR code opens the survey page, which comes in both languages', async (
   const svg = readFileSync(new URL('./public/survey-qr.svg', import.meta.url), 'utf8');
   assert.equal(svg, await QRCode.toString('https://gharsahyogi.in/survey', { errorCorrectionLevel:'Q', margin:4, type:'svg', width:300 }));
   assert.match((await request('/')).text, /src="\/survey-qr\.svg"[\s\S]*href="\/survey"/);
-  assert.match((await request('/survey')).text, /<h1>Help us understand what families need/);
-  assert.match((await request('/survey?lang=hi')).text, /<html lang="hi">[\s\S]*<h1>हमें समझने में मदद करें कि परिवारों को क्या चाहिए/);
+  assert.doesNotMatch(readFileSync(new URL('./public/survey.js', import.meta.url), 'utf8'), /Founding/);
+  assert.match((await request('/survey')).text, /<h1>Tell us about a normal day at home/);
+  assert.match((await request('/survey?lang=hi')).text, /<html lang="hi">[\s\S]*<h1>अपने घर के एक आम दिन के बारे में बताएँ/);
   const page = readFileSync(new URL('./public/survey.js', import.meta.url), 'utf8').replace(/<span class="visually-hidden">[^<]*<\/span>/g, '');
   const written = [...page.matchAll(/>([A-Z][^<>$`{}=;]+)</g)].map(match => match[1]);
   assert.ok(written.length > 10);
-  const texts = [...written, 'Choose one', 'Choose all that fit', 'Choose up to two', 'We have your details, and our team can now contact you about Founding 100.', 'They will help us plan our services.', ...aboutText, ...questions.flatMap(({ title, options }) => [title, ...options.map(([, label]) => label)])];
+  const texts = [...written, 'Choose one', 'Choose all that fit', 'Choose up to two', 'We have your details too. Thank you for trusting us with them.', 'They will help us plan our services.', ...aboutText, ...questions.flatMap(({ title, options }) => [title, ...options.map(([, label]) => label)])];
   assert.deepEqual(texts.filter(text => translate(text) === null), []);
 });
