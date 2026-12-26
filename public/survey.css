@@ -26,3 +26,9 @@
 .survey-privileges p { margin-top: 4px; color: var(--muted); }
 .survey-continue { position: sticky; bottom: 0; padding-block: 12px; background: var(--white); }
 .survey-continue .btn { width: 100%; min-height: 54px; }
+
+.survey-choices .pick:has(:disabled) { opacity: .45; }
+.survey-choices .pick input:disabled { cursor: not-allowed; }
+.survey-send { display: grid; gap: 10px; }
+.survey-send .btn { min-height: 54px; }
+.survey-page form > .btn-ghost { justify-self: center; }

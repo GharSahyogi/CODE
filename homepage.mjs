@@ -87,7 +87,7 @@ export function homepage(site = {}) {
     <section class="shell band survey-invite">
       <img src="/survey-qr.svg" width="200" height="200" alt="QR code that opens the household survey">
       <div><h2>How do you manage help at home?</h2>
-        <p>Scan the code with your phone to answer a short survey. It takes 6 to 8 minutes, and you don’t need an account.</p>
+        <p>Scan the code with your phone to answer a short survey. It takes 4 to 5 minutes, and you don’t need an account.</p>
         <a class="btn btn-secondary" href="/survey">Answer on this device</a></div>
     </section>
 

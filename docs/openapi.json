@@ -9605,13 +9605,6 @@
                   "place": {
                     "type": "string"
                   },
-                  "group": {
-                    "enum": [
-                      "A",
-                      "B",
-                      "C"
-                    ]
-                  },
                   "language": {
                     "enum": [
                       "en",
@@ -9621,6 +9614,33 @@
                   "answers": {
                     "type": "object",
                     "description": "Option ids by question, as listed in public/survey-questions.js"
+                  },
+                  "details": {
+                    "type": "object",
+                    "description": "Only when the person agrees to be contacted",
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "home": {
+                        "type": "string"
+                      },
+                      "phone": {
+                        "type": "string"
+                      },
+                      "email": {
+                        "type": "string"
+                      },
+                      "agreed": {
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "home",
+                      "phone",
+                      "agreed"
+                    ]
                   }
                 },
                 "required": [
@@ -9699,7 +9719,10 @@
                             "type": "string"
                           },
                           "module": {
-                            "type": "string"
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "language": {
                             "type": "string"
@@ -9709,6 +9732,24 @@
                           },
                           "created_at": {
                             "type": "integer"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "home": {
+                            "type": "string"
+                          },
+                          "phone": {
+                            "type": "string"
+                          },
+                          "email": {
+                            "type": "string"
+                          },
+                          "agreed_at": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
                           }
                         }
                       }
@@ -9716,24 +9757,24 @@
                     "total": {
                       "type": "integer"
                     },
-                    "groups": {
-                      "type": "object"
-                    },
-                    "needs": {
-                      "type": "object"
-                    },
                     "nextBefore": {
                       "type": [
                         "integer",
                         "null"
                       ]
+                    },
+                    "details": {
+                      "type": "integer"
+                    },
+                    "support": {
+                      "type": "object"
                     }
                   },
                   "required": [
                     "items",
                     "total",
-                    "groups",
-                    "needs",
+                    "details",
+                    "support",
                     "nextBefore"
                   ]
                 }

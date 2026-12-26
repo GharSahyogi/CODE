@@ -1,18 +1,22 @@
-// The household survey (public/survey-questions.js). Anyone with the link can answer, without an account or a name.
+// The household survey (public/survey-questions.js). Anyone with the link can answer, without an account. Leaving a name
+// and number is a choice, made on the last page.
 import { requireRole } from '../auth.mjs';
 import { fail, limitSurvey } from '../http.mjs';
-import { field, recordId } from '../validation.mjs';
+import { field, phoneNumber, recordId, validEmail } from '../validation.mjs';
 import { csv } from './reports.mjs';
 import { indiaDate } from '../../public/agreement-terms.js';
-import { answerText, groupFor, groups, questions, shownQuestions } from '../../public/survey-questions.js';
+import { answerText, questions, shownQuestions } from '../../public/survey-questions.js';
+import { earlier, groupFor, groups, shownEarlier } from '../../public/survey-earlier.js';
 
 const pageSize = 20;
 export const mostAnswers = 5000; // Stops a flood from filling the disk.
 const wrong = () => fail(400, 'One of the answers can’t be read. Go back, check it and try again.');
 
-function read({ options, many, alone }, value) {
+const isEarlier = answers => earlier.some(question => Object.hasOwn(answers, question.id));
+
+function read({ options, many, most, alone }, value) {
   const chosen = many ? value : [value];
-  if (!Array.isArray(chosen) || chosen.some(id => !options.some(([known]) => known === id))) wrong();
+  if (!Array.isArray(chosen) || chosen.some(id => !options.some(([known]) => known === id)) || new Set(chosen).size > (most ?? options.length)) wrong();
   if (!many) return value;
   return alone && chosen.includes(alone) ? [alone] : options.map(([id]) => id).filter(id => chosen.includes(id));
 }
@@ -21,12 +25,25 @@ export function readAnswers(given, group) {
   if (!given || typeof given !== 'object' || Array.isArray(given)) wrong();
   // In order, so that each condition only looks at answers that were themselves asked for.
   const kept = {};
-  for (const question of questions) {
-    if (!Object.hasOwn(given, question.id) || !shownQuestions(kept, group).includes(question)) continue;
+  const [list, shown] = isEarlier(given) ? [earlier, shownEarlier] : [questions, shownQuestions];
+  for (const question of list) {
+    if (!Object.hasOwn(given, question.id) || !shown(kept, group).includes(question)) continue;
     const value = read(question, given[question.id]);
     if (value.length) kept[question.id] = value;
   }
   return kept;
+}
+
+// Who to add to Founding 100. Kept only when the person has agreed to be contacted.
+function readDetails(given) {
+  if (given === undefined) return { name:'', home:'', phone:'', email:'', agreed:false };
+  if (!given || typeof given !== 'object') wrong();
+  if (given.agreed !== true) fail(400, 'Tick the box so that we can contact you.');
+  const home = field(given, 'home', 200, true);
+  if (!home) fail(400, 'Tell us where you live.');
+  const email = field(given, 'email', 254, true);
+  if (email && !validEmail(email)) fail(400, 'Enter a valid email.');
+  return { name:field(given, 'name', 80), home, phone:phoneNumber(given.phone, { required:true }), email, agreed:true };
 }
 
 export function surveyRoutes(deps) {
@@ -39,36 +56,41 @@ export function surveyRoutes(deps) {
       if (typeof body.attempt !== 'string' || !/^[a-zA-Z0-9-]{16,64}$/.test(body.attempt)) fail(400, 'Refresh the page and try again.');
       const visit = field(body, 'visit', 20, true);
       const place = field(body, 'place', 100, true);
-      const group = groupFor(visit) ?? body.group;
-      if (!Object.hasOwn(groups, group)) wrong();
+      if (!body.answers || typeof body.answers !== 'object') wrong();
+      // Only a page that was open before the survey changed sends a group.
+      const group = isEarlier(body.answers) ? groupFor(visit) ?? body.group : null;
+      if (group !== null && !Object.hasOwn(groups, group)) wrong();
       const answers = readAnswers(body.answers, group);
-      if (!Object.keys(answers).length) fail(400, 'Answer at least one question before you send.');
+      const { name, home, phone, email, agreed } = readDetails(body.details);
+      if (!Object.keys(answers).length && !agreed) fail(400, 'Answer at least one question before you send.');
       transaction(() => {
         // Sent again after a dropped connection: it is already here.
         if (get('SELECT 1 FROM survey_answers WHERE attempt=?', body.attempt)) return;
         if (get('SELECT count(*) AS n FROM survey_answers').n >= mostAnswers) fail(503, 'We can’t take more answers right now. Please tell our team.');
-        run('INSERT INTO survey_answers(attempt,visit,place,module,language,answers,created_at) VALUES (?,?,?,?,?,?,?)', body.attempt, visit, place, group, body.language === 'hi' ? 'hi' : 'en', JSON.stringify(answers), now());
+        run('INSERT INTO survey_answers(attempt,visit,place,module,language,answers,created_at,name,home,phone,email,agreed_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
+          body.attempt, visit, place, group, body.language === 'hi' ? 'hi' : 'en', JSON.stringify(answers), now(), name, home, phone, email, agreed ? now() : null);
       });
     },
     'POST /api/admin/survey': ({ body, user }) => {
       requireRole(user, 'admin');
       const before = body.before === undefined ? Number.MAX_SAFE_INTEGER : recordId(body, 'before');
-      const rows = all('SELECT id,visit,place,module,language,answers,created_at FROM survey_answers WHERE id<? ORDER BY id DESC LIMIT ?', before, pageSize + 1);
+      const rows = all('SELECT id,visit,place,module,language,answers,created_at,name,home,phone,email,agreed_at FROM survey_answers WHERE id<? ORDER BY id DESC LIMIT ?', before, pageSize + 1);
       const items = rows.slice(0, pageSize).map(row => ({ ...row, answers:JSON.parse(row.answers) }));
       return { items, total:get('SELECT count(*) AS n FROM survey_answers').n,
-        groups:Object.fromEntries(Object.keys(groups).map(group => [group, get("SELECT count(*) AS n FROM survey_answers WHERE module=? AND coalesce(json_extract(answers,'$.need'),'cook') IN ('cook','babysitter','nanny','elder')", group).n])),
-        needs:Object.fromEntries(all("SELECT json_extract(answers,'$.need') AS need,count(*) AS n FROM survey_answers WHERE need IS NOT NULL GROUP BY need").map(row => [row.need, row.n])),
+        details:get('SELECT count(*) AS n FROM survey_answers WHERE agreed_at IS NOT NULL').n,
+        support:Object.fromEntries(all("SELECT j.value AS support,count(*) AS n FROM survey_answers s,json_each(s.answers,'$.useful_support') j GROUP BY j.value").map(row => [row.support, row.n])),
         nextBefore:rows.length > pageSize ? items.at(-1).id : null };
     },
     'POST /api/admin/survey/download': ({ user }) => {
       requireRole(user, 'admin');
-      const rows = all('SELECT * FROM survey_answers ORDER BY id').map(row => {
-        const answers = JSON.parse(row.answers);
-        return [row.id, indiaDate(row.created_at), row.visit, row.place, row.module, row.language === 'hi' ? 'Hindi' : 'English',
-          ...questions.map(question => Object.hasOwn(answers, question.id) ? answerText(question, answers[question.id]) : '')];
-      });
+      const saved = all('SELECT * FROM survey_answers ORDER BY id').map(row => ({ ...row, answers:JSON.parse(row.answers) }));
+      // The questions asked before take up columns only while there are answers to them.
+      const asked = saved.some(row => isEarlier(row.answers)) ? [...questions, ...earlier] : questions;
+      const rows = saved.map(row => [row.id, indiaDate(row.created_at), row.name, row.home, row.phone, row.email, row.agreed_at ? 'Yes' : 'No', row.visit, row.place, row.language === 'hi' ? 'Hindi' : 'English',
+        ...asked.map(question => Object.hasOwn(row.answers, question.id) ? answerText(question, row.answers[question.id]) : '')]);
       audit(user.id, 'survey_downloaded', user.id);
-      return { filename:`gharsahyogi-survey-${indiaDate(now())}.csv`, content:csv(['Number', 'Date', 'Visit ID', 'Society or sector', 'Extra questions', 'Language', ...questions.map(({ number, title }) => `${number}. ${title}`)], rows) };
+      return { filename:`gharsahyogi-survey-${indiaDate(now())}.csv`, content:csv(['Number', 'Date', 'Name', 'Lives in', 'Mobile number', 'Email', 'Agreed to be contacted', 'Visit ID', 'Society or sector', 'Language',
+        ...asked.map(question => `${earlier.includes(question) ? 'Earlier survey, ' : ''}${question.number}. ${question.title}`)], rows) };
     },
     'POST /api/admin/survey/delete': ({ body, user }) => {
       requireRole(user, 'admin');

@@ -69,6 +69,7 @@ const assets = new Map([
   ['/founding-100', ['founding.html','text/html; charset=utf-8']],
   ['/survey.js', ['survey.js','text/javascript; charset=utf-8']],
   ['/survey-questions.js', ['survey-questions.js','text/javascript; charset=utf-8']],
+  ['/survey-earlier.js', ['survey-earlier.js','text/javascript; charset=utf-8']],
   ['/survey-view.js', ['survey-view.js','text/javascript; charset=utf-8']],
   ['/survey.css', ['survey.css','text/css; charset=utf-8']],
   ['/survey-qr.svg', ['survey-qr.svg','image/svg+xml']],

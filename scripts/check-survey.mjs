@@ -44,45 +44,51 @@ try {
   for (;;) {
     const number = await page.locator('[data-question]').getAttribute('data-question');
     seen.push(number);
-    if (number === '2') await pick(page, 'need', 'cook');
-    if (number === '3') await pick(page, 'missed_days', 'd4');
-    if (number === '4') { await pick(page, 'looked_where', 'app'); await pick(page, 'looked_where', 'never'); assert.equal(await page.locator('[name=looked_where]:checked').count(), 1); }
-    if (number === '5') await pick(page, 'paid_month', 'r7000');
-    if (number === '8b') { await pick(page, 'times', 't19'); await pick(page, 'times', 't6'); }
-    if (number === '12') { await pick(page, 'next_step', 'nothing'); assert.equal(await page.locator('[data-next]').innerText(), 'Send answers'); await pick(page, 'next_step', 'quote'); assert.equal(await page.locator('[data-next]').innerText(), 'Next'); }
-    if (number === '13') await pick(page, 'contact_how', 'whatsapp');
-    assert.ok([8, 9].includes(await page.locator('.survey-choices input').count()), number);
-    assert.equal(await page.locator('main textarea, main input:not([type=radio], [type=checkbox])').count(), 0, number + ' has nothing to type');
-    await check(page, 'question-' + number.replace(/\W+/g, '-'));
+    if (number === '1') await pick(page, 'age_group', 'a36');
+    if (number === '3') { await pick(page, 'family_includes', 'children'); await pick(page, 'family_includes', 'none'); assert.equal(await page.locator('[name=family_includes]:checked').count(), 1); }
+    if (number === '7') await pick(page, 'ever_hired', 'yes');
+    if (number === '10') { await pick(page, 'matters_most', 'safety'); await pick(page, 'matters_most', 'skills'); assert.equal(await page.locator('[name=matters_most]:disabled').count(), 3); }
+    if (number === '11') { await pick(page, 'useful_support', 'nanny'); await pick(page, 'useful_support', 'cooking'); }
+    await check(page, 'question-' + number);
     if (number === '6') {
-      // A refresh and going back keep what was typed.
+      // A refresh and going back keep what was chosen.
       await page.reload();
       await at(page, '6');
-      await page.locator('[data-back]').click();
-      await at(page, '5a');
-      await page.locator('[data-back]').click();
-      await at(page, '5');
-      assert.equal(await page.locator('[name=paid_month]:checked').inputValue(), 'r7000');
-      await next(page);
-      await at(page, '5a');
-      await next(page);
-      await at(page, '6');
+      for (const before of ['5', '4', '3']) { await page.locator('[data-back]').click(); await at(page, before); }
+      assert.equal(await page.locator('[name=family_includes]:checked').inputValue(), 'none');
+      for (const after of ['4', '5', '6']) { await next(page); await at(page, after); }
     }
-    const last = await page.locator('[data-next]').innerText() === 'Send answers';
-    // The connection drops on the first try, and nothing is lost.
-    if (last) { await page.route('**/survey/send', route => route.abort(), { times:1 }); await next(page); await page.locator('.error:visible').waitFor(); }
     await next(page);
-    if (last) break;
+    if (number === '15') break;
     await page.waitForFunction(before => document.querySelector('[data-question]')?.dataset.question !== before, number);
   }
-  assert.deepEqual(seen, ['1', '2', '3', '3b', '3c', '3d', '4', '5', '5a', '6', '7 (cook)', '8', '8a', '8b', '8c', '9', '9a', '10', '10a', '11', '11a', 'B1', 'B2', 'B2a', '12', '13']);
-  await page.locator('a[href="/help"]').waitFor();
+  assert.deepEqual(seen, Array.from({ length:15 }, (_, index) => String(index + 1)));
+
+  // The details come last. Nothing is sent until they are complete, and a dropped connection loses nothing.
+  await page.locator('[data-details]').waitFor();
+  assert.equal(await page.locator('[name=home]').inputValue(), 'Sector 49');
+  await page.locator('[name=name]').fill('Neha Kulkarni');
+  await page.locator('[name=phone]').fill('12345');
+  await page.locator('[name=email]').fill('neha@example.test');
+  await page.locator('[data-send=""]').click();
+  assert.ok(await page.locator('[data-details]').isVisible(), 'the box has to be ticked first');
+  await page.locator('[name=agreed]').check();
+  await check(page, 'details');
+  await page.locator('[data-send=""]').click();
+  await page.locator('.error', { hasText:'mobile number' }).waitFor();
+  await page.locator('[name=phone]').fill('98200 00001');
+  assert.doesNotMatch(await page.evaluate(() => JSON.stringify(sessionStorage)), /Neha|98200/);
+  await page.route('**/survey/send', route => route.abort(), { times:1 });
+  await page.locator('[data-send=""]').click();
+  await page.locator('.error', { hasText:'reach GharSahyogi' }).waitFor();
+  await page.locator('[data-send=""]').click();
+  await page.locator('[data-again]').waitFor();
   await check(page, 'thanks');
   await page.locator('[data-again]').click();
   await page.locator('[data-welcomed]').click();
   assert.equal(await page.locator('[name=place]').inputValue(), '', 'the next household starts empty');
 
-  // In Hindi, someone who needs no help skips the questions about it.
+  // In Hindi, someone who has never hired anyone, and keeps their details to themselves.
   const hindi = await open();
   await hindi.goto(base + '/survey');
   await hindi.locator('[data-language=hi]').click();
@@ -92,19 +98,26 @@ try {
   assert.doesNotMatch((await hindi.locator('main').innerText()).replaceAll(/GharSahyogi|Founding|GS/g, ''), /[A-Za-z]{2}/);
   await hindi.locator('[data-welcomed]').click();
   await hindi.locator('[type=submit]').click();
-  await next(hindi);
-  await at(hindi, '2');
-  await pick(hindi, 'need', 'none');
-  await check(hindi, 'hindi');
-  assert.doesNotMatch(await hindi.locator('main').innerText(), /[A-Za-z]{2}/);
-  for (const number of ['2a', '3', '4', '4a', '4b', '5', '5a', '6', '12']) { await next(hindi); await at(hindi, number); }
-  await next(hindi);
+  const englishFree = async () => assert.doesNotMatch((await hindi.locator('main').innerText()).replaceAll(/GharSahyogi|Founding|Gmail|ID|OTP/g, ''), /[A-Za-z]{2}/);
+  await at(hindi, '1');
+  for (const number of ['1', '2', '3', '4', '5', '6', '7', '9', '10', '11', '12', '13', '14', '15']) {
+    await at(hindi, number);
+    await englishFree();
+    if (number === '1') await pick(hindi, 'age_group', 'a25');
+    if (number === '7') await pick(hindi, 'ever_hired', 'no');
+    if (number === '15') await check(hindi, 'hindi');
+    await next(hindi);
+  }
+  await hindi.locator('[data-details]').waitFor();
+  await englishFree();
+  await check(hindi, 'details-hindi');
+  await hindi.locator('[data-send=without]').click();
   await hindi.locator('[data-again]').waitFor();
 
   const admin = await signInAdmin();
   const { items } = await call('admin/survey', {}, admin);
-  assert.deepEqual(items.map(item => [item.language, item.answers.need]), [['hi', 'none'], ['en', 'cook']]);
-  assert.deepEqual([items[1].answers.missed_days, items[1].answers.times], ['d4', ['t6', 't19']]);
+  assert.deepEqual(items.map(item => [item.language, item.name, item.phone, item.answers.age_group]), [['hi', '', '', 'a25'], ['en', 'Neha Kulkarni', '+919820000001', 'a36']]);
+  assert.deepEqual(items[1].answers.useful_support, ['cooking', 'nanny']);
 
   const team = await open({ width:1280, height:900 });
   await team.goto(base + '/');
