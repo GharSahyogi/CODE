@@ -514,7 +514,7 @@ Object.assign(lines, {
   'This survey needs JavaScript. Please turn it on and refresh.':'इस सर्वे के लिए JavaScript ज़रूरी है। इसे चालू करके पेज फिर से खोलें।',
   'One adult who helps arrange support at home should answer for the household.':'घर से एक ही वयस्क जवाब दें, जो घर के काम में मदद का इंतज़ाम करते हों।',
   'Your society or sector':'आपकी सोसाइटी या सेक्टर',
-  'Agree and start':'सहमत हैं, शुरू करें', Progress:'कितना हुआ', Back:'पीछे', 'Send answers':'जवाब भेजें',
+  'Agree and start':'सहमत हैं, शुरू करें', Progress:'कितना हुआ', Back:'पीछे', Skip:'छोड़ें', 'Send answers':'जवाब भेजें',
   'Thank you. Your answers are saved.':'धन्यवाद। आपके जवाब सेव हो गए।', 'They will help us plan our services.':'इनसे हमें अपनी सेवाओं की योजना बनाने में मदद मिलेगी।',
   'Answer for another household':'दूसरे घर के लिए जवाब दें',
   'One of the answers can’t be read. Go back, check it and try again.':'एक जवाब पढ़ा नहीं जा सका। पीछे जाकर देखें और फिर कोशिश करें।', 'Answer at least one question before you send.':'भेजने से पहले कम से कम एक सवाल का जवाब दें।', 'We can’t take more answers right now. Please tell our team.':'अभी हम और जवाब नहीं ले पा रहे हैं। कृपया हमारी टीम को बताएँ।',
