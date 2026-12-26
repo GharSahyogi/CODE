@@ -512,6 +512,19 @@ export const migrations = [
       db.exec(`CREATE TABLE survey_answers(id INTEGER PRIMARY KEY AUTOINCREMENT, attempt TEXT NOT NULL UNIQUE, visit TEXT NOT NULL DEFAULT '', place TEXT NOT NULL DEFAULT '',
         module TEXT NOT NULL CHECK(module IN ('A','B','C')), language TEXT NOT NULL DEFAULT 'en', answers TEXT NOT NULL, created_at INTEGER NOT NULL)`);
     }
+  },
+  {
+    // The 15 question survey has no groups, and people may leave their details to be added to Founding 100. SQLite can't
+    // make a column optional, so the table is copied.
+    name: 'survey details',
+    up(db) {
+      db.exec(`CREATE TABLE survey_copy(id INTEGER PRIMARY KEY AUTOINCREMENT, attempt TEXT NOT NULL UNIQUE, visit TEXT NOT NULL DEFAULT '', place TEXT NOT NULL DEFAULT '',
+        module TEXT CHECK(module IN ('A','B','C')), language TEXT NOT NULL DEFAULT 'en', answers TEXT NOT NULL, created_at INTEGER NOT NULL,
+        name TEXT NOT NULL DEFAULT '', home TEXT NOT NULL DEFAULT '', phone TEXT NOT NULL DEFAULT '', email TEXT NOT NULL DEFAULT '', agreed_at INTEGER);
+      INSERT INTO survey_copy(id,attempt,visit,place,module,language,answers,created_at) SELECT id,attempt,visit,place,module,language,answers,created_at FROM survey_answers;
+      DROP TABLE survey_answers;
+      ALTER TABLE survey_copy RENAME TO survey_answers;`);
+    }
   }
 ];
 
