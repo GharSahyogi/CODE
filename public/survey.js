@@ -8,7 +8,7 @@ import { shownQuestions } from './survey-questions.js';
 const main = document.querySelector('#survey');
 const api = createApiClient();
 const place = 'survey-15';
-const fresh = () => ({ attempt:crypto.randomUUID(), welcomed:false, visit:'', place:'', at:null, answers:{} });
+const fresh = () => ({ attempt:crypto.randomUUID(), visit:'', place:'', at:null, answers:{} });
 
 // The answers are kept in this tab only, so a refresh or a change of language loses nothing. Cleared once they are
 // sent. Names and numbers are never kept here, because a phone or tablet may be shared.
@@ -27,21 +27,11 @@ function show(html, focus = true) {
 }
 const problem = '<p class="error" role="alert" hidden></p>';
 
-// What Founding 100 families get, as the team has published it (founding-benefits.mjs).
-let privileges = [];
-function welcome(focus) {
-  show(`<img class="survey-hamper" src="/founding-hamper.webp" alt="">
-    <h1 tabindex="-1">Your Founding 100 privileges</h1>
-    <p class="survey-lead">Founding 100 is for the first 100 families of GharSahyogi. This is what members get.</p>
-    <ul class="survey-privileges">${privileges.map(item => `<li><h2>${escape(item.title)}</h2><p>${escape(item.description)}</p></li>`).join('')}</ul>
-    <p>First, please answer our survey and leave your details at the end. Our team then adds families to Founding 100 one by one, until all 100 places are taken.</p>
-    <p>There are no right or wrong answers. Please tell us what is true for your home.</p>
-    <div class="survey-continue"><button class="btn btn-primary" type="button" data-welcomed>Continue to the survey</button></div>`, focus);
-}
 function opening(focus) {
-  show(`<h1 tabindex="-1">Help us understand what families need</h1>
-    <p class="survey-lead">We are conducting a short survey to understand how families manage everyday responsibilities and find support for cooking, childcare, mother care and elderly care.</p>
-    <p>It takes about 4 to 5 minutes. You can skip any question, or stop at any time. Taking part is free.</p>
+  show(`<h1 tabindex="-1">Tell us about a normal day at home</h1>
+    <p class="survey-lead">Meals, children, parents, work. Every home finds its own way to manage, and we would like to learn from yours.</p>
+    <p>We are GharSahyogi, a small team building help for families with cooking, childcare and elderly care. Before we build more, we want to listen.</p>
+    <p>There are 15 short questions, and they take about 4 to 5 minutes. Skip any you like. There are no right or wrong answers, and “we don’t need help” is a useful answer too.</p>
     <p>One adult who helps arrange support at home should answer for the household.</p>
     <form method="post" data-start>
       <label><span>Your society or sector</span><input name="place" maxlength="100" autocomplete="off"></label>
@@ -54,14 +44,14 @@ function opening(focus) {
 }
 function details(focus) {
   show(`<progress max="1" value="1" aria-label="Progress"></progress>
-    <h1 tabindex="-1">Would you like to join Founding 100?</h1>
-    <p class="survey-lead">Leave your details and our team can contact you. We add families one by one, until all 100 places are taken.</p>
+    <h1 tabindex="-1">Would you like to hear from us?</h1>
+    <p class="survey-lead">This part is up to you. Your answers help us just as much without your name.</p>
     <form method="post" data-details>
       <label><span>Your name</span><input name="name" required maxlength="80" autocomplete="name"></label>
       <label><span>Where do you live? (society, sector and city)</span><input name="home" required maxlength="200" autocomplete="off"></label>
-      <label><span>Mobile number</span><input name="phone" type="tel" required maxlength="20" autocomplete="tel"></label>
+      <label><span>Mobile number (optional)</span><input name="phone" type="tel" maxlength="20" autocomplete="tel"></label>
       <label><span>Email, such as Gmail (optional)</span><input name="email" type="email" maxlength="254" autocomplete="email"></label>
-      <label class="consent"><input type="checkbox" name="agreed" required><span>GharSahyogi may use these details to contact me about Founding 100 and its services.</span></label>
+      <label class="consent"><input type="checkbox" name="agreed" required><span>GharSahyogi may keep these details and use them to contact me about its services.</span></label>
       <p class="survey-care">Your details are saved with your answers. Only our team can see them, and you can ask us to delete them from the Help page. We will never ask you for an OTP.</p>
       ${problem}
       <div class="survey-send"><button class="btn btn-primary" type="submit" data-send>Send with my details</button><button class="btn btn-secondary" type="submit" formnovalidate data-send="without">Send without my details</button></div>
@@ -70,7 +60,6 @@ function details(focus) {
   main.querySelector('[name=home]').value = state.place;
 }
 function draw(focus = true) {
-  if (!state.welcomed && privileges.length) return welcome(focus);
   if (state.at === null) return opening(focus);
   if (state.at === 'details') return details(focus);
   const list = asked();
@@ -97,7 +86,7 @@ function limit({ most }) {
 }
 function finished(shared) {
   show(`<h1 tabindex="-1">Thank you. Your answers are saved.</h1>
-    <p class="survey-lead">${shared ? 'We have your details, and our team can now contact you about Founding 100.' : 'They will help us plan our services.'}</p>
+    <p class="survey-lead">${shared ? 'We have your details too. Thank you for trusting us with them.' : 'They will help us plan our services.'}</p>
     <p><button class="btn btn-secondary" type="button" data-again>Answer for another household</button></p>`);
 }
 
@@ -163,12 +152,9 @@ main.addEventListener('click', event => {
     delete state.answers[asked().find(item => item.number === state.at).id];
     move(1);
   }
-  if (event.target.closest('[data-welcomed]')) { state.welcomed = true; keep(); draw(); }
   if (event.target.closest('[data-again]')) draw();
 });
 
 setupLanguage(api, () => null);
 await startLanguage();
-// Without them the survey still opens.
-({ privileges } = await api('survey/privileges').catch(() => ({ privileges })));
 draw(false);

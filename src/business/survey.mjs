@@ -34,23 +34,21 @@ export function readAnswers(given, group) {
   return kept;
 }
 
-// Who to add to Founding 100. Kept only when the person has agreed to be contacted.
+// Kept only when the person has agreed. A number and an email are both their choice.
 function readDetails(given) {
   if (given === undefined) return { name:'', home:'', phone:'', email:'', agreed:false };
   if (!given || typeof given !== 'object') wrong();
-  if (given.agreed !== true) fail(400, 'Tick the box so that we can contact you.');
+  if (given.agreed !== true) fail(400, 'Tick the box so that we can keep your details.');
   const home = field(given, 'home', 200, true);
   if (!home) fail(400, 'Tell us where you live.');
   const email = field(given, 'email', 254, true);
   if (email && !validEmail(email)) fail(400, 'Enter a valid email.');
-  return { name:field(given, 'name', 80), home, phone:phoneNumber(given.phone, { required:true }), email, agreed:true };
+  return { name:field(given, 'name', 80), home, phone:phoneNumber(given.phone), email, agreed:true };
 }
 
 export function surveyRoutes(deps) {
   const { get, all, run, transaction, audit, now = Date.now } = deps;
   return {
-    // Shown before the survey. Only what is confirmed: nobody should answer because of something still being decided.
-    'GET /api/survey/privileges': () => ({ privileges:deps.founding.published().benefits.filter(item => item.status === 'confirmed').map(({ title, description }) => ({ title, description })) }),
     'POST /api/survey/send': ({ req, body }) => {
       limitSurvey(req);
       if (typeof body.attempt !== 'string' || !/^[a-zA-Z0-9-]{16,64}$/.test(body.attempt)) fail(400, 'Refresh the page and try again.');

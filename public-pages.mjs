@@ -14,7 +14,7 @@ const privacyText = `<h2>What we collect</h2>
 <li><strong>Professionals:</strong> your profile, the areas and times you work, your rate, time off, and the result of our checks.</li>
 <li><strong>Using the service:</strong> introductions, visits, agreements, payment records and receipts, support messages, safety reports and what families tell us about how it is going.</li>
 <li><strong>Messages from the Help page:</strong> your name, your email or mobile number, and what you write.</li>
-<li><strong>Household survey:</strong> your answers, and your society or sector and visit ID if you give them. If you choose to leave your details, we also keep your name, where you live, your mobile number and your email with your answers, and use them to contact you about Founding 100 and our services. Only our team can see them.</li>
+<li><strong>Household survey:</strong> your answers, and your society or sector and visit ID if you give them. If you choose to leave your details, we also keep your name, where you live, and your mobile number and email if you give them, with your answers, and use them to contact you about our services. Only our team can see them.</li>
 <li><strong>Founding 100 members:</strong> the mobile number, area and card details you give us.</li>
 <li><strong>Your devices:</strong> the type of browser and device you sign in with, so you can see and sign out each one.</li></ul>
 <p>We never ask for card numbers or a UPI PIN.</p>

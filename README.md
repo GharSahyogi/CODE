@@ -134,13 +134,11 @@ Each one is off until its values are set as Railway service variables, and appea
 
 ## Household survey
 
-The QR code on the homepage opens `/survey`: the Founding 100 privileges, the 15 questions of the printed household survey, then a page where people can leave their details. It works on their own phone, in English or Hindi, without an account. Open **Survey** to download the code for printing, read the answers and download them as a spreadsheet.
+The QR code on the homepage opens `/survey`: a short introduction, the 15 questions of the printed household survey, then a page where people can leave their details. It works on their own phone, in English or Hindi, without an account. Open **Survey** to download the code for printing, read the answers and download them as a spreadsheet.
 
-- **Details are a choice.** Someone who wants to join Founding 100 leaves a name, where they live and a mobile number, an email if they like, and ticks a box agreeing to be contacted. Others send their answers without them. If someone asks you to remove their details, delete their answers.
-- Leaving details does not enrol anyone: the team does that.
-- The first page lists the benefits marked Confirmed in **Founding 100 → Manage member benefits**. Proposed and hidden ones are left out.
+- **Details are a choice.** Someone who wants to hear from you leaves a name and where they live, a mobile number and an email if they like, and ticks a box agreeing to it. Others send their answers without them. If someone asks you to remove their details, delete their answers.
 - Every home uses the same code. It is separate from the Founding 100 invitations.
-- `node scripts/survey-card.mjs` makes the printed card, with a line for a visit ID if you want to match answers to your own notes.
+- `node scripts/survey-card.mjs` makes the printed card and a full page with the code, with a line for a visit ID if you want to match answers to your own notes.
 - To change a question, edit `public/survey-questions.js` and its Hindi in `public/hindi.js`. `node scripts/survey-qr.mjs` draws the code again.
 - Answers to the survey used before 26 December 2026 are kept, and marked "Earlier survey".
 

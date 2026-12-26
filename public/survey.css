@@ -18,15 +18,6 @@
 .survey-buttons { display: flex; justify-content: space-between; gap: 12px; }
 .survey-buttons .btn-primary { flex: 1; max-width: 320px; min-height: 54px; }
 
-/* What members get, before the first question. The button stays in reach while the list is read. */
-.survey-hamper { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--surface); }
-.survey-page .survey-privileges { margin: 24px 0 0; padding: 0; list-style: none; }
-.survey-privileges li { padding-block: 16px; border-top: 1.5px solid var(--steel-200); }
-.survey-privileges h2 { font-size: 1.35rem; font-weight: 750; font-stretch: var(--narrow); line-height: 1.15; }
-.survey-privileges p { margin-top: 4px; color: var(--muted); }
-.survey-continue { position: sticky; bottom: 0; padding-block: 12px; background: var(--white); }
-.survey-continue .btn { width: 100%; min-height: 54px; }
-
 .survey-choices .pick:has(:disabled) { opacity: .45; }
 .survey-choices .pick input:disabled { cursor: not-allowed; }
 .survey-send { display: grid; gap: 10px; }
