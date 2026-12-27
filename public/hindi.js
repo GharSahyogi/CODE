@@ -63,7 +63,7 @@ export const lines = {
   'Before an introduction, our team sees the professional’s original photo ID, confirms their address, contacts two references and sees a police verification document. Checks can’t guarantee how someone will behave, so meet in person before work begins.':'परिचय से पहले हमारी टीम असली फ़ोटो पहचान पत्र देखती है, पते की पुष्टि करती है, दो रेफ़रेंस से बात करती है और पुलिस वेरिफ़िकेशन देखती है। जाँच किसी के व्यवहार की गारंटी नहीं दे सकती, इसलिए काम शुरू होने से पहले आमने-सामने मिलें।',
   'Request fees and cancellation':'फ़ीस और रद्द करना', 'Submitting a request is free. You can cancel it in Activity before you’re connected. Nothing is owed until you accept an agreement that shows the price.':'रिक्वेस्ट भेजना मुफ़्त है। जुड़ने से पहले आप इसे “गतिविधि” में रद्द कर सकते हैं। कीमत वाला समझौता मानने से पहले कोई पैसा नहीं बनता।',
   'Share your locality, schedule and duties in the request. Leave out your full address. You add it once a visit is booked, and only our team and that professional can see it.':'रिक्वेस्ट में इलाका, समय और काम लिखें। पूरा पता न लिखें। विज़िट पक्की होने पर आप पता जोड़ेंगे, जिसे सिर्फ़ हमारी टीम और वही प्रोफ़ेशनल देख सकेंगे।', 'More about GharSahyogi':'GharSahyogi के बारे में और', 'Service terms':'सेवा की शर्तें',
-  'Reading a picture book with a child at home':'घर पर बच्चे के साथ चित्रों वाली किताब पढ़ना', 'Illustrative portrait of a smiling nanny':'मुस्कुराती नैनी की प्रतीकात्मक तस्वीर', 'Preparing fresh vegetables in a home kitchen':'घर की रसोई में ताज़ी सब्ज़ियाँ बनाना', 'Sharing tea and conversation with an older adult':'बुज़ुर्ग के साथ चाय और बातचीत',
+ 'Sharing tea and conversation with an older adult':'बुज़ुर्ग के साथ चाय और बातचीत',
 
   // How it works, join, help
   'How consent-first introductions work from request to connection.':'रिक्वेस्ट से जुड़ने तक, दोनों की सहमति से परिचय कैसे होता है।', 'Share what you need':'अपनी ज़रूरत बताएँ', 'Choose a service and tell us your locality, schedule and the duties you need help with.':'सेवा चुनें और अपना इलाका, समय और काम बताएँ।', 'We look for a match':'हम सही व्यक्ति ढूँढते हैं',
@@ -243,6 +243,7 @@ export const lines = {
   'Regular help at home,':'घर पर नियमित मदद,',
   'one monthly price.':'एक मासिक कीमत पर।',
   'I need':'मुझे चाहिए',
+  'Drawing with a child at home':'घर पर बच्चे के साथ चित्र बनाना', 'A nanny holding a smiling toddler':'मुस्कुराते बच्चे को गोद में लिए नैनी', 'Cooking vegetables in a home kitchen':'घर की रसोई में सब्ज़ी बनाना',
   'for your home':'आपके घर के लिए',
   'before you meet':'मिलने से पहले',
   'In':'इलाका',

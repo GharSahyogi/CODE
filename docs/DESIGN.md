@@ -58,7 +58,9 @@ With "reduce motion" on, nothing moves, and the photos stay on the first one.
 
 ## Photos
 
-The photos are illustrative, not pictures of our professionals. Banners use the `-wide` versions, about 1,400 by 1,000 pixels, which are the original scenes extended at the sides. Cards use the tall originals. Newer photos should be at least that size, and larger for high-density screens.
+The photos are illustrative, not pictures of our professionals, and never carry a name or a caption that suggests it. Most were made with Adobe Firefly on 27 December 2026. Banners use wide ones, 1,800 by 1,400 pixels, and cards use tall ones, 1,000 by 1,286. The square ones are cut from those.
+
+Pictures are kept on a visitor's device for a week, so a new picture needs a new file name. Look at made-up photos at full size first: one had a child with three hands.
 
 ## Limits
 
