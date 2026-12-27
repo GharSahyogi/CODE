@@ -3,19 +3,19 @@ import { gzipSync } from 'node:zlib';
 
 export function fail(status, message) { throw Object.assign(new Error(message), { status }); }
 
-export async function rawBody(req) {
+export async function rawBody(req, most = 16384) {
   let bytes = 0;
   const chunks = [];
   for await (const chunk of req) {
     bytes += chunk.length;
-    if (bytes > 16384) fail(413, 'Request is too large.');
+    if (bytes > most) fail(413, 'Request is too large.');
     chunks.push(chunk);
   }
   return Buffer.concat(chunks).toString();
 }
-export async function jsonBody(req) {
+export async function jsonBody(req, most) {
   if (!/^application\/json(?:;|$)/i.test(req.headers['content-type'] || '')) fail(415, 'Send a JSON request.');
-  const text = await rawBody(req);
+  const text = await rawBody(req, most);
   let value;
   try { value = JSON.parse(text); }
   catch { fail(400, 'Invalid JSON request.'); }
@@ -86,6 +86,9 @@ export function limitSurvey(req) {
 export function limitAreaLookups(req) {
   countAttempt('area ' + clientAddress(req), authLimits.area);
 }
+
+// The language chosen on this device (public/language.js).
+export const prefersHindi = req => /(?:^|;\s*)lang=hi(?:;|$)/.test(req.headers.cookie ?? '');
 
 export function setCookie(res, token, maxAge) {
   const secure = process.env.COOKIE_SECURE === '1' ? '; Secure' : '';

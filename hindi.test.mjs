@@ -88,7 +88,8 @@ The end cannot be before the start.|The last day cannot be before the start.|The
 This payment has already been dealt with.|Write what was decided before closing this.|You cannot refund more than this family has paid.|Only the team can resolve a request.|Choose open or resolved.|Withdraw the current proposal before choosing again.|This professional is no longer available.|Profile unavailable.|Professional unavailable.
 These answers were already deleted.|This message was already deleted.|Choose an approved, available profile in the same service and locality, with overlapping availability.|This request cannot receive a new introduction.|Administrator unavailable.|An account already uses this email. Invite a different address for team work.|An account already uses this email.|Ask another administrator to remove you.
 Change your own sign-in code in Account settings.|Sign-in codes are already off for this person.|This account uses sign-in codes. Sign in on the website.|This invitation has expired or was already used. Ask for a new one.|This invitation is no longer open.|Verify your email first, so the codes reach you.|That code is incorrect or has expired. Sign in again to get a new one.
-Online payment isn’t available yet.|Signature does not match.|The amount does not match the order.|Unknown order.|Finish these checks first: |Choose a listed report.|This person signs in with their own email and password.|This link is no longer open.|Agree these days with the professional first.|This family has nothing left to pay.|You already reminded this family today.|Choose a month that has started.|This has already been dealt with.`.split(/[|\n]/));
+Online payment isn’t available yet.|Signature does not match.|The amount does not match the order.|Unknown order.|Finish these checks first: |Choose a listed report.|This person signs in with their own email and password.|This link is no longer open.|Agree these days with the professional first.|This family has nothing left to pay.|You already reminded this family today.|Choose a month that has started.|This has already been dealt with.
+Enter what they are paid for each visit or hour, or leave it empty.|Finish this professional’s checks before asking them.|The Founding 100 discount for this family changed. Refresh and check the price.|Save the English draft first.|Enter a discount from 0 to 50 percent.`.split(/[|\n]/));
 test('every message families and professionals can get when something goes wrong has a translation', () => {
   const skipped = ['./src/business/team.mjs', './src/business/copies.mjs', './src/business/reports.mjs', './src/business/attendance.mjs', './src/business/policy-drafts.mjs', './src/routes/operations.mjs', './src/checks.mjs'];
   const messages = [...files('./src/'), ...files('./src/business/'), ...files('./src/routes/')].filter(path => !skipped.includes(path))
@@ -152,4 +153,65 @@ test('an account keeps its language for emails and codes, and administrators wor
   await new Promise(resolve => setImmediate(resolve));
   assert.match(delivery.outbox.at(-1).text, /^GharSahyogi पासवर्ड बदलने का आपका कोड \d{6} है।/);
   await call('account/delete', {password, confirm:'DELETE'}, family);
+});
+
+test('the Founding 100 invitation is in Hindi, from the page to its problems', async () => {
+  const hindi = await request('/founding-100?lang=hi');
+  assert.match(hindi.text, /<html lang="hi">[\s\S]*आपका Founding 100 निमंत्रण खुल रहा है…/);
+  assert.match(hindi.text, /href="\?lang=en"/);
+  assert.match((await request('/founding-100')).text, /<html lang="en">[\s\S]*Opening your Founding 100 invitation/);
+  // Everything a family can be told while claiming a place. The team's own actions come after these.
+  const [claiming] = source('./founding.mjs').split("if (path === '/api/admin/founding/benefits')");
+  const problems = [...claiming.matchAll(/fail\(\d+, '([^']+)'\)/g)].map(match => match[1]).filter(text => !['Sign in to manage invitations.', 'This action is unavailable for your account.'].includes(text));
+  assert.ok(problems.length > 12);
+  // What the page itself says: titles, leads, labels, headings and buttons that are written as whole lines.
+  const page = source('./public/founding.js');
+  const said = [...page.matchAll(/(?:title|lead|note): '([^']+)'/g), ...page.matchAll(/<(?:h2|p|button[^>]*|span|a [^>]*)>([A-Z][^<>$`]+)</g), ...page.matchAll(/placeholder="([^"$]+)"/g)].map(match => match[1].trim());
+  assert.ok(said.length > 35);
+  const {benefits} = await call('founding/visit', {token:new URL((await call('admin/founding/list', {}, await signInAdmin())).invitations[0].url).hash.slice(8)});
+  const wanted = [...problems, ...said, ...benefits.flatMap(({title, description}) => [title, description])];
+  assert.deepEqual([...new Set(wanted)].filter(text => translate(text) === null), []);
+});
+
+test('plans show the team’s Hindi where there is some, and English where there is not', async () => {
+  const admin = await signInAdmin();
+  const plan = {category:'Cooking', name:'Weekday dinners', summary:'Dinner at home', includes:'Cooking\nTidying', price:'9000', period:'month', name_hi:'रोज़ का खाना', summary_hi:'', includes_hi:'- खाना बनाना\n- सफ़ाई'};
+  await call('admin/plans/save', plan, admin);
+  const {id, revision, name_hi} = (await call('admin/plans', {}, admin)).plans.at(-1);
+  assert.equal(name_hi, 'रोज़ का खाना');
+  await call('admin/plans/status', {id, status:'published', revision}, admin);
+  const hindi = (await request('/plans', {cookie:'lang=hi'})).text;
+  assert.match(hindi, /<span data-own>रोज़ का खाना<\/span>/);
+  assert.match(hindi, /<li>सफ़ाई<\/li>/);
+  assert.match(hindi, /<span data-own>Dinner at home<\/span>/, 'the part without Hindi');
+  assert.doesNotMatch((await request('/plans')).text, /रोज़ का खाना/);
+  const catalog = async cookie => JSON.parse((await request('/api/catalog', {cookie})).text).plans.find(item => item.id === id);
+  assert.deepEqual([(await catalog()).name, (await catalog('lang=hi')).name, 'name_hi' in await catalog('lang=hi')], ['Weekday dinners', 'रोज़ का खाना', false]);
+});
+
+test('a policy published with Hindi is read in Hindi, and one without says it is in English', async () => {
+  const admin = await signInAdmin();
+  const text = '## Stopping\n\nYou can stop at any time from your dashboard, by {business}.';
+  const hindiText = '## बंद करना\n\nआप कभी भी अपने डैशबोर्ड से बंद कर सकते हैं। {business}\n\n' + 'यह नियम सबके लिए है। '.repeat(400);
+  const draft = async () => (await call('admin/policies', {}, admin)).policies.find(item => item.kind === 'cancellation');
+  await call('admin/policies/save', {kind:'cancellation', revision:0, language:'hi', body:hindiText}, admin, 409);
+  await call('admin/policies/save', {kind:'cancellation', revision:0, body:text}, admin);
+  assert.ok(Buffer.byteLength(hindiText) > 16_384);
+  await call('admin/policies/save', {kind:'cancellation', revision:1, language:'hi', body:hindiText + '[Decide: दिन]'}, admin);
+  await call('admin/settings/save', {key:'business', legal_name:'Test Services'}, admin);
+  assert.deepEqual((await draft()).gaps_hi, ['[Decide: दिन]']);
+  await call('admin/policies/publish', {kind:'cancellation', revision:2, approved:true}, admin, 409);
+  await call('admin/policies/save', {kind:'cancellation', revision:2, language:'hi', body:hindiText}, admin);
+  await call('admin/policies/publish', {kind:'cancellation', revision:3, approved:true}, admin);
+  const hindi = (await request('/cancellation', {cookie:'lang=hi'})).text;
+  assert.match(hindi, /data-own="hindi" lang="hi"><p class="muted">लागू: [^<]+<\/p><h2>बंद करना<\/h2><p>[^<]*Test Services/);
+  assert.doesNotMatch(hindi, /अभी सिर्फ़ अंग्रेज़ी में है/);
+  assert.match((await request('/cancellation')).text, /<h2>Stopping<\/h2>/);
+  // A new version without Hindi is never shown with the old translation.
+  await call('admin/policies/save', {kind:'cancellation', revision:0, body:text + ' New rule.'}, admin);
+  await call('admin/policies/publish', {kind:'cancellation', revision:1, approved:true}, admin);
+  const newer = (await request('/cancellation', {cookie:'lang=hi'})).text;
+  assert.match(newer, /अभी सिर्फ़ अंग्रेज़ी में है[\s\S]*New rule/);
+  // Only an administrator may send that much.
+  assert.equal((await request('/api/admin/policies/save', {method:'POST', body:{kind:'terms', body:'x'.repeat(20_000)}})).status, 413);
 });

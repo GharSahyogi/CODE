@@ -34,6 +34,7 @@ const nextSteps = {
 // Names the person the family chose while they wait to hear back from them.
 function nextStep(request, introductions) {
   const own = introductions.filter(item => item.requirement_id === request.id);
+  if (request.status === 'connected' && own.some(item => item.status === 'accepted')) return 'Another professional can share your visits. See their checks and decide.';
   if (request.requested_name && request.status === 'submitted' && !own.length) {
     return `We’re checking whether ${escape(request.requested_name)} is free for you.`;
   }
@@ -52,12 +53,12 @@ function requestCard(request, introductions) {
     ${next ? `<p class="family-next-step">${next}</p>` : ''}
     ${progress(request.status)}
     ${attached.map(item => item.status === 'accepted' ? `<div class="decision">
-        <p><strong>${escape(item.professional_name)} is ready to work with you.</strong></p>
+        <p><strong>${escape(item.professional_name)} is ready to ${item.relief_for ? 'share your visits' : 'work with you'}.</strong></p>
         ${checksDone(item.checks)}
-        <p>Approve them, or say no and we’ll look for someone else.</p>
+        <p>${item.relief_for ? 'They would come on the days your usual professional doesn’t. Your price stays the same.' : 'Approve them, or say no and we’ll look for someone else.'}</p>
         <div class="actions">${action('Approve','family/respond',item.id,'data-status="accepted"','primary')}
         ${action('Find someone else','family/respond',item.id,'data-status="declined" data-confirm="Say no to this professional? We’ll look for someone else."')}</div>
-      </div>` : `<div class="introduced"><p><strong>${own(item.professional_name)}</strong></p>${checksDone(item.checks)}</div>`).join('')}
+      </div>` : `<div class="introduced"><p><strong>${own(item.professional_name)}</strong></p>${item.relief_for ? `<p class="muted">${item.status === 'connected' ? 'Shares your visits' : 'You approved them to share your visits. Our team will connect them shortly.'}</p>` : ''}${checksDone(item.checks)}</div>`).join('')}
     ${closed ? '<details><summary>Details</summary>' : ''}${facts([['Plan', own(request.plan_name)], [request.plan_name ? 'Price' : 'Budget', requestPrice(request)], ['Professional you chose', own(request.requested_name)], ['First visit wanted', request.requested_start ? visitTime(request.requested_start, request.duration_minutes) : ''],
       ['Start from', request.start_on ? day(request.start_on) : ''], ['Area', area(request)], ['Days', availability(request)], ['Exact times', own(request.schedule)], ['Each visit', visitLength(request.duration_minutes)], ['Details', own(request.details), 'long']])}${closed ? '</details>' : ''}
     ${closed ? '' : `<div class="family-service-actions">${action('Cancel','requirements/cancel',request.id,'data-confirm="Cancel this subscription before it starts? You owe nothing."','ghost')}</div>`}
@@ -68,10 +69,11 @@ export const olderRequestsButton = before => `<button type="button" class="btn b
 export const requestCards = (requests, introductions = []) => requests.map(item => requestCard(item, introductions)).join('');
 export function familyActivity(data) {
   const waiting = new Set(data.enquiries.filter(item => item.status === 'accepted').map(item => item.requirement_id));
-  const active = data.requirements.filter(item => !over(item.status));
+  // A running subscription comes back here while the family decides on someone to share its visits.
+  const active = data.requirements.filter(item => !over(item.status) || waiting.has(item.id));
   const decisions = active.filter(item => waiting.has(item.id));
   const inProgress = active.filter(item => !waiting.has(item.id));
-  const history = data.requirements.filter(item => over(item.status));
+  const history = data.requirements.filter(item => over(item.status) && !waiting.has(item.id));
   const cards = requests => requests.map(item => requestCard(item, data.enquiries)).join('');
   return `<div class="family-activity" id="customer-activity">
     ${decisions.length ? `<section class="family-section request-register"><h2>Ready for your approval</h2>${cards(decisions)}</section>` : ''}
@@ -87,8 +89,8 @@ export function familyActivity(data) {
 
 // What is being set up now, then everything a family can add.
 export function familyOverview(data) {
-  const current = data.requirements.filter(item => !over(item.status));
   const waiting = new Set(data.enquiries.filter(item => item.status === 'accepted').map(item => item.requirement_id));
+  const current = data.requirements.filter(item => !over(item.status) || waiting.has(item.id));
   const latest = current.find(item => waiting.has(item.id)) || current[0];
   const site = siteData();
   return `${latest ? `<section class="family-current" ${waiting.has(latest.id) ? 'data-your-turn' : ''}>
@@ -135,6 +137,9 @@ export function openTimesList({days}, chosen = '', from = '') {
     ${days.map(day => { const name = dayName.format(Date.parse(day.date + 'T00:00Z')); return `<div role="group" aria-label="${name}"><p>${name}</p><div>${day.times.map(time => `<label class="open-time"><input type="radio" name="start" value="${day.date}T${time}" ${chosen === `${day.date}T${time}` ? 'checked' : ''}>
       <span>${clock.format(Date.parse(`${day.date}T${time}Z`))}</span></label>`).join('')}</div></div>`; }).join('')}`;
 }
+
+// Prices on the site are the same for everyone, so members are told what comes off.
+export const memberSaving = discount => discount ? `<p class="founding-saving"><strong>You save ${discount}% as a Founding 100 member.</strong> We take it off the price in the terms you accept.</p>` : '';
 
 // The subscription form. person: the directory profile the family chose, if any.
 export function subscribeView(service, {plans = siteData().plans ?? [], place = preferredArea(), times = {}, person = null, plan = '', phone = ''} = {}) {

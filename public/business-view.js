@@ -21,7 +21,7 @@ export function quickForm(path, values, label, message, {variant = 'secondary', 
     <p class="error" role="alert" hidden></p><button class="btn btn-${variant}" type="submit">${label}</button></form>`;
 }
 
-function details({business, payments, booking}) {
+function details({business, payments, booking, founding}) {
   const input = (name, extra = 'maxlength="120"', type = 'text') => field(businessLabels[name], name, business[name], type, extra);
   return panel('Business details', `<p class="muted">Shown at the bottom of every page, and used in your policies. Anything left empty stays off the site.</p>
     ${form('admin/settings/save', hidden({key:'business'}) + input('legal_name') + area(businessLabels.address, 'address', business.address, 'maxlength="300" rows="3"') +
@@ -36,7 +36,10 @@ function details({business, payments, booking}) {
     panel('Booking rules', form('admin/settings/save', hidden({key:'booking'}) + `<label class="check"><input type="checkbox" name="review" ${booking.review ? 'checked' : ''}> Our team reviews every request before a professional is asked</label>
       <small>Leave this on unless you’re sure. When it’s off, a family who chooses someone from the directory reaches that person at once, and they are connected as soon as the professional accepts. The professional’s checks must still be complete. Requests that don’t name anyone always come to your team.</small>
       <label class="check"><input type="checkbox" name="phone" ${booking.phone ? 'checked' : ''}> Ask every family and professional for a mobile number</label>
-      <small>When this is on, nobody can send a request or a profile without one. When it’s off, the number is optional. Either way, only your team sees it unless its owner chooses otherwise.</small>`, 'Save booking rules', 'Booking rules saved.'));
+      <small>When this is on, nobody can send a request or a profile without one. When it’s off, the number is optional. Either way, only your team sees it unless its owner chooses otherwise.</small>`, 'Save booking rules', 'Booking rules saved.')) +
+    panel('Founding 100 discount', `<p class="muted">${founding.discount ? `Members save ${founding.discount}%. It is taken off when you prepare their agreement, and they see both prices.` : 'Off. No price changes until you set a percentage.'} Agreements that already exist never change.</p>
+      ${form('admin/settings/save', hidden({key:'founding'}) + field('Discount for members (%)', 'discount', founding.discount || '', 'number', 'min="0" max="50" placeholder="0"') +
+        '<small>Also update the discount’s wording under Founding 100, Manage member benefits, so members read the same thing.</small>', 'Save discount', 'Founding 100 discount saved.')}`);
 }
 
 function policies({policies:list, business}) {
@@ -48,8 +51,12 @@ function policies({policies:list, business}) {
         <details><summary>${item.saved ? 'Edit the draft' : live ? 'Write a new version' : 'Open the starting draft'}</summary>
           ${form('admin/policies/save', hidden({kind:item.kind, revision:item.revision}) + area('Text', 'body', item.body, 'required maxlength="12000" rows="18"') +
             '<small>Start a heading with ## and a list item with a dash. Leave an empty line between paragraphs.</small>', 'Save draft', 'Draft saved.')}</details>
-        ${item.gaps.length ? `<div class="pilot-note"><p><strong>Before you can publish</strong></p><ul>${item.gaps.map(gap => `<li>${escape(gap.startsWith('{') ? `Add “${gap.slice(1, -1)}” in Business details` : gap.slice(1, -1))}</li>`).join('')}</ul></div>` : ''}
-        ${item.saved && !item.gaps.length ? `<details><summary>Read it as it will appear</summary><div class="editorial-prose policy-preview">${policyHtml(fillPolicy(item.body, business))}</div></details>
+        ${item.saved ? `<details><summary>${item.body_hi ? 'Edit the Hindi' : 'Add Hindi (optional)'}</summary>
+          ${form('admin/policies/save', hidden({kind:item.kind, revision:item.revision, language:'hi'}) + area('Text in Hindi', 'body', item.body_hi, 'maxlength="12000" rows="18" lang="hi"') +
+            '<small>People who use the site in Hindi read this. Leave it empty and they read the English. Check with your lawyer which version counts if they differ, and say so in both.</small>', 'Save Hindi', 'Hindi saved.')}
+          ${item.body_hi ? `<div class="editorial-prose policy-preview" lang="hi">${policyHtml(fillPolicy(item.body_hi, business))}</div>` : ''}</details>` : ''}
+        ${[...item.gaps_hi.filter(gap => !item.gaps.includes(gap)), ...item.gaps].length ? `<div class="pilot-note"><p><strong>Before you can publish</strong></p><ul>${[...item.gaps, ...item.gaps_hi.filter(gap => !item.gaps.includes(gap))].map(gap => `<li>${escape(gap.startsWith('{') ? `Add “${gap.slice(1, -1)}” in Business details` : gap.slice(1, -1))}</li>`).join('')}</ul></div>` : ''}
+        ${item.saved && !item.gaps.length && !item.gaps_hi.length ? `<details><summary>Read it as it will appear</summary><div class="editorial-prose policy-preview">${policyHtml(fillPolicy(item.body, business))}</div></details>
           ${form('admin/policies/publish', hidden({kind:item.kind, revision:item.revision}) + '<label class="check"><input type="checkbox" name="approved" required> I have read this and approve it for the public site.</label>', 'Publish', title + ' published.')}` : ''}
         ${item.versions.length ? `<details><summary>Published versions</summary><ul class="plain-list">${item.versions.map(version =>
           `<li>${at(version.published_at)}, by ${escape(version.published_by)}. Accepted by ${version.accepted}.</li>`).join('')}</ul></details>` : ''}`);
@@ -84,7 +91,9 @@ export function termsFields(plan = {}) {
 
 function plans({plans:list}) {
   const editor = (plan = {}) => form('admin/plans/save', hidden({id:plan.id ?? '', revision:plan.revision ?? 0}) + choice('Service', 'category', [['', 'Choose a service'], ...serviceOptions], plan.category, 'required') +
-    field('Name', 'name', plan.name, 'text', 'required maxlength="80" placeholder="Example: Weekday dinners"') + field('One-line summary (optional)', 'summary', plan.summary, 'text', 'maxlength="200"') + termsFields(plan),
+    field('Name', 'name', plan.name, 'text', 'required maxlength="80" placeholder="Example: Weekday dinners"') + field('One-line summary (optional)', 'summary', plan.summary, 'text', 'maxlength="200"') + termsFields(plan) +
+    `<details ${plan.name_hi || plan.summary_hi || plan.includes_hi ? 'open' : ''}><summary>In Hindi (optional)</summary>${field('Name in Hindi', 'name_hi', plan.name_hi, 'text', 'maxlength="80" lang="hi"')}${field('Summary in Hindi', 'summary_hi', plan.summary_hi, 'text', 'maxlength="200" lang="hi"')}
+      ${area('What’s included in Hindi, one per line', 'includes_hi', plan.includes_hi ?? '', 'maxlength="1200" rows="4" lang="hi"')}<small>Families who use the site in Hindi see these. Anything left empty shows in English.</small></details>`,
     plan.id ? 'Save changes' : 'Save as draft', 'Plan saved.');
   const labels = {draft:['pending', 'Draft'], published:['active', 'On the site'], retired:['used', 'Retired']};
   return panel('Plans and prices', `<p class="muted">Families see a plan only when you publish it. Changing a plan never changes an agreement that already exists.</p>

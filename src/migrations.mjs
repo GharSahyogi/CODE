@@ -539,6 +539,35 @@ export const migrations = [
     up(db) {
       for (const column of ['added_name TEXT', 'added_email TEXT', 'address TEXT', 'added_by INTEGER', 'added_at TEXT']) db.exec('ALTER TABLE founding_invitations ADD COLUMN ' + column);
     }
+  },
+  {
+    // Two people can share one subscription (src/relief.mjs). There is still only one main introduction for each request,
+    // and nobody is introduced to the same one twice. Pay has its own table, because families read introductions.
+    name: 'relief professionals',
+    up(db) {
+      db.exec(`ALTER TABLE enquiries ADD COLUMN relief_for INTEGER REFERENCES enquiries(id);
+      DROP INDEX active_enquiry;
+      CREATE UNIQUE INDEX active_enquiry ON enquiries(requirement_id) WHERE relief_for IS NULL AND status IN ('requested','accepted','family_accepted','connected');
+      CREATE UNIQUE INDEX active_relief ON enquiries(requirement_id,professional_id) WHERE status IN ('requested','accepted','family_accepted','connected');
+      CREATE INDEX relief_of ON enquiries(relief_for) WHERE relief_for IS NOT NULL;
+      CREATE TABLE relief_pay(enquiry_id INTEGER PRIMARY KEY REFERENCES enquiries(id), pay_paise INTEGER NOT NULL CHECK(pay_paise>0), pay_unit TEXT NOT NULL CHECK(pay_unit IN ('visit','hour')));`);
+    }
+  },
+  {
+    // The price before the Founding 100 discount, and the discount, as they were when the terms were sent.
+    name: 'founding discount on agreements',
+    up(db) {
+      db.exec(`ALTER TABLE agreements ADD COLUMN full_price_paise INTEGER;
+      ALTER TABLE agreements ADD COLUMN discount_percent INTEGER;`);
+    }
+  },
+  {
+    // Written by the team. Empty means that Hindi readers get the English.
+    name: 'plans and policies in Hindi',
+    up(db) {
+      for (const column of ['name_hi', 'summary_hi', 'includes_hi']) db.exec(`ALTER TABLE plans ADD COLUMN ${column} TEXT NOT NULL DEFAULT ''`);
+      db.exec("ALTER TABLE policies ADD COLUMN body_hi TEXT NOT NULL DEFAULT ''");
+    }
   }
 ];
 

@@ -18,14 +18,17 @@ export function readTerms(body) {
   if (!periods.includes(body.period)) fail(400, 'Choose whether the price is per visit, week or month.');
   const price = paise(body, 'price');
   if (price < 100) fail(400, 'Enter a price of at least ₹1.');
-  const includes = field(body, 'includes', 1200, true).split('\n').map(line => line.trim().replace(/^-\s*/, '')).filter(Boolean).slice(0, 12).join('\n');
+  const includes = listed(field(body, 'includes', 1200, true));
   return { price_paise:price, period:body.period, includes, visits:optional(body, 'visits', 60, 'Visits'),
     visit_minutes:optional(body, 'visit_minutes', 1440, 'Minutes per visit'), notice_days:optional(body, 'notice_days', 90, 'Days of notice') };
 }
 // The plan a request was made for, as it was that day. r is the request. Requests from before this was kept use the plan's name now.
 export const chosenPlan = `coalesce(json_extract(r.plan_terms,'$.name'),(SELECT p.name FROM plans p WHERE p.id=r.plan_id)) AS plan_name,json_extract(r.plan_terms,'$.price_paise') AS plan_price_paise`;
-export const publishedPlans = all => all(`SELECT id,revision,category,name,summary,includes,visits,visit_minutes,price_paise,period,notice_days
+// hindi: the team's own Hindi where it has written some. Each part that it hasn't stays in English.
+const words = (name, hindi) => hindi ? `coalesce(nullif(${name}_hi,''),${name}) AS ${name}` : name;
+export const publishedPlans = (all, hindi = false) => all(`SELECT id,revision,category,${words('name', hindi)},${words('summary', hindi)},${words('includes', hindi)},visits,visit_minutes,price_paise,period,notice_days
   FROM plans WHERE status='published' ORDER BY category,price_paise,id`);
+const listed = text => text.split('\n').map(line => line.trim().replace(/^-\s*/, '')).filter(Boolean).slice(0, 12).join('\n');
 
 export function planRoutes(deps) {
   const { get, all, run, transaction, audit, now = Date.now } = deps;
@@ -42,17 +45,18 @@ export function planRoutes(deps) {
       const name = field(body, 'name', 80);
       const summary = field(body, 'summary', 200, true);
       const terms = readTerms(body);
+      const hindi = [field(body, 'name_hi', 80, true), field(body, 'summary_hi', 200, true), listed(field(body, 'includes_hi', 1200, true))];
       const id = body.id === undefined || body.id === '' ? null : recordId(body);
       transaction(() => {
         if (id) {
           const plan = get('SELECT * FROM plans WHERE id=?', id);
           if (!plan) fail(404, 'Plan unavailable.');
           if (plan.revision !== integer(body, 'revision', 1_000_000)) fail(409, 'Someone else changed this plan. Refresh before saving.');
-          run(`UPDATE plans SET category=?,name=?,summary=?,includes=?,visits=?,visit_minutes=?,price_paise=?,period=?,notice_days=?,revision=revision+1,updated_at=? WHERE id=?`,
-            service, name, summary, terms.includes, terms.visits, terms.visit_minutes, terms.price_paise, terms.period, terms.notice_days, now(), id);
+          run(`UPDATE plans SET category=?,name=?,summary=?,includes=?,visits=?,visit_minutes=?,price_paise=?,period=?,notice_days=?,name_hi=?,summary_hi=?,includes_hi=?,revision=revision+1,updated_at=? WHERE id=?`,
+            service, name, summary, terms.includes, terms.visits, terms.visit_minutes, terms.price_paise, terms.period, terms.notice_days, ...hindi, now(), id);
         } else {
-          run(`INSERT INTO plans(category,name,summary,includes,visits,visit_minutes,price_paise,period,notice_days,status,revision,updated_at) VALUES (?,?,?,?,?,?,?,?,?,'draft',1,?)`,
-            service, name, summary, terms.includes, terms.visits, terms.visit_minutes, terms.price_paise, terms.period, terms.notice_days, now());
+          run(`INSERT INTO plans(category,name,summary,includes,visits,visit_minutes,price_paise,period,notice_days,name_hi,summary_hi,includes_hi,status,revision,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,'draft',1,?)`,
+            service, name, summary, terms.includes, terms.visits, terms.visit_minutes, terms.price_paise, terms.period, terms.notice_days, ...hindi, now());
         }
         audit(user.id, 'plan_saved', id ?? Number(get('SELECT max(id) AS id FROM plans').id));
       });

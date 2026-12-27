@@ -23,9 +23,9 @@ const waiting = [
   // The latest one for each professional, so a busy day is one message. Time off explains the others.
   { kind:'visit_finish_waiting', after:12, sql:`SELECT v.id AS subject,e.professional_id AS person,max(v.ends_at) AS since FROM visits v JOIN enquiries e ON e.id=v.enquiry_id
     WHERE v.status='confirmed' AND v.ends_at<=:now AND NOT ${timeOffConflict} GROUP BY e.professional_id` },
-  // Replacements settle under the first professional's agreement.
+  // Replacements, and people who share the visits, settle under the first professional's agreement.
   { kind:'team_no_agreement', after:24, sql:`SELECT e.id AS subject,min(v.ends_at) AS since FROM visits v JOIN enquiries e ON e.id=v.enquiry_id WHERE v.status='completed'
-    AND NOT EXISTS (SELECT 1 FROM agreements a WHERE a.enquiry_id=e.id AND a.status<>'declined' AND a.status<>'withdrawn')
+    AND NOT EXISTS (SELECT 1 FROM agreements a WHERE a.enquiry_id=coalesce(e.relief_for,e.id) AND a.status<>'declined' AND a.status<>'withdrawn')
     AND NOT EXISTS (SELECT 1 FROM visit_replacements x JOIN visits n ON n.id=x.new_visit_id WHERE n.enquiry_id=e.id) GROUP BY e.id` },
   // Once for each pair, the day after their first finished visit.
   { kind:'feedback_waiting', after:18, sql:`SELECT e.id AS subject,r.family_id AS person,min(v.ends_at) AS since FROM visits v JOIN enquiries e ON e.id=v.enquiry_id JOIN requirements r ON r.id=e.requirement_id

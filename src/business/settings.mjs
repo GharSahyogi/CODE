@@ -50,6 +50,15 @@ const definitions = {
     start: { due: false, three: false, seven: false },
     read: body => ({ due: body.due === true, three: body.three === true, seven: body.seven === true })
   },
+  // What Founding 100 members save on every price, as a percentage. 0 is off (src/business/founding-discount.mjs).
+  founding: {
+    start: { discount: 0 },
+    read(body) {
+      const text = String(body.discount ?? '').trim() || '0';
+      if (!/^\d{1,2}$/.test(text) || Number(text) > 50) fail(400, 'Enter a discount from 0 to 50 percent.');
+      return { discount: Number(text) };
+    }
+  },
   // What the founder has confirmed outside the site (Launch checklist).
   launch: {
     start: {},

@@ -44,14 +44,14 @@ function dueOnAccepting(item) {
 export function familyAgreementPanels({agreements = [], payTo = {}}) {
   const offers = agreements.filter(item => item.status === 'offered').map(item => panel('Your subscription is ready to start', `
     <p><strong>${own(item.title)}</strong> with ${escape(item.professional_name)}</p>
-    ${facts([['Price', planPrice(item)], ['Terms', escape(planTerms(item))], ['Starts', day(item.starts_on)]])}${lines(item.includes)}
+    ${facts([['Price', planPrice(item)], ['Discount', discountText(item)], ['Terms', escape(planTerms(item))], ['Starts', day(item.starts_on)]])}${lines(item.includes)}
     <p>Nothing starts, and nothing is owed, until you accept. ${dueOnAccepting(item)}${(siteData().pages ?? []).filter(page => page.path === '/cancellation').map(page => ` Read our rules on <a href="${page.path}" target="_blank" rel="noopener">cancellations and refunds</a>.`).join('')}</p>
     <div class="actions">${quickForm('agreements/answer', {id:item.id, revision:item.revision, answer:'accept'}, 'Start subscription', 'Your subscription has started.', {variant:'primary', confirm:`Start “${item.title}” at ${planPrice(item)}, starting ${day(item.starts_on)}?`})}
       ${quickForm('agreements/answer', {id:item.id, revision:item.revision, answer:'decline'}, 'Decline', 'You declined these terms.', {confirm:'Decline these terms? Nothing starts and you owe nothing.'})}</div>`, 'data-your-turn')).join('');
   const current = agreements.filter(item => ['active', 'ended'].includes(item.status));
   return offers + (current.length ? panel('Your subscription', current.map(item => row(`
     <div class="entry-header"><h3>${own(item.title)}</h3>${badge(item.status, ending(item))}</div>
-    ${facts([['With', own(item.professional_name)], ['Price', planPrice(item)], ['Dates', runs(item)], ['Terms', escape(planTerms(item))]])}
+    ${facts([['With', own(item.professional_name)], ['Price', planPrice(item)], ['Discount', discountText(item)], ['Dates', runs(item)], ['Terms', escape(planTerms(item))]])}
     ${totals(item)}
     ${payTo.upi_id && leftToPay(item.totals.balance, item.payments) ? `<p><button type="button" class="btn btn-primary" data-action="pay-upi" data-id="${item.id}">Pay ${paise(leftToPay(item.totals.balance, item.payments))} by UPI</button></p>` : ''}
     ${item.status === 'active' && (payTo.upi_id || payTo.instructions) ? `<div class="pilot-note"><p><strong>How to pay</strong></p>${payTo.upi_id ? `<p>UPI: ${escape(payTo.upi_id)}</p>` : ''}${payTo.instructions ? `<p>${own(payTo.instructions)}</p>` : ''}</div>` : ''}
@@ -63,6 +63,7 @@ export function familyAgreementPanels({agreements = [], payTo = {}}) {
       ${quickForm('agreements/cancel', {id:item.id, revision:item.revision}, 'Cancel subscription', 'Your subscription is cancelled.', {variant:'danger', confirm:`Cancel this subscription? Your last day will be ${day(lastDayAfterNotice(item))}.`})}`}</details>` : ''}`)).join('')) : '');
 }
 
+const discountText = item => item.discount_percent ? `${paise(item.full_price_paise)} less ${item.discount_percent}% for Founding 100 members` : '';
 const payText = item => item.pay_paise ? `${paise(item.pay_paise)} per ${item.pay_unit}` : '';
 export function professionalAgreementPanel({agreements = []}) {
   if (!agreements.length) return '';
@@ -81,12 +82,13 @@ export function agreementsSection({items, ready, plans, filter, nextBefore}) {
         ${item.chosen ? `<div class="schedule-suggestions" role="group" aria-label="What the family chose"><p>What the family chose</p><button type="button" class="btn btn-secondary" data-fill-plan="${escape(JSON.stringify(item.chosen))}">${escape(item.chosen.name)}, ${planPrice(item.chosen)}</button></div>` : ''}
         ${own.length ? `<div class="schedule-suggestions" role="group" aria-label="Start from a plan"><p>${item.chosen ? 'Plans as they are now' : 'Start from a plan'}</p>${own.map(plan => `<button type="button" class="btn btn-secondary" data-fill-plan="${escape(JSON.stringify(plan))}">${escape(plan.name)}, ${planPrice(plan)}</button>`).join('')}</div>` : ''}
         ${form('admin/agreements/offer', hidden({enquiry:item.id, plan:''}) + field('Name of the agreement', 'title', '', 'text', 'required maxlength="80" placeholder="Example: Weekday dinners"') + termsFields() +
+          (item.discount ? `<input type="hidden" name="discount_percent" value="${item.discount}"><label class="check"><input type="checkbox" name="discount" checked> Take off the Founding 100 discount of ${item.discount}%</label><small>Enter the full price above. The family sees both prices.</small>` : '') +
           field('Start date', 'starts_on', indiaDate(), 'date', 'required') +
           `<fieldset><legend>What the professional is paid (optional)</legend><p class="muted">Only your team and the professional see this. It is used for their monthly statement.</p><div class="rate-fields">${field('Amount (₹)', 'pay', '', 'text', 'inputmode="decimal" maxlength="12"')}
           ${choice('For each', 'pay_unit', [['visit', 'Visit'], ['hour', 'Hour'], ['month', 'Month']])}</div></fieldset>`, 'Send to the family', 'Agreement sent to the family.')}</details>`);
   };
   const entry = item => row(`<div class="entry-header"><h3>${escape(item.title)}</h3>${badge(item.status, ending(item))}</div>
-    ${facts([['Family', escape(item.family_name)], ['Professional', escape(item.professional_name)], ['Price', planPrice(item)], ['Dates', runs(item)], ['Terms', escape(planTerms(item))], ['Professional is paid', payText(item)], ['Reason it ended', escape(item.end_reason)]])}
+    ${facts([['Family', escape(item.family_name)], ['Professional', escape(item.professional_name)], ['Price', planPrice(item)], ['Discount', discountText(item)], ['Dates', runs(item)], ['Terms', escape(planTerms(item))], ['Professional is paid', payText(item)], ['Reason it ended', escape(item.end_reason)]])}
     ${totals(item)}
     ${['active', 'ended'].includes(item.status) ? `<details ${item.payments.length ? 'open' : ''}><summary>Payments</summary>${paymentRows(item, true)}</details>
       <details><summary>Record a payment</summary>${form('admin/payments/record', hidden({agreement:item.id, kind:'payment'}) + paymentFields(item.totals.balance), 'Record payment', 'Payment recorded. The family can see the receipt.')}</details>

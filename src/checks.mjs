@@ -41,7 +41,7 @@ export function withdrawApproval(deps, id, { cancelVisits = false } = {}) {
     notices.notify(family_id, 'introduction_withdrawn', enquiry);
   }
   run(`UPDATE requirements SET status='submitted' WHERE id IN (SELECT requirement_id FROM enquiries
-    WHERE professional_id=? AND status IN ('requested','accepted','family_accepted'))`, id);
+    WHERE professional_id=? AND relief_for IS NULL AND status IN ('requested','accepted','family_accepted'))`, id);
   run("UPDATE enquiries SET status='cancelled' WHERE professional_id=? AND status IN ('requested','accepted','family_accepted')", id);
 }
 

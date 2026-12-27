@@ -36,6 +36,12 @@ Membership enrollment is real and free. The numbered card and lifetime membershi
 
 In **Founding 100 → Manage member benefits**, edit an existing item or add a new one. Hidden items are private to admins. Proposed items appear under Pending approval. Confirmed items require a confirmation prompt. To approve a proposal, update the text with approved terms before changing its status. Changes apply to every family on the next page load. Returning families can use the Founding 100 membership link in their dashboard.
 
-Publishing updates the displayed terms only. Staff coordinate fulfillment separately. Cards are not payment credentials or active coupons. No payment, discount redemption, marketing message or call is triggered by enrollment.
+Publishing updates the displayed terms only. Cards are not payment credentials or active coupons. No payment, marketing message or call is triggered by enrollment.
+
+**The discount** is a separate setting, off to begin with: **Business details → Founding 100 discount**. Once it has a percentage, members see what they save while choosing a plan, and your team gets a ticked box when preparing a member's agreement. Enter the full price; the site takes the discount off, and the family sees both prices before accepting. Changing the setting never changes an agreement that exists. Update the benefit's wording at the same time.
+
+**Priority**: members who need a professional come first in New subscriptions, and are marked there and in Replacements.
+
+Early access, the hamper and member offers are still arranged by your team. The pages are in English and Hindi. A benefit you rewrite shows in English until its Hindi is added to `public/hindi.js`.
 
 Mobile verification, account recovery, communication-consent collection/delivery providers and booking/payment integrations remain launch-time work. Benefits require approved economics, eligibility, dates, hamper budget and support/replacement processes before activation.

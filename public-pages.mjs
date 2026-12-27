@@ -81,8 +81,11 @@ export const publicPaths = ['/', '/plans', '/services', ...services.map(s => '/s
 const published = site => Object.fromEntries(Object.entries(site.policies ?? {}).map(([kind, policy]) => {
   const { title, path, lead } = policyKinds[kind];
   const since = new Intl.DateTimeFormat('en-IN', { dateStyle:'long', timeZone:'Asia/Kolkata' }).format(policy.published_at);
+  // The team's own Hindi, for readers who chose it. Nothing in it is translated again.
+  if (policy.hindi) return [path, [title, lead, `<p class="muted">लागू: ${new Intl.DateTimeFormat('hi-IN', { dateStyle:'long', timeZone:'Asia/Kolkata' }).format(policy.published_at)}</p>${policyHtml(policy.hindi)}`]];
   return [path, [title, lead, `<p class="muted">In effect since ${since}.</p>${policyHtml(policy.body)}`]];
 }));
+const inHindi = (site, path) => Object.entries(site.policies ?? {}).some(([kind, policy]) => policyKinds[kind].path === path && policy.hindi);
 export const publicPagePaths = (site = {}) => [...new Set([...publicPaths, ...Object.keys(published(site))])];
 
 // Business details, policy links and the published data every page needs.
@@ -144,7 +147,7 @@ export function publicPage(path, template, site = {}) {
     </section>
     <section class="editorial-body">
       <div class="shell">
-        <article class="editorial-prose"${legal ? ' data-own="legal"' : ''}>${text}</article>
+        <article class="editorial-prose"${inHindi(site, path) ? ' data-own="hindi" lang="hi"' : legal ? ' data-own="legal"' : ''}>${text}</article>
       </div>
     </section>`;
   }

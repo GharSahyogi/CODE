@@ -27,6 +27,7 @@ import { pushRoutes } from './push.mjs';
 import { placeRoutes } from './places.mjs';
 import { areaRoutes } from './find-area.mjs';
 import { routineRoutes } from './routines.mjs';
+import { reliefRoutes } from './relief.mjs';
 import { peopleRoutes } from './business/people.mjs';
 import { attendanceRoutes } from './business/attendance.mjs';
 import { checklistRoutes } from './business/checklist.mjs';
@@ -49,7 +50,7 @@ import { onlinePaymentRoutes, paymentProvider, paymentWebhook } from './business
 export const routeModules = [catalogRoutes, accountRoutes, authRoutes, dashboardRoutes, directoryRoutes,
   requirementRoutes, professionalRoutes, introductionRoutes, recoveryRoutes, notificationRoutes, operationsRoutes, visitRoutes, timeOffRoutes, replacementRoutes, supportRoutes, checkRoutes, teamRoutes,
   settingsRoutes, policyRoutes, openAreaRoutes, planRoutes, agreementRoutes, onlinePaymentRoutes, openingRoutes,
-  safetyRoutes, attendanceRoutes, reportRoutes, peopleDataRoutes, checklistRoutes, pushRoutes, placeRoutes, peopleRoutes, routineRoutes, bookRoutes, feedbackRoutes, contactRoutes, coverRoutes, copyRoutes, signInRoutes, areaRoutes, surveyRoutes];
+  safetyRoutes, attendanceRoutes, reportRoutes, peopleDataRoutes, checklistRoutes, pushRoutes, placeRoutes, peopleRoutes, routineRoutes, reliefRoutes, bookRoutes, feedbackRoutes, contactRoutes, coverRoutes, copyRoutes, signInRoutes, areaRoutes, surveyRoutes];
 
 export function createApi(given) {
   const deps = { ...given, codes: signInCodes(given), settings: settingsStore(given), payments: given.payments === undefined ? paymentProvider() : given.payments };
@@ -75,7 +76,8 @@ export function createApi(given) {
     if (path === '/api/payments/webhook') return webhook(await rawBody(req), req.headers);
     // Reads its own body, after checking who is asking: a file is far larger than any form.
     if (path === '/api/admin/copies/return') return routes.get('POST ' + path)(ctx);
-    ctx.body = await jsonBody(req);
+    // A policy is the only long text on the site, and a Hindi letter takes three bytes.
+    ctx.body = await jsonBody(req, path === '/api/admin/policies/save' && user?.role === 'admin' ? 65536 : undefined);
     if (path === '/api/founding/claim') limitInvitations(req);
     // The Founding 100 campaign dispatches its own routes (see founding.mjs).
     if (path !== '/api/founding/register' && (path.startsWith('/api/founding/') || path.startsWith('/api/admin/founding/'))) {

@@ -292,3 +292,16 @@ Administrators only.
 - Professionals get `budget:null` for a subscription, because a plan's price is between the family and the business.
 - `POST /api/v1/agreements/cancel` (family): `{id, revision}` for an active agreement. The last day is today plus `notice_days`, and regular visits stop after it. One-off visits stay booked. Regular visits that a stand-in took over stop too. Before `starts_on` it stops at once instead: `ends_on` is today, nothing is owed and every booked visit is cancelled, including any with a stand-in.
 - `POST /api/v1/waiting-list/join` also accepts an open area while its service has no published plan. Families are told once both are in place.
+
+## Sharing a subscription between two people
+
+- `POST /api/v1/admin/relief/ask` (administrators): `{enquiry, professional, pay, pay_unit:'visit'|'hour'}`. `enquiry` is the connected introduction to share. Pay is optional. The answers use `/enquiries/respond`, `/family/respond` and `/admin/connect` like any introduction, and the request stays `connected` throughout. `/admin/relief/withdraw` takes the new introduction's `id` until it is connected.
+- Introductions have `relief_for`, the id of the main one, or null. The professional also gets `relief_pay_paise` and `relief_pay_unit`, and `days_taken`, the days others have, as a mask with Monday first. Families never get the pay.
+- Connected items in the `introductions` queue have `relief: {people, candidates}`.
+
+## Founding 100 discount and Hindi
+
+- `/admin/settings/save` with `{key:'founding', discount}` sets a percentage from 0 (off) to 50. `GET /api/v1/dashboard` gives a family its `foundingDiscount`.
+- `/admin/agreements/offer` takes `discount:true` with `discount_percent`, the figure from `ready[].discount`. `price` is the full price. If the figure is out of date the answer is 409. Agreements have `full_price_paise` and `discount_percent`, or null.
+- Plans take `name_hi`, `summary_hi` and `includes_hi`. `GET /api/v1/catalog` uses them when the `lang=hi` cookie is set.
+- `/admin/policies/save` with `language:'hi'` saves the Hindi beside an existing English draft. That path takes up to 64 KB from an administrator.

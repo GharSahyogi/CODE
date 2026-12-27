@@ -569,7 +569,7 @@ details.panel > summary { padding-block: 0; }
 .date-leaf { display: grid; justify-items: center; align-content: center; width: 72px; height: 76px; border-radius: var(--field); background: var(--steel-100); line-height: 1; }
 .date-leaf b { font-size: 2rem; font-weight: 750; font-stretch: var(--narrow); line-height: .95; letter-spacing: -.018em; }
 .date-leaf small { font-size: .78rem; font-weight: 600; color: var(--ink); }
-:is(.visit-offer, .regular-offer) form { max-width: 440px; margin-top: 14px; }
+:is(.visit-offer, .regular-offer, .relief-cover) form:not(.quick-form) { max-width: 440px; margin-top: 14px; }
 .visit-dates ol { margin: 4px 0 10px; padding-left: 2.2rem; line-height: 1.8; font-variant-numeric: tabular-nums; }
 .visit-move .btn { display: block; margin-top: 8px; white-space: normal; }
 [data-time-off-editor] { max-width: 620px; }

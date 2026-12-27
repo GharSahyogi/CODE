@@ -157,7 +157,7 @@ export function replacementPanel(items=[],role) {
  return panel('Replacement visits',`<p>One visit at a time. The original booking stays in place until the professional accepts and the family confirms. Availability is checked again at confirmation.</p>`+
  (items.map(x=>`<article class="visit-card">${dateLeaf(x)}<div class="visit-about"><h3>${escape(x.category)}, ${escape(x.locality)}</h3><p>${escape(when(x))}</p>
  <small>Original visit #${x.visit_id}, replacement #${x.id}</small>
- <p>${x.status==='requested'?'Waiting for the team to find a professional':x.status==='proposed'?'Waiting for professional acceptance':'Ready for family confirmation'}</p>
+ ${x.founding_member?`<p class="asked-for">Founding 100 member ${escape(x.founding_member)}. Find them someone first.</p>`:''}<p>${x.status==='requested'?'Waiting for the team to find a professional':x.status==='proposed'?'Waiting for professional acceptance':'Ready for family confirmation'}</p>
  ${x.details?`<p>Duties or preferences: ${own(x.details)}</p>`:''}
  ${x.professional_name?`<p>Proposed professional: <strong>${own(x.professional_name)}</strong></p><p>${escape(x.experience)} years of experience, ${rate(x.charges,x.charges_unit)}</p><p>${own(x.skills)}</p><p>Confirm duties and charges together before the visit. No payment is taken here.</p>`:''}</div>
  <div class="actions" data-replacement="${x.id}">

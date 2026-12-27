@@ -1,10 +1,11 @@
 import { createApiClient } from './api-client.js';
-import { escape, facts, policyConsent, privacyLink } from './components.js';
+import { escape, facts, own, policyConsent, privacyLink } from './components.js';
+import { setupLanguage, startLanguage } from './language.js';
 
 const api = createApiClient();
 const main = document.querySelector('#campaign');
 const invitation = new URLSearchParams(location.hash.slice(1)).get('invite');
-const titles = ['Welcome', 'Register', 'Benefits', 'What happens next'];
+const titles = ['Invitation', 'Register', 'Benefits', 'What happens next'];
 let invitationBenefits = [];
 let policies = [];
 
@@ -57,7 +58,7 @@ function memberCard({ id = '', name, note }) {
     <p class="member-card-brand"><img src="/brand-mark.svg" width="22" height="22" alt=""> Founding 100</p>
     <svg class="member-card-places" viewBox="0 0 120 120" aria-hidden="true">${places(Number(id.slice(3)))}</svg>
     <div class="member-id-code">${id ? escape(id) : 'GS-<i></i><i></i><i></i><span class="visually-hidden">your number, from 001 to 100</span>'}</div>
-    <div class="member-card-name"><h2>${escape(name)}</h2><p>${escape(note)}</p></div>
+    <div class="member-card-name">${id ? `<h2 data-own>${escape(name)}</h2><p data-own>${escape(note)}</p>` : `<h2>${escape(name)}</h2><p>${escape(note)}</p>`}</div>
   </article>`;
 }
 const cardPreview = () => memberCard({ name: 'Your family name', note: 'Your card arrives after you register' });
@@ -105,12 +106,12 @@ function membershipScreen() {
   if (member?.membership) {
     const m = member.membership;
     return opening({
-      title: `Welcome to the Founding 100, ${escape(member.name)}`,
+      title: `Welcome to the Founding 100, ${own(member.name)}`,
       lead: `Your membership is confirmed. ${escape(m.member_id)} is yours, and a physical card with that number is coming to your household.`,
       actions: '<button type="button" class="btn btn-primary" data-download-card>Download digital card</button><a class="btn btn-secondary" href="/#dashboard">Go to your dashboard</a>',
       aside: memberCard({ id: m.member_id, name: member.name, note: m.locality })
     }) + body(`<section class="panel"><h2>Your physical card</h2>${cardProgress(m.hamper_status)}
-      ${facts([['Membership number', escape(m.member_id)], ['Locality', escape(m.locality)], ['Invitation code', m.coupon_used_at ? `${escape(m.coupon || m.invite_coupon)}, accepted` : 'Accepted']])}</section>
+      ${facts([['Membership number', escape(m.member_id)], ['Locality', own(m.locality)], ['Invitation code', m.coupon_used_at ? `${escape(m.coupon || m.invite_coupon)}, accepted` : 'Accepted']])}</section>
       ${invited ? '' : benefitsScreen()}`);
   }
 
@@ -300,4 +301,7 @@ main.addEventListener('submit', async event => {
   }
 });
 
+// The invitation is after the # in the address, which stays when the page reloads in the other language.
+setupLanguage(api, () => account);
+await startLanguage();
 await initialize();
