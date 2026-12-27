@@ -45,6 +45,8 @@ export function planRoutes(deps) {
       const name = field(body, 'name', 80);
       const summary = field(body, 'summary', 200, true);
       const terms = readTerms(body);
+      // A single visit is over when it ends, so there is nothing to give notice on.
+      if (terms.period === 'visit') terms.notice_days = null;
       const hindi = [field(body, 'name_hi', 80, true), field(body, 'summary_hi', 200, true), listed(field(body, 'includes_hi', 1200, true))];
       const id = body.id === undefined || body.id === '' ? null : recordId(body);
       transaction(() => {
