@@ -568,6 +568,11 @@ export const migrations = [
       for (const column of ['name_hi', 'summary_hi', 'includes_hi']) db.exec(`ALTER TABLE plans ADD COLUMN ${column} TEXT NOT NULL DEFAULT ''`);
       db.exec("ALTER TABLE policies ADD COLUMN body_hi TEXT NOT NULL DEFAULT ''");
     }
+  },
+  {
+    // Agreements keep the notice both sides accepted.
+    name: 'no notice period on plans for a single visit',
+    up(db) { db.exec("UPDATE plans SET notice_days=NULL WHERE period='visit'"); }
   }
 ];
 
