@@ -1,4 +1,4 @@
-import { notYet, openText, planCards, planPromise, plansFor, priceFrom } from './site-data.js';
+import { notYet, openText, planCards, planPromise, plansFor, priceFrom, pricedFirst } from './site-data.js';
 import { services } from './services.js';
 import { escape } from './components.js';
 
@@ -24,6 +24,8 @@ export function servicePhoto(id, {described = true, eager = false} = {}) {
 
 export const serviceUrl = id => '/services/' + id;
 export const serviceIcon = id => `<img src="/icons/${serviceIcons[id]}.svg" width="24" height="24" alt="">`;
+// The same icon on a tile of the service's own colour.
+export const serviceTile = (id, name = '') => `<span class="service-tile${name && ' ' + name}" data-tint="${id}"></span>`;
 
 // Hindi is often typed without the dots below letters, so बुजुर्ग has to find बुज़ुर्ग.
 const plain = text => text.toLocaleLowerCase('en-IN').normalize('NFD').replaceAll('\u093c', '');
@@ -149,9 +151,9 @@ export const plansPage = (site = {}) => `<section class="subpage-hero"><div clas
     <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">Plans</span></nav>
     <h1>Plans and prices</h1>
     <p class="service-lead">${planPromise} Cancel from your dashboard at any time.</p>
-    <nav class="page-links" aria-label="On this page">${services.map(service => `<a href="#plans-${service.id}">${escape(service.name)}</a>`).join('')}</nav>
+    <nav class="page-links plan-tabs" aria-label="On this page">${pricedFirst(site).map(service => `<a href="#plans-${service.id}">${serviceTile(service.id)}${escape(service.name)}</a>`).join('')}</nav>
   </div></section>
-  <div class="shell plans-page">${services.map(service => `<section id="plans-${service.id}" aria-labelledby="plans-${service.id}-title">
+  <div class="shell plans-page">${pricedFirst(site).map(service => `<section id="plans-${service.id}" aria-labelledby="plans-${service.id}-title">
     <div class="plans-service">${servicePhoto(service.id, {described:false})}<div><h2 id="plans-${service.id}-title">${escape(service.name)}</h2>
       <p>${escape(service.summary)}</p><a href="${serviceUrl(service.id)}">What’s covered<span class="visually-hidden"> by ${escape(service.name)}</span></a></div></div>
     ${plansFor(service, site).length ? planCards(plansFor(service, site)) : notYet(service.name)}

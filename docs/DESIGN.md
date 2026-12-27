@@ -4,9 +4,19 @@ GharSahyogi sells a monthly subscription for help at home. So the site has two j
 
 ## The idea
 
-People choose people. The homepage opens with four photos, one for each kind of help, and the photos are the control: choosing one opens it. Days and times sit beside them, and the closest plan appears with its price.
+The homepage opens with a large photo panel and a search bar that asks who you need and where. Service cards, three steps, our checks, questions and a closing panel follow. The founder chose this layout, and the glass panels, on 27 December 2026.
 
-The first version of this page was a wall calendar on pale green. The founder saw it live on 26 December 2026 and rejected both: the ticked calendar read as a checklist, and the green wash looked bad. The lesson is that a clever idea and a set of citations are no substitute for looking at the page.
+There are no star ratings, customer counts, reviews or app store buttons, because we can't show them to be true yet. When there are real reviews, they belong after the checks.
+
+Earlier versions were a wall calendar on pale green, which the founder rejected on 26 December 2026, and then four photos that opened when chosen. The lesson from the first still holds: look at the page, and don't rely on the theory behind it.
+
+## Glass
+
+Glass panels blur what is behind them and have a thin bright edge. They sit only over a photo or a colour, because on white there is nothing to see through.
+
+- Light glass carries dark text, and dark glass carries white text. Automatic checks can't measure text over a blur, so measure it against a picture of the page whenever a photo or a panel changes.
+- People who ask their device for less transparency get solid panels. So do browsers that can't blur.
+- Keep glass off forms, plans and dashboards, where reading matters most.
 
 ## Colour
 
@@ -24,7 +34,7 @@ Research does not pick a palette. Elliot's review calls the field "nascent" and 
 
 | What the research says | What we do |
 | --- | --- |
-| People judge how a site looks within 50 ms, and prefer pages that are simple and familiar. [4] | One idea per section, a familiar header, and one unusual thing: the photos you choose from. |
+| People judge how a site looks within 50 ms, and prefer pages that are simple and familiar. [4] | One idea per section, a familiar header, and the search bar where people expect it. |
 | Too many options hurt most when choices are complex and people are unsure what they want. [5] Other researchers dispute the size of this effect. [6] | The page suggests one closest plan. Comparing all of them is one link away. |
 | Nearly every subscription site Baymard tested uses a side-by-side plan grid. One tester left a site that had no price on the plan page. [7] | Plans share the same rows. The price, visits and notice are on every plan, and in the form. |
 
@@ -40,7 +50,15 @@ One family, Anek, drawn in India for several Indian scripts. Headlines are heavy
 
 ## Movement
 
-Nothing moves until you do something. Choosing a service opens its photo in half a second. Most changes take 100 to 300 ms, and with "reduce motion" on everything changes at once. [11]
+The opening photos change every five seconds, until someone chooses a service, uses the search bar or presses pause. Most other changes take 100 to 300 ms. [11]
+
+As a page scrolls, sections settle into place and the opening photo drifts a little slower than the text. The stylesheet ties this to the scroll position. No script listens to the wheel or the finger, so scrolling keeps the speed people are used to. Links within a page glide to their place.
+
+With "reduce motion" on, nothing moves, and the photos stay on the first one.
+
+## Photos
+
+The photos are illustrative, not pictures of our professionals. Banners use the `-wide` versions, about 1,400 by 1,000 pixels, which are the original scenes extended at the sides. Cards use the tall originals. Newer photos should be at least that size, and larger for high-density screens.
 
 ## Limits
 

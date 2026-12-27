@@ -49,7 +49,7 @@ try {
 
   // The area is stored under its real name, not the Hindi label.
   await phone.goto(base + '/');
-  await phone.locator('#choose-location').click();
+  await phone.locator('.hero-place').click();
   await phone.getByRole('button',{name:'पुणे'}).click();
   await phone.locator('#locality').fill('Baner');
   await check(phone,'area');

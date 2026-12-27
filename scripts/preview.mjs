@@ -14,11 +14,13 @@ const plans = [
   ['Cooking', 'Weekday dinners', 'One fresh dinner, five evenings a week.', 'Dinner for up to four people\nYour menu and spice level\nKitchen counter left clean', 22, 90, 8500],
   ['Cooking', 'Breakfast and dinner', 'Two meals a day, six days a week.', 'Breakfast and dinner for up to four\nKitchen counter left clean', 52, 90, 16500],
   ['Nanny services', 'Weekday daytime', 'Regular care while you work.', 'Meals, naps and play\nSchool-day routine\nDaily handover', 22, 480, 24000],
-  ['Elderly care', 'Morning companion', 'Company, five mornings a week.', 'Conversation and company\nHelp with the morning routine\nUpdates to one family contact', 22, 180, 14000]
+  ['Elderly care', 'Morning companion', 'Company, five mornings a week.', 'Conversation and company\nHelp with the morning routine\nUpdates to one family contact', 22, 180, 14000],
+  ['Elderly care', 'Two-hour visit', 'Company for an afternoon.', 'Conversation, a walk or a game', null, 120, 500, 'visit'],
+  ['Elderly care', 'Four-hour visit', 'Company while you are out.', 'Conversation, a walk or a game', null, 240, 800, 'visit']
   // Babysitting has no plan, to show what families see before a price is published.
 ];
-for (const [category, name, summary, includes, visits, visit_minutes, price] of plans) {
-  await call('admin/plans/save', {category, name, summary, includes, visits, visit_minutes, price, period:'month', notice_days:7}, admin);
+for (const [category, name, summary, includes, visits, visit_minutes, price, period = 'month'] of plans) {
+  await call('admin/plans/save', {category, name, summary, includes, visits, visit_minutes, price, period, notice_days:7}, admin);
 }
 const saved = (await call('admin/plans', {}, admin)).plans;
 for (const plan of saved) await call('admin/plans/status', {id:plan.id, status:'published', revision:plan.revision}, admin);

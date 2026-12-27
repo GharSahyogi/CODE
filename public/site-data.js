@@ -1,6 +1,7 @@
 // What the founder has published: plans, open areas and business details. The server writes it into each page.
 import { escape, own, paise, visitLength } from './components.js';
 import { servesText } from './areas.js';
+import { services } from './services.js';
 
 export function siteData() {
   try { return JSON.parse(document.querySelector('#site-data')?.textContent || '{}'); }
@@ -36,6 +37,8 @@ export const planCards = (plans, heading = 'h3') => `<div class="plan-list">${pl
 export const notYet = category => `<div class="plan-soon"><p>Prices for this service aren’t published yet.</p>
   <button type="button" class="btn btn-secondary" data-action="subscribe" data-category="${escape(category)}">Tell me when it opens</button></div>`;
 export const plansFor = (service, site) => (site.plans ?? []).filter(plan => plan.category === service.name);
+// Services with a published price come first, so a page opens on something a family can choose today.
+export const pricedFirst = site => [...services].sort((a, b) => Boolean(plansFor(b, site).length) - Boolean(plansFor(a, site).length));
 // "From ₹8,500 per month", for the smallest plan.
 export function priceFrom(service, site) {
   const [cheapest] = plansFor(service, site).sort((a, b) => a.price_paise - b.price_paise);

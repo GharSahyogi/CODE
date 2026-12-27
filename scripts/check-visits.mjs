@@ -75,7 +75,7 @@ try {
   await family.page.locator('[data-action="family-activity"]').first().click();
   await family.page.getByText('Police verification seen').waitFor();
   await accessible(family.page);
-  if (process.env.SHOTS) { await family.page.screenshot({path:process.env.SHOTS+'/family.png',fullPage:true}); await pro.page.goto(base+'/#dashboard'); await pro.page.getByText('Your checks').waitFor(); await pro.page.screenshot({path:process.env.SHOTS+'/pro.png',fullPage:true}); }
+  if (process.env.SHOTS) { await family.page.screenshot({path:process.env.SHOTS+'/family.png',fullPage:true}); await pro.page.goto(base+'/#dashboard'); await pro.page.getByRole('heading',{name:'Your checks'}).waitFor(); await pro.page.screenshot({path:process.env.SHOTS+'/pro.png',fullPage:true}); }
   for (const {page} of [admin,pro,family]) await page.goto('about:blank');
   await family.post('family/respond',{id:enquiry,status:'accepted'});
   await admin.post('admin/connect',{id:enquiry});
@@ -160,7 +160,7 @@ try {
   await backup.page.getByText('Your checks',{exact:true}).waitFor();
   await accessible(backup.page);
   await backup.page.goto('about:blank');
-  if (process.env.SHOTS) { await backup.page.goto(base+'/#dashboard'); await backup.page.getByText('Your checks').waitFor(); await backup.page.screenshot({path:process.env.SHOTS+'/pro.png',fullPage:true}); await admin.page.screenshot({path:process.env.SHOTS+'/admin.png',fullPage:true}); await backup.page.goto('about:blank'); }
+  if (process.env.SHOTS) { await backup.page.goto(base+'/#dashboard'); await backup.page.getByRole('heading',{name:'Your checks'}).waitFor(); await backup.page.screenshot({path:process.env.SHOTS+'/pro.png',fullPage:true}); await admin.page.screenshot({path:process.env.SHOTS+'/admin.png',fullPage:true}); await backup.page.goto('about:blank'); }
   await passChecks(admin.post,backupId);
   await admin.post('admin/review',{id:backupId,approved:true});
   await family.page.getByText('Request replacement',{exact:true}).click();

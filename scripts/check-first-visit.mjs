@@ -41,7 +41,7 @@ try {
     assert.deepEqual(await ticked(), chosen);
 
     // Impossible PIN codes are explained and not saved.
-    await tab.locator('#choose-location').click();
+    await tab.locator('.hero-place').click();
     for (const bad of ['000000', '1234', '4110455']) {
       await tab.locator('#locality').fill(bad);
       await tab.locator('#save-location').click();

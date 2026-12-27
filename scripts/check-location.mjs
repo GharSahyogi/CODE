@@ -13,16 +13,16 @@ try {
     await context.grantPermissions(['geolocation'], {origin:base});
     await context.setGeolocation({latitude:18.559, longitude:73.787, accuracy:40});
     await tab.goto(base + '/');
-    await tab.locator('#choose-location').click();
+    await tab.locator('.hero-place').click();
     await status.getByText('We found Baner, Pune, 411001.').waitFor();
     assert.equal(await input.inputValue(), 'Baner', 'filled without pressing anything');
     assert.deepEqual(await pressed(), ['Pune']);
     await settled(tab, 'location-found', {full:false});
     await tab.locator('#save-location').click();
-    assert.match(await tab.locator('#choose-location').textContent(), /Baner/);
+    assert.match(await tab.locator('.hero-place').textContent(), /Baner/);
 
     // A saved locality is kept until asked. A rough position names only the city, even when the lookup is down.
-    await tab.locator('#choose-location').click();
+    await tab.locator('.hero-place').click();
     assert.equal(asked, 1);
     reply = null;
     await context.setGeolocation({latitude:12.97, longitude:77.59, accuracy:9000});
@@ -37,7 +37,7 @@ try {
     const held = new Promise(resolve => { release = resolve; });
     await tab.route('**/api/v1/area/find', async route => { await held; await route.fulfill({json:{city:'Pune', locality:'Baner', label:'Baner'}}); });
     const sent = tab.waitForRequest('**/api/v1/area/find');
-    await tab.locator('#choose-location').click();
+    await tab.locator('.hero-place').click();
     await sent;
     await input.fill('Aundh');
     const done = tab.waitForResponse('**/api/v1/area/find');
