@@ -3,10 +3,10 @@ import {supportPanel} from './support.js';
 import { timeOffPanel } from './time-off.js';
 import { checks, checkState, checksLeft } from './checks.js';
 import { phoneChoice, phoneField } from './people-view.js';
-import { routineForm, teamRoutines } from './routines-view.js';
+import { reliefPanel, routineForm, teamRoutines } from './routines-view.js';
 import { siteData } from './site-data.js';
 import { offerVisit, visitPanel, visitTime, replacementPanel } from './visits.js';
-import { escape, own, facts, rate, rateFields, visitLength, badge, row, panel, empty, field, category, form, action, area, availability, areaFields, availabilityFields, dateText, phoneLink, requestPrice } from './components.js';
+import { escape, own, facts, paise, rate, rateFields, visitLength, badge, row, panel, empty, field, category, form, action, area, availability, areaFields, availabilityFields, dateText, phoneLink, requestPrice } from './components.js';
 
 const requestFacts = item => [['Area', area(item)], ['Hours', escape(item.schedule)],
   ['Each visit', visitLength(item.duration_minutes)], ['Requested times', availability(item)]];
@@ -15,6 +15,7 @@ function enquiry(item, more = []) {
   return `<div class="entry-header"><h3>${escape(item.category)} <small>Request #${item.requirement_id}</small></h3>${badge(item.status)}</div>
     ${facts([...requestFacts(item), ...more])}`;
 }
+const sharing = item => item.relief_for ? `<p class="asked-for">You would share this family’s regular visits with another professional, and choose the days between you.${item.relief_pay_paise ? ` You’re paid ${paise(item.relief_pay_paise)} per ${item.relief_pay_unit}.` : ''}</p>` : '';
 const askedForYou = item => item.asked_for ? `<p class="asked-for">This family asked for you${item.requested_start && item.status === 'requested' ? `, with a first visit on ${visitTime(item.requested_start, item.duration_minutes)}. ${item.direct ? 'Accepting books it.' : 'It is booked if you both go ahead.'}` : '.'}</p>` : '';
 // Sharing open times is its own choice, so it can change without sending the profile back for review.
 const openTimesChoice = p => p.directory_consent_at ? form('profile/openings', `<input type="hidden" name="enabled" value="${p.openings_consent_at ? 'false' : 'true'}">
@@ -81,7 +82,7 @@ export function professionalView(data, categories, {urgent = '', later = '', hel
     </details>`;
   const introductions = panel('Families who need you', incoming.map(item => row(
       enquiry(item, [['Family budget', item.budget === null ? '' : rate(item.budget, item.budget_unit)], ['Duties or preferences', own(item.details), 'long']]) +
-      (item.details_private ? '<p class="muted">The family wrote about duties. Ask our team about them before you start.</p>' : '') + askedForYou(item) +
+      (item.details_private ? '<p class="muted">The family wrote about duties. Ask our team about them before you start.</p>' : '') + sharing(item) + askedForYou(item) +
       (item.status === 'connected' && p.approved && p.visible && p.category === item.category ? routineForm(item, data.routines) + offerVisit(item) : '') +
       (item.status === 'requested' ? `<div class="actions">${action('Accept', 'enquiries/respond', item.id, 'data-status="accepted"', 'primary')}
         ${action('Decline', 'enquiries/respond', item.id, 'data-status="declined" data-confirm="Decline this introduction?"', 'danger')}</div>` : '')
@@ -198,6 +199,7 @@ const descriptions = {
   account_password_changed: 'Account password changed',
   account_sessions_revoked: 'Other sessions signed out',
   introduction_connected: 'Introduction marked connected',
+  relief_withdrawn: 'Request to share visits withdrawn',
   founding_family_enrolled: 'Founding 100 family registered',
   founding_coupon_reset: 'Founding 100 coupon code reset',
   founding_slot_released: 'Founding 100 slot released',
@@ -246,6 +248,7 @@ export const queues = { Requests: 'requests', Professionals: 'professionals', In
 const renderers = {
   Requests: item => row(
     `<div class="entry-header"><h3>${escape(item.category)}</h3>${badge(item.status)}</div>
+    ${item.founding_member && item.matching ? `<p class="asked-for">Founding 100 member ${escape(item.founding_member)}. Match them first.</p>` : ''}
     ${facts([['Sent', sentAgo(item.created_at)], ['Family', `${escape(item.family_name)}${item.family_email ? ', ' + escape(item.family_email).replace('@', '<wbr>@') : ''}`], ['Mobile', phoneLink(item.family_phone)], ...requestFacts(item),
       [item.plan_name ? 'Price' : 'Budget', requestPrice(item)], ['Asked for', escape(item.requested_name)], ['First visit wanted', item.requested_start ? visitTime(item.requested_start, item.duration_minutes) : ''], ['Plan', escape(item.plan_name)], ['Start from', item.start_on ? dateText(Date.parse(item.start_on)) : ''], ['Details', escape(item.details), 'long']])}
     ${item.matching ? `<div data-matches="${item.id}">${matching(item)}</div>` : ''}`),
@@ -258,8 +261,8 @@ const renderers = {
     ${p.approved ? action('Remove approval', 'admin/review', p.user_id, 'data-approved="false" data-confirm="Remove approval? Open introductions and visit offers are withdrawn. Confirmed visits stay booked."')
       : checksLeft(p.checks).length ? `<p class="muted">Still needed before approval: ${checksLeft(p.checks).map(check => check.name).join(', ')}.</p>`
       : action('Approve profile', 'admin/review', p.user_id, 'data-approved="true"', 'primary')}`),
-  Introductions: item => row(enquiry(item, [['Professional', escape(item.professional_name) + (item.asked_for ? ' (asked for by the family)' : '')], ['Professional’s mobile', phoneLink(item.professional_phone)], ['Family', escape(item.family_name)], ['Family’s mobile', phoneLink(item.family_phone)]]) +
-    (item.status === 'family_accepted' ? action('Mark as connected', 'admin/connect', item.id, '', 'primary') : item.status === 'connected' ? teamRoutines(item) : ''))
+  Introductions: item => row(enquiry(item, [['Professional', escape(item.professional_name) + (item.asked_for ? ' (asked for by the family)' : '')], ['Professional’s mobile', phoneLink(item.professional_phone)], ['Family', escape(item.family_name)], ['Family’s mobile', phoneLink(item.family_phone)], ['Shares visits with', escape(item.shares_with)]]) +
+    (item.status === 'family_accepted' ? action('Mark as connected', 'admin/connect', item.id, '', 'primary') : item.status === 'connected' ? teamRoutines(item) + reliefPanel(item) : ''))
 };
 
 // Fills one queue panel with a page from the server.

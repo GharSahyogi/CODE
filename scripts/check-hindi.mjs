@@ -3,25 +3,10 @@
 import { withAttempt } from './attempt.mjs';
 import assert from 'node:assert/strict';
 import {password, start} from './harness.mjs';
+import {noEnglish} from './no-english.mjs';
 
 const {base,errors,delivery,page,session,professional,publishPlan,connect,settled,stop} = await start();
 
-// Words that stay in English on a Hindi screen: names of things, codes, and places as people typed them.
-const stays = /GharSahyogi|Founding 100|UPI(?: PIN| ID)?|UPI-0001|IST|GST|PIN|PDF|DELETE|iPhone|iPad|Chrome|Safari|Mac|Linux|Windows|Share|Add to Home Screen|English|GS\/[\d-]+\/\d+|[\w.]+@[\w.]+|#\d+|Baner|Aundh|Kothrud|Sector 56|OpenStreetMap/g;
-async function noEnglish(tab, name, extra = []) {
-  const found = await tab.evaluate(() => {
-    const left = [];
-    const own = element => element.closest('[data-own],[translate="no"],script,style');
-    const walk = document.createTreeWalker(document.documentElement, NodeFilter.SHOW_TEXT);
-    while (walk.nextNode()) if (!own(walk.currentNode.parentElement) && walk.currentNode.parentElement.localName !== 'textarea') left.push(walk.currentNode.data);
-    for (const element of document.querySelectorAll('[placeholder],[aria-label],[title],[alt]')) {
-      if (!own(element)) for (const name of ['placeholder','aria-label','title','alt']) left.push(element.getAttribute(name) ?? '');
-    }
-    return left;
-  });
-  const english = [...new Set(found.map(text => extra.reduce((rest,word) => rest.replaceAll(word,''),text.replace(stays,'')).replace(/\s+/g,' ').trim()))].filter(text => /[A-Za-z]{2}/.test(text));
-  assert.deepEqual(english,[],name + ' still has English');
-}
 const dashboard = async tab => { await tab.goto(base + '/'); await tab.goto(base + '/#dashboard'); await tab.locator('#main > .workspace').waitFor(); };
 const check = async (tab, name, extra) => { await noEnglish(tab,name,extra); await settled(tab,'hindi-' + name); };
 

@@ -650,3 +650,76 @@ Object.assign(lines, {
   'What would you expect from a platform like GharSahyogi to make you trust and use its services?':'GharSahyogi जैसे प्लेटफ़ॉर्म से आप क्या उम्मीद करेंगे, ताकि आप उस पर भरोसा करके उसकी सेवाएँ लें?',
   'Do you have any suggestions or services you would like us to introduce?':'क्या आपका कोई सुझाव है, या कोई ऐसी सेवा जो आप चाहते हैं कि हम शुरू करें?'
 });
+// Someone who shares the visits, the Founding 100 discount
+Object.assign(lines, {
+  'Another professional can share your visits.':'एक और प्रोफ़ेशनल आपकी विज़िट बाँट सकते हैं।', 'They would come on the days your usual professional doesn’t.':'जिन दिनों आपके नियमित प्रोफ़ेशनल नहीं आते, उन दिनों ये आएँगे।',
+  'Your price stays the same.':'आपकी कीमत वही रहेगी।', 'Shares your visits':'आपकी विज़िट बाँटते हैं', 'You approved them to share your visits.':'आपने इन्हें विज़िट बाँटने के लिए मंज़ूरी दी है।',
+  'Our team will connect them shortly.':'हमारी टीम जल्द ही इन्हें आपसे जोड़ेगी।',
+  'You would share this family’s regular visits with another professional, and choose the days between you.':'आप इस परिवार की नियमित विज़िट एक और प्रोफ़ेशनल के साथ बाँटेंगे, और दिन आपस में तय करेंगे।',
+  'Another professional already has visits on these days:':'इन दिनों में किसी और प्रोफ़ेशनल की विज़िट पहले से हैं:', 'The other days the family asked for are chosen.':'परिवार ने जो बाकी दिन माँगे थे, वे चुने हुए हैं।',
+  'Our team asks whether you could share a family’s regular visits with another professional. Read what they need, then accept or decline.':'हमारी टीम जानना चाहती है कि क्या आप किसी परिवार की नियमित विज़िट एक और प्रोफ़ेशनल के साथ बाँट सकते हैं। उनकी ज़रूरत पढ़ें, फिर मंज़ूर करें या मना करें।',
+  'You’re no longer needed to share a family’s regular visits. You don’t need to do anything.':'अब आपको किसी परिवार की नियमित विज़िट बाँटने की ज़रूरत नहीं है। आपको कुछ नहीं करना है।',
+  'A professional who was going to share your visits no longer will. Your other visits stay as they are.':'जो प्रोफ़ेशनल आपकी विज़िट बाँटने वाले थे, वे अब नहीं आएँगे। आपकी बाकी विज़िट वैसी ही रहेंगी।',
+  Discount:'छूट', 'We take it off the price in the terms you accept.':'आप जो शर्तें मंज़ूर करेंगे, उनकी कीमत में यह छूट पहले से घटी होगी।'
+});
+Object.assign(patterns, {
+  '{=0} is ready to share your visits.':'{0} आपकी विज़िट बाँटने को तैयार हैं।', 'You’re paid {0}.':'आपको {0} मिलेंगे।',
+  'You save {#0}% as a Founding 100 member.':'Founding 100 सदस्य होने के नाते आपको {0}% की छूट मिलेगी।', '₹{#0} less {#1}% for Founding 100 members':'₹{0} में से Founding 100 सदस्यों के लिए {1}% कम'
+});
+// The Founding 100 pages (founding.html, founding.js, founding.mjs, and the starting benefits in founding-benefits.mjs).
+// A benefit that the team rewrites shows in English until its new words are added here.
+Object.assign(lines, {
+  'An invitation to join the Founding 100, GharSahyogi’s first 100 families.':'GharSahyogi के पहले 100 परिवारों, Founding 100, में शामिल होने का निमंत्रण।', 'Back to the website':'वेबसाइट पर वापस जाएँ',
+  'Opening your Founding 100 invitation…':'आपका Founding 100 निमंत्रण खुल रहा है…', 'This invitation needs JavaScript. Please enable it and refresh.':'इस निमंत्रण के लिए JavaScript ज़रूरी है। इसे चालू करें और पेज रीफ़्रेश करें।',
+  'The Founding 100 is limited to 100 invited households. Proposed benefits remain subject to final terms.':'Founding 100 सिर्फ़ 100 आमंत्रित परिवारों के लिए है। प्रस्तावित फ़ायदे अंतिम शर्तों पर निर्भर हैं।',
+  Invitation:'निमंत्रण', Register:'रजिस्टर करें', Benefits:'फ़ायदे', 'What happens next':'आगे क्या होगा', 'Your card':'आपका कार्ड', 'Invitation progress':'निमंत्रण के चरण', 'Invitation navigation':'निमंत्रण के पेज',
+  'Confirmed benefits':'पक्के फ़ायदे', 'Pending approval':'मंज़ूरी बाकी है', 'These proposals may change after the household survey and are not active.':'ये प्रस्ताव परिवारों के सर्वे के बाद बदल सकते हैं और अभी लागू नहीं हैं।',
+  Preparing:'तैयार हो रहा है', Printed:'छप गया', 'On its way':'रास्ते में है', Delivered:'पहुँच गया', 'Your physical card':'आपका छपा हुआ कार्ड',
+  'your number, from 001 to 100':'आपका नंबर, 001 से 100 तक', 'Your family name':'आपके परिवार का नाम', 'Your card arrives after you register':'रजिस्टर करने के बाद आपका कार्ड आएगा',
+  'Invitation code':'निमंत्रण कोड', 'Code on your invitation':'आपके निमंत्रण पर छपा कोड', 'Locality or sector':'इलाका या सेक्टर', 'Example: Sector 56, Gurugram':'जैसे: सेक्टर 56, गुरुग्राम',
+  'I agree to be contacted about my membership and physical card.':'मेरी सदस्यता और छपे हुए कार्ड के बारे में मुझसे संपर्क किया जा सकता है।', 'Account option':'अकाउंट का विकल्प',
+  'Create your family account':'अपने परिवार का अकाउंट बनाएँ', 'Sign in to your family account':'अपने परिवार के अकाउंट में साइन इन करें',
+  'Have the code from your printed invitation ready.':'अपने छपे हुए निमंत्रण का कोड पास रखें।', 'Registering reserves the membership number on your card.':'रजिस्टर करने पर आपके कार्ड का सदस्यता नंबर आपके लिए पक्का हो जाता है।',
+  'After you sign in, enter your invitation code to claim your place.':'साइन इन करने के बाद अपनी जगह पक्की करने के लिए निमंत्रण कोड लिखें।', 'Your full name':'आपका पूरा नाम', 'Example: Ananya Sharma':'जैसे: अनन्या शर्मा',
+  'Email address':'ईमेल', 'name@example.com':'name@example.com', 'Register and claim my card':'रजिस्टर करें और मेरा कार्ड लें', 'Welcome to the Founding 100,':'Founding 100 में स्वागत है,',
+  'Download digital card':'डिजिटल कार्ड डाउनलोड करें', 'Go to your dashboard':'अपने डैशबोर्ड पर जाएँ', 'Membership number':'सदस्यता नंबर', Locality:'इलाका', Accepted:'मंज़ूर',
+  'Register your family':'अपने परिवार को रजिस्टर करें', 'Your invitation holds one of only 100 founding memberships.':'आपके निमंत्रण में सिर्फ़ 100 संस्थापक सदस्यताओं में से एक है।',
+  'Claim it with the one-time code printed on your card.':'अपने कार्ड पर छपे एक बार चलने वाले कोड से इसे अपना बनाएँ।', 'Switch to a family account':'परिवार के अकाउंट से साइन इन करें', 'Open your dashboard':'अपना डैशबोर्ड खोलें',
+  'Claim your membership number':'अपना सदस्यता नंबर लें', 'Enter your invitation code':'अपना निमंत्रण कोड लिखें', 'Each code works once.':'हर कोड एक बार चलता है।',
+  'After you claim it, no one else can use it to take your place.':'आपके इस्तेमाल करने के बाद कोई और इससे आपकी जगह नहीं ले सकता।', 'Claim my card':'मेरा कार्ड लें',
+  'You’re invited to the Founding 100':'आपको Founding 100 में शामिल होने का निमंत्रण है', 'Your household can be one of our first 100 families.':'आपका परिवार हमारे पहले 100 परिवारों में से एक हो सकता है।',
+  'Register with the code on your invitation, and we’ll prepare a card with your own membership number.':'अपने निमंत्रण के कोड से रजिस्टर करें, और हम आपके सदस्यता नंबर वाला कार्ड तैयार करेंगे।',
+  'View your card':'अपना कार्ड देखें', 'See the benefits':'फ़ायदे देखें', 'Family together at home':'घर पर साथ बैठा परिवार', 'From your code to the card at your door.':'आपके कोड से लेकर घर तक कार्ड पहुँचने तक।',
+  'We check your code':'हम आपका कोड देखते हैं', 'Your membership number is reserved as soon as your invitation code is accepted.':'निमंत्रण कोड मंज़ूर होते ही आपका सदस्यता नंबर पक्का हो जाता है।',
+  'We prepare your card':'हम आपका कार्ड तैयार करते हैं', 'Our team records your membership number and prepares the physical card that carries it.':'हमारी टीम आपका सदस्यता नंबर दर्ज करती है और उसी नंबर वाला कार्ड तैयार करती है।',
+  'Your card comes to you':'आपका कार्ड आप तक पहुँचता है', 'We deliver it to the locality you gave when you registered.':'हम इसे रजिस्टर करते समय बताए गए इलाके में पहुँचाते हैं।',
+  'We tell you about the launch':'हम आपको शुरुआत के बारे में बताते हैं', 'If you agreed to updates, we’ll get in touch before the public launch.':'अगर आपने अपडेट के लिए हाँ कहा है, तो सबके लिए शुरू होने से पहले हम आपसे संपर्क करेंगे।',
+  'Scan the QR code on your invitation':'अपने निमंत्रण का QR कोड स्कैन करें', 'The Founding 100 is for 100 invited households.':'Founding 100 सिर्फ़ 100 आमंत्रित परिवारों के लिए है।',
+  'The QR code on your printed card opens your own registration page.':'आपके छपे हुए कार्ड का QR कोड आपका अपना रजिस्ट्रेशन पेज खोलता है।', 'Go to GharSahyogi':'GharSahyogi पर जाएँ',
+  'Founding 100 benefits':'Founding 100 के फ़ायदे', 'What comes with your membership, and what we’re still deciding.':'आपकी सदस्यता के साथ क्या मिलता है, और क्या अभी तय होना बाकी है।', 'See what happens next':'देखें, आगे क्या होगा',
+  'This invitation didn’t open':'यह निमंत्रण नहीं खुला', 'Check that you scanned the full QR code on your card.':'देखें कि आपने कार्ड का पूरा QR कोड स्कैन किया है।', 'If the link still fails, contact the GharSahyogi team.':'लिंक फिर भी न खुले, तो GharSahyogi की टीम से संपर्क करें।',
+  // Benefits
+  'Complimentary lifetime membership':'जीवन भर की मुफ़्त सदस्यता', 'Your household keeps its Founding 100 membership without a renewal fee.':'आपके परिवार की Founding 100 सदस्यता बनी रहेगी, और इसे जारी रखने की कोई फ़ीस नहीं है।',
+  'Personal membership card':'आपका अपना सदस्यता कार्ड', 'Your physical card carries the same GS number as your digital card.':'आपके छपे हुए कार्ड पर वही GS नंबर होता है जो डिजिटल कार्ड पर है।',
+  'Seven days of early access':'सात दिन पहले पहुँच', 'Explore available services seven days before public launch in your area.':'आपके इलाके में सबके लिए शुरू होने से सात दिन पहले सेवाएँ देखें।',
+  'Priority matching':'प्रोफ़ेशनल ढूँढने में प्राथमिकता', 'Our team gives your request priority when matching professionals to your schedule and locality.':'आपके समय और इलाके के लिए प्रोफ़ेशनल ढूँढते समय हमारी टीम आपको प्राथमिकता देती है।',
+  'Replacement assistance':'दूसरा प्रोफ़ेशनल ढूँढने में मदद', 'If your usual professional is unavailable, our team prioritises your request for a replacement. Availability varies.':'अगर आपके नियमित प्रोफ़ेशनल न आ सकें, तो हमारी टीम आपके लिए किसी और को ढूँढने को प्राथमिकता देती है। कोई मिलेगा या नहीं, यह उस समय पर निर्भर है।',
+  'Welcome hamper':'स्वागत का तोहफ़ा', 'Your family will receive a welcome hamper after launch. Delivery dates will be shared separately.':'शुरुआत के बाद आपके परिवार को स्वागत का तोहफ़ा मिलेगा। पहुँचाने की तारीख अलग से बताई जाएगी।',
+  'Member offers':'सदस्यों के लिए ऑफ़र', 'Your household will have access to future Founding 100 offers. Each offer will have its own terms.':'आपके परिवार को आगे आने वाले Founding 100 ऑफ़र मिलेंगे। हर ऑफ़र की अपनी शर्तें होंगी।',
+  '20% lifetime subscription discount':'सब्सक्रिप्शन पर जीवन भर 20% की छूट', 'Eligibility, limits and start date are under review. No discount applies yet.':'यह किसे, कितनी और कब से मिलेगी, यह अभी तय हो रहा है। अभी कोई छूट लागू नहीं है।',
+  // Problems
+  'Sign in to claim your membership.':'अपनी सदस्यता लेने के लिए साइन इन करें।', 'Founding membership is for family accounts.':'संस्थापक सदस्यता परिवार के अकाउंट के लिए है।', 'Scan your Founding 100 invitation QR code to enroll.':'शामिल होने के लिए अपने Founding 100 निमंत्रण का QR कोड स्कैन करें।',
+  'Enter the valid invitation coupon code printed on your Founding 100 card.':'अपने Founding 100 कार्ड पर छपा सही निमंत्रण कोड लिखें।', 'Enter a valid 10-digit Indian mobile number and locality.':'10 अंकों का सही भारतीय मोबाइल नंबर और अपना इलाका लिखें।',
+  'This mobile number is already associated with a founding membership. Sign in to the original family account.':'यह मोबाइल नंबर पहले से एक संस्थापक सदस्यता से जुड़ा है। उसी परिवार के अकाउंट में साइन इन करें।',
+  'This invitation is unavailable or disabled.':'यह निमंत्रण उपलब्ध नहीं है या बंद कर दिया गया है।', 'This invitation slot has already been claimed.':'यह निमंत्रण पहले ही इस्तेमाल हो चुका है।',
+  'This coupon code has already been used. Contact the GharSahyogi team if it needs to be reset.':'यह कोड पहले ही इस्तेमाल हो चुका है। नया कोड चाहिए, तो GharSahyogi की टीम से संपर्क करें।',
+  'That coupon code does not match this Founding 100 invitation. Check your printed card.':'यह कोड इस Founding 100 निमंत्रण का नहीं है। अपना छपा हुआ कार्ड देखें।',
+  'Our team is keeping this place for a family. Use the mobile number or email you gave us, or ask our team.':'हमारी टीम ने यह जगह एक परिवार के लिए रखी है। वही मोबाइल नंबर या ईमेल लिखें जो आपने हमें दिया था, या हमारी टीम से पूछें।',
+  'This invitation is unavailable or has already been claimed.':'यह निमंत्रण उपलब्ध नहीं है या पहले ही इस्तेमाल हो चुका है।', 'This invitation is unavailable. Please contact the team that invited you.':'यह निमंत्रण उपलब्ध नहीं है। जिस टीम ने आपको बुलाया, उससे संपर्क करें।'
+});
+Object.assign(patterns, {
+  'Your membership is confirmed. {=0} is yours, and a physical card with that number is coming to your household.':'आपकी सदस्यता पक्की है। {0} आपका नंबर है, और इसी नंबर वाला छपा हुआ कार्ड आपके घर आएगा।',
+  'You are signed in as {=0}. Only family accounts can claim a Founding 100 membership.':'आपने {0} नाम से साइन इन किया है। Founding 100 सदस्यता सिर्फ़ परिवार के अकाउंट से ली जा सकती है।',
+  'You are signed in as {=0}. Enter the code from your invitation and where to send your card.':'आपने {0} नाम से साइन इन किया है। अपने निमंत्रण का कोड और कार्ड भेजने का इलाका लिखें।',
+  '{=0}, accepted':'{0}, मंज़ूर'
+});

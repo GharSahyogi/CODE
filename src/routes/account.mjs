@@ -5,8 +5,10 @@ import { passwordHash, requireRole } from '../auth.mjs';
 import { categories, field, phoneNumber } from '../validation.mjs';
 import { notifier } from '../notifications.mjs';
 import { endAgreements } from '../business/agreements.mjs';
+import { stopSharing } from '../routines.mjs';
+import { indiaDate } from '../../public/agreement-terms.js';
 
-export function accountRoutes({ get, all, run, audit, transaction }) {
+export function accountRoutes({ db, get, all, run, audit, transaction }) {
   const signedIn = user => { if (!user) fail(401, 'Sign in to manage your account.'); };
   const notices = notifier({ get, all, run });
   const open = "('requested','accepted','family_accepted')";
@@ -17,6 +19,8 @@ export function accountRoutes({ get, all, run, audit, transaction }) {
   function anonymise(account, password) {
     const id = account.id;
     closeVisits({get,all,run}, account, true);
+    // Whoever shared this professional's visits worked under the agreement that ends now.
+    if (account.role === 'professional') for (const { id:enquiry } of all("SELECT id FROM enquiries WHERE professional_id=? AND status='connected' AND relief_for IS NULL", id)) stopSharing({db,get,all,run}, enquiry, indiaDate());
     endAgreements({all, run, notify:notices.notify}, account, 'The account was closed.');
     run(`UPDATE users SET email=?, name='Deleted account', password=?, email_verified_at=NULL, language=NULL, phone=NULL, phone_verified_at=NULL, link_only=0, deleted_at=? WHERE id=?`,
       `deleted-${id}@deleted.invalid`, password, new Date().toISOString(), id);
@@ -45,7 +49,7 @@ export function accountRoutes({ get, all, run, audit, transaction }) {
     } else if (account.role === 'professional') {
       for (const item of all(`SELECT e.id, r.family_id FROM enquiries e JOIN requirements r ON r.id=e.requirement_id
         WHERE e.professional_id=? AND e.status IN ('accepted','family_accepted')`, id)) notices.notify(item.family_id, 'introduction_withdrawn', item.id);
-      run(`UPDATE requirements SET status='submitted' WHERE id IN (SELECT requirement_id FROM enquiries WHERE professional_id=? AND status IN ${open})`, id);
+      run(`UPDATE requirements SET status='submitted' WHERE id IN (SELECT requirement_id FROM enquiries WHERE professional_id=? AND relief_for IS NULL AND status IN ${open})`, id);
       run(`UPDATE enquiries SET status='cancelled' WHERE professional_id=? AND status IN ${open}`, id);
       run(`UPDATE professionals SET visible=0, approved=0, directory_consent_at=NULL, openings_consent_at=NULL, phone_consent_at=NULL, skills='', availability='' WHERE user_id=?`, id);
       run('DELETE FROM professional_localities WHERE professional_id=?', id);

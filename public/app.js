@@ -15,7 +15,7 @@ import { foundingAdmin } from './founding-admin.js';
 import { escape, own, facts, field, form, panel, area, areaFields, checksDone, formBody, usualWeek, policyConsent, policyLinks, columns } from './components.js';
 import { findServices, plansPage, serviceDirectory, serviceIcon, servicePage, serviceUrl } from './catalogue-view.js';
 import { localityPreference, preferredArea, setupLocation } from './location.js';
-import { familyActivity, familyNavigation, familyOverview, nextNote, olderRequestsButton, openTimesList, requestCards, subscribeView } from './family-view.js';
+import { familyActivity, familyNavigation, familyOverview, memberSaving, nextNote, olderRequestsButton, openTimesList, requestCards, subscribeView } from './family-view.js';
 import { safetyPanel, statementView } from './care-view.js';
 import { choosePassword, codeStep, finishStep, phoneStep, signInOutcomes, signInWays, waysPanel } from './sign-in-view.js';
 import { copyResult, downloadCopy, returnCopy } from './copies-view.js';
@@ -512,11 +512,20 @@ async function dashboard(view = 'dashboard') {
   }
 }
 
+// What this account saves as a Founding 100 member. It comes with the dashboard, which may not have been opened yet.
+let saving = {};
+async function showSaving() {
+  if (saving.user !== user.id) {
+    try { saving = {user:user.id, discount:(await api('dashboard')).foundingDiscount}; } catch { return; }
+  }
+  main.querySelector('.plan-choice')?.insertAdjacentHTML('afterend',memberSaving(saving.discount));
+}
 function openSubscribe(category, place, times, person, plan) {
   workspace(person ? 'Subscribe with ' + person.name : 'Subscribe',
     subscribeView(category,{place:place?.city || place?.locality ? place : preferredArea(), times, person, plan, phone:user.phone}));
   familyNavigation(main,person ? 'directory' : 'dashboard');
   if (person?.shares_openings) void loadOpenTimes();
+  void showSaving();
 }
 const visitMinutes = form => Number(form.querySelector('[name=plan]:checked')?.dataset.minutes) || 60;
 // Reloads when the plan or start date changes: a longer visit fits in fewer places, and nothing is offered before the start.

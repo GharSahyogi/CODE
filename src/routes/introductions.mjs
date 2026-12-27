@@ -29,15 +29,17 @@ export function introductionRoutes(deps) {
         fail(409, connecting ? 'Finish this professional’s checks before connecting them with the family.' : 'Our team needs to renew your checks before you can accept. Write to us in Support.');
       }
       run('UPDATE enquiries SET status=? WHERE id=?', next, id);
-      run('UPDATE requirements SET status=? WHERE id=?', next, enquiry.requirement_id);
+      // Someone who shares the visits joins a subscription that is already running (src/relief.mjs).
+      if (!enquiry.relief_for) run('UPDATE requirements SET status=? WHERE id=?', next, enquiry.requirement_id);
       audit(user.id, 'introduction_' + next, id);
       const { family, professional } = notices.parties(id);
       if (next === 'connected') {
-        const kind = bookRequested(deps, id, user.id) ? 'visit_booked' : 'introduction_connected';
+        const kind = !enquiry.relief_for && bookRequested(deps, id, user.id) ? 'visit_booked' : 'introduction_connected';
         notices.notify(family, kind, id);
         notices.notify(professional, kind, id);
         if (direct) notices.admins('direct_connected', id);
-      } else notices.notify(family, 'introduction_' + next, id);
+      } else if (enquiry.relief_for && next === 'declined') notices.admins('relief_declined', id); // The family was never asked.
+      else notices.notify(family, 'introduction_' + next, id);
     });
   }
 
@@ -72,12 +74,15 @@ export function introductionRoutes(deps) {
         if (!enquiry || enquiry.status !== 'accepted') fail(409, 'This introduction is no longer awaiting your decision.');
         const next = body.status === 'accepted' ? 'family_accepted' : 'declined';
         run('UPDATE enquiries SET status=? WHERE id=?', next, id);
-        run('UPDATE requirements SET status=? WHERE id=?', next, enquiry.requirement_id);
+        if (!enquiry.relief_for) run('UPDATE requirements SET status=? WHERE id=?', next, enquiry.requirement_id);
         audit(user.id, 'introduction_family_' + body.status, id);
         if (next === 'family_accepted') {
           notices.admins('family_accepted', id);
           notices.notify(enquiry.professional_id, 'family_accepted_professional', id);
-        } else notices.notify(enquiry.professional_id, 'family_declined', id);
+        } else {
+          notices.notify(enquiry.professional_id, 'family_declined', id);
+          if (enquiry.relief_for) notices.admins('relief_declined', id);
+        }
       });
     },
 

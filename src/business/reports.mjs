@@ -26,11 +26,11 @@ export function monthOf(body) {
   return { month:body.month, first:body.month + '-01', next:next + '-01', from:startOf(body.month + '-01'), to:startOf(next + '-01') };
 }
 
-// Completed visits in a month with the pay agreed for them. A visit moved from someone else by a replacement
+// Completed visits in a month with the pay agreed for them, in the agreement or for sharing someone's visits. A visit moved from someone else by a replacement
 // has no agreement of its own, so its pay is left for the team to settle. CROSS JOIN starts from the professional, which
 // is far quicker than reading every visit.
 export function statement(all, professional, { month, from, to, first, next }) {
-  const visits = all(`SELECT v.id,v.starts_at,v.ends_at,r.category,a.title,a.pay_paise,a.pay_unit FROM enquiries e CROSS JOIN visits v ON v.enquiry_id=e.id JOIN requirements r ON r.id=e.requirement_id
+  const visits = all(`SELECT v.id,v.starts_at,v.ends_at,r.category,a.title,coalesce(a.pay_paise,s.pay_paise) AS pay_paise,coalesce(a.pay_unit,s.pay_unit) AS pay_unit FROM enquiries e CROSS JOIN visits v ON v.enquiry_id=e.id JOIN requirements r ON r.id=e.requirement_id LEFT JOIN relief_pay s ON s.enquiry_id=e.id
     LEFT JOIN agreements a ON a.id=(SELECT max(x.id) FROM agreements x WHERE x.enquiry_id=e.id AND x.status IN ('active','ended')
       AND x.starts_on<=date((v.starts_at+19800000)/1000,'unixepoch') AND (x.ends_on IS NULL OR x.ends_on>=date((v.starts_at+19800000)/1000,'unixepoch')))
     WHERE e.professional_id=? AND v.status='completed' AND v.starts_at>=? AND v.starts_at<? ORDER BY v.starts_at`, professional, from, to).map(visit => {

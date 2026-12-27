@@ -9,6 +9,7 @@ import { paise } from '../money.mjs';
 import { notifier } from '../notifications.mjs';
 import { dateOf, field, recordId } from '../validation.mjs';
 import { stopEverything, stopRoutines } from '../routines.mjs';
+import { discounted, memberDiscount } from './founding-discount.mjs';
 import { readTerms } from './plans.mjs';
 import { policiesToAccept } from './policies.mjs';
 
@@ -20,7 +21,7 @@ const payUnits = ['visit', 'hour', 'month'];
 // request instead of reading every visit: this runs for every agreement whenever the team looks at what is owed.
 const workFor = request => `SELECT v.id,v.starts_at,date((v.starts_at+19800000)/1000,'unixepoch') AS day FROM enquiries e CROSS JOIN visits v ON v.enquiry_id=e.id WHERE e.requirement_id=${request} AND v.status='completed'
   UNION SELECT v.id,v.starts_at,date((v.starts_at+19800000)/1000,'unixepoch') FROM enquiries e CROSS JOIN visits o ON o.enquiry_id=e.id CROSS JOIN visit_replacements x ON x.visit_id=o.id CROSS JOIN visits v ON v.id=x.new_visit_id WHERE e.requirement_id=${request} AND o.status='moved' AND v.status='completed'`;
-const columns = `a.id,a.enquiry_id,i.requirement_id,a.family_id,a.professional_id,a.plan_id,a.category,a.title,a.includes,a.visits,a.visit_minutes,a.price_paise,a.period,
+const columns = `a.id,a.enquiry_id,i.requirement_id,a.family_id,a.professional_id,a.plan_id,a.category,a.title,a.includes,a.visits,a.visit_minutes,a.price_paise,a.full_price_paise,a.discount_percent,a.period,
   a.notice_days,a.starts_on,a.ends_on,a.status,a.revision,a.end_reason,a.created_at,a.answered_at,p.name AS professional_name,
   (SELECT count(*) FROM (${workFor('i.requirement_id')}) w WHERE w.day>=a.starts_on AND (a.ends_on IS NULL OR w.day<=a.ends_on)) AS completed_visits`;
 const from = `FROM agreements a JOIN enquiries i ON i.id=a.enquiry_id JOIN users p ON p.id=a.professional_id JOIN users f ON f.id=a.family_id`;
@@ -126,10 +127,10 @@ export function agreementRoutes(deps) {
         plans: all(`SELECT id,category,name,includes,visits,visit_minutes,price_paise,period,notice_days FROM plans WHERE status<>'retired' ORDER BY category,name`),
         // Connected introductions that still need an agreement.
         ready: all(`SELECT e.id,r.id AS request_id,r.category,r.schedule,r.plan_id,r.plan_terms,f.name AS family_name,p.name AS professional_name
-          FROM enquiries e JOIN requirements r ON r.id=e.requirement_id JOIN users f ON f.id=r.family_id JOIN users p ON p.id=e.professional_id
-          WHERE e.status='connected' AND f.deleted_at IS NULL AND p.deleted_at IS NULL
+          ,r.family_id FROM enquiries e JOIN requirements r ON r.id=e.requirement_id JOIN users f ON f.id=r.family_id JOIN users p ON p.id=e.professional_id
+          WHERE e.status='connected' AND e.relief_for IS NULL AND f.deleted_at IS NULL AND p.deleted_at IS NULL
           AND NOT EXISTS (SELECT 1 FROM visit_replacements x JOIN visits v ON v.id=x.new_visit_id WHERE v.enquiry_id=e.id)
-          AND NOT EXISTS (SELECT 1 FROM agreements a WHERE a.enquiry_id=e.id AND a.status IN ('offered','active')) ORDER BY e.id DESC LIMIT 50`).map(({ plan_terms, ...item }) => ({ ...item, chosen:plan_terms ? JSON.parse(plan_terms) : null })) };
+          AND NOT EXISTS (SELECT 1 FROM agreements a WHERE a.enquiry_id=e.id AND a.status IN ('offered','active')) ORDER BY e.id DESC LIMIT 50`).map(({ plan_terms, family_id, ...item }) => ({ ...item, discount:memberDiscount(deps, family_id), chosen:plan_terms ? JSON.parse(plan_terms) : null })) };
     },
 
     'POST /api/admin/agreements/offer': ({ body, user }) => {
@@ -144,14 +145,19 @@ export function agreementRoutes(deps) {
       transaction(() => {
         const pair = get(`SELECT e.id,e.professional_id,r.family_id,r.category FROM enquiries e JOIN requirements r ON r.id=e.requirement_id
           JOIN users f ON f.id=r.family_id JOIN users p ON p.id=e.professional_id
-          WHERE e.id=? AND e.status='connected' AND f.deleted_at IS NULL AND p.deleted_at IS NULL`, enquiry);
+          WHERE e.id=? AND e.status='connected' AND e.relief_for IS NULL AND f.deleted_at IS NULL AND p.deleted_at IS NULL`, enquiry);
         if (!pair) fail(404, 'Choose a connected family and professional.');
         if (get("SELECT 1 FROM agreements WHERE enquiry_id=? AND status IN ('offered','active')", enquiry)) fail(409, 'There is already an agreement here. End or withdraw it first.');
         if (plan && !get('SELECT 1 FROM plans WHERE id=? AND category=?', plan, pair.category)) fail(400, 'Choose a plan for this service.');
+        // The team sends the discount it was shown, so a change in between is never applied unseen.
+        const percent = body.discount === true ? Number(body.discount_percent) : 0;
+        if (percent !== 0 && percent !== memberDiscount(deps, pair.family_id)) fail(409, 'The Founding 100 discount for this family changed. Refresh and check the price.');
+        const price = discounted(terms.price_paise, percent);
+        if (price < 100) fail(400, 'Enter a price of at least ₹1.');
         const id = Number(run(`INSERT INTO agreements(enquiry_id,family_id,professional_id,plan_id,category,title,includes,visits,visit_minutes,price_paise,period,notice_days,
-          starts_on,status,revision,pay_paise,pay_unit,created_by,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,'offered',1,?,?,?,?)`,
-          enquiry, pair.family_id, pair.professional_id, plan, pair.category, title, terms.includes, terms.visits, terms.visit_minutes, terms.price_paise, terms.period, terms.notice_days,
-          starts_on, pay, pay === null ? null : body.pay_unit, user.id, now()).lastInsertRowid);
+          starts_on,status,revision,pay_paise,pay_unit,created_by,created_at,full_price_paise,discount_percent) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,'offered',1,?,?,?,?,?,?)`,
+          enquiry, pair.family_id, pair.professional_id, plan, pair.category, title, terms.includes, terms.visits, terms.visit_minutes, price, terms.period, terms.notice_days,
+          starts_on, pay, pay === null ? null : body.pay_unit, user.id, now(), percent ? terms.price_paise : null, percent || null).lastInsertRowid);
         audit(user.id, 'agreement_offered', id);
         notices.notify(pair.family_id, 'agreement_offered', id);
       });

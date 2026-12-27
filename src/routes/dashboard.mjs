@@ -2,7 +2,7 @@ import { chosenPlan } from '../business/plans.mjs';
 import {supportList} from '../support.mjs';
 import { policiesToAccept } from '../business/policies.mjs';
 import { familyAgreements, professionalAgreements } from '../business/agreements.mjs';
-import { closedRequests, olderPage } from '../business/people-data.mjs';
+import { closedRequests, olderPage, reliefToDecide } from '../business/people-data.mjs';
 import { ownConcerns } from '../business/safety.mjs';
 import {replacementList} from '../replacements.mjs';
 import { timeOffList } from '../time-off.mjs';
@@ -10,11 +10,13 @@ import { checkRecords, publicChecks } from '../checks.mjs';
 import { schedule } from './visits.mjs';
 import { lastPlace, withPlaces } from '../places.mjs';
 import { routineList } from '../routines.mjs';
+import { daysTaken } from '../relief.mjs';
 import { requireRole } from '../auth.mjs';
 import { integer } from '../validation.mjs';
 import { fail } from '../http.mjs';
 import { adminCounts } from './operations.mjs';
 import { feedbackDue } from '../business/feedback.mjs';
+import { memberDiscount } from '../business/founding-discount.mjs';
 import { lateCount } from '../business/books.mjs';
 import { decoded, withAreas } from '../areas.mjs';
 
@@ -56,13 +58,13 @@ export function dashboardRoutes({ db, get, all, founding, settings }) {
       const policies = policiesToAccept(all, user.id);
       // Everything still open, and the newest closed ones. The rest load on request (/requests/older).
       const familyRequests = id => {
-        const open = all(requirements + ` WHERE r.family_id=? AND r.status NOT IN ${closedRequests} ORDER BY r.id DESC`, id);
-        const closed = all(requirements + ` WHERE r.family_id=? AND r.status IN ${closedRequests} ORDER BY r.id DESC LIMIT ?`, id, olderPage + 1);
+        const open = all(requirements + ` WHERE r.family_id=? AND (r.status NOT IN ${closedRequests} OR ${reliefToDecide}) ORDER BY r.id DESC`, id);
+        const closed = all(requirements + ` WHERE r.family_id=? AND r.status IN ${closedRequests} AND NOT ${reliefToDecide} ORDER BY r.id DESC LIMIT ?`, id, olderPage + 1);
         const shown = closed.slice(0, olderPage);
         return { requirements: decorate([...open, ...shown].sort((a, b) => b.id - a.id)), olderRequests: closed.length > olderPage ? shown.at(-1).id : null };
       };
       if (user.role === 'family') return {
-        policies, safety:ownConcerns(all, user.id), agreements:familyAgreements(all, user.id), payTo:payTo(settings), support:supportList({all},user), replacements:replacementList(all,user), visits, routines:routineList(all,user), lastPlace:lastPlace(all,user.id), feedbackDue:feedbackDue(all,user.id),
+        policies, safety:ownConcerns(all, user.id), agreements:familyAgreements(all, user.id), payTo:payTo(settings), foundingDiscount:memberDiscount({ get, settings }, user.id), support:supportList({all},user), replacements:replacementList(all,user), visits, routines:routineList(all,user), lastPlace:lastPlace(all,user.id), feedbackDue:feedbackDue(all,user.id),
         ...familyRequests(user.id),
         enquiries: withChecks(all(enquiries + ' WHERE r.family_id=? ORDER BY e.id DESC', user.id))
       };
@@ -70,7 +72,7 @@ export function dashboardRoutes({ db, get, all, founding, settings }) {
         policies, safety:ownConcerns(all, user.id), agreements:professionalAgreements(all, user.id), support:supportList({all},user), replacements:replacementList(all,user), visits, routines:routineList(all,user), timeOff:timeOffList(all,user),
         profile: ownProfile(user.id),
         // The price of a plan is between the family and the business, so a professional never sees it.
-        enquiries: all(enquiries.replace('SELECT e.*,', `SELECT e.*,${duties} AS details,(r.details_shared=0 AND r.details<>'') AS details_private,`) + " WHERE e.professional_id=? AND e.status NOT IN ('cancelled') ORDER BY e.status IN ('requested','accepted','family_accepted') DESC,e.id DESC LIMIT 100", user.id).map(item => item.plan_id ? { ...item, budget:null, budget_unit:null } : item)
+        enquiries: all(enquiries.replace('SELECT e.*,', `SELECT e.*,${duties} AS details,(r.details_shared=0 AND r.details<>'') AS details_private,(SELECT pay_paise FROM relief_pay w WHERE w.enquiry_id=e.id) AS relief_pay_paise,(SELECT pay_unit FROM relief_pay w WHERE w.enquiry_id=e.id) AS relief_pay_unit,`) + " WHERE e.professional_id=? AND e.status NOT IN ('cancelled') ORDER BY e.status IN ('requested','accepted','family_accepted') DESC,e.id DESC LIMIT 100", user.id).map(item => ({ ...item, ...(item.plan_id ? { budget:null, budget_unit:null } : {}), days_taken:item.status === 'connected' ? daysTaken(all, item.id) : 0 }))
       };
       // Queues are paged through POST /api/admin/queue (src/routes/operations.mjs).
       const activityRows = all(`SELECT a.id,a.action,a.subject,a.created_at,u.name AS actor_name

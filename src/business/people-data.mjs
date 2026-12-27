@@ -15,6 +15,8 @@ export const olderPage = 20;
 const regular = (all, side, id) => all(`SELECT t.id,t.days,t.start_minute,t.duration_minutes,t.starts_on,t.ends_on,t.status FROM routines t JOIN enquiries e ON e.id=t.enquiry_id JOIN requirements r ON r.id=e.requirement_id WHERE ${side}=? ORDER BY t.id`, id)
   .map(({ days, ...item }) => ({ ...item, days:namesFrom(days, weekdays) }));
 export const closedRequests = "('connected','cancelled','declined')";
+// Someone could share the visits of this subscription, and the family has to decide. r is the request.
+export const reliefToDecide = "EXISTS (SELECT 1 FROM enquiries w WHERE w.requirement_id=r.id AND w.relief_for IS NOT NULL AND w.status='accepted')";
 
 export function personalData({ db, get, all }, user) {
   const account = get(`SELECT id,name,${emailOf('users')} AS email,phone,role,email_verified_at,email_notifications,language FROM users WHERE id=?`, user.id);
@@ -71,7 +73,7 @@ export function peopleDataRoutes(deps) {
       requireRole(user, 'family');
       const before = recordId(body, 'before');
       const rows = all(`SELECT r.*,asked.name AS requested_name,${chosenPlan} FROM requirements r LEFT JOIN users asked ON asked.id=r.requested_professional_id
-        WHERE r.family_id=? AND r.status IN ${closedRequests} AND r.id<? ORDER BY r.id DESC LIMIT ?`, user.id, before, olderPage + 1);
+        WHERE r.family_id=? AND r.status IN ${closedRequests} AND NOT ${reliefToDecide} AND r.id<? ORDER BY r.id DESC LIMIT ?`, user.id, before, olderPage + 1);
       const requirements = rows.slice(0, olderPage).map(row => ({ ...row, ...decoded(row) }));
       return { requirements, olderRequests:rows.length > olderPage ? requirements.at(-1).id : null };
     },

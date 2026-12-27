@@ -160,10 +160,21 @@ The family accepts once. Visits are then booked four weeks ahead, and topped up 
 - Days in the professional's time off, or already taken, are left out. Both sides see which days have no visit.
 - To change the days or time, send new regular days and choose which ones they replace.
 - Booking pauses while a professional's checks need renewing, and carries on once you approve them again. Reporting a problem with a check ends their regular visits.
-- A family can have a cook and a nanny at the same time, but not two people for the same service.
+- A family can have a cook and a nanny at the same time. Two people for the same service can share the week, but not be there at the same time.
 - Several finished visits can be marked complete, or confirmed, with one press.
 
 The rules are in `src/routines.mjs`.
+
+### Sharing a plan between two people
+
+Nobody should work every day without rest, so a plan with daily visits needs a second professional. Under **Matches**, Connected, open **Share these visits with another professional**, choose someone, and add their pay if you have agreed it. They accept, the family sees their checks and approves them, and you press **Mark as connected**. Then set regular days for each person. The days the other one has are shown and left out.
+
+- The family keeps one subscription, one agreement and one price. A price for each visit counts visits by both people.
+- Only your team and the second professional see their pay. It is used in their monthly statement.
+- When the agreement ends, both people's regular visits stop on the same day. If the main professional closes their account, the shared visits stop too, and the family needs a new match.
+- To change who shares the visits, set a last day on their regular visits and ask someone else.
+
+The rules are in `src/relief.mjs`.
 
 ## Phone numbers, addresses and people without an email
 
@@ -194,7 +205,9 @@ Screens are written once, in English. `public/translate.js` swaps each line for 
 
 When you change a sentence people see, change the English on the left in `public/hindi.js` to match, and update the Hindi. Wrap anything people type or are called in `own()` from `public/components.js`, so it is shown exactly as they wrote it.
 
-These stay in English for now: policies and terms, the Founding 100 pages, and plan names and descriptions, which appear as you typed them.
+Plans and policies are your own words, so you add the Hindi yourself. Each plan has **In Hindi (optional)** under Edit, and each saved policy draft has **Add Hindi (optional)**. Anything left empty shows in English, and a policy without Hindi says so. A new version of a policy starts without Hindi, so an old translation is never shown beside new rules. The names and terms on an agreement stay as your team typed them.
+
+The Founding 100 pages are in Hindi too. If you rewrite a member benefit, its new words show in English until they are added to `public/hindi.js`.
 
 ## Checks on professionals
 
@@ -224,7 +237,7 @@ After every deploy the log also says how many accounts there are, such as `Accou
 
 Set `ALERT_EMAIL` to the address that should hear about problems. The server emails it when a request fails unexpectedly, a daily backup fails, update emails are given up, startup fails or the process crashes. The same problem is sent at most once an hour, with no more than ten alerts an hour in total. Alerts leave out request contents, and emails, tokens and long numbers are removed from the error text.
 
-Alerts are sent by the app through Resend, so they cannot report that the whole site, its host or Resend is down. Point an external uptime monitor at `/healthz` for that.
+Alerts are sent by the app through Resend, so they cannot report that the whole site, its host or Resend is down. The "Live site" job in `.github/workflows/uptime.yml` asks `/healthz` about every 15 minutes from GitHub, and GitHub emails whoever last changed its schedule when it fails. It can run late, and it stops after 60 days without a commit, so a monitoring service is still the better answer.
 
 ## Backups
 
@@ -265,7 +278,7 @@ To roll back a release that changed the database, deploy the previous release wi
 
 The administrator dashboard lets the team search family requests by service, locality or family details, filter by workflow status, and review recent profile, request, review and introduction actions. The checks each professional must pass are recorded there too.
 
-Run the tests with `npm test`, the browser journeys with `npm run check:journeys`, and add `BROWSER=webkit` to run them in the engine behind Safari (`npx playwright install webkit` first).
+Run the tests with `npm test`, the browser journeys with `npm run check:journeys`, and add `BROWSER=webkit` to run them in the engine behind Safari (`npx playwright install webkit` first). Set `CHROME_PATH` if Chrome is somewhere unusual.
 
 ## Current product boundaries
 

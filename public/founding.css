@@ -1,7 +1,9 @@
 /* The Founding 100 campaign: a numbered card on still water. */
 /* The footer starts below the first screen, so it doesn't jump while the invitation loads. */
 .campaign main { display: flex; flex-direction: column; min-height: calc(100dvh - var(--header)); background: var(--steel-50); }
-.campaign .site-header .btn { margin-left: auto; }
+.campaign-links { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+/* The logo leads to the website too, so a phone keeps only the language beside it. */
+@media (max-width: 560px) { .campaign-links [href="/"] { display: none; } }
 .campaign .footer-brand p { max-width: 52ch; }
 
 /* ---------- Opening ---------- */

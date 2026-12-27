@@ -1,7 +1,7 @@
 import { readFileSync, statSync } from 'node:fs';
 import { notFoundPage, publicPage, publicPagePaths } from '../public-pages.mjs';
 import { translatePage } from '../public/translate.js';
-import { fail, sendPublic } from './http.mjs';
+import { fail, prefersHindi, sendPublic } from './http.mjs';
 
 const assets = new Map([
   ['/favicon.png', ['favicon.png','image/png']],
@@ -67,7 +67,6 @@ const assets = new Map([
   ['/marketplace/home.jpg', ['marketplace/home.jpg','image/jpeg']],
   ['/metadata.js', ['metadata.js','text/javascript; charset=utf-8']],
   ['/services.js', ['services.js','text/javascript; charset=utf-8']],
-  ['/founding-100', ['founding.html','text/html; charset=utf-8']],
   ['/survey.js', ['survey.js','text/javascript; charset=utf-8']],
   ['/survey-questions.js', ['survey-questions.js','text/javascript; charset=utf-8']],
   ['/survey-second.js', ['survey-second.js','text/javascript; charset=utf-8']],
@@ -94,7 +93,7 @@ const publicFile = name => new URL('../public/' + name, import.meta.url);
 // can be shared.
 function pageLanguage(req, res) {
   const asked = req.url.match(/[?&]lang=(hi|en)(?:&|$)/)?.[1];
-  if (!asked) return /(?:^|;\s*)lang=hi(?:;|$)/.test(req.headers.cookie ?? '') ? 'hi' : 'en';
+  if (!asked) return prefersHindi(req) ? 'hi' : 'en';
   res.setHeader('Set-Cookie', `lang=${asked}; Path=/; Max-Age=31536000; SameSite=Lax${process.env.COOKIE_SECURE === '1' ? '; Secure' : ''}`);
   return asked;
 }
@@ -118,12 +117,13 @@ export function servePublic(req, res, path, site = () => ({})) {
   if (req.method === 'GET' && details && publicPagePaths(details).includes(path)) {
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     const hindi = pageLanguage(req, res) === 'hi';
-    const page = () => publicPage(path, html.read(), details);
-    sendPublic(req, res, {key:path + (hindi ? ' hi' : ''), version:html.version() + JSON.stringify(details), vary:'Cookie', content:() => hindi ? translatePage(page()) : page()});
+    const shown = hindi ? site(true) : details;
+    const page = () => publicPage(path, html.read(), shown);
+    sendPublic(req, res, {key:path + (hindi ? ' hi' : ''), version:html.version() + JSON.stringify(shown), vary:'Cookie', content:() => hindi ? translatePage(page()) : page()});
     return;
   }
-  if (req.method === 'GET' && (path === '/survey' || path === '/survey-2')) {
-    const file = publicFile(path.slice(1) + '.html');
+  if (req.method === 'GET' && ['/survey', '/survey-2', '/founding-100'].includes(path)) {
+    const file = publicFile(path === '/founding-100' ? 'founding.html' : path.slice(1) + '.html');
     const hindi = pageLanguage(req, res) === 'hi';
     const page = () => readFileSync(file, 'utf8');
     res.setHeader('Content-Type', 'text/html; charset=utf-8');

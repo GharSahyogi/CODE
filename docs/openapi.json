@@ -4222,6 +4222,13 @@
                   },
                   "revision": {
                     "type": "integer"
+                  },
+                  "language": {
+                    "enum": [
+                      "en",
+                      "hi"
+                    ],
+                    "description": "hi saves the optional Hindi beside the English draft, which has to exist."
                   }
                 },
                 "required": [
@@ -4686,6 +4693,18 @@
                   },
                   "notice_days": {
                     "type": "integer"
+                  },
+                  "name_hi": {
+                    "type": "string",
+                    "description": "Optional Hindi, shown to people who use the site in Hindi."
+                  },
+                  "summary_hi": {
+                    "type": "string",
+                    "description": "Optional Hindi, shown to people who use the site in Hindi."
+                  },
+                  "includes_hi": {
+                    "type": "string",
+                    "description": "Optional Hindi, shown to people who use the site in Hindi."
                   }
                 },
                 "required": [
@@ -4934,6 +4953,14 @@
                       "hour",
                       "month"
                     ]
+                  },
+                  "discount": {
+                    "type": "boolean",
+                    "description": "Takes discount_percent off price for a Founding 100 member."
+                  },
+                  "discount_percent": {
+                    "type": "integer",
+                    "description": "The discount shown for this family. Refused if it has changed."
                   }
                 },
                 "required": [
@@ -10009,6 +10036,132 @@
           },
           "403": {
             "$ref": "#/components/responses/E403"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          }
+        }
+      }
+    },
+    "/admin/relief/ask": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Ask a second professional to share a subscription’s regular visits",
+        "x-role": "admin",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "enquiry": {
+                    "type": "integer"
+                  },
+                  "professional": {
+                    "type": "integer"
+                  },
+                  "pay": {
+                    "type": [
+                      "string",
+                      "number"
+                    ],
+                    "description": "Rupees, with up to two decimal places."
+                  },
+                  "pay_unit": {
+                    "enum": [
+                      "visit",
+                      "hour"
+                    ]
+                  }
+                },
+                "required": [
+                  "enquiry",
+                  "professional"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          }
+        },
+        "description": "enquiry is the main connected introduction. Both sides answer through /enquiries/respond and /family/respond, then /admin/connect. Pay is only shown to administrators and that professional."
+      }
+    },
+    "/admin/relief/withdraw": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Stop asking someone to share visits, before they are connected",
+        "x-role": "admin",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
           },
           "409": {
             "$ref": "#/components/responses/E409"

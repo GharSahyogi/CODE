@@ -8,6 +8,7 @@ import { fail } from '../http.mjs';
 import { emailOf, requireRole } from '../auth.mjs';
 import { checkRecords } from '../checks.mjs';
 import { routinesOf } from '../routines.mjs';
+import { daysTaken, withRelief } from '../relief.mjs';
 import { decoded, withAreas } from '../areas.mjs';
 import { integer } from '../validation.mjs';
 
@@ -71,6 +72,7 @@ export function operationsRoutes({ db, get, all }) {
   }
 
   const queues = {
+    // Founding 100 members who need a professional come first, because they were promised priority matching.
     requests(filter, search, offset) {
       const where = requestFilters[filter];
       const text = searchClause(search, ['r.category','r.city','r.locality','u.name',emailOf('u'),'u.phone','r.schedule','r.details']);
@@ -78,7 +80,8 @@ export function operationsRoutes({ db, get, all }) {
       const total = get(`SELECT count(*) AS total ${from}`, ...text.params).total;
       const items = all(`SELECT r.*, u.name AS family_name, ${emailOf('u')} AS family_email, u.phone AS family_phone,
         (SELECT asked.name FROM users asked WHERE asked.id=r.requested_professional_id) AS requested_name,
-        ${chosenPlan} ${from} ORDER BY r.id DESC LIMIT ? OFFSET ?`,
+        (SELECT i.member_id FROM founding_invitations i WHERE i.family_id=r.family_id AND i.member_id IS NOT NULL) AS founding_member,
+        ${chosenPlan} ${from} ORDER BY (r.status IN ('submitted','declined') AND EXISTS (SELECT 1 FROM founding_invitations i WHERE i.family_id=r.family_id AND i.member_id IS NOT NULL)) DESC,r.id DESC LIMIT ? OFFSET ?`,
         ...text.params, pageSize, offset).map(row => ({ ...row, ...decoded(row) }));
       const needing = items.filter(item => ['submitted', 'declined'].includes(item.status));
       if (needing.length) {
@@ -104,11 +107,14 @@ export function operationsRoutes({ db, get, all }) {
         WHERE ${introductionFilters[filter]} AND ${text.sql}`;
       const total = get(`SELECT count(*) AS total ${from}`, ...text.params).total;
       const items = all(`SELECT e.*, r.category, r.city, r.locality, r.avail_days, r.avail_periods, r.schedule, r.budget, r.budget_unit,
-        r.duration_minutes, u.name AS professional_name, u.phone AS professional_phone, f.name AS family_name, f.phone AS family_phone, coalesce(r.requested_professional_id=e.professional_id,0) AS asked_for ${from}
+        r.duration_minutes, u.name AS professional_name, u.phone AS professional_phone, (SELECT m.name FROM enquiries o JOIN users m ON m.id=o.professional_id WHERE o.id=e.relief_for) AS shares_with, f.name AS family_name, f.phone AS family_phone, coalesce(r.requested_professional_id=e.professional_id,0) AS asked_for ${from}
         ORDER BY e.status='family_accepted' DESC, e.id DESC LIMIT ? OFFSET ?`, ...text.params, pageSize, offset);
       const routines = routinesOf(all, items.filter(item => item.status === 'connected').map(item => item.id));
-      for (const item of items) item.routines = routines.filter(routine => routine.enquiry_id === item.id);
-      return { items, total };
+      for (const item of items) {
+        item.routines = routines.filter(routine => routine.enquiry_id === item.id);
+        item.days_taken = item.status === 'connected' ? daysTaken(all, item.id) : 0;
+      }
+      return { items:withRelief({ db, get, all }, items), total };
     }
   };
   const filters = { requests: requestFilters, professionals: profileFilters, introductions: introductionFilters };

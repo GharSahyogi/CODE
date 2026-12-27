@@ -8,6 +8,7 @@ import { fail } from './http.mjs';
 import { notifier } from './notifications.mjs';
 import { dateOf, recordId, visitDuration } from './validation.mjs';
 import { clashSql, connectedPair, covers } from './routes/visits.mjs';
+import { withdrawRelief } from './relief.mjs';
 
 const india = 330 * 60_000;
 const day = 86_400_000;
@@ -32,8 +33,8 @@ export const clash = (a, b) => slots(a).some(([from, to]) => slots(b).some(([sta
 
 const from = `FROM routines t JOIN enquiries e ON e.id=t.enquiry_id JOIN requirements r ON r.id=e.requirement_id JOIN users p ON p.id=e.professional_id`;
 const columns = `t.*,e.requirement_id AS request_id,e.professional_id,r.family_id,r.category,r.locality,p.name AS professional_name,
-  (SELECT a.notice_days FROM agreements a WHERE a.enquiry_id=t.enquiry_id AND a.status='active') AS notice_days,
-  EXISTS (SELECT 1 FROM agreements a WHERE a.enquiry_id=t.enquiry_id AND a.status='active') AS agreement`;
+  (SELECT a.notice_days FROM agreements a WHERE a.enquiry_id=coalesce(e.relief_for,t.enquiry_id) AND a.status='active') AS notice_days,
+  EXISTS (SELECT 1 FROM agreements a WHERE a.enquiry_id=coalesce(e.relief_for,t.enquiry_id) AND a.status='active') AS agreement`;
 
 // Books the next four weeks of one timetable. Dates that are taken, or in time off, are left out.
 function fill(deps, routine, now) {
@@ -115,11 +116,23 @@ function tellStandIns(deps, { cancelled, withdrawn }) {
   for (const visit of cancelled) if (!told.has(visit.professional_id)) { told.add(visit.professional_id); notices.notify(visit.professional_id, 'visit_cancelled', visit.id); }
   for (const item of withdrawn) notices.notify(item.professional_id, 'replacement_withdrawn', item.id);
 }
+// People who share the visits work under the main professional's agreement, so their visits stop with it.
+export function stopSharing(deps, enquiry, ends_on, now = Date.now(), stop = stopRoutines) {
+  for (const { id, status, professional_id } of deps.all('SELECT id,status,professional_id FROM enquiries WHERE relief_for=?', enquiry)) {
+    if (withdrawRelief(deps, id) || status !== 'connected') continue;
+    const routine = deps.get("SELECT id FROM routines WHERE enquiry_id=? AND status IN ('offered','active') AND (ends_on IS NULL OR ends_on>?) ORDER BY status LIMIT 1", id, ends_on);
+    const visit = stop === stopEverything && deps.get("SELECT id FROM visits WHERE enquiry_id=? AND status IN ('offered','confirmed') AND starts_at>? ORDER BY starts_at LIMIT 1", id, now);
+    stop(deps, id, stop === stopEverything ? now : ends_on, now);
+    if (visit) notifier(deps).notify(professional_id, 'visit_cancelled', visit.id);
+    else if (routine) notifier(deps).notify(professional_id, 'routine_ending', routine.id);
+  }
+}
 // When an agreement ends, so nobody keeps being booked for work that has stopped being paid for.
 export function stopRoutines(deps, enquiry, ends_on, now = Date.now()) {
   deps.run("UPDATE routines SET status='withdrawn' WHERE enquiry_id=? AND status='offered'", enquiry);
   for (const routine of deps.all("SELECT * FROM routines WHERE enquiry_id=? AND status='active' AND (ends_on IS NULL OR ends_on>?)", enquiry, ends_on)) setLastDay(deps, routine, ends_on, now);
   tellStandIns(deps, cancelReplacements(deps, enquiry, startOf(addDays(ends_on, 1), 0), now, true));
+  stopSharing(deps, enquiry, ends_on, now);
 }
 
 // When an agreement is cancelled before its first day: nothing between this pair is left booked or on offer.
@@ -128,6 +141,7 @@ export function stopEverything(deps, enquiry, now = Date.now()) {
   deps.run("UPDATE routines SET status='ended',ends_on=? WHERE enquiry_id=? AND status='active'", indiaDate(now), enquiry);
   deps.run("UPDATE visits SET status='cancelled' WHERE enquiry_id=? AND status IN ('offered','confirmed') AND starts_at>?", enquiry, now);
   tellStandIns(deps, cancelReplacements(deps, enquiry, now, now));
+  stopSharing(deps, enquiry, indiaDate(now), now, stopEverything);
 }
 
 export function routineRoutes(deps) {
