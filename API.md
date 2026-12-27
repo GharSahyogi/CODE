@@ -253,10 +253,10 @@ Everything here starts empty or on its safest choice. Until an administrator fil
 - `POST /api/v1/contact/send` (no account needed): `{name, contact, message}`. `contact` is an email or a mobile number. At most five a minute from one address.
 - `POST /api/v1/admin/contact` (administrators): `{filter:'open'|'all', before}`. `/admin/contact/done` and `/admin/contact/delete` take `{id}`.
 
-## Household survey
+## Household surveys
 
-- `POST /api/v1/survey/send` (no account needed): `{attempt, visit, place, language, answers, details}`. The questions are in `public/survey-questions.js`. Each answer is an option's id, or a list of them where `many` is set. `answers.city` is where they live. `notes` holds what someone wrote under a question, by the question's id, up to 300 letters each. `details` is left out unless the person agrees to be contacted: `{name, home, phone, email, agreed:true}`, where `phone` and `email` may be empty. Sending the same `attempt` again saves nothing. At most 40 a minute from one address.
-- `POST /api/v1/admin/survey` (administrators): `{before}` returns answers, newest first, with `total`, `cities` (homes in each), `details` (how many left theirs) and `support` counts. `/admin/survey/download` returns a spreadsheet and `/admin/survey/delete` takes `{id}`.
+- `POST /api/v1/survey/send` (no account needed): `{survey, attempt, visit, place, language, answers, details}`. `survey` is 1 (the default) or 2, as listed in `public/surveys.js`. The questions are in `public/survey-questions.js` and `public/survey-second.js`. Each answer is an option's id, or a list of them where `many` is set. `answers.city` is where they live. `notes` holds what someone wrote under a question, by the question's id, up to 300 letters each, or 1,000 for a question answered only in words. `details` is left out unless the person agrees to be contacted: `{name, home, phone, email, agreed:true}`, where `phone` and `email` may be empty. Sending the same `attempt` again saves nothing. At most 40 a minute from one address.
+- `POST /api/v1/admin/survey` (administrators): `{filter, before}` returns one survey's answers (`filter` is 1 or 2, and 1 if left out), newest first, with `total`, `cities` (homes in each), `details` (how many left theirs) and `support` counts. `/admin/survey/download` takes the same `filter` and returns a spreadsheet and `/admin/survey/delete` takes `{id}`.
 
 ## Cover
 

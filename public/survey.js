@@ -3,11 +3,13 @@
 import { createApiClient } from './api-client.js';
 import { escape } from './components.js';
 import { language, setupLanguage, startLanguage } from './language.js';
-import { answerText, city, noteLength, shownQuestions } from './survey-questions.js';
+import { answerText, city, mostWords, shownQuestions } from './survey-questions.js';
+import { surveys } from './surveys.js';
 
 const main = document.querySelector('#survey');
 const api = createApiClient();
-const place = 'survey-15';
+const survey = surveys.find(item => item.path === location.pathname) ?? surveys[0];
+const place = survey.id === 1 ? 'survey-15' : `survey-${survey.id}`;
 const fresh = () => ({ attempt:crypto.randomUUID(), visit:'', place:'', at:null, answers:{}, notes:{} });
 
 // The answers are kept in this tab only, so a refresh or a change of language loses nothing. Cleared once they are
@@ -17,7 +19,7 @@ try { state = { ...state, ...JSON.parse(sessionStorage.getItem(place)) }; } catc
 const keep = () => { try { sessionStorage.setItem(place, JSON.stringify(state)); } catch { /* Private windows may refuse. */ } };
 const forget = () => { try { sessionStorage.removeItem(place); } catch { /* Nothing was kept. */ } };
 
-const asked = () => shownQuestions(state.answers);
+const asked = () => shownQuestions(state.answers, survey.questions);
 
 function show(html, focus = true) {
   main.innerHTML = `<div class="survey-page">${html}</div>`;
@@ -28,6 +30,7 @@ function show(html, focus = true) {
 const problem = '<p class="error" role="alert" hidden></p>';
 
 function opening(focus) {
+  if (survey.id === 2) return openingSecond(focus);
   show(`<h1 tabindex="-1">Tell us about a normal day at home</h1>
     <p class="survey-lead">Meals, children, parents, work. Every home finds its own way to manage, and we would like to learn from yours.</p>
     <p>We are GharSahyogi, a small team building help for families with cooking, childcare and elderly care. Before we build more, we want to listen.</p>
@@ -43,6 +46,17 @@ function opening(focus) {
     </form>`, focus);
   main.querySelector('[name=place]').value = state.place;
   main.querySelector('[name=visit]').value = state.visit;
+}
+function openingSecond(focus) {
+  show(`<h1 tabindex="-1">Household and family support survey</h1>
+    <p class="survey-lead">We are young entrepreneurs working on a startup. We would like to understand how families manage household responsibilities and find reliable professionals for their daily needs.</p>
+    <p>It takes around 4 to 5 minutes. Skip any question you like.</p>
+    <form method="post" data-start>
+      <label><span>Where are you from? (locality or sector, and city)</span><input name="place" maxlength="100" autocomplete="off"></label>
+      <button class="btn btn-primary" type="submit">Agree and start</button>
+      <p><a href="/privacy" target="_blank" rel="noopener">Privacy notice<span class="visually-hidden"> (opens in a new tab)</span></a></p>
+    </form>`, focus);
+  main.querySelector('[name=place]').value = state.place;
 }
 function details(focus) {
   show(`<progress max="1" value="1" aria-label="Progress"></progress>
@@ -69,15 +83,15 @@ function draw(focus = true) {
   const index = Math.max(0, list.findIndex(item => item.number === state.at));
   const question = list[index];
   state.at = question.number;
-  const { id, title, options, many, most, intro } = question;
+  const { id, title, options, many, most, intro, open } = question;
   const chosen = [state.answers[id]].flat();
   show(`<progress max="${list.length + 1}" value="${index + 1}" aria-label="Progress"></progress>
     <form method="post" data-question="${escape(question.number)}">
       ${intro ? `<div class="survey-plan">${intro.map(line => `<p>${line}</p>`).join('')}</div>` : ''}
       <h1 id="question" tabindex="-1">${title}</h1>
-      <fieldset aria-labelledby="question"><p class="survey-care">${most ? 'Choose up to two' : many ? 'Choose all that fit' : 'Choose one'}</p>
-        <div class="survey-choices">${options.map(([value, label]) => `<label class="pick"><input type="${many ? 'checkbox' : 'radio'}" name="${id}" value="${value}"${chosen.includes(value) ? ' checked' : ''}><span>${label}</span></label>`).join('')}</div></fieldset>
-      <label><span>Anything else you want to say? (optional)</span><textarea name="note" maxlength="${noteLength}" rows="2"></textarea></label>
+      ${open ? '' : `<fieldset aria-labelledby="question"><p class="survey-care">${most ? 'Choose up to two' : many ? 'Choose all that fit' : 'Choose one'}</p>
+        <div class="survey-choices">${options.map(([value, label]) => `<label class="pick"><input type="${many ? 'checkbox' : 'radio'}" name="${id}" value="${value}"${chosen.includes(value) ? ' checked' : ''}><span>${label}</span></label>`).join('')}</div></fieldset>`}
+      <label><span>${open ? 'Your answer, in your own words' : 'Anything else you want to say? (optional)'}</span><textarea name="note" maxlength="${mostWords(question)}" rows="${open ? 5 : 2}"></textarea></label>
       <div class="survey-buttons"><button class="btn btn-secondary" type="button" data-back>Back</button><button class="btn btn-secondary" type="button" data-skip>Skip</button><button class="btn btn-primary" type="submit" data-next>Next</button></div>
     </form>`, focus);
   main.querySelector('[name=note]').value = state.notes[id] ?? '';
@@ -134,7 +148,7 @@ main.addEventListener('submit', async event => {
   event.preventDefault();
   const form = event.target;
   if (form.matches('[data-start]')) {
-    state.at = '1';
+    state.at = survey.questions[0].number;
     keep();
     return draw();
   }
@@ -145,7 +159,7 @@ main.addEventListener('submit', async event => {
   const { name, home, phone, email, agreed } = form.elements;
   for (const button of buttons) button.disabled = true;
   try {
-    await api('survey/send', { attempt:state.attempt, visit:state.visit, place:state.place, language:language(), answers:state.answers, notes:state.notes,
+    await api('survey/send', { survey:survey.id, attempt:state.attempt, visit:state.visit, place:state.place, language:language(), answers:state.answers, notes:state.notes,
       ...(shared ? { details:{ name:name.value, home:home.value, phone:phone.value, email:email.value, agreed:agreed.checked } } : {}) });
     state = fresh();
     forget();
