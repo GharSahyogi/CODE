@@ -2,10 +2,14 @@ import { foundingBenefits } from './founding-benefits.mjs';
 import { randomBytes } from 'node:crypto';
 import QRCode from 'qrcode';
 import { emailOf } from './src/auth.mjs';
+import { validEmail } from './src/validation.mjs';
 
 const fail = (status, message) => { throw Object.assign(new Error(message), { status }); };
 const COUPON_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const HAMPER_STATES = new Set(['not_scheduled', 'card_printed', 'dispatched', 'delivered']);
+
+// A place is taken once a family has claimed it, or the team has added one to it.
+const taken = '(family_id IS NOT NULL OR added_name IS NOT NULL)';
 
 function makeCoupon(id, existing = '') {
   const prefix = `GS${String(id).padStart(3, '0')}-`;
@@ -76,11 +80,11 @@ export function foundingCampaign(db, transaction) {
       fail(400, 'Enter a valid 10-digit Indian mobile number and locality.');
     }
 
-    if (get('SELECT id FROM founding_invitations WHERE mobile=? AND family_id IS NOT NULL', body.mobile)) {
+    if (get(`SELECT id FROM founding_invitations WHERE mobile=? AND token<>? AND ${taken}`, body.mobile, rawToken)) {
       fail(409, 'This mobile number is already associated with a founding membership. Sign in to the original family account.');
     }
 
-    const invite = get('SELECT id, family_id, enabled, invite_coupon, coupon_used_at FROM founding_invitations WHERE token=?', rawToken);
+    const invite = get('SELECT id, family_id, enabled, invite_coupon, coupon_used_at, added_name, added_email, mobile FROM founding_invitations WHERE token=?', rawToken);
 
     if (!invite || !invite.enabled) {
       fail(409, 'This invitation is unavailable or disabled.');
@@ -93,6 +97,11 @@ export function foundingCampaign(db, transaction) {
     }
     if (invite.invite_coupon !== rawCoupon) {
       fail(400, 'That coupon code does not match this Founding 100 invitation. Check your printed card.');
+    }
+
+    // The team gave this place to someone, so the card alone is not enough.
+    if (invite.added_name && invite.mobile !== body.mobile && !(invite.added_email && invite.added_email === get('SELECT email FROM users WHERE id=?', user.id)?.email)) {
+      fail(409, 'Our team is keeping this place for a family. Use the mobile number or email you gave us, or ask our team.');
     }
 
     const memberId = 'GS-' + String(invite.id).padStart(3, '0');
@@ -170,6 +179,29 @@ export function foundingCampaign(db, transaction) {
       return { ok: true };
     }
 
+    // For a family the team has spoken to. The code on their printed card keeps working, so they can connect an account later.
+    if (path === '/api/admin/founding/add') {
+      const text = (name, max) => typeof body[name] === 'string' && body[name].trim().length <= max ? body[name].trim() : fail(400, 'Check the family’s details.');
+      const id = Number(body.id);
+      if (!Number.isInteger(id) || id < 1 || id > 100) fail(400, 'Choose the number on their card.');
+      const [name, mobile, email, locality, address] = [text('name', 80), text('mobile', 20).replace(/[\s-]/g, '').replace(/^(\+91|0)(?=[6-9]\d{9}$)/, ''), text('email', 254).toLowerCase(), text('locality', 100), text('address', 300)];
+      if (!name || !locality) fail(400, 'Enter the family’s name and their sector or locality.');
+      if (!mobile && !email) fail(400, 'Enter a mobile number or an email, so you can reach them.');
+      if (mobile && !/^[6-9][0-9]{9}$/.test(mobile)) fail(400, 'Enter a 10-digit Indian mobile number.');
+      if (email && !validEmail(email)) fail(400, 'Enter a valid email.');
+      if (body.agreed !== true) fail(400, 'Ask the family first, then tick the box.');
+      const memberId = 'GS-' + String(id).padStart(3, '0');
+      transaction(() => {
+        const same = get(`SELECT f.member_id FROM founding_invitations f LEFT JOIN users u ON u.id=f.family_id WHERE ${taken} AND ((?<>'' AND f.mobile=?) OR (?<>'' AND (f.added_email=? OR u.email=?)))`, mobile, mobile, email, email, email);
+        if (same) fail(409, `This mobile number or email already belongs to ${same.member_id}.`);
+        const updated = run(`UPDATE founding_invitations SET added_name=?, added_email=?, mobile=?, locality=?, address=?, member_id=?, activation_status='enrolled',
+          enrolled_at=CURRENT_TIMESTAMP, added_at=CURRENT_TIMESTAMP, added_by=? WHERE id=? AND enabled=1 AND NOT ${taken}`, name, email || null, mobile || null, locality, address || null, memberId, user.id, id);
+        if (!updated.changes) fail(409, `${memberId} is already taken or disabled. Choose another number.`);
+        run('INSERT INTO audit(actor, action, subject) VALUES (?, ?, ?)', user.id, 'founding_family_added', id);
+      });
+      return { ok: true, member_id: memberId };
+    }
+
     if (path === '/api/admin/founding/reset-coupon') {
       if (!Number.isInteger(body.id) || body.id < 1 || body.id > 100) fail(400, 'Choose an invitation between 1 and 100.');
       let nextCoupon = '';
@@ -194,12 +226,13 @@ export function foundingCampaign(db, transaction) {
       if (!Number.isInteger(body.id) || body.id < 1 || body.id > 100) fail(400, 'Choose an invitation between 1 and 100.');
       let nextCoupon = '';
       transaction(() => {
-        const current = get('SELECT id, invite_coupon FROM founding_invitations WHERE id=?', body.id);
+        const current = get('SELECT id, invite_coupon, family_id, added_name FROM founding_invitations WHERE id=?', body.id);
         if (!current) fail(404, 'Invitation unavailable.');
-        nextCoupon = makeCoupon(body.id, current.invite_coupon || '');
+        // Nobody has used the code of a family that was only added by hand, so the printed card stays good.
+        nextCoupon = current.added_name && !current.family_id ? current.invite_coupon : makeCoupon(body.id, current.invite_coupon || '');
         run(
           `UPDATE founding_invitations
-           SET family_id=NULL, mobile=NULL, locality=NULL, member_id=NULL,
+           SET added_name=NULL, added_email=NULL, address=NULL, added_by=NULL, added_at=NULL, family_id=NULL, mobile=NULL, locality=NULL, member_id=NULL,
                activation_status='not_started', coupon=NULL, invite_coupon=?,
                coupon_used_at=NULL, coupon_reset_at=CURRENT_TIMESTAMP, enrolled_at=NULL,
                hamper_status='not_scheduled'
@@ -215,20 +248,20 @@ export function foundingCampaign(db, transaction) {
     if (path === '/api/admin/founding/summary') {
       const counts = get(`SELECT
         count(*) AS total,
-        sum(case when family_id IS NOT NULL then 1 else 0 end) AS enrolled,
+        sum(case when ${taken} then 1 else 0 end) AS enrolled,
         sum(case when first_scan_at IS NOT NULL then 1 else 0 end) AS opened,
-        sum(case when family_id IS NULL then 1 else 0 end) AS unclaimed,
+        sum(case when ${taken} then 0 else 1 end) AS unclaimed,
         sum(case when coupon_used_at IS NOT NULL then 1 else 0 end) AS coupons_used,
         sum(case when coupon_used_at IS NULL and enabled=1 and family_id IS NULL then 1 else 0 end) AS coupons_active
       FROM founding_invitations`);
       const recentEnrollments = all(`SELECT
         f.id, f.member_id, f.mobile, f.locality, f.invite_coupon, f.coupon,
         f.coupon_used_at, f.coupon_reset_at, f.enrolled_at, f.first_scan_at,
-        f.scan_count, f.hamper_status, f.household_reference,
-        u.name AS family_name, ${emailOf('u')} AS family_email
+        f.scan_count, f.hamper_status, f.household_reference, f.added_name, f.address,
+        coalesce(u.name, f.added_name) AS family_name, coalesce(${emailOf('u')}, f.added_email) AS family_email
       FROM founding_invitations f
       LEFT JOIN users u ON u.id = f.family_id
-      WHERE f.family_id IS NOT NULL
+      WHERE ${taken}
       ORDER BY coalesce(f.enrolled_at, f.created_at) DESC, f.id DESC
       LIMIT 25`);
       return { counts, recentEnrollments };
@@ -237,7 +270,7 @@ export function foundingCampaign(db, transaction) {
     if (['/api/admin/founding/list', '/api/admin/founding/export', '/api/admin/founding/preview'].includes(path)) {
       const preview = path.endsWith('/preview');
       if (preview && (!Number.isInteger(body.id) || body.id < 1 || body.id > 100)) fail(400, 'Choose an invitation between 1 and 100.');
-      const rows = all(`SELECT f.*, u.name AS family_name, ${emailOf('u')} AS family_email
+      const rows = all(`SELECT f.*, coalesce(u.name, f.added_name) AS family_name, coalesce(${emailOf('u')}, f.added_email) AS family_email
         FROM founding_invitations f
         LEFT JOIN users u ON u.id = f.family_id
         WHERE (? IS NULL OR f.id=?) ORDER BY f.id`, preview ? body.id : null, preview ? body.id : null);

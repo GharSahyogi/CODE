@@ -88,6 +88,8 @@ New families can post the same fields plus `{name,email,password,role:"family"}`
 
 Admin operations under `/api/v1/admin/founding/` accept POST requests. Use `summary` for campaign counts and enrollment records. Both `reset-coupon` and `release` accept `{id}` and rotate the invitation code. Only `release` removes the membership and frees the reserved slot. Invitation codes do not grant a payment discount.
 
+`POST /api/v1/admin/founding/add` holds a place for a family without an account: `{id, name, mobile, email, locality, address, agreed:true}`, with a mobile number or an email. `id` is the number on their printed card. They can claim it later with that card, if the mobile number or the account's email matches. Releasing a place that was only added by hand keeps its code.
+
 ## Public website routes
 
 Public service links now use `/services/<id>`. Existing hash service links remain supported. `/services`, `/how-it-works`, `/join`, `/help`, `/privacy` and `/terms` return HTML. `/sitemap.xml` and `/robots.txt` support discovery. JSON API contracts are unchanged.

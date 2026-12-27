@@ -3,11 +3,13 @@ import { escape } from './components.js';
 
 const api = createApiClient();
 const pageSize = 12;
+// Claimed by a family with an account, or added by the team.
+const taken = item => Boolean(item.family_id || item.added_name);
 const filters = [
   ['all', 'All', () => true],
-  ['enrolled', 'Enrolled', item => Boolean(item.family_id)],
+  ['enrolled', 'Enrolled', taken],
   ['opened', 'Opened', item => Boolean(item.first_scan_at)],
-  ['unclaimed', 'Unclaimed', item => !item.family_id],
+  ['unclaimed', 'Unclaimed', item => !taken(item)],
   ['coupon_active', 'Coupon active', item => !item.family_id && !item.coupon_used_at && Boolean(item.enabled)],
   ['coupon_used', 'Coupon used', item => Boolean(item.coupon_used_at)],
   ['disabled', 'Disabled', item => !item.enabled]
@@ -30,6 +32,7 @@ function visibleRows() {
     [
       String(item.id).padStart(3, '0'),
       item.household_reference,
+      item.address,
       item.member_id,
       item.family_name,
       item.family_email,
@@ -51,8 +54,8 @@ function visibleRows() {
       : !item.enabled && !couponUsed ? '<span class="status">Coupon disabled</span>' : couponUsed
       ? '<span class="status" data-status="used">Coupon used</span>'
       : '<span class="status" data-status="active">Coupon active</span>';
-    const memberSummary = item.family_id
-      ? [`<strong>${escape(item.family_name || 'Family')}</strong>`, ...[item.family_email || 'No email', item.mobile, item.locality].filter(Boolean).map(escape)].join(', ')
+    const memberSummary = taken(item)
+      ? [`<strong>${escape(item.family_name || 'Family')}</strong>`, ...[item.family_email || 'No email', item.mobile, item.locality, item.address].filter(Boolean).map(escape)].join(', ')
       : 'Unclaimed slot';
 
     return `<article class="invitation-row">
@@ -60,6 +63,7 @@ function visibleRows() {
         <div class="invitation-actions-row">
           <h2>Invitation ${number}</h2>
           ${item.member_id ? `<span class="status">${escape(item.member_id)}</span>` : ''}
+          ${item.added_name && !item.family_id ? '<span class="status" data-status="active">Added by our team</span>' : ''}
           ${couponBadge}
         </div>
         <span class="status" data-status="${item.enabled ? 'active' : 'disabled'}">${item.enabled ? 'Enabled' : 'Disabled'}</span>
@@ -71,7 +75,9 @@ function visibleRows() {
         <button class="btn btn-secondary" type="button" data-copy-text="${escape(couponCode)}">Copy coupon</button>
         <button class="btn btn-secondary" type="button" data-founding-preview="${item.id}">Preview QR</button>
         <button class="btn btn-secondary" type="button" data-founding-reset="${item.id}" data-confirm="Generate a fresh single-use coupon code for Invitation ${number}? The old code will stop working. If this slot is claimed, the family keeps its membership.">Reset coupon</button>
-        ${item.family_id ? `<button class="btn btn-danger" type="button" data-founding-release="${item.id}" data-confirm="Release ${escape(item.member_id)} back to unclaimed and generate a new coupon code?">Release slot</button>` : ''}
+        ${taken(item) ? `<button class="btn btn-danger" type="button" data-founding-release="${item.id}" data-confirm="${item.family_id
+          ? `Release ${escape(item.member_id)} back to unclaimed and generate a new coupon code? The code printed on their card will stop working.`
+          : `Remove ${escape(item.family_name)} from ${escape(item.member_id)}? Their details are deleted. The printed card can be given to another family.`}">${item.family_id ? 'Release slot' : 'Remove family'}</button>` : ''}
       </div>
       <form data-founding-update><input type="hidden" name="id" value="${item.id}">
         <label class="reference-field">Survey reference<input name="reference" maxlength="100" value="${escape(item.household_reference)}" aria-label="Survey reference for invitation ${number}"></label>
@@ -140,15 +146,60 @@ function showQrPreview(item, qrSvg) {
   dialog.showModal();
 }
 
+// Adds a family the team has spoken to. The number has to be the one on the card they are given.
+function addFamily() {
+  const free = queue.invitations.filter(item => item.enabled && !taken(item));
+  const dialog = document.createElement('dialog');
+  dialog.setAttribute('aria-labelledby', 'add-family-title');
+  dialog.innerHTML = `<div class="location-heading"><h2 id="add-family-title">Add a family</h2><form method="dialog"><button class="btn btn-ghost">Close</button></form></div>
+    <form data-founding-add-form method="post">
+      <label>Number on their printed card<select name="id" required><option value="">Choose a number</option>${free.map(item =>
+        `<option value="${item.id}">GS-${String(item.id).padStart(3, '0')}${item.first_scan_at ? ' (QR already opened)' : ''}</option>`).join('')}</select></label>
+      <small>Give them this card. If the QR was already opened, check that the card isn’t with another family.</small>
+      <label>Family name<input name="name" required maxlength="80" autocomplete="off"></label>
+      <label>Mobile number<input name="mobile" type="tel" maxlength="20" autocomplete="off"></label>
+      <label>Email<input name="email" type="email" maxlength="254" autocomplete="off"></label>
+      <small>Enter at least one of these.</small>
+      <label>Sector or locality<input name="locality" required maxlength="100" autocomplete="off" placeholder="Example: Sector 56, Gurugram"></label>
+      <label>Full address (optional)<textarea name="address" maxlength="300" rows="2"></textarea></label>
+      <label class="consent"><input type="checkbox" name="agreed" required><span>The family agreed to join Founding 100 and to be contacted about it.</span></label>
+      <p class="error" role="alert" hidden></p>
+      <button class="btn btn-primary" type="submit">Add family</button>
+    </form>`;
+  document.body.append(dialog);
+  dialog.addEventListener('close', () => dialog.remove());
+  dialog.querySelector('[data-founding-add-form]').addEventListener('submit', async event => {
+    event.preventDefault();
+    const form = event.target;
+    const button = form.querySelector('[type=submit]');
+    const error = form.querySelector('.error');
+    button.disabled = true;
+    error.hidden = true;
+    try {
+      const { member_id } = await api('admin/founding/add', { ...Object.fromEntries(new FormData(form)), id:Number(form.elements.id.value), agreed:form.elements.agreed.checked });
+      const name = form.elements.name.value.trim();
+      dialog.close();
+      await reload();
+      const notice = document.querySelector('[data-founding-notice]');
+      if (notice) notice.textContent = `${name} added as ${member_id}.`;
+    } catch (failure) {
+      error.textContent = failure.message;
+      error.hidden = false;
+      button.disabled = false;
+    }
+  });
+  dialog.showModal();
+}
+
 function downloadCsv(invitations) {
-  const header = ['Invitation', 'Member ID', 'Family Name', 'Email', 'Mobile', 'Locality', 'Coupon Code', 'Coupon Status', 'Physical Card Status', 'Survey Reference', 'Enrolled At'];
+  const header = ['Invitation', 'Member ID', 'Family Name', 'Email', 'Mobile', 'Locality', 'Address', 'Added by', 'Coupon Code', 'Coupon Status', 'Physical Card Status', 'Survey Reference', 'Enrolled At'];
   const esc = value => {
     const text = String(value ?? '');
     const safe = /^[\s]*[=+@-]|^[\t\r\n]/.test(text) ? "'" + text : text;
     return `"${safe.replace(/"/g, '""')}"`;
   };
   const rows = invitations
-    .filter(item => item.family_id)
+    .filter(taken)
     .map(item => [
       String(item.id).padStart(3, '0'),
       item.member_id,
@@ -156,6 +207,8 @@ function downloadCsv(invitations) {
       item.family_email,
       item.mobile,
       item.locality,
+      item.address,
+      item.added_name ? 'Our team' : 'The family',
       item.invite_coupon,
       item.coupon_used_at ? 'Used' : 'Active',
       item.hamper_status,
@@ -221,7 +274,8 @@ export async function foundingAdmin(workspace) {
   workspace('Founding 100 invitations', `
     <p>Manage all 100 private QR invitations, single-use coupon codes, physical GS-001 to GS-100 card tracking, and live family registrations.</p>
     <div class="actions invitation-toolbar-actions">
-      <button class="btn btn-primary" data-founding-export>Download printable QR sheets</button>
+      <button class="btn btn-primary" data-founding-add>Add a family</button>
+      <button class="btn btn-secondary" data-founding-export>Download printable QR sheets</button>
       <button class="btn btn-secondary" data-founding-csv>Export registrations</button>
       <button class="btn btn-secondary" data-founding-create>Prepare 100 invitations</button>
       <button class="btn btn-ghost" data-action="dashboard">Back to operations overview</button>
@@ -330,12 +384,22 @@ document.addEventListener('click', async event => {
     try {
       const result = await api('admin/founding/release', { id });
       await reload();
-      if (notice?.isConnected) notice.textContent = `Slot ${String(id).padStart(3, '0')} released. New coupon code: ${result.invite_coupon}.`;
+      if (notice?.isConnected) notice.textContent = `Slot ${String(id).padStart(3, '0')} released. Its code is ${result.invite_coupon}.`;
     } catch (error) {
       if (notice?.isConnected) notice.textContent = error.message;
     } finally {
       releaseBtn.disabled = false;
     }
+    return;
+  }
+
+  const addBtn = event.target.closest('[data-founding-add]');
+  if (addBtn) {
+    // A family may have registered since the page was opened, so look again at which numbers are free.
+    addBtn.disabled = true;
+    await reload();
+    addBtn.disabled = false;
+    if (addBtn.isConnected) addFamily();
     return;
   }
 

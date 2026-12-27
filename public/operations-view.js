@@ -227,7 +227,7 @@ export function foundingFeed(founding) {
         </div>
         <span class="coupon-pill">${escape(item.invite_coupon || item.coupon || '')}</span>
       </div>
-      ${facts([['Email', escape(item.family_email)], ['Mobile', escape(item.mobile)], ['Locality', escape(item.locality)],
+      ${facts([['Email', escape(item.family_email)], ['Mobile', escape(item.mobile)], ['Locality', escape(item.locality)], ['Address', escape(item.address)], ['Added by', item.added_name ? 'Our team' : ''],
         ['Registered', escape(item.enrolled_at ? item.enrolled_at + ' UTC' : 'Recently')], ['Physical card', escape(item.hamper_status)], ['Reference', escape(item.household_reference)]])}
       <div class="actions">
         <button type="button" class="btn btn-secondary" data-admin-reset-coupon="${item.id}" data-confirm="Generate a fresh single-use coupon code for ${escape(item.member_id)}?">Reset coupon code</button>

@@ -57,6 +57,28 @@ try {
   await family.reload();
   await family.getByText('Confirmed benefits').waitFor();
   assert.equal(await family.getByText('Pilot event').count(),0);
+  // The team adds a family who hasn't registered online.
+  await admin.click('[data-founding-add]');
+  const add = admin.locator('[data-founding-add-form]');
+  assert.equal(await add.locator('option[value="1"]').count(), 0, 'GS-001 is taken');
+  await add.locator('[name=id]').selectOption('2');
+  await add.locator('[name=name]').fill('Neha Kulkarni');
+  await add.locator('[name=mobile]').fill('9000011111');
+  await add.locator('[name=locality]').fill('Sector 49');
+  await add.locator('[name=agreed]').check();
+  await add.locator('[type=submit]').click();
+  await add.getByText('already belongs to GS-001').waitFor();
+  if (process.env.SHOTS) await admin.screenshot({path:process.env.SHOTS + '/add-family.png'});
+  await add.locator('[name=mobile]').fill('98200 00001');
+  await add.locator('[type=submit]').click();
+  await admin.getByText('Neha Kulkarni added as GS-002.').waitFor();
+  const added = admin.locator('.invitation-row').filter({hasText:'Added by our team'});
+  await added.getByText('Neha Kulkarni').first().waitFor();
+  if (process.env.SHOTS) await added.screenshot({path:process.env.SHOTS + '/added.png'});
+  admin.once('dialog', dialog => dialog.accept());
+  await added.locator('[data-founding-release]').click();
+  await admin.getByText('Slot 002 released.').waitFor();
+  assert.equal(await admin.getByText('Added by our team').count(), 0);
   console.log('Benefit publishing, invitation, GS-001 enrollment, returning member and hiding passed');
 } finally {
   await browser?.close();
