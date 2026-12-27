@@ -144,6 +144,8 @@ The QR code on the homepage opens `/survey`: a short introduction, the 15 questi
 - To change a question, edit `public/survey-questions.js` and its Hindi in `public/hindi.js`. `node scripts/survey-qr.mjs` draws the code again.
 - Answers to the survey used before 26 December 2026 are kept, and marked "Earlier survey".
 
+**The second survey** is at `/survey-2`, with its own QR code. It follows the printed "Household & Family Support Survey": homes that have hired someone before get one set of questions, homes that never have get another, and three questions at the end are answered in people's own words. In **Survey**, press **Second survey** to see its code, answers and spreadsheet. The two are never mixed. The homepage shows only the first. Its questions are in `public/survey-second.js`, and `public/surveys.js` lists both surveys.
+
 ## Cover
 
 Open **Cover** before you promise a service somewhere, and before you approve time off. For each service and place it shows how many checked people are free at each time of the week, after regular visits are taken off. The ones that need attention come first: nobody works there, a request has no one, or families have regular visits at a time when nobody could step in. Time off and single visits are not counted, so check those when you arrange a replacement.

@@ -9613,7 +9613,7 @@
                   },
                   "answers": {
                     "type": "object",
-                    "description": "Option ids by question, as listed in public/survey-questions.js"
+                    "description": "Option ids by question, as listed in public/survey-questions.js and public/survey-second.js"
                   },
                   "details": {
                     "type": "object",
@@ -9644,6 +9644,13 @@
                   "notes": {
                     "type": "object",
                     "description": "What someone wrote under a question, by question id"
+                  },
+                  "survey": {
+                    "enum": [
+                      1,
+                      2
+                    ],
+                    "description": "Which survey, as listed in public/surveys.js. 1 if left out"
                   }
                 },
                 "required": [
@@ -9693,6 +9700,13 @@
                 "properties": {
                   "before": {
                     "type": "integer"
+                  },
+                  "filter": {
+                    "type": [
+                      "integer",
+                      "string"
+                    ],
+                    "description": "Which survey: 1 or 2. 1 if left out"
                   }
                 }
               }
@@ -9774,6 +9788,9 @@
                     },
                     "cities": {
                       "type": "object"
+                    },
+                    "survey": {
+                      "type": "integer"
                     }
                   },
                   "required": [
@@ -9782,7 +9799,8 @@
                     "details",
                     "support",
                     "nextBefore",
-                    "cities"
+                    "cities",
+                    "survey"
                   ]
                 }
               }
@@ -9813,7 +9831,15 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "properties": {}
+                "properties": {
+                  "filter": {
+                    "type": [
+                      "integer",
+                      "string"
+                    ],
+                    "description": "Which survey: 1 or 2. 1 if left out"
+                  }
+                }
               }
             }
           }
@@ -9846,6 +9872,9 @@
           },
           "403": {
             "$ref": "#/components/responses/E403"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
           }
         }
       }

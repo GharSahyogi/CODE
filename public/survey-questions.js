@@ -43,10 +43,12 @@ export const questions = [
     ['yes', 'Yes, definitely'], ['maybe', 'Maybe, I would like to know more'], ['needed', 'Only when I need support'], ['no', 'Not interested at the moment']] }
 ];
 export const noteLength = 300;
-export const shownQuestions = answers => questions.filter(item => !item.when || item.when(answers));
+export const openLength = 1000; // For a question answered only in words.
+export const mostWords = question => question.open ? openLength : noteLength;
+export const shownQuestions = (answers, list = questions) => list.filter(item => !item.when || item.when(answers));
 
 export const everyQuestion = [city, ...questions];
-export const heading = ({ number, title }) => number ? `${number}. ${title}` : title;
+export const heading = ({ number, title, unnumbered }) => number && !unnumbered ? `${number}. ${title}` : title;
 
 // One answer as people read it.
 export const answerText = (question, value) => [value].flat().map(id => question.options.find(([known]) => known === id)?.[1] ?? id).join(', ');

@@ -69,6 +69,10 @@ const assets = new Map([
   ['/founding-100', ['founding.html','text/html; charset=utf-8']],
   ['/survey.js', ['survey.js','text/javascript; charset=utf-8']],
   ['/survey-questions.js', ['survey-questions.js','text/javascript; charset=utf-8']],
+  ['/survey-second.js', ['survey-second.js','text/javascript; charset=utf-8']],
+  ['/surveys.js', ['surveys.js','text/javascript; charset=utf-8']],
+  ['/survey-2-qr.svg', ['survey-2-qr.svg','image/svg+xml']],
+  ['/survey-2-qr.png', ['survey-2-qr.png','image/png']],
   ['/survey-earlier.js', ['survey-earlier.js','text/javascript; charset=utf-8']],
   ['/survey-view.js', ['survey-view.js','text/javascript; charset=utf-8']],
   ['/survey.css', ['survey.css','text/css; charset=utf-8']],
@@ -117,8 +121,8 @@ export function servePublic(req, res, path, site = () => ({})) {
     sendPublic(req, res, {key:path + (hindi ? ' hi' : ''), version:html.version() + JSON.stringify(details), vary:'Cookie', content:() => hindi ? translatePage(page()) : page()});
     return;
   }
-  if (req.method === 'GET' && path === '/survey') {
-    const file = publicFile('survey.html');
+  if (req.method === 'GET' && (path === '/survey' || path === '/survey-2')) {
+    const file = publicFile(path.slice(1) + '.html');
     const hindi = pageLanguage(req, res) === 'hi';
     const page = () => readFileSync(file, 'utf8');
     res.setHeader('Content-Type', 'text/html; charset=utf-8');

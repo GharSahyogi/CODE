@@ -5,6 +5,7 @@ import QRCode from 'qrcode';
 import { openDatabase } from './src/db.mjs';
 import { mostAnswers, readAnswers, surveyRoutes } from './src/business/survey.mjs';
 import { aboutText, everyQuestion, questions, shownQuestions } from './public/survey-questions.js';
+import { surveyById } from './public/surveys.js';
 import { earlier } from './public/survey-earlier.js';
 import { migrate, migrations } from './src/migrations.mjs';
 import { DatabaseSync } from 'node:sqlite';
@@ -96,7 +97,7 @@ test('answers given before the change are kept by the upgrade', () => {
   migrate(db, migrations.slice(0, migrations.findIndex(item => item.name === 'survey details')));
   db.exec(`INSERT INTO survey_answers(id,attempt,visit,place,module,language,answers,created_at) VALUES (7,'old','G-7','Sector 50','C','hi','{"need":"nanny"}',5)`);
   migrate(db);
-  assert.deepEqual({ ...db.prepare('SELECT * FROM survey_answers').get() }, { id:7, attempt:'old', visit:'G-7', place:'Sector 50', module:'C', language:'hi', answers:'{"need":"nanny"}', created_at:5, name:'', home:'', phone:'', email:'', agreed_at:null });
+  assert.deepEqual({ ...db.prepare('SELECT * FROM survey_answers').get() }, { id:7, attempt:'old', visit:'G-7', place:'Sector 50', module:'C', language:'hi', answers:'{"need":"nanny"}', created_at:5, name:'', home:'', phone:'', email:'', agreed_at:null, survey:1 });
 });
 
 test('a flood of answers stops at the limit', () => {
@@ -118,4 +119,54 @@ test('the QR code opens the survey page, which comes in both languages', async (
   assert.ok(written.length > 10);
   const texts = [...written, 'Anything else you want to say? (optional)', 'Choose one', 'Choose all that fit', 'Choose up to two', 'We have your details too. Thank you for trusting us with them.', 'They will help us plan our services.', ...aboutText, ...everyQuestion.flatMap(({ title, options }) => [title, ...options.map(([, label]) => label)])];
   assert.deepEqual(texts.filter(text => translate(text) === null), []);
+});
+
+test('the second survey has one path for homes that have hired before and another for those that never have', () => {
+  const second = surveyById(2);
+  const path = answers => shownQuestions(answers, second.questions).map(item => item.number);
+  const everyone = ['11', '12', '13', '14', '15', 'interest', '16', '17', '18'];
+  assert.deepEqual(path({ ever_hired:'yes' }), ['2', '3', '4', '5', '6A', '7A', '8A', '9A', '10A', ...everyone]);
+  assert.deepEqual(path({ ever_hired:'no' }), ['2', '3', '4', '5', '6B', '7B', '8B', '9B', ...everyone]);
+  assert.deepEqual(path({}), ['2', '3', '4', '5', ...everyone]);
+  assert.equal(new Set(second.questions.map(item => item.id)).size, second.questions.length);
+  for (const { id, options, alone, open } of second.questions) {
+    for (const part of [0, 1]) assert.equal(new Set(options.map(option => option[part])).size, options.length, id);
+    assert.ok(open ? !options.length : options.length > 1, id);
+    assert.ok(!alone || options.some(([known]) => known === alone), id);
+  }
+  assert.deepEqual(readAnswers({ ever_hired:'no', experience:'good', never_why:'trust', biggest_problem:'x' }, null, second), { ever_hired:'no', never_why:'trust' });
+  assert.throws(() => readAnswers({ matters_most:['trust', 'price', 'reviews'] }, null, second), { status:400 });
+  const texts = ['Household and family support survey', 'Your answer, in your own words', ...second.questions.flatMap(({ title, options, intro = [] }) => [title, ...intro, ...options.map(([, label]) => label)])];
+  assert.deepEqual(texts.filter(text => translate(text) === null), []);
+});
+
+test('each survey keeps its own answers, counts and spreadsheet', async () => {
+  const admin = await signInAdmin();
+  const second = { survey:2, attempt:'second-attempt-0001', place:'Sector 57, Gurugram', language:'en',
+    answers:{ ever_hired:'yes', hired_services:['cook'], paid:'p5000', manages_by:'family', useful_support:['cooking'] },
+    notes:{ biggest_problem:'=Trust. ' + 'x'.repeat(500), interest:'Call me', never_why:'not asked' } };
+  for (const changes of [{ survey:3 }, { survey:null }, { notes:{ biggest_problem:'x'.repeat(1001) } }, { notes:{ paid:'x'.repeat(301) } }]) await call('survey/send', { ...second, ...changes }, undefined, 400);
+  await call('survey/send', second);
+  await call('survey/send', second);
+  await call('survey/send', { ...sent, attempt:'first-attempt-0001' });
+  const list = await call('admin/survey', { filter:'2' }, admin);
+  assert.deepEqual([list.survey, list.total, list.details, list.support, list.cities], [2, 1, 0, { cooking:1 }, {}]);
+  assert.deepEqual(list.items[0].answers, { ever_hired:'yes', hired_services:['cook'], paid:'p5000', useful_support:['cooking'], notes:{ interest:'Call me', biggest_problem:second.notes.biggest_problem } });
+  assert.match(surveySections.Survey.render(list), /survey-2-qr\.svg[\s\S]*Sector 57[\s\S]*10A\. Approximately[\s\S]*16\. In your opinion[\s\S]*=Trust/);
+  const first = await call('admin/survey', {}, admin);
+  assert.deepEqual([first.survey, first.total, first.cities], [1, 1, { gurugram:1 }]);
+  await call('admin/survey', { filter:'9' }, admin, 400);
+  const file = await call('admin/survey/download', { filter:2 }, admin);
+  assert.match(file.filename, /^gharsahyogi-survey-2-/);
+  assert.match(file.content, /10A\. Approximately[\s\S]*16\. In your opinion[\s\S]*Sector 57[\s\S]*'=Trust/);
+  assert.doesNotMatch(file.content, /Neha|Where do you live/);
+  assert.doesNotMatch((await call('admin/survey/download', {}, admin)).content, /Sector 57|10A/);
+  for (const { id } of [...list.items, ...first.items]) await call('admin/survey/delete', { id }, admin);
+});
+
+test('the second survey has its own page and QR code', async () => {
+  const svg = readFileSync(new URL('./public/survey-2-qr.svg', import.meta.url), 'utf8');
+  assert.equal(svg, await QRCode.toString('https://gharsahyogi.in/survey-2', { errorCorrectionLevel:'Q', margin:4, type:'svg', width:300 }));
+  assert.match((await request('/survey-2')).text, /<h1>Household and family support survey/);
+  assert.match((await request('/survey-2?lang=hi')).text, /<html lang="hi">[\s\S]*<h1>घर और परिवार की मदद पर सर्वे/);
 });
