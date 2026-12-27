@@ -187,7 +187,7 @@ legend { padding: 0; margin-bottom: 10px; font-weight: 600; }
 .pick input:checked + span small { color: var(--ink); }
 
 /* ---------- Header ---------- */
-.site-header { position: sticky; top: 0; z-index: 15; background: var(--page); }
+.site-header { position: sticky; z-index: 15; top: 0; padding: 12px clamp(8px, 1.1vw, 16px) 0; background: none; pointer-events: none; }
 .header-row { position: relative; display: flex; align-items: center; gap: 14px; min-height: var(--header); }
 .wordmark { display: inline-flex; align-items: center; gap: 10px; flex-shrink: 0; min-height: 44px; font-size: 1.6rem; font-weight: 750; font-stretch: var(--narrow); letter-spacing: 0; line-height: 1; text-decoration: none; }
 .header-row .location-pill { max-width: 220px; padding: 8px 12px; font-weight: 500; text-decoration: none; }
@@ -286,10 +286,10 @@ dialog .entry-header { flex-wrap: nowrap; align-items: flex-start; margin-bottom
 .sign-in-way + .sign-in-way { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--steel-200); }
 
 /* ---------- Page openings ---------- */
-.subpage-hero { background: var(--water); padding-block: clamp(28px, 4vw, 56px) clamp(36px, 5vw, 72px); }
+.subpage-hero { padding-block: clamp(28px, 4vw, 56px) clamp(20px, 3vw, 36px); }
 .breadcrumb { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-bottom: clamp(8px, 2vw, 24px); }
 .breadcrumb a { font-weight: 600; }
-.subpage-hero h1 { font-size: var(--step5); line-height: .95; }
+.subpage-hero h1 { font-size: clamp(2.5rem, 1.5rem + 4vw, 4.8rem); font-weight: 700; line-height: 1.04; letter-spacing: -.025em; }
 .service-lead { max-width: 46ch; margin-top: 18px; font-size: clamp(1.1rem, 1rem + .5vw, 1.35rem); line-height: 1.42; }
 .service-compare { margin-top: 16px; }
 .subpage-hero .actions { margin-top: 28px; }
@@ -321,7 +321,6 @@ dialog .entry-header { flex-wrap: nowrap; align-items: flex-start; margin-bottom
 
 /* ---------- One service ---------- */
 .care-detail-hero > .shell { display: grid; grid-template-columns: minmax(0, 1fr) clamp(240px, 32vw, 420px); align-items: center; gap: 40px; }
-.care-detail-hero { padding-bottom: 0; }
 .care-detail-hero > .shell > div { padding-bottom: clamp(32px, 4vw, 56px); }
 .care-detail-hero .bowl-photo { align-self: end; margin-bottom: -40px; border-radius: var(--surface); }
 .service-detail-body { display: grid; gap: clamp(56px, 7vw, 104px); padding-block: clamp(48px, 6vw, 88px) clamp(64px, 8vw, 110px); }
@@ -718,9 +717,9 @@ details.panel > summary { padding-block: 0; }
 #notice[data-type=error] [data-notice-icon] { background: var(--white); }
 
 /* ---------- Footer ---------- */
-.site-footer { padding-block: clamp(40px, 5vw, 64px); background: var(--plum); color: var(--white); }
+.site-footer { padding-block: clamp(40px, 5vw, 64px); background: var(--plum); color: var(--white); margin: 0 clamp(8px, 1.1vw, 16px) 12px; padding-inline: clamp(8px, 2vw, 32px); border-radius: clamp(28px, 3vw, 44px); }
 .site-footer :focus-visible { outline-color: var(--white); }
-.footer-grid { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 28px 48px; }
+.footer-grid { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 28px 48px; align-items: flex-start; }
 .site-footer .wordmark { gap: 14px; font-size: clamp(1.7rem, 4vw, 2.4rem); }
 .site-footer .wordmark img { width: 60px; height: 60px; padding: 10px; border-radius: 6px; background: var(--white); }
 .footer-brand p { margin-top: 14px; }
@@ -788,7 +787,7 @@ details.panel > summary { padding-block: 0; }
 }
 /* Plans. Each one uses the same six rows, so a price or a term can be compared straight across. */
 .plan-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 20px; }
-.plan { display: grid; grid-row: span 6; grid-template-rows: subgrid; row-gap: 14px; justify-items: start; padding: 26px; border-radius: var(--surface); background: var(--white); box-shadow: inset 0 0 0 1.5px var(--steel-200); }
+.plan { display: grid; grid-row: span 6; grid-template-rows: subgrid; row-gap: 14px; justify-items: start; background: var(--white); box-shadow: inset 0 0 0 1.5px var(--steel-200); border-radius: 30px; padding: 28px; }
 .plan > * { margin: 0; }
 .plan > :is(h2, h3) { font-size: var(--step2); font-weight: 750; font-stretch: var(--narrow); }
 .plan-summary { color: var(--muted); }
@@ -797,11 +796,11 @@ details.panel > summary { padding-block: 0; }
 .plan-terms { width: 100%; padding-top: 14px; border-top: 1.5px solid var(--steel-200); font-weight: 600; }
 .plan .inclusions { margin: 0; }
 .plan .btn { align-self: end; width: 100%; }
-.plan-soon { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 28px; padding: 22px 26px; border-radius: var(--surface); background: var(--steel-100); }
+.plan-soon { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 28px; background: var(--steel-100); border-radius: 30px; padding: 28px; }
 .plan-soon .btn { --fill: var(--white); }
-.plans-page > section { padding-block: clamp(40px, 5vw, 72px); }
+.plans-page > section { padding-block: 24px 40px; }
 .plans-page > section + section { border-top: 1.5px solid var(--steel-200); }
-.plans-service { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 20px; align-items: center; margin-bottom: 26px; }
+.plans-service { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 20px; align-items: center; margin-bottom: 26px; padding: 24px; border-radius: 30px; box-shadow: inset 0 0 0 1.5px var(--steel-200); }
 @media (min-width: 900px) {
   .plans-page > section { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 56px; align-items: start; }
   .plans-service { grid-template-columns: minmax(0, 1fr); margin: 0; }
@@ -933,7 +932,7 @@ details > p + .quick-form { margin-top: 14px; }
   .sidebar-group > p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 @media (max-width: 760px) {
-  :root { --header: 66px; }
+  :root { --header: 70px; }
   .header-row { gap: 4px; }
   .operations-mode .header-row { width: calc(100% - 2 * var(--gutter)); }
   .wordmark { gap: 8px; font-size: 1.25rem; }
@@ -1022,7 +1021,7 @@ dialog, .suggestions, .open-times, .table-scroll, .operations-sidebar nav { over
 /* Everything here is only for people who haven't asked for less movement. */
 @media (prefers-reduced-motion: no-preference) {
   /* Links to a part of the same page glide there. The wheel and the finger keep their own speed. */
-  html:has(.page-links) { scroll-behavior: smooth; }
+  html:has(.page-links, .care-home) { scroll-behavior: smooth; }
 
   dialog, dialog::backdrop { opacity: 0; transition: opacity var(--leave) ease, translate var(--leave) ease, overlay var(--leave) allow-discrete, display var(--leave) allow-discrete; }
   dialog { translate: 0 10px; }
@@ -1043,13 +1042,8 @@ dialog, .suggestions, .open-times, .table-scroll, .operations-sidebar nav { over
     details:not(.care-menu)::details-content { height: 0; overflow: clip; overflow-clip-margin: 8px; opacity: 0; transition: height var(--arrive) var(--settle), opacity var(--arrive) ease, content-visibility var(--arrive) allow-discrete; }
     details:not(.care-menu)[open]::details-content { height: auto; opacity: 1; }
   }
-  /* The header lifts off the page as soon as something passes under it. */
-  @supports (animation-timeline: scroll()) {
-    .site-header { animation: lift linear both; animation-timeline: scroll(root); animation-range: 0 90px; }
-  }
 }
 @keyframes arrive { from { opacity: 0; } }
-@keyframes lift { from { box-shadow: 0 0 0 0 transparent; } to { box-shadow: 0 10px 30px -18px rgb(32 22 32 / 35%); } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
 }
@@ -1099,10 +1093,70 @@ small.file-name { display: block; font-weight: 400; }
 /* ---------- Hindi ---------- */
 /* Hindi letters carry marks above and below, so lines need room and letters must not be squeezed together. */
 [lang=hi] body { line-height: 1.65; }
-[lang=hi] :is(h1, h2, h3, .panel > summary, .planner-result p, .plan-price, .progress li, .status, .pick span, [lang=hi] :is(.hero, .subpage-hero, .work-head) h1 { line-height: 1.25; letter-spacing: normal; }
+[lang=hi] :is(h1, h2, h3, .panel > summary, .planner-result p, .plan-price, .progress li, .status, .pick span), [lang=hi] :is(.hero, .subpage-hero, .work-head) h1 { line-height: 1.25; letter-spacing: normal; }
 .english-only { max-width: 66ch; margin-bottom: 28px; padding: 16px 22px; border-radius: var(--surface); background: var(--steel-100); }
 
 /* The survey code on the team's page. */
 .survey-code { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px; }
 .survey-code > div { flex: 1 1 260px; }
 .survey-code .actions { margin-top: 16px; }
+
+/* ---------- Floating header, pill buttons and rounded panels ---------- */
+.btn-dark { --fill: var(--ink); --text: var(--white); }
+.btn-dark:hover { --fill: var(--plum); }
+.site-header .header-row { width: min(1360px, 100%); min-height: 66px; padding-inline: 24px 10px; border-radius: 99px; background: var(--header-glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 70%), 0 0 0 1px rgb(32 22 32 / 7%), 0 14px 34px -20px rgb(32 22 32 / 45%); pointer-events: auto; }
+main:not(:has(.care-home)) + .site-footer { margin-top: 12px; }
+.footer-grid .footer-services { display: grid; grid-template-columns: auto auto; gap: 8px 32px; }
+.footer-services a { gap: 12px; }
+.footer-services .service-tile { width: 38px; height: 38px; }
+.footer-services .service-tile::before { width: 20px; }
+.footer-brand { max-width: 300px; }
+.footer-grid nav:not(.footer-services) { display: grid; grid-template-columns: auto auto; gap: 0 36px; }
+@media (min-width: 1101px) {
+  #nav { gap: 4px; }
+  #nav > a:not(.btn), .care-menu summary, #nav > .btn-ghost { padding-inline: 14px; border-radius: 99px; }
+  #nav > :is(a:not(.btn), .btn-ghost):hover, .care-menu summary:hover { background: #fff3dc; text-decoration: none; }
+  #nav > .btn { margin-left: 4px; }
+}
+@media (max-width: 1100px) {
+  #nav { top: calc(100% + 8px); border-radius: 28px; box-shadow: 0 0 0 1px var(--steel-200), var(--lift); }
+}
+@media (max-width: 760px) {
+  .site-header { padding-top: 8px; }
+  .site-header .header-row { min-height: 58px; padding-inline: 14px 6px; }
+  .header-search { inset: calc(100% + 8px) 0 auto; padding: 10px; border-radius: 28px; box-shadow: 0 0 0 1px var(--steel-200), var(--lift); }
+  .header-search > img { top: 25px; left: 27px; }
+}
+
+/* ---------- Services ---------- */
+/* Each service has one colour and one icon. The icon is a shape filled with a colour, so it suits any background. */
+[data-tint=babysitting] { --tint: #c23b5e; --tint-soft: #fdeaef; --icon: url("/icons/baby.svg"); }
+[data-tint=nanny] { --tint: #7a3fa0; --tint-soft: #f3eafa; --icon: url("/icons/users.svg"); }
+[data-tint=cooking] { --tint: #b9520f; --tint-soft: #fdeede; --icon: url("/icons/cooking-pot.svg"); }
+[data-tint=elderly-care] { --tint: #2b5c9e; --tint-soft: #e8f0fb; --icon: url("/icons/heart-handshake.svg"); }
+.service-tile { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--tint); }
+.service-tile::before { content: ""; width: 24px; aspect-ratio: 1; background: var(--white); -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat; }
+
+/* ---------- Page openings and plans ---------- */
+main:has(> .subpage-hero) { --narrow: 100%; }
+main:has(> .subpage-hero) h2 { font-weight: 700; letter-spacing: -.022em; }
+.subpage-hero .plan-tabs { gap: 12px; }
+.plan-tabs a { gap: 12px; min-height: 62px; padding: 10px 22px 10px 11px; border-radius: 20px; background: var(--white); box-shadow: inset 0 0 0 1.5px var(--steel-200); text-decoration: none; }
+.plan-tabs a:hover { background: var(--steel-50); }
+.plans-page > section, .plans-page > section + section { border: 0; scroll-margin-top: 330px; }
+/* Choosing a service shows its plans alone. Before that, every service is on the page. */
+.plans-page:has(> :target) > :not(:target) { display: none; }
+main:has(#plans-babysitting:target) .plan-tabs a[href="#plans-babysitting"],
+main:has(#plans-nanny:target) .plan-tabs a[href="#plans-nanny"],
+main:has(#plans-cooking:target) .plan-tabs a[href="#plans-cooking"],
+main:has(#plans-elderly-care:target) .plan-tabs a[href="#plans-elderly-care"] { background: #fff3dc; box-shadow: inset 0 0 0 2.5px var(--action); }
+.plans-service h2 { font-stretch: 100%; font-size: 1.9rem; letter-spacing: -.03em; }
+.plans-service .bowl-photo { border-radius: 20px; }
+.plan > :is(h2, h3), .plan-price { font-stretch: 100%; letter-spacing: -.03em; }
+.plan:hover { background: #fffaf0; box-shadow: inset 0 0 0 2.5px var(--action); }
+@media (min-width: 900px) {
+  .plans-page > section { grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; }
+  .plans-service { grid-column: 2; grid-row: 1; }
+  .plans-service .bowl-photo { width: 100%; }
+  .plans-page > section > :last-child { grid-column: 1; grid-row: 1; }
+}

@@ -49,7 +49,7 @@ const assets = new Map([
   ['/icons/search.svg', ['icons/search.svg','image/svg+xml']],
   ['/icons/smartphone.svg', ['icons/smartphone.svg','image/svg+xml']],
 
-  ...['team','childcare','cooking','companionship','bowl-babysitting','bowl-nanny','bowl-cooking','bowl-elderly-care'].map(name => [`/care/${name}.webp`, [`care/${name}.webp`, 'image/webp']]),
+  ...['team','childcare','cooking','companionship','childcare-wide','cooking-wide','companionship-wide','bowl-babysitting','bowl-nanny','bowl-cooking','bowl-elderly-care'].map(name => [`/care/${name}.webp`, [`care/${name}.webp`, 'image/webp']]),
   ['/care/flowers.svg', ['care/flowers.svg','image/svg+xml']],
   ['/care/anek-latin.woff2', ['care/anek-latin.woff2','font/woff2']],
   ['/care/anek-rupee.woff2', ['care/anek-rupee.woff2','font/woff2']],
@@ -58,6 +58,7 @@ const assets = new Map([
   ['/picker.js', ['picker.js','text/javascript; charset=utf-8']],
   ['/planner.js', ['planner.js','text/javascript; charset=utf-8']],
   ['/homepage.js', ['homepage.js','text/javascript; charset=utf-8']],
+  ['/slides.js', ['slides.js','text/javascript; charset=utf-8']],
   ['/design-system.css', ['design-system.css','text/css; charset=utf-8']],
   ['/', ['index.html','text/html; charset=utf-8']],
   ['/app.js', ['app.js','text/javascript; charset=utf-8']],

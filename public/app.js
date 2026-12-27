@@ -7,6 +7,7 @@ import { setupPickers, suggest } from './picker.js';
 import { setupDatePickers } from './date-picker.js';
 import { languageLink, matchAccount, say, setupLanguage, startLanguage } from './language.js';
 import { describePlan, planComplete, readPlan, restorePlan } from './planner.js';
+import { startSlides } from './slides.js';
 import { createApiClient } from './api-client.js';
 import { services } from './services.js';
 import { dayParts, weekdays } from './areas.js';
@@ -198,6 +199,10 @@ function updateRequestArea() {
   for (const label of main.querySelectorAll('[data-request-area]')) {
     label.textContent = area ? 'Your area: ' + area : 'Set your area';
   }
+  for (const label of main.querySelectorAll('[data-home-area]')) {
+    label.textContent = area || 'Set your area';
+    label.toggleAttribute('data-own', Boolean(area));
+  }
 }
 
 // People who ask for less movement are taken straight there.
@@ -208,6 +213,7 @@ function render(content, focus = true) {
   document.body.classList.remove('customer-mode','operations-mode');
   main.innerHTML = content;
   restorePlan(main, siteData());
+  startSlides(main);
   // A different page fades in. The same page with fresh details just changes.
   if (calmly.matches && main.querySelector('h1')?.textContent !== before) main.animate({opacity:[0,1]},{duration:300,easing:'ease-out'});
   updateServiceIsland();
@@ -812,7 +818,7 @@ document.addEventListener('click', async event => {
     if (heading) { heading.tabIndex = -1; heading.focus(); }
     return;
   }
-  if (event.target.closest('[data-request-area]')) {
+  if (event.target.closest('[data-request-area], [data-choose-area]')) {
     document.querySelector('#choose-location').click();
     return;
   }

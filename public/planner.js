@@ -8,7 +8,7 @@ import { planPrice, planTerms } from './site-data.js';
 const start = {category:'Cooking', days:['mon','tue','wed','thu','fri'], periods:['evening']};
 const partLabel = label => label.match(/^(.*?) \((.*)\)$/).slice(1);
 // Illustrative pictures, tall enough to fill a column.
-const photos = {babysitting:['childcare', 509, 1024], nanny:['team', 990, 990], cooking:['cooking', 509, 1024], 'elderly-care':['companionship', 513, 1024]};
+export const servicePictures = {babysitting:['childcare', 509, 1024], nanny:['team', 990, 990], cooking:['cooking', 509, 1024], 'elderly-care':['companionship', 513, 1024]};
 
 // About how many visits a week like this comes to in a month.
 export const visitsIn = ({days, periods}) => Math.round(days.length * periods.length * 52 / 12);
@@ -63,12 +63,12 @@ function result(choice, plans) {
 
 export function planner({plans = []} = {}) {
   return `<form class="planner" data-planner aria-labelledby="planner-title">
-    <h2 id="planner-title" class="visually-hidden">Build your plan</h2>
+    <h2 id="planner-title">Build your plan</h2>
     <fieldset class="planner-services"><legend class="visually-hidden">What do you need?</legend>
-      ${services.map(({id, name, summary}) => {
-        const [file, width, height] = photos[id];
+      ${services.map(({id, name}) => {
+        const [file, width, height] = servicePictures[id];
         return `<label data-service-photo="${id}"><input type="radio" name="category" value="${escape(name)}" ${name === start.category ? 'checked' : ''}>
-        <img src="/care/${file}.webp" width="${width}" height="${height}" alt=""><span><strong>${escape(name)}</strong><small>${escape(summary)}</small></span></label>`;
+        <img src="/care/${file}.webp" width="${width}" height="${height}" alt=""><span><strong>${escape(name)}</strong></span></label>`;
       }).join('')}
     </fieldset>
     <fieldset class="planner-days"><legend>Which days?</legend>
