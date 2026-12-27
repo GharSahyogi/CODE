@@ -16,6 +16,8 @@ The server prepares a stable batch of 100 random 256-bit invitation links on sta
 
 Sign in as administrator and open **Founding 100**. The page shows enrolled and opened counts, member IDs, mobile numbers/localities, anonymous survey references and invitation state. References should contain survey IDs rather than contact data.
 
+Use **Add a family** for someone you have spoken to who hasn't registered online. Ask them first, then choose the number on the card you give them. Their place is held at once, without an account. If they scan the card later and register with the same mobile number or email, the account joins the same number. **Remove family** deletes their details and leaves the printed card usable.
+
 Use **Reset coupon** to replace a lost code. The old code stops working and an enrolled family keeps its membership. Use **Release** only when you intend to remove the family from its slot. It clears the enrollment details and issues a new code. The QR link stays the same. After either operation, replace outdated printed copies before distribution.
 
 Download the printable QR sheets, open the HTML file and print or save as PDF at 100% scale. Each invitation has a unique QR with a four-module white quiet zone and Q error correction. Private sheets must stay with the team. Print only the private invitation export. Older generic QR files point to the invitation gate and cannot grant access.

@@ -4,7 +4,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {foundingCampaign} from './founding.mjs';
 import {migrations} from './src/migrations.mjs';
 
-const foundingSchema = db => migrations.find(m => m.name === 'founding 100 campaign tables').up(db);
+const foundingSchema = db => { for (const name of ['founding 100 campaign tables', 'founding families added by hand']) migrations.find(m => m.name === name).up(db); };
 
 test('Founding 100 invitations are capped, private, stable and never activate on scan',async()=>{
   const db=new DatabaseSync(':memory:');
@@ -142,5 +142,48 @@ test('only admins publish benefits and edits persist independently of enrollment
   const saved = await reopened('/api/founding/membership',{},family);
   assert.deepEqual(saved.benefits,visit.benefits);
   assert.equal(db.prepare("SELECT count(*) AS n FROM audit WHERE action='founding_benefit_saved'").get().n,2);
+  db.close();
+});
+
+test('the team can add a family by hand, who can connect an account later with the same card', async () => {
+  const db = new DatabaseSync(':memory:');
+  db.exec("CREATE TABLE audit(actor INTEGER,action TEXT,subject INTEGER); CREATE TABLE users(id INTEGER PRIMARY KEY,name TEXT,email TEXT,link_only INTEGER NOT NULL DEFAULT 0); INSERT INTO users VALUES (2,'Neha Online','neha@example.test',0),(3,'Stranger','other@example.test',0),(4,'Ila','ila@example.test',0)");
+  const tx = fn => { db.exec('BEGIN IMMEDIATE'); try { const value = fn(); db.exec('COMMIT'); return value; } catch (error) { db.exec('ROLLBACK'); throw error; } };
+  foundingSchema(db);
+  const api = foundingCampaign(db, tx);
+  const admin = {role:'admin', id:1};
+  const path = '/api/admin/founding/add';
+  const neha = {id:14, name:'Neha Kulkarni', mobile:'+91 98200 00001', email:'', locality:'Sector 49', address:'B-201, Example Society', agreed:true};
+  const slot = async id => (await api('/api/admin/founding/list', {}, admin)).invitations[id - 1];
+  const printed = await slot(14);
+  await assert.rejects(api(path, neha, null), {status:401});
+  await assert.rejects(api(path, neha, {id:2, role:'family'}), {status:403});
+  for (const change of [{id:0}, {id:101}, {id:''}, {name:' '}, {locality:''}, {mobile:''}, {mobile:'12345'}, {email:'neha@'}, {agreed:false}, {name:'x'.repeat(81)}, {address:5}]) await assert.rejects(api(path, {...neha, ...change}, admin), {status:400}, JSON.stringify(change));
+  assert.deepEqual(await api(path, neha, admin), {ok:true, member_id:'GS-014'});
+  const held = await slot(14);
+  assert.deepEqual([held.family_name, held.mobile, held.address, held.member_id, held.family_id, held.invite_coupon], ['Neha Kulkarni', '9820000001', 'B-201, Example Society', 'GS-014', null, printed.invite_coupon]);
+  const {counts, recentEnrollments} = await api('/api/admin/founding/summary', {}, admin);
+  assert.deepEqual([counts.enrolled, counts.unclaimed, recentEnrollments[0].family_name], [1, 99, 'Neha Kulkarni']);
+  // One place for each family, and one family in each place.
+  await assert.rejects(api(path, {...neha, id:15}, admin), {status:409});
+  await assert.rejects(api(path, {...neha, mobile:'9820000002'}, admin), {status:409});
+  await api(path, {id:16, name:'Ila', mobile:'', email:'Ila@Example.test', locality:'DLF', address:'', agreed:true}, admin);
+  await assert.rejects(api(path, {...neha, id:17, mobile:'', email:'ila@example.test'}, admin), {status:409});
+
+  const claim = (item, mobile, id) => api('/api/founding/claim', {token:new URL(item.url).hash.slice(8), coupon:item.invite_coupon, mobile, locality:'Sector 49'}, {id, role:'family', name:'x'});
+  await assert.rejects(claim(printed, '9820000009', 3), {status:409});
+  await assert.rejects(claim(await slot(20), '9820000001', 3), {status:409}, 'a held number can’t be used for another place');
+  assert.equal((await claim(printed, '9820000001', 2)).membership.member_id, 'GS-014');
+  assert.equal((await claim(await slot(16), '9820000005', 4)).membership.member_id, 'GS-016', 'the email matches');
+  assert.equal((await slot(14)).family_name, 'Neha Online');
+
+  // Removing someone who was only added by hand deletes their details and keeps the printed code.
+  const card = await slot(30);
+  await api(path, {...neha, id:30, mobile:'9820000030'}, admin);
+  await api('/api/admin/founding/release', {id:30}, admin);
+  const freed = await slot(30);
+  assert.deepEqual([freed.added_name, freed.mobile, freed.address, freed.member_id, freed.invite_coupon], [null, null, null, null, card.invite_coupon]);
+  await api('/api/admin/founding/release', {id:14}, admin);
+  assert.notEqual((await slot(14)).invite_coupon, printed.invite_coupon);
   db.close();
 });

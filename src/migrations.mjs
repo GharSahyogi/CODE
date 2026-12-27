@@ -532,6 +532,13 @@ export const migrations = [
     up(db) {
       db.exec('ALTER TABLE survey_answers ADD COLUMN survey INTEGER NOT NULL DEFAULT 1');
     }
+  },
+  {
+    // Families the team adds to Founding 100 themselves. They have no account until they claim the place with their card.
+    name: 'founding families added by hand',
+    up(db) {
+      for (const column of ['added_name TEXT', 'added_email TEXT', 'address TEXT', 'added_by INTEGER', 'added_at TEXT']) db.exec('ALTER TABLE founding_invitations ADD COLUMN ' + column);
+    }
   }
 ];
 
