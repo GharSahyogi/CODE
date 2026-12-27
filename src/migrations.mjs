@@ -525,6 +525,13 @@ export const migrations = [
       DROP TABLE survey_answers;
       ALTER TABLE survey_copy RENAME TO survey_answers;`);
     }
+  },
+  {
+    // Which survey was answered (public/surveys.js). Everything saved before this belongs to the first.
+    name: 'second survey',
+    up(db) {
+      db.exec('ALTER TABLE survey_answers ADD COLUMN survey INTEGER NOT NULL DEFAULT 1');
+    }
   }
 ];
 

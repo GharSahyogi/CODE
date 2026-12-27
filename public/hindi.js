@@ -561,3 +561,33 @@ Object.assign(lines, {
   'Faridabad':'फ़रीदाबाद',
   'Another city or town':'कोई और शहर या कस्बा'
 });
+// The second household survey (survey-second.js)
+Object.assign(lines, {
+  'Household and family support survey':'घर और परिवार की मदद पर सर्वे', 'A short survey about how families manage at home and find people to help.':'परिवार घर कैसे संभालते हैं और मदद के लिए लोग कैसे ढूँढते हैं, इस पर एक छोटा सर्वे।',
+  'We are young entrepreneurs working on a startup. We would like to understand how families manage household responsibilities and find reliable professionals for their daily needs.':'हम युवा उद्यमी हैं और एक स्टार्टअप पर काम कर रहे हैं। हम समझना चाहते हैं कि परिवार घर की ज़िम्मेदारियाँ कैसे संभालते हैं और रोज़ की ज़रूरतों के लिए भरोसेमंद प्रोफ़ेशनल कैसे ढूँढते हैं।',
+  'It takes around 4 to 5 minutes. Skip any question you like.':'इसमें लगभग 4 से 5 मिनट लगते हैं। जो सवाल चाहें, छोड़ दें।',
+  'Where are you from? (locality or sector, and city)':'आप कहाँ से हैं? (इलाका या सेक्टर, और शहर)', 'Your answer, in your own words':'आपका जवाब, अपने शब्दों में',
+  'How many members are there in your family?':'आपके परिवार में कितने सदस्य हैं?', 'Does your family include any of the following?':'क्या आपके परिवार में इनमें से कोई है?',
+  'Children':'बच्चे', 'Elderly members':'बुज़ुर्ग सदस्य', 'Newborn baby':'नवजात शिशु', 'None of these':'इनमें से कोई नहीं',
+  'Have you ever hired or booked any household service professional?':'क्या आपने कभी घर के काम के लिए किसी प्रोफ़ेशनल को रखा या बुक किया है?',
+  'Which services have you hired?':'आपने किन सेवाओं के लिए लोग रखे हैं?', 'Cook':'खाना बनाने वाले', 'Domestic helper':'घरेलू सहायक', 'Babysitter':'बेबीसिटर', 'Pregnancy or postpartum support':'गर्भावस्था या डिलीवरी के बाद मदद', 'Elderly caregiver':'बुज़ुर्गों की देखभाल करने वाले',
+  'Where did you find or hire them?':'आपको वे कहाँ से मिले?', 'Neighbours or references':'पड़ोसी या जान-पहचान', 'Local agency':'आस-पास की एजेंसी', 'Online platform':'ऑनलाइन प्लेटफ़ॉर्म',
+  'How was your overall experience?':'कुल मिलाकर आपका अनुभव कैसा रहा?', 'What challenges did you face?':'आपको क्या मुश्किलें आईं?',
+  'Trust and safety':'भरोसा और सुरक्षा', 'High charges':'ज़्यादा फ़ीस', 'Lack of experience':'अनुभव की कमी', 'Reliability issues':'समय पर या नियमित न आना', 'No major problems':'कोई बड़ी मुश्किल नहीं',
+  'Approximately how much did you pay for the service?':'आपने उस सेवा के लिए लगभग कितने पैसे दिए?', 'Below ₹5,000':'₹5,000 से कम', 'Above ₹15,000':'₹15,000 से ज़्यादा', 'Depends on the service':'सेवा पर निर्भर है',
+  'How do you currently manage household responsibilities?':'अभी आप घर की ज़िम्मेदारियाँ कैसे संभालते हैं?', 'Existing domestic helper':'पहले से रखे घरेलू सहायक', 'Manage everything ourselves':'सब कुछ खुद संभालते हैं',
+  'What is the main reason you have never hired a professional?':'आपने कभी किसी प्रोफ़ेशनल को नहीं रखा, इसकी सबसे बड़ी वजह क्या है?', 'Never needed one':'कभी ज़रूरत नहीं पड़ी', 'Trust issues':'भरोसे की चिंता', 'Services are expensive':'सेवाएँ महँगी हैं', 'Don’t know where to find someone':'पता नहीं कि लोग कहाँ मिलेंगे', 'Prefer managing things ourselves':'खुद संभालना पसंद है',
+  'If you needed someone in the future, where would you look?':'आगे कभी किसी की ज़रूरत पड़े, तो आप कहाँ ढूँढेंगे?', 'Neighbours':'पड़ोसी', 'Local agencies':'आस-पास की एजेंसियाँ',
+  'Would verified and experienced professionals make you more comfortable hiring someone?':'अगर प्रोफ़ेशनल जाँचे हुए और अनुभवी हों, तो क्या आप किसी को रखने में ज़्यादा सहज महसूस करेंगे?', 'Maybe':'शायद',
+  'Which services might be useful for your family?':'आपके परिवार के लिए कौन सी सेवाएँ काम आ सकती हैं?', 'Daily living assistance':'रोज़ के कामों में मदद', 'Hospital and appointment assistance':'अस्पताल और अपॉइंटमेंट में साथ',
+  'How often might you need these services?':'आपको ये सेवाएँ कितनी बार चाहिए हो सकती हैं?', 'Weekly':'हर हफ़्ते', 'Monthly':'हर महीने', 'Only when required':'सिर्फ़ ज़रूरत पड़ने पर',
+  'What matters most when choosing a service professional?':'प्रोफ़ेशनल चुनते समय आपके लिए सबसे ज़रूरी क्या है?', 'Trust and background verification':'भरोसा और जाँच', 'Reliability':'नियमित और समय पर आना', 'Reviews and recommendations':'दूसरों की राय और सलाह',
+  'What type of booking would you prefer?':'आप किस तरह की बुकिंग पसंद करेंगे?', 'Hourly':'घंटे के हिसाब से', 'Monthly arrangement':'मासिक इंतज़ाम',
+  'Would you consider using a platform that connects you with reliable professionals for household and family-support services?':'क्या आप ऐसा प्लेटफ़ॉर्म इस्तेमाल करना चाहेंगे, जो आपको घर और परिवार की मदद के लिए भरोसेमंद प्रोफ़ेशनल से जोड़े?', 'Definitely':'ज़रूर', 'Would like to know more':'पहले और जानना चाहेंगे', 'Not interested':'दिलचस्पी नहीं है',
+  'GharSahyogi is a platform being built to make finding reliable household and family-support professionals easier. Our planned services include cooking services, babysitting, nanny services, pregnancy and postpartum support, and elderly care.':'GharSahyogi एक प्लेटफ़ॉर्म है, जो घर और परिवार की मदद के लिए भरोसेमंद प्रोफ़ेशनल ढूँढना आसान करने के लिए बनाया जा रहा है। हमारी सोची हुई सेवाओं में खाना बनाना, बेबीसिटिंग, नैनी सेवा, गर्भावस्था और डिलीवरी के बाद मदद, और बुज़ुर्गों की देखभाल शामिल हैं।',
+  'Would you be interested in exploring GharSahyogi when it becomes available in your area?':'जब GharSahyogi आपके इलाके में आएगा, तो क्या आप इसे देखना चाहेंगे?', 'I would like to know more':'और जानना है', 'Maybe in the future':'शायद आगे कभी',
+  'We would love to hear your honest opinion. There are no right or wrong answers.':'हम आपकी सच्ची राय सुनना चाहते हैं। कोई जवाब सही या गलत नहीं है।',
+  'In your opinion, what is the biggest problem families face when finding household or care services?':'आपकी राय में, घर के काम या देखभाल की सेवाएँ ढूँढते समय परिवारों को सबसे बड़ी परेशानी क्या होती है?',
+  'What would you expect from a platform like GharSahyogi to make you trust and use its services?':'GharSahyogi जैसे प्लेटफ़ॉर्म से आप क्या उम्मीद करेंगे, ताकि आप उस पर भरोसा करके उसकी सेवाएँ लें?',
+  'Do you have any suggestions or services you would like us to introduce?':'क्या आपका कोई सुझाव है, या कोई ऐसी सेवा जो आप चाहते हैं कि हम शुरू करें?'
+});
