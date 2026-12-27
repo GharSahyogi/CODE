@@ -11,15 +11,15 @@ const serviceIcons = {
 
 // Illustrative images, cut square from the full pictures in /care. The value is the size in pixels and the description.
 const servicePhotos = {
-  babysitting: [480, 'Reading a picture book with a child at home'],
-  nanny: [430, 'Illustrative portrait of a smiling nanny'],
-  cooking: [480, 'Preparing fresh vegetables in a home kitchen'],
+  babysitting: [640, 'Drawing with a child at home'],
+  nanny: [640, 'A nanny holding a smiling toddler'],
+  cooking: [640, 'Cooking vegetables in a home kitchen'],
   'elderly-care': [480, 'Sharing tea and conversation with an older adult']
 };
 
 export function servicePhoto(id, {described = true, eager = false} = {}) {
   const [size, alt] = servicePhotos[id];
-  return `<span class="bowl-photo"><img src="/care/bowl-${id}.webp" width="${size}" height="${size}" alt="${described ? alt : ''}"${eager ? ' fetchpriority="high"' : ' loading="lazy"'}></span>`;
+  return `<span class="bowl-photo"><img src="/care/square-${id}.webp" width="${size}" height="${size}" alt="${described ? alt : ''}"${eager ? ' fetchpriority="high"' : ' loading="lazy"'}></span>`;
 }
 
 export const serviceUrl = id => '/services/' + id;

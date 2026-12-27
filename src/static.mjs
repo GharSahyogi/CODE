@@ -49,7 +49,7 @@ const assets = new Map([
   ['/icons/search.svg', ['icons/search.svg','image/svg+xml']],
   ['/icons/smartphone.svg', ['icons/smartphone.svg','image/svg+xml']],
 
-  ...['team','childcare','cooking','companionship','childcare-wide','cooking-wide','companionship-wide','bowl-babysitting','bowl-nanny','bowl-cooking','bowl-elderly-care'].map(name => [`/care/${name}.webp`, [`care/${name}.webp`, 'image/webp']]),
+  ...['babysitting-book','babysitting-drawing','nanny-blocks','nanny-window','cooking-stove','cooking-rotis','companionship-wide','elderly-walk','square-babysitting','square-nanny','square-cooking','square-elderly-care'].map(name => [`/care/${name}.webp`, [`care/${name}.webp`, 'image/webp']]),
   ['/care/flowers.svg', ['care/flowers.svg','image/svg+xml']],
   ['/care/anek-latin.woff2', ['care/anek-latin.woff2','font/woff2']],
   ['/care/anek-rupee.woff2', ['care/anek-rupee.woff2','font/woff2']],
