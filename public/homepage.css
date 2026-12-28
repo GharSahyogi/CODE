@@ -312,11 +312,12 @@ body:has(.care-home) .site-footer { margin-top: 0; border-start-start-radius: 0;
 /* ---------- Scrolling ---------- */
 /* Sections settle into place as they come into view, and the opening photo drifts a little slower than the page. The
    browser ties this to the scroll position without a script, so scrolling itself is never slowed or taken over.
-   Panels with glass only move: fading them would switch their blur off. */
+   Panels with glass only move: fading them would switch their blur off. Never move anything around an answer to a
+   question: a moving parent becomes what the answer is placed against, and it would open inside the list. */
 @media (prefers-reduced-motion: no-preference) {
   .service-cards { scroll-behavior: smooth; }
   @supports (animation-timeline: view()) {
-    .care-home :is(.home-tag, h2, .home-lead, .home-heading > p, .big-steps li, .part-cards article, .asks-list) { animation: settle linear both; animation-timeline: view(); animation-range: entry 0% cover 18%; }
+    .care-home :is(.home-tag, h2, .home-lead, .home-heading > p, .big-steps li, .part-cards article, .ask > button) { animation: settle linear both; animation-timeline: view(); animation-range: entry 0% cover 18%; }
     .service-cards, .how-phone .handset, .bento article, .review-list > div, .one-visit-prices, .pocket-phone { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% cover 22%; }
     .hero-photos { animation: drift linear both; animation-timeline: scroll(root); animation-range: 0 100svh; }
   }
