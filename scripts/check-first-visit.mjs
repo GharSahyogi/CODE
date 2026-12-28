@@ -99,6 +99,19 @@ try {
     assert.equal(new URL(guest.url()).pathname, '/help');
   }
 
+  // Every answer opens in the box beside the questions, with movement on too: a moving parent would hold it in the list.
+  const curious = await page(1440);
+  await curious.emulateMedia({reducedMotion:'no-preference'});
+  await curious.goto(base + '/');
+  for (const button of await curious.locator('[data-ask]').all()) {
+    await button.click();
+    await curious.waitForTimeout(700); // The page glides to the button.
+    const frame = await curious.locator('.asks-frame').boundingBox();
+    const answer = await button.locator('xpath=following-sibling::*').boundingBox();
+    assert.ok(answer.x >= frame.x - 1 && answer.x + answer.width <= frame.x + frame.width + 1 && answer.y >= frame.y && answer.y + answer.height <= frame.y + frame.height,
+      `${await button.textContent()} opens outside the box: ${JSON.stringify({answer, frame})}`);
+  }
+
   await admin.page.goto(base + '/#dashboard');
   await admin.page.getByRole('button', {name:'2 help messages to answer'}).click();
   const area = await section(admin, 'Help messages');
