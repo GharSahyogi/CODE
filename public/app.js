@@ -7,6 +7,7 @@ import { setupPickers, suggest } from './picker.js';
 import { setupDatePickers } from './date-picker.js';
 import { languageLink, matchAccount, say, setupLanguage, startLanguage } from './language.js';
 import { describePlan, planComplete, readPlan, restorePlan } from './planner.js';
+import { startSlides } from './slides.js';
 import { createApiClient } from './api-client.js';
 import { services } from './services.js';
 import { dayParts, weekdays } from './areas.js';
@@ -212,6 +213,7 @@ function render(content, focus = true) {
   document.body.classList.remove('customer-mode','operations-mode');
   main.innerHTML = content;
   restorePlan(main, siteData());
+  startSlides(main);
   // A different page fades in. The same page with fresh details just changes.
   if (calmly.matches && main.querySelector('h1')?.textContent !== before) main.animate({opacity:[0,1]},{duration:300,easing:'ease-out'});
   updateServiceIsland();

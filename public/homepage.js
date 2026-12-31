@@ -3,6 +3,7 @@ import { serviceUrl } from './catalogue-view.js';
 import { setupPlanner } from './planner.js';
 import { services } from './services.js';
 import { siteData } from './site-data.js';
+import { setupSlides, startSlides } from './slides.js';
 
 export const homeNavigation = () => `<a href="/plans">Plans</a><details class="care-menu"><summary>Services<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2.5 4.5 3.5 3.5 3.5-3.5"/></svg></summary><div><a href="/services">All services</a>${services.map(s => `<a href="${serviceUrl(s.id)}">${s.name}</a>`).join('')}</div></details>
   <a href="/how-it-works">How it works</a><a href="/join">Work with us</a><a href="/help">Help</a>${languageLink('btn btn-ghost language-link')}
@@ -18,19 +19,25 @@ function setupSearch(main) {
   });
 }
 
-// Choosing a service in the form leaves the light on in its window and turns the others down.
-function setupHouse(main) {
-  main.addEventListener('change', event => {
-    if (!event.target.matches('[data-home-search] select')) return;
-    const { id } = event.target.selectedOptions[0].dataset;
-    for (const window of main.querySelectorAll('[data-window]')) window.toggleAttribute('data-on', window.dataset.window === id);
+// One answer is open at a time. On wide screens it appears beside the questions, like a reply in a chat.
+function setupQuestions(main) {
+  main.addEventListener('click', event => {
+    const chosen = event.target.closest('[data-ask]');
+    if (!chosen) return;
+    for (const button of main.querySelectorAll('[data-ask]')) {
+      const open = button === chosen;
+      button.setAttribute('aria-expanded', String(open));
+      button.nextElementSibling.hidden = !open;
+    }
   });
 }
 
 export function setupHomepage(main, nav) {
   setupPlanner(main, siteData);
-  setupHouse(main);
+  setupSlides(main);
+  startSlides(main);
   setupSearch(main);
+  setupQuestions(main);
   document.addEventListener('click', event => {
     const menu = nav.querySelector('details');
     if (menu && !menu.contains(event.target)) menu.open = false;
