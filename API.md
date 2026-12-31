@@ -180,6 +180,7 @@ Everything here starts empty or on its safest choice. Until an administrator fil
 - `POST /api/v1/admin/areas/open` limits where a service is offered. Everywhere is open until an area is listed or closed. After that only listed areas are open, so an empty list means closed. `POST /api/v1/admin/areas/limit` with `{limited:false}` opens everywhere again. A request from elsewhere returns 409 with `code:"not_open"`, and `POST /api/v1/waiting-list/join` adds the family to the waiting list. Opening an area tells the families waiting for it.
 - `POST /api/v1/admin/plans/save` and `/admin/plans/status` manage plans. Only published plans are public. `POST /api/v1/requirements` accepts an optional `plan`.
 - Plans and agreements have `months`, or null. With `period:"month"` and `months` from 2 to 12, the price covers all those months, is charged once on the first day and doesn't renew. The agreement stays active after them until the team or the family ends it. Requests carry `plan_months` beside `plan_price_paise`.
+- Plans have an optional `kind`, such as "Everyday help", with `kind_hi` for Hindi. When a service has published plans of more than one kind, the site asks for the kind first.
 
 ## Agreements, payments and receipts
 

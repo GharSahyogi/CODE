@@ -28,7 +28,7 @@ export function readTerms(body) {
 export const chosenPlan = `coalesce(json_extract(r.plan_terms,'$.name'),(SELECT p.name FROM plans p WHERE p.id=r.plan_id)) AS plan_name,json_extract(r.plan_terms,'$.price_paise') AS plan_price_paise,json_extract(r.plan_terms,'$.months') AS plan_months`;
 // hindi: the team's own Hindi where it has written some. Each part that it hasn't stays in English.
 const words = (name, hindi) => hindi ? `coalesce(nullif(${name}_hi,''),${name}) AS ${name}` : name;
-export const publishedPlans = (all, hindi = false) => all(`SELECT id,revision,category,${words('name', hindi)},${words('summary', hindi)},${words('includes', hindi)},visits,visit_minutes,price_paise,period,months,notice_days
+export const publishedPlans = (all, hindi = false) => all(`SELECT id,revision,category,${words('name', hindi)},${words('summary', hindi)},${words('includes', hindi)},${words('kind', hindi)},visits,visit_minutes,price_paise,period,months,notice_days
   FROM plans WHERE status='published' ORDER BY category,price_paise,id`);
 const listed = text => text.split('\n').map(line => line.trim().replace(/^-\s*/, '')).filter(Boolean).slice(0, 12).join('\n');
 
@@ -49,17 +49,17 @@ export function planRoutes(deps) {
       const terms = readTerms(body);
       // A single visit is over when it ends, so there is nothing to give notice on.
       if (terms.period === 'visit') terms.notice_days = null;
-      const hindi = [field(body, 'name_hi', 80, true), field(body, 'summary_hi', 200, true), listed(field(body, 'includes_hi', 1200, true))];
+      const hindi = [field(body, 'name_hi', 80, true), field(body, 'summary_hi', 200, true), listed(field(body, 'includes_hi', 1200, true)), field(body, 'kind', 60, true), field(body, 'kind_hi', 60, true)];
       const id = body.id === undefined || body.id === '' ? null : recordId(body);
       transaction(() => {
         if (id) {
           const plan = get('SELECT * FROM plans WHERE id=?', id);
           if (!plan) fail(404, 'Plan unavailable.');
           if (plan.revision !== integer(body, 'revision', 1_000_000)) fail(409, 'Someone else changed this plan. Refresh before saving.');
-          run(`UPDATE plans SET category=?,name=?,summary=?,includes=?,visits=?,visit_minutes=?,price_paise=?,period=?,months=?,notice_days=?,name_hi=?,summary_hi=?,includes_hi=?,revision=revision+1,updated_at=? WHERE id=?`,
+          run(`UPDATE plans SET category=?,name=?,summary=?,includes=?,visits=?,visit_minutes=?,price_paise=?,period=?,months=?,notice_days=?,name_hi=?,summary_hi=?,includes_hi=?,kind=?,kind_hi=?,revision=revision+1,updated_at=? WHERE id=?`,
             service, name, summary, terms.includes, terms.visits, terms.visit_minutes, terms.price_paise, terms.period, terms.months, terms.notice_days, ...hindi, now(), id);
         } else {
-          run(`INSERT INTO plans(category,name,summary,includes,visits,visit_minutes,price_paise,period,months,notice_days,name_hi,summary_hi,includes_hi,status,revision,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,'draft',1,?)`,
+          run(`INSERT INTO plans(category,name,summary,includes,visits,visit_minutes,price_paise,period,months,notice_days,name_hi,summary_hi,includes_hi,kind,kind_hi,status,revision,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'draft',1,?)`,
             service, name, summary, terms.includes, terms.visits, terms.visit_minutes, terms.price_paise, terms.period, terms.months, terms.notice_days, ...hindi, now());
         }
         audit(user.id, 'plan_saved', id ?? Number(get('SELECT max(id) AS id FROM plans').id));

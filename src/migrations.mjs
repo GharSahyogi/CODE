@@ -590,6 +590,13 @@ export const migrations = [
       // An area, or someone waiting, may have been listed for both.
       for (const table of ['open_areas', 'waiting_list']) db.exec(`UPDATE OR IGNORE ${table} SET category='Babysitter' WHERE ${old}; DELETE FROM ${table} WHERE ${old}`);
     }
+  },
+  {
+    // Such as "Everyday help". Families choose between the kinds when a service has more than one.
+    name: 'kinds of help on plans',
+    up(db) {
+      for (const column of ['kind', 'kind_hi']) db.exec(`ALTER TABLE plans ADD COLUMN ${column} TEXT NOT NULL DEFAULT ''`);
+    }
   }
 ];
 
