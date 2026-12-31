@@ -9,7 +9,7 @@ const howSteps = [
   ['Choose a plan', 'Pick a service and a plan. The price, visits and notice are on it. Tell us your days, area and the duties you need help with.'],
   ['We find your professional', 'Our team looks for someone who serves your area and is free on your days. You can also browse professionals and choose one yourself.'],
   ['You approve them', 'See their completed checks, then say yes or ask for someone else.'],
-  ['Start your month', 'Accept the terms, then the professional sets regular days and you accept once. Add your address, which only our team and that professional can see.'],
+  ['Start your month', 'Accept the terms, then the professional sets regular days and you accept once. Add your address, which only our team and that professional can see. You pay GharSahyogi, and we pay the professional.'],
   ['Changing or stopping', 'From your schedule, you can ask for a new time or a replacement. To stop, choose Cancel subscription on your dashboard. You’ll see your last day before you confirm.']
 ];
 const howItWorks = ([title, lead], site) => `${pageHead(title, lead)}
@@ -19,16 +19,17 @@ const howItWorks = ([title, lead], site) => `${pageHead(title, lead)}
 
 const ready = ['Your original photo ID', 'Proof of where you live', 'A police verification document from the last 12 months', 'Two people we can contact about your work'];
 const join = ([title, lead]) => `<section class="shell page-side"><div><h1>${title}</h1><p class="lead">${lead}</p>
+      <p class="join-pay">Your pay comes from us, not from the family. You get a written work agreement before your first visit.</p>
       <button type="button" class="btn btn-primary" data-action="professional">Create professional account</button></div>
     <img src="/drawings/key.svg" width="510" height="370" fetchpriority="high" alt="A house key with a paper tag"></section>
   <section class="cream-band"><div class="shell page-side is-top"><div><h2>What to have ready</h2>
-      <p class="lead">Before your first introduction, our team will ask for these. Tick what you already have. This list is only for you and isn’t sent to us.</p></div>
+      <p class="lead">Before you meet your first family, our team will ask for these. Tick what you already have. This list is only for you and isn’t sent to us.</p></div>
     <div class="ready-ticks">${ready.map(item => `<label class="check"><input type="checkbox"><span>${item}</span></label>`).join('')}</div></div></section>
   <section class="shell band page-words"><h2>We don’t keep copies of your documents or ID numbers.</h2>
-    <p class="lead">You choose whether to be considered for introductions and whether families can see your approved profile in the directory.</p></section>`;
+    <p class="lead">You choose whether we offer you work and whether families can see your approved profile in the directory.</p></section>`;
 
 const questions = [
-  ['When do I pay?', `${planPromise} The site never asks for card numbers or a UPI PIN.`],
+  ['When do I pay?', `${planPromise} Please pay only GharSahyogi, never the professional. The site never asks for card numbers or a UPI PIN.`],
   ['How do I cancel?', 'Open your dashboard and choose Cancel subscription. You’ll see your last day before you confirm. It follows the notice shown on your plan.'],
   ['What if the professional doesn’t suit us?', 'Say no before you start and we’ll look for someone else. After that, you can ask for a replacement for any visit. It depends on who is available.'],
   ['Can I change a visit?', 'Yes. Ask for a new time from your schedule. Your booked visit stays in place until you accept the new one.'],

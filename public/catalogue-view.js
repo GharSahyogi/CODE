@@ -46,7 +46,7 @@ export const serviceDirectory = (site = {}) => `<section class="page-head shell"
 const careGuidelines = {
   babysitting: [
     ['Parent or guardian handover', 'Agree who may drop off or collect the child, the expected return time, and who to contact if plans change.'],
-    ['Daily routines', 'Share meal, rest and supervision instructions directly with the babysitter after you agree to connect.'],
+    ['Daily routines', 'Share meal, rest and supervision instructions directly with the babysitter before the first visit.'],
     ['Outings and transport', 'Agree any pickup, transport or outings separately before the visit.']
   ],
   'japa-maid': [

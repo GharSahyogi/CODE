@@ -15,7 +15,7 @@ const steps = [
 const review = [
   ['Photo ID', 'We see the original and match the photo and name to the person.', 'How they work, or how they’ll get on with your family.'],
   ['Home address', 'We confirm where they live now, not only the address on their ID.', 'Whether they move after we’ve checked.'],
-  ['Two references', 'We contact both before the first introduction.', 'More than two people’s experience of them.'],
+  ['Two references', 'We contact both before the professional meets any family.', 'More than two people’s experience of them.'],
   ['Police verification', 'We see a document issued in the last 12 months.', 'Anything that happened after the date on it.']
 ];
 // Used here and on How it works. One check is open at a time.

@@ -99,13 +99,13 @@ const messages = {
   introduction_accepted: 'A professional is ready for you. See their checks and decide.',
   introduction_declined: 'That professional isn’t available. We’re looking for someone else.',
   family_accepted: 'A family approved their professional. They are ready to connect.',
-  family_accepted_professional: 'The family approved you. Our team will connect you shortly.',
+  family_accepted_professional: 'The family approved you. Our team will confirm it shortly.',
   family_declined: 'The family decided not to continue.',
   introduction_connected: 'You’re matched. See your dashboard for what happens next.',
   request_cancelled: 'A family cancelled before starting. You don’t need to do anything.',
-  introduction_withdrawn: 'An introduction was withdrawn. Our team will look for another professional.',
+  introduction_withdrawn: 'Your professional is no longer available. Our team will look for another one.',
   profile_approved: 'Our team approved your profile.',
-  checks_needed: 'Our team needs to complete your checks before arranging more introductions. Open your dashboard to see what is needed.'
+  checks_needed: 'Our team needs to complete your checks before offering you more work. Open your dashboard to see what is needed.'
 };
 export const notificationKinds = Object.keys(messages);
 export const notificationMessage = kind => messages[kind] ?? 'You have an update.';
