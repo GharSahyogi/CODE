@@ -100,6 +100,13 @@ try {
   await fillPlan(area.locator('.panel').last());
   await area.getByRole('button',{name:'Save as draft'}).click();
   await area.getByRole('button',{name:'Publish'}).click();
+  const question = admin.page.locator('#ask-dialog');
+  await question.getByText('Publish “Weekday dinners” at ₹9,000 per month?').waitFor();
+  await settled(admin.page,'publish-question');
+  await question.getByRole('button',{name:'Not now'}).click();
+  assert.equal((await admin.post('admin/plans')).plans[0].status,'draft','saying no leaves it as a draft');
+  await area.getByRole('button',{name:'Publish'}).click();
+  await question.getByRole('button',{name:'Publish'}).click();
   await area.getByText('On the site').waitFor();
   await settled(admin.page,'plans');
 

@@ -92,6 +92,21 @@ function showOnce(title,intro,lines) {
   document.body.append(dialog);
   dialog.showModal();
 }
+// A question inside the page, because some browsers never show their own and answer no. True only when yes is pressed.
+function ask(question,yes) {
+  return new Promise(resolve => {
+    const dialog = document.createElement('dialog');
+    dialog.id = 'ask-dialog';
+    dialog.setAttribute('aria-labelledby','ask-title');
+    dialog.innerHTML = `<h2 id="ask-title">Are you sure?</h2><p>${escape(question)}</p>
+      <div class="actions"><button type="button" class="btn btn-primary" data-yes>${escape(yes)}</button><button type="button" class="btn btn-secondary" data-no autofocus>Not now</button></div>`;
+    dialog.querySelector('[data-yes]').onclick = () => dialog.close('yes');
+    dialog.querySelector('[data-no]').onclick = () => dialog.close();
+    dialog.addEventListener('close',() => { dialog.remove(); resolve(dialog.returnValue === 'yes'); });
+    document.body.append(dialog);
+    dialog.showModal();
+  });
+}
 // The family's own UPI app opens with the amount filled in.
 async function payByUpi(id) {
   const details = await api('payments/upi',{agreement:Number(id)});
@@ -1067,6 +1082,7 @@ document.addEventListener('submit',async event => {
   }
   if (!element.matches('form[data-api]')) return;
   event.preventDefault();
+  if (element.dataset.ask && !(await ask(element.dataset.ask,element.querySelector('button[type="submit"]').textContent) && element.isConnected)) return;
   if (element.dataset.confirm && !window.confirm(say(element.dataset.confirm))) return;
   const submit = element.querySelector('button[type="submit"]');
   const error = element.querySelector('.error');

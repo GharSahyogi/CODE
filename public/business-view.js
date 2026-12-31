@@ -15,9 +15,9 @@ export const choice = (label, name, options, chosen = '', extra = '') => `<label
   `<option value="${escape(value)}" ${String(value) === String(chosen) ? 'selected' : ''}>${escape(text)}</option>`).join('')}</select></label>`;
 const serviceOptions = services.map(service => [service.name, service.name]);
 
-// A single button that posts fixed values, with an optional question first.
-export function quickForm(path, values, label, message, {variant = 'secondary', confirm = ''} = {}) {
-  return `<form class="quick-form" data-api="${path}" data-message="${escape(message)}" ${confirm ? `data-confirm="${escape(confirm)}"` : ''}>${hidden(values)}
+// A single button that posts fixed values, with an optional question first: confirm in the browser's own box, ask inside the page.
+export function quickForm(path, values, label, message, {variant = 'secondary', confirm = '', ask = ''} = {}) {
+  return `<form class="quick-form" data-api="${path}" data-message="${escape(message)}" ${confirm ? `data-confirm="${escape(confirm)}"` : ''}${ask ? `data-ask="${escape(ask)}"` : ''}>${hidden(values)}
     <p class="error" role="alert" hidden></p><button class="btn btn-${variant}" type="submit">${label}</button></form>`;
 }
 
@@ -104,7 +104,7 @@ function plans({plans:list}) {
       <p><strong>${planPrice(plan)}</strong>${planTerms(plan) ? `. ${escape(planTerms(plan))}.` : ''}</p>${plan.agreements ? `<p class="muted">${plan.agreements} active ${plan.agreements === 1 ? 'agreement' : 'agreements'}.</p>` : ''}
       <details><summary>Edit</summary>${editor(plan)}</details>
       <div class="actions">${plan.status === 'published' ? quickForm('admin/plans/status', {id:plan.id, status:'draft'}, 'Take off the site', 'Plan hidden.')
-        : quickForm('admin/plans/status', {id:plan.id, status:'published', revision:plan.revision}, 'Publish', 'Plan published.', {variant:'primary', confirm:`Publish “${plan.name}” at ${planPrice(plan)}? Families will see it on the ${plan.category} page.`})}
+        : quickForm('admin/plans/status', {id:plan.id, status:'published', revision:plan.revision}, 'Publish', 'Plan published.', {variant:'primary', ask:`Publish “${plan.name}” at ${planPrice(plan)}? Families will see it on the ${plan.category} page.`})}
         ${plan.status === 'draft' ? quickForm('admin/plans/status', {id:plan.id, status:'retired'}, 'Retire', 'Plan retired.') : ''}</div>`)).join('')}`) +
     panel('Add a plan', editor());
 }
