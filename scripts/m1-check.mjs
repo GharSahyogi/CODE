@@ -165,7 +165,7 @@ try {
       await laptop.goto(base + path);
       await laptop.evaluate(() => document.fonts.ready);
       await laptop.evaluate(() => { document.querySelector('.location-pill span').textContent = 'Sector 49, Gurugram, Delhi NCR'; });
-      for (const width of [1110,1180,1240,1280,1366,1400,1440]) {
+      for (const width of [1110,1180,1240,1250,1280,1366,1400,1410,1440]) {
         await laptop.setViewportSize({width,height:800});
         const spare = await laptop.evaluate(() => {
           const row = document.querySelector('.header-row').getBoundingClientRect().right;
