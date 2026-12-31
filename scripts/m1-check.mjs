@@ -158,6 +158,28 @@ try {
       assert.equal(await request.locator('form').getAttribute('data-api'),'waiting-list/join');
       await firstVisit.close();
     }
+    // The whole menu fits inside the header on small laptops, where it has the least room.
+    const laptop = await browser.newPage({viewport:{width:1280,height:800}});
+    await laptop.addInitScript(() => sessionStorage.setItem('locationPromptSeen','1'));
+    for (const path of ['/','/services/cooking','/?lang=hi','/services/cooking?lang=hi']) {
+      await laptop.goto(base + path);
+      await laptop.evaluate(() => document.fonts.ready);
+      await laptop.evaluate(() => { document.querySelector('.location-pill span').textContent = 'Sector 49, Gurugram, Delhi NCR'; });
+      for (const width of [1110,1180,1240,1280,1366,1400,1440]) {
+        await laptop.setViewportSize({width,height:800});
+        const spare = await laptop.evaluate(() => {
+          const row = document.querySelector('.header-row').getBoundingClientRect().right;
+          return row - Math.max(...[...document.querySelectorAll('.header-row :is(a, button)')].map(item => item.getBoundingClientRect().right));
+        });
+        assert.ok(spare >= 0,`the menu runs ${Math.round(-spare)}px past the header on ${path} at ${width}px`);
+      }
+    }
+    await laptop.setViewportSize({width:1280,height:800});
+    await laptop.goto(base + '/services/cooking?lang=en');
+    await laptop.locator('#toggle-search').click();
+    await laptop.locator('#header-search').fill('nanny');
+    await laptop.locator('#service-suggestions').getByText('Babysitter').waitFor();
+    await laptop.close();
     await writeFile(out + '/results.json',JSON.stringify(results,null,2));
     assert.deepEqual(errors,[]);
     assert.ok(results.every(r => !r.violations.length),'Review axe findings in '+out);

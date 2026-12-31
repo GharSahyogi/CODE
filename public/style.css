@@ -190,9 +190,10 @@ legend { padding: 0; margin-bottom: 10px; font-weight: 600; }
 .site-header { position: sticky; z-index: 15; top: 0; padding: 12px clamp(8px, 1.1vw, 16px) 0; background: none; pointer-events: none; }
 .header-row { position: relative; display: flex; align-items: center; gap: 14px; min-height: var(--header); }
 .wordmark { display: inline-flex; align-items: center; gap: 10px; flex-shrink: 0; min-height: 44px; font-size: 1.6rem; font-weight: 750; font-stretch: var(--narrow); letter-spacing: 0; line-height: 1; text-decoration: none; }
-.header-row .location-pill { max-width: 220px; padding: 8px 12px; font-weight: 500; text-decoration: none; }
+/* A long area name is cut short before it pushes the menu out. */
+.header-row .location-pill { flex: 0 1 auto; min-width: 0; max-width: 220px; padding: 8px 12px; font-weight: 500; text-decoration: none; }
 .header-row .location-pill:hover { --fill: var(--steel-100); }
-.location-pill span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.location-pill span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .location-pill img { flex-shrink: 0; }
 .header-search { position: relative; flex: 1; min-width: 150px; max-width: 330px; }
 .header-search input { min-height: 46px; padding-left: 44px; border-color: transparent; border-radius: var(--round); background: var(--steel-100); }
@@ -203,7 +204,7 @@ legend { padding: 0; margin-bottom: 10px; font-weight: 600; }
 .suggestions p { padding: 8px 14px; color: var(--muted); }
 
 .actions, .filter-chips, .update-actions, .invitation-actions-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
-#nav { display: flex; align-items: center; gap: 4px 20px; margin-left: auto; }
+#nav { display: flex; flex-shrink: 0; align-items: center; gap: 4px 20px; margin-left: auto; }
 #nav > * { flex-shrink: 0; }
 #nav > a:not(.btn), .care-menu summary { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-weight: 500; text-decoration: none; }
 #nav > :is(a:not(.btn), .btn-ghost):hover, .care-menu summary:hover { text-decoration: underline; text-decoration-thickness: 2px; text-decoration-color: var(--pen); }
@@ -1137,6 +1138,22 @@ main:not(:has(.care-home)) + .site-footer { margin-top: 12px; }
   #nav > a:not(.btn), .care-menu summary, #nav > .btn-ghost { padding-inline: 14px; border-radius: 99px; }
   #nav > :is(a:not(.btn), .btn-ghost):hover, .care-menu summary:hover { background: #fff3dc; text-decoration: none; }
   #nav > .btn { margin-left: 4px; }
+}
+/* A smaller laptop has room for the whole menu once the search box is an icon that opens it. */
+@media (min-width: 1101px) and (max-width: 1400px) {
+  .header-row { gap: 8px; }
+  .search-toggle { display: inline-flex; min-width: 44px; }
+  .header-search { display: none; position: absolute; inset: calc(100% + 8px) auto auto 24px; width: 400px; max-width: none; padding: 10px; border-radius: 28px; background: var(--white); box-shadow: 0 0 0 1px var(--steel-200), var(--lift); }
+  .header-search[data-open] { display: grid; }
+  .header-search > img { top: 25px; left: 27px; }
+}
+@media (min-width: 1101px) and (max-width: 1240px) {
+  .site-header .header-row { padding-inline: 18px 8px; }
+  .site-header .wordmark { font-size: 1.4rem; }
+  .header-row .location-pill { padding-inline: 8px; }
+  #nav { gap: 0; }
+  #nav > a:not(.btn), .care-menu summary, #nav > .btn-ghost { padding-inline: 8px; }
+  #nav > .btn { padding-inline: 13px; }
 }
 @media (max-width: 1100px) {
   #nav { top: calc(100% + 8px); border-radius: 28px; box-shadow: 0 0 0 1px var(--steel-200), var(--lift); }
