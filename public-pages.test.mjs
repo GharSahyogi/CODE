@@ -94,6 +94,21 @@ test('no page offers a request, and a service without a price says so', () => {
   assert.equal((publicPage('/plans', template, {plans:[plan]}).match(/aren’t published yet/g)).length, 3);
 });
 
+test('families choose the kind of help first when a service has more than one', async () => {
+  const {planChoice} = await import('./public/site-data.js');
+  const make = (id, kind, price) => ({...plan, id, kind, price_paise:price, name:'Plan ' + id, summary:'About ' + kind});
+  const plans = [make(1, 'Everyday help', 100000), make(2, 'Everyday help', 300000), make(3, 'More help', 200000), make(4, 'More help', 400000)];
+  const page = publicPage('/services/cooking', template, {plans});
+  assert.equal(page.match(/type="radio" name="kind-cooking"/g).length, 2);
+  assert.match(page, /value="0" checked>\s*<span><strong[^>]*>(<span[^>]*>)?Everyday help[\s\S]*From ₹1,000 per month[\s\S]*More help[\s\S]*From ₹2,000 per month/);
+  assert.equal(page.match(/<div class="plan-list">/g).length, 2);
+  assert.ok(!publicPage('/services/cooking', template, {plans:plans.slice(0, 2)}).includes('kind-choice'), 'one kind needs no choice');
+  const form = planChoice(plans, 4);
+  assert.deepEqual([...form.matchAll(/value="(\d)"[^>]*checked/g)].map(match => match[1]), ['4'], 'the plan they pressed stays chosen');
+  assert.deepEqual([...form.matchAll(/value="(\d)"/g)].map(match => match[1]), ['1', '2', '3', '4']);
+  assert.match(planChoice(plans), /value="1"[^>]*checked/);
+});
+
 test('the planner counts a month of visits and suggests the closest plan', async () => {
   const {closestPlan, planner, visitsIn} = await import('./public/planner.js');
   const weekdays = ['mon','tue','wed','thu','fri'];

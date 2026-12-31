@@ -15,13 +15,15 @@ const plans = [
   ['Cooking', 'Breakfast and dinner', 'Two meals a day, six days a week.', 'Breakfast and dinner for up to four\nKitchen counter left clean', 52, 90, 16500],
   ['Babysitter', 'Weekday daytime', 'Regular care while you work.', 'Meals, naps and play\nSchool-day routine\nDaily handover', 22, 480, 24000],
   ['Elderly care', 'Morning companion', 'Company, five mornings a week.', 'Conversation and company\nHelp with the morning routine\nUpdates to one family contact', 22, 180, 14000],
+  ['Elderly care', 'Morning help', 'Help with bathing, dressing and meals.', 'Bathing and dressing\nBreakfast and a short walk', 22, 180, 15000, 'month', '', 'Everyday help'],
+  ['Elderly care', 'Morning help with continence care', 'The same help, plus changing and washing in private.', 'Changing diapers or pads\nBathing and dressing\nBreakfast and a short walk', 22, 180, 18000, 'month', '', 'Everyday help and continence care'],
   ['Elderly care', 'Two-hour visit', 'Company for an afternoon.', 'Conversation, a walk or a game', null, 120, 500, 'visit'],
   ['Elderly care', 'Four-hour visit', 'Company while you are out.', 'Conversation, a walk or a game', null, 240, 800, 'visit'],
   ['Japa maid', 'Baby care, half days', 'For babies aged 3 to 9 months.', 'Bathing, massage and naps\nBaby clothes and feeding equipment', 26, 240, 12000],
   ['Japa maid', 'Mother and baby, 3 months', 'One price for the first 3 months.', 'Newborn care\nMassage and help for the mother', null, 720, 60000, 'month', 3]
 ];
-for (const [category, name, summary, includes, visits, visit_minutes, price, period = 'month', months = ''] of plans) {
-  await call('admin/plans/save', {category, name, summary, includes, visits, visit_minutes, price, period, months, notice_days:7}, admin);
+for (const [category, name, summary, includes, visits, visit_minutes, price, period = 'month', months = '', kind = ''] of plans) {
+  await call('admin/plans/save', {category, name, summary, includes, visits, visit_minutes, price, period, months, kind, notice_days:7}, admin);
 }
 const saved = (await call('admin/plans', {}, admin)).plans;
 for (const plan of saved) await call('admin/plans/status', {id:plan.id, status:'published', revision:plan.revision}, admin);

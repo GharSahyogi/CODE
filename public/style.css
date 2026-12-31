@@ -809,6 +809,25 @@ details.panel > summary { padding-block: 0; }
 .plans-service a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
 .subpage-hero .page-links { margin-top: 20px; }
 .plan-choice { gap: 10px; }
+.kind-heading { margin: 10px 0 0; font-weight: 650; }
+legend + .kind-heading { margin-top: 0; }
+/* A choice between kinds of help, above the plans of the chosen kind. */
+.kind-choice { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 14px; margin: 0; padding: 0; border: 0; }
+.kind-choice legend { margin-bottom: 14px; padding: 0; font-size: 1.2rem; font-weight: 650; }
+.kind-choice label { position: relative; display: grid; }
+.kind-choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.kind-choice label > span { display: grid; grid-template-rows: auto 1fr auto; gap: 6px; padding: 20px 22px; border-radius: 22px; background: var(--white); box-shadow: inset 0 0 0 1.5px var(--steel-200); }
+.kind-choice strong { font-size: 1.15rem; line-height: 1.3; }
+.kind-choice small { color: var(--muted); font-size: 1rem; }
+.kind-choice b { font-weight: 600; }
+.kind-choice label:hover > span { background: var(--steel-50); }
+.kind-choice input:checked + span { background: #fff3dc; box-shadow: inset 0 0 0 2.5px var(--action); }
+.kind-choice input:checked + span small { color: var(--ink); }
+.kind-choice input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px; }
+.plan-kinds > .muted { margin: 14px 0 24px; }
+.plan-kinds:has(input[value="0"]:checked) > .plan-list:not(:nth-of-type(1)),
+.plan-kinds:has(input[value="1"]:checked) > .plan-list:not(:nth-of-type(2)),
+.plan-kinds:has(input[value="2"]:checked) > .plan-list:not(:nth-of-type(3)) { display: none; }
 .plan-choice label { position: relative; }
 .plan-choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; }
 .plan-choice input + span { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 20px; padding: 16px 20px; border-radius: var(--field); box-shadow: inset 0 0 0 1px var(--steel-500); transition: background-color .3s ease, box-shadow .3s ease; }

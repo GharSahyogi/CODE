@@ -26,8 +26,8 @@ export const services = [
   {id:'elderly-care',name:'Elderly care',icon:'♡',summary:'Practical everyday help for an older adult.',
     chooseFor:'An older parent who needs a hand with daily routines',
     description:'Non-medical support for older adults, with a clear routine and an agreed family contact.',
-    includes:['Help with bathing, grooming, dressing and personal hygiene','Help with toileting, walking and moving around','Help at meal times and with everyday routines','Updates to the designated family contact'],
-    excludes:['Nursing, medication administration or clinical care','Emergency response or specialist mobility assistance','Extra continence care, supplies or special support, which we quote separately'],
+    includes:['Help with bathing, grooming, dressing and personal hygiene','Help with toileting, walking and moving around','Help at meal times and with everyday routines','On plans with continence care, changing diapers or pads, washing and safe disposal','Updates to the designated family contact'],
+    excludes:['Nursing, medication administration or clinical care','Emergency response or specialist mobility assistance','Diapers and other supplies, or special support, which we quote separately'],
     prepare:'Describe the non-medical tasks, hours and languages needed. Agree emergency contacts before service begins.',
     keywords:'senior companion older adults elder care बुज़ुर्ग बुज़ुर्गों की देखभाल माता पिता'}
 ];

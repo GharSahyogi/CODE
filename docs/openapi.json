@@ -4700,6 +4700,13 @@
                   "notice_days": {
                     "type": "integer"
                   },
+                  "kind": {
+                    "type": "string",
+                    "description": "Such as Everyday help. Families choose between the kinds when a service has more than one."
+                  },
+                  "kind_hi": {
+                    "type": "string"
+                  },
                   "name_hi": {
                     "type": "string",
                     "description": "Optional Hindi, shown to people who use the site in Hindi."

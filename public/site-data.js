@@ -26,10 +26,28 @@ export const planTerms = plan => [
 const eachVisit = plan => plan.visits && plan.period !== 'visit' ? `About ${paise(Math.round(plan.price_paise / (plan.visits * (plan.months ?? 1)) / 100) * 100)} a visit` : '';
 
 export const planLines = plan => plan.includes ? `<ul class="inclusions" data-own>${plan.includes.split('\n').map(line => `<li>${escape(line)}</li>`).join('')}</ul>` : '';
+// The kinds of help among some plans, each with its own plans, starting with the kind that costs least.
+export function kindsOf(plans) {
+  const kinds = new Map();
+  for (const plan of [...plans].sort((a, b) => a.price_paise - b.price_paise)) kinds.set(plan.kind || '', [...kinds.get(plan.kind || '') ?? [], plan]);
+  return [...kinds].map(([kind, plans]) => ({ kind, plans }));
+}
+const kindName = kind => kind ? own(kind) : 'Standard';
+// The choice shows one kind at a time (style.css), so it works before any script has loaded.
+export function planCards(plans, heading = 'h3') {
+  const kinds = kindsOf(plans);
+  if (kinds.length < 2) return cards(plans, heading);
+  const name = 'kind-' + services.find(service => service.name === plans[0].category)?.id;
+  return `<div class="plan-kinds"><fieldset class="kind-choice"><legend>Which kind of help fits best?</legend>
+      ${kinds.map(({ kind, plans }, index) => `<label><input type="radio" name="${name}" value="${index}" ${index ? '' : 'checked'}>
+        <span><strong>${kindName(kind)}</strong><small>${own(plans[0].summary)}</small><b>From ${planPrice(plans[0])}</b></span></label>`).join('')}
+    </fieldset><p class="muted">Not sure? <a href="/help">Write to us</a> and we’ll help you decide.</p>
+    ${kinds.map(({ plans }) => cards(plans, heading, false)).join('')}</div>`;
+}
 // Plans side by side. The same facts sit on the same line in each, and the price is always shown.
-export const planCards = (plans, heading = 'h3') => `<div class="plan-list">${plans.map(plan => `<article class="plan">
+const cards = (plans, heading, summaries = true) => `<div class="plan-list">${plans.map(plan => `<article class="plan">
       <${heading}>${own(plan.name)}</${heading}>
-      <p class="plan-summary">${own(plan.summary)}</p>
+      <p class="plan-summary">${summaries ? own(plan.summary) : ''}</p>
       <div class="plan-cost"><p class="plan-price">${planPrice(plan)}</p>${eachVisit(plan) ? `<p class="muted">${eachVisit(plan)}</p>` : ''}</div>
       <p class="plan-terms">${escape(planTerms(plan))}</p>
       <div>${planLines(plan)}</div>
@@ -55,7 +73,13 @@ export function openText(service, site) {
   return `Open in ${places.map(area => area.localities.length ? servesText(area) : 'all of ' + area.cityName).join('; ')}.`;
 }
 
-// The plans for one service as choices in the subscription form.
-export const planChoice = (plans, chosen) => `<fieldset class="plan-choice"><legend>Plan</legend>${plans.map((plan, index) => `<label>
-    <input type="radio" name="plan" value="${plan.id}" required data-minutes="${plan.visit_minutes ?? ''}" data-revision="${plan.revision ?? ''}" ${plan.id === Number(chosen) || (index === 0 && !plans.some(item => item.id === Number(chosen))) ? 'checked' : ''}>
-    <span><strong>${own(plan.name)}</strong><b>${planPrice(plan)}</b><small>${escape(planTerms(plan))}</small></span></label>`).join('')}</fieldset>`;
+// The plans for one service as choices in the subscription form, under a heading for each kind of help.
+export function planChoice(plans, chosen) {
+  const kinds = kindsOf(plans);
+  const first = plans.find(item => item.id === Number(chosen)) ?? (kinds.length > 1 ? kinds[0].plans[0] : plans[0]);
+  const option = plan => `<label>
+    <input type="radio" name="plan" value="${plan.id}" required data-minutes="${plan.visit_minutes ?? ''}" data-revision="${plan.revision ?? ''}" ${plan === first ? 'checked' : ''}>
+    <span><strong>${own(plan.name)}</strong><b>${planPrice(plan)}</b><small>${escape(planTerms(plan))}</small></span></label>`;
+  return `<fieldset class="plan-choice"><legend>Plan</legend>${kinds.length < 2 ? plans.map(option).join('')
+    : kinds.map(({ kind, plans }) => `<p class="kind-heading">${kindName(kind)}</p>${plans.map(option).join('')}`).join('')}</fieldset>`;
+}

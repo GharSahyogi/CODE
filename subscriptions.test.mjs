@@ -21,11 +21,12 @@ test('a subscription takes its price and visit length from a published plan', as
 });
 
 test('a plan can have one price for several months', async () => {
-  const pack = {category:'Cooking', name:'Three months', price:'24000', period:'month', visits:22, visit_minutes:90, months:3};
+  const pack = {category:'Cooking', name:'Three months', price:'24000', period:'month', visits:22, visit_minutes:90, months:3, kind:'Everyday help', kind_hi:'रोज़ की मदद'};
   for (const wrong of [{months:1}, {months:13}, {period:'week'}, {period:'visit'}]) await call('admin/plans/save', {...pack, ...wrong}, admin, 400);
   await call('admin/plans/save', pack, admin);
   const saved = (await call('admin/plans', {}, admin)).plans.find(item => item.name === pack.name);
   await call('admin/plans/status', {id:saved.id, status:'published', revision:saved.revision}, admin);
+  assert.deepEqual([saved.kind, saved.kind_hi], ['Everyday help', 'रोज़ की मदद']);
   const family = await join('Package Family', 'family');
   const {enquiry} = await connect(admin, family, cook, {...chosen, plan:saved.id, plan_revision:saved.revision});
   const read = async () => await call('dashboard', undefined, family);

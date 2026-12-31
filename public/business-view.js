@@ -93,9 +93,10 @@ export function termsFields(plan = {}) {
 
 function plans({plans:list}) {
   const editor = (plan = {}) => form('admin/plans/save', hidden({id:plan.id ?? '', revision:plan.revision ?? 0}) + choice('Service', 'category', [['', 'Choose a service'], ...serviceOptions], plan.category, 'required') +
-    field('Name', 'name', plan.name, 'text', 'required maxlength="80" placeholder="Example: Weekday dinners"') + field('One-line summary (optional)', 'summary', plan.summary, 'text', 'maxlength="200"') + termsFields(plan) +
+    field('Name', 'name', plan.name, 'text', 'required maxlength="80" placeholder="Example: Weekday dinners"') + field('One-line summary (optional)', 'summary', plan.summary, 'text', 'maxlength="200"') +
+    field('Kind of help (optional)', 'kind', plan.kind, 'text', 'maxlength="60" placeholder="Example: Everyday help"') + '<small>When a service has plans of different kinds, families choose the kind first. Use the same words on every plan of that kind.</small>' + termsFields(plan) +
     '<small>A plan priced for each visit has no notice period, so any days of notice are left out.</small>' +
-    `<details ${plan.name_hi || plan.summary_hi || plan.includes_hi ? 'open' : ''}><summary>In Hindi (optional)</summary>${field('Name in Hindi', 'name_hi', plan.name_hi, 'text', 'maxlength="80" lang="hi"')}${field('Summary in Hindi', 'summary_hi', plan.summary_hi, 'text', 'maxlength="200" lang="hi"')}
+    `<details ${plan.name_hi || plan.summary_hi || plan.includes_hi || plan.kind_hi ? 'open' : ''}><summary>In Hindi (optional)</summary>${field('Name in Hindi', 'name_hi', plan.name_hi, 'text', 'maxlength="80" lang="hi"')}${field('Summary in Hindi', 'summary_hi', plan.summary_hi, 'text', 'maxlength="200" lang="hi"')}${field('Kind of help in Hindi', 'kind_hi', plan.kind_hi, 'text', 'maxlength="60" lang="hi"')}
       ${area('What’s included in Hindi, one per line', 'includes_hi', plan.includes_hi ?? '', 'maxlength="1200" rows="4" lang="hi"')}<small>Families who use the site in Hindi see these. Anything left empty shows in English.</small></details>`,
     plan.id ? 'Save changes' : 'Save as draft', 'Plan saved.');
   const labels = {draft:['pending', 'Draft'], published:['active', 'On the site'], retired:['used', 'Retired']};

@@ -93,6 +93,7 @@ const careGuidelines = {
   ],
   'elderly-care': [
     ['Non-medical support', 'Agree the everyday tasks and limits before a visit. Nursing, medication administration and emergency response are outside this service.'],
+    ['Privacy and dignity', 'Ask the older adult how they’d like personal care to be done, and who they’re comfortable with. It happens in private, and they can say no at any time.'],
     ['Consent and family contact', 'Involve the older adult in agreeing the routine and designate a family member for updates.'],
     ['Changes to the routine', 'Share preferences and agree who the professional should contact if the routine changes.']
   ]
