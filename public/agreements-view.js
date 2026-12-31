@@ -1,5 +1,5 @@
 // Agreements, payments and receipts, as the family, the professional and the team see them.
-import { agreementTotals, indiaDate, lastDayAfterNotice, leftToPay, neverStarted } from './agreement-terms.js';
+import { agreementTotals, coveredUntil, indiaDate, lastDayAfterNotice, leftToPay, neverStarted } from './agreement-terms.js';
 import { at, choice, hidden, quickForm, termsFields } from './business-view.js';
 import { empty, escape, own, facts, field, form, paise, panel, row } from './components.js';
 import { planPrice, planTerms, siteData } from './site-data.js';
@@ -39,7 +39,7 @@ const paymentFields = (balance = 0) => `<div class="rate-fields">${field('Amount
 // An agreement can start before it is accepted, so say what that means today.
 function dueOnAccepting(item) {
   const {due} = agreementTotals({...item, status:'active'}, []);
-  return due ? `If you accept today, ${paise(due)} is due for the time since ${day(item.starts_on)}.` : `The first payment is due ${item.period === 'visit' ? 'after your first visit' : 'on ' + day(item.starts_on)}.`;
+  return due ? `If you accept today, ${paise(due)} is due for the time since ${day(item.starts_on)}.` : item.months ? `The payment is due on ${day(item.starts_on)}.` : `The first payment is due ${item.period === 'visit' ? 'after your first visit' : 'on ' + day(item.starts_on)}.`;
 }
 export function familyAgreementPanels({agreements = [], payTo = {}}) {
   const offers = agreements.filter(item => item.status === 'offered').map(item => panel('Your subscription is ready to start', `
@@ -51,7 +51,7 @@ export function familyAgreementPanels({agreements = [], payTo = {}}) {
   const current = agreements.filter(item => ['active', 'ended'].includes(item.status));
   return offers + (current.length ? panel('Your subscription', current.map(item => row(`
     <div class="entry-header"><h3>${own(item.title)}</h3>${badge(item.status, ending(item))}</div>
-    ${facts([['With', own(item.professional_name)], ['Price', planPrice(item)], ['Discount', discountText(item)], ['Dates', runs(item)], ['Terms', escape(planTerms(item))]])}
+    ${facts([['With', own(item.professional_name)], ['Price', planPrice(item)], ['Discount', discountText(item)], ['Dates', runs(item)], ['Price covers', covers(item)], ['Terms', escape(planTerms(item))]])}
     ${totals(item)}
     ${payTo.upi_id && leftToPay(item.totals.balance, item.payments) ? `<p><button type="button" class="btn btn-primary" data-action="pay-upi" data-id="${item.id}">Pay ${paise(leftToPay(item.totals.balance, item.payments))} by UPI</button></p>` : ''}
     ${item.status === 'active' && (payTo.upi_id || payTo.instructions) ? `<div class="pilot-note"><p><strong>How to pay</strong></p>${payTo.upi_id ? `<p>UPI: ${escape(payTo.upi_id)}</p>` : ''}${payTo.instructions ? `<p>${own(payTo.instructions)}</p>` : ''}</div>` : ''}
@@ -63,6 +63,8 @@ export function familyAgreementPanels({agreements = [], payTo = {}}) {
       ${quickForm('agreements/cancel', {id:item.id, revision:item.revision}, 'Cancel subscription', 'Your subscription is cancelled.', {variant:'danger', confirm:`Cancel this subscription? Your last day will be ${day(lastDayAfterNotice(item))}.`})}`}</details>` : ''}`)).join('')) : '');
 }
 
+// A package doesn’t renew, so say when it runs out.
+const covers = item => item.months ? `Up to ${day(coveredUntil(item))}` : '';
 const discountText = item => item.discount_percent ? `${paise(item.full_price_paise)} less ${item.discount_percent}% for Founding 100 members` : '';
 const payText = item => item.pay_paise ? `${paise(item.pay_paise)} per ${item.pay_unit}` : '';
 export function professionalAgreementPanel({agreements = []}) {
@@ -88,7 +90,7 @@ export function agreementsSection({items, ready, plans, filter, nextBefore}) {
           ${choice('For each', 'pay_unit', [['visit', 'Visit'], ['hour', 'Hour'], ['month', 'Month']])}</div></fieldset>`, 'Send to the family', 'Agreement sent to the family.')}</details>`);
   };
   const entry = item => row(`<div class="entry-header"><h3>${escape(item.title)}</h3>${badge(item.status, ending(item))}</div>
-    ${facts([['Family', escape(item.family_name)], ['Professional', escape(item.professional_name)], ['Price', planPrice(item)], ['Discount', discountText(item)], ['Dates', runs(item)], ['Terms', escape(planTerms(item))], ['Professional is paid', payText(item)], ['Reason it ended', escape(item.end_reason)]])}
+    ${facts([['Family', escape(item.family_name)], ['Professional', escape(item.professional_name)], ['Price', planPrice(item)], ['Discount', discountText(item)], ['Dates', runs(item)], ['Price covers', covers(item)], ['Terms', escape(planTerms(item))], ['Professional is paid', payText(item)], ['Reason it ended', escape(item.end_reason)]])}
     ${totals(item)}
     ${['active', 'ended'].includes(item.status) ? `<details ${item.payments.length ? 'open' : ''}><summary>Payments</summary>${paymentRows(item, true)}</details>
       <details><summary>Record a payment</summary>${form('admin/payments/record', hidden({agreement:item.id, kind:'payment'}) + paymentFields(item.totals.balance), 'Record payment', 'Payment recorded. The family can see the receipt.')}</details>

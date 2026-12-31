@@ -88,7 +88,7 @@ export function rate(amount, unit) {
 }
 
 // What a family's request costs: the plan's exact price, or the budget they typed.
-export const requestPrice = item => item.plan_price_paise ? `${paise(item.plan_price_paise)} per ${escape(item.budget_unit)}` : rate(item.budget, item.budget_unit);
+export const requestPrice = item => item.plan_price_paise ? paise(item.plan_price_paise) + (item.plan_months ? ` for ${item.plan_months} months` : ` per ${escape(item.budget_unit)}`) : rate(item.budget, item.budget_unit);
 
 export function visitLength(minutes) {
   return [minutes >= 60 && Math.floor(minutes / 60) + ' hr', minutes % 60 && minutes % 60 + ' min'].filter(Boolean).join(' ');

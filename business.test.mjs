@@ -94,9 +94,9 @@ test('requests outside open areas are offered the waiting list', async () => {
   await call('waiting-list/join', care, family); // Asking twice counts once.
   assert.deepEqual((await call('admin/areas', {}, admin)).waiting, [{category:'Cooking', city:'pune', locality:'Baner', families:1}]);
   await call('requirements', {...care, locality:'aundh'}, family);
-  await call('requirements', {...care, category:'Babysitting', locality:'Aundh'}, family, 409);
+  await call('requirements', {...care, category:'Babysitter', locality:'Aundh'}, family, 409);
   assert.match(await page('/services/cooking'), /Open in Aundh and Kothrud in Pune/);
-  assert.match(await page('/services/nanny'), /Not open yet/);
+  assert.match(await page('/services/babysitting'), /Not open yet/);
 
   // An open area is no use without a price, so families hear once both are there.
   const told = async () => (await call('notifications', undefined, family)).notifications.some(item => item.kind === 'area_opened');
@@ -143,8 +143,8 @@ test('plans are drafts until published and appear on their service page', async 
   await call('admin/plans/status', {id:saved.id, status:'published', revision:1}, admin);
   const shown = await page('/services/cooking');
   for (const text of ['Weekday dinners', '₹9,000.50 per month', '20 visits a month', '7 days’ notice to stop', '<li>Dinner for four</li>']) assert.ok(shown.includes(text), text);
-  assert.ok(!(await page('/services/nanny')).includes('data-plan='));
-  await call('requirements', {...care, category:'Babysitting', plan:saved.id, plan_revision:1}, family, 409);
+  assert.ok(!(await page('/services/babysitting')).includes('data-plan='));
+  await call('requirements', {...care, category:'Babysitter', plan:saved.id, plan_revision:1}, family, 409);
   await call('requirements', {...care, plan:saved.id, plan_revision:1}, family);
   assert.equal((await call('dashboard', undefined, family)).requirements[0].plan_name, 'Weekday dinners');
   assert.equal((await call('admin/queue', {queue:'requests'}, admin)).items[0].plan_name, 'Weekday dinners');

@@ -26,7 +26,7 @@ export function requirementRoutes({ db, get, all, run, audit, transaction, setti
       const service = category(body);
       // A subscription names a published plan, which brings its own price and visit length.
       const plan = body.plan === undefined || body.plan === '' ? null
-        : get("SELECT id,revision,name,includes,visits,visit_minutes,price_paise,period,notice_days FROM plans WHERE id=? AND category=? AND status='published'", recordId(body, 'plan'), service);
+        : get("SELECT id,revision,name,includes,visits,visit_minutes,price_paise,period,months,notice_days FROM plans WHERE id=? AND category=? AND status='published'", recordId(body, 'plan'), service);
       if (plan === undefined) planChanged('That plan is no longer offered for this service. Choose another.');
       // The revision the family was looking at has to come with the plan, so nobody confirms terms they haven't seen.
       if (plan && String(body.plan_revision ?? '') !== String(plan.revision)) {

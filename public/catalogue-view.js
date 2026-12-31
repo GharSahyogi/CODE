@@ -4,7 +4,7 @@ import { escape } from './components.js';
 
 const serviceIcons = {
   babysitting: 'baby',
-  nanny: 'users',
+  'japa-maid': 'milk',
   cooking: 'cooking-pot',
   'elderly-care': 'heart-handshake'
 };
@@ -12,7 +12,7 @@ const serviceIcons = {
 // Illustrative images, cut square from the full pictures in /care. The value is the size in pixels and the description.
 const servicePhotos = {
   babysitting: [480, 'Reading a picture book with a child at home'],
-  nanny: [430, 'Illustrative portrait of a smiling nanny'],
+  'japa-maid': [480, 'Holding a smiling baby by a window'],
   cooking: [480, 'Preparing fresh vegetables in a home kitchen'],
   'elderly-care': [480, 'Sharing tea and conversation with an older adult']
 };
@@ -62,10 +62,10 @@ export function serviceDirectory(heading = 'h2') {
     <div class="shell">
       <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">Services</span></nav>
       <h1>Our services</h1>
-      <p class="service-lead">Compare childcare, home cooking and non-medical elder care.</p>
+      <p class="service-lead">Compare childcare, care after a birth, home cooking and non-medical elder care.</p>
       <form action="/services" class="catalogue-search-bar" role="search" aria-label="Service catalogue" data-catalogue-search>
         <img src="/icons/search.svg" width="20" height="20" alt="">
-        <input type="search" name="q" aria-label="Filter services" placeholder="Try cooking or nanny">
+        <input type="search" name="q" aria-label="Filter services" placeholder="Try cooking or babysitter">
         <button class="btn btn-primary" type="submit">Filter</button>
       </form>
     </div>
@@ -81,10 +81,10 @@ const careGuidelines = {
     ['Daily routines', 'Share meal, rest and supervision instructions directly with the babysitter after you agree to connect.'],
     ['Outings and transport', 'Agree any pickup, transport or outings separately before the visit.']
   ],
-  nanny: [
-    ['Recurring schedule', 'Agree the days, hours, breaks and notice for changes before recurring care starts.'],
-    ['Childcare duties', 'Discuss meals, school routines and supervision. Agree any duties beyond childcare separately.'],
-    ['Family handover', 'Choose the parent or guardian who will share instructions and receive updates.']
+  'japa-maid': [
+    ['Days, rest and cover', 'Agree the days, hours, breaks and weekly day off. A 12-hour day needs proper breaks, and someone else may cover days off.'],
+    ['Mother’s care and consent', 'Massage and personal care happen only with the mother’s consent. She can change her mind at any time.'],
+    ['Baby’s routine and safety', 'Give clear instructions for feeding, sleep and bathing. Ask your doctor about anything medical.']
   ],
   cooking: [
     ['Ingredients and kitchen access', 'Confirm who supplies groceries and which equipment and kitchen areas the cook can use.'],

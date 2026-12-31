@@ -28,7 +28,7 @@ test('administrators page, filter and search queues on the server', async () => 
   const queue = (body, expected) => call('admin/queue', body, admin, expected).then(response => response.result);
 
   for (let i = 0; i < 23; i++) {
-    await call('requirements', {category:i < 20 ? 'Cooking' : 'Babysitting', city:'pune', locality:i % 2 ? 'Baner' : 'Aundh',
+    await call('requirements', {category:i < 20 ? 'Cooking' : 'Babysitter', city:'pune', locality:i % 2 ? 'Baner' : 'Aundh',
       days:['mon'], periods:['morning'], schedule:'Weekdays', budget:1000 + i, budget_unit:'month', details:'Note ' + i, again:true}, family);
   }
   await call('profile', {category:'Cooking', city:'pune', localities:'Baner', days:['mon'], periods:['morning'], experience:5,
@@ -51,7 +51,7 @@ test('administrators page, filter and search queues on the server', async () => 
   assert.equal((await queue({queue:'requests', search:'note 1'})).total, 11);
   assert.equal((await queue({queue:'requests', search:'100%_'})).total, 23);
   assert.equal((await queue({queue:'requests', search:'100%x'})).total, 0);
-  assert.equal((await queue({queue:'requests', search:'babysitting'})).total, 3);
+  assert.equal((await queue({queue:'requests', search:'babysitter'})).total, 3);
 
   // Matching suggestions follow the introduce rules: Baner Monday mornings match once the profile is reviewed.
   const pending = first.items.find(item => item.locality === 'Baner' && item.category === 'Cooking');
@@ -65,7 +65,7 @@ test('administrators page, filter and search queues on the server', async () => 
   const baner = ready.find(item => item.id === pending.id);
   assert.deepEqual(baner.matching.candidates.map(item => item.name), ['Ravi']);
   assert.deepEqual(ready.find(item => item.locality === 'Aundh' && item.category === 'Cooking').matching.otherAreas, ['Baner, Pune']);
-  assert.equal(ready.find(item => item.category === 'Babysitting').matching.candidates.length, 0);
+  assert.equal(ready.find(item => item.category === 'Babysitter').matching.candidates.length, 0);
 
   await call('admin/introduce', {id:pending.id, professional:proId}, admin);
   assert.equal((await queue({queue:'requests', filter:'requested'})).total, 1);

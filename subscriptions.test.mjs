@@ -20,6 +20,24 @@ test('a subscription takes its price and visit length from a published plan', as
   assert.deepEqual([saved.plan_name, saved.budget, saved.budget_unit, saved.duration_minutes, saved.start_on], ['Weeknights', 9000, 'month', 90, '2099-01-01']);
 });
 
+test('a plan can have one price for several months', async () => {
+  const pack = {category:'Cooking', name:'Three months', price:'24000', period:'month', visits:22, visit_minutes:90, months:3};
+  for (const wrong of [{months:1}, {months:13}, {period:'week'}, {period:'visit'}]) await call('admin/plans/save', {...pack, ...wrong}, admin, 400);
+  await call('admin/plans/save', pack, admin);
+  const saved = (await call('admin/plans', {}, admin)).plans.find(item => item.name === pack.name);
+  await call('admin/plans/status', {id:saved.id, status:'published', revision:saved.revision}, admin);
+  const family = await join('Package Family', 'family');
+  const {enquiry} = await connect(admin, family, cook, {...chosen, plan:saved.id, plan_revision:saved.revision});
+  const read = async () => await call('dashboard', undefined, family);
+  const [request] = (await read()).requirements;
+  assert.deepEqual([request.plan_price_paise, request.plan_months], [2400000, 3]);
+  await call('admin/agreements/offer', {enquiry, plan:saved.id, title:pack.name, price:'24000', period:'month', months:3, includes:'', starts_on:indiaDate()}, admin);
+  const [offered] = (await read()).agreements;
+  await call('agreements/answer', {id:offered.id, revision:offered.revision, answer:'accept'}, family);
+  const [active] = (await read()).agreements;
+  assert.deepEqual([active.months, active.totals.due, active.owed_since], [3, 2400000, indiaDate()]);
+});
+
 test('a professional is never told what the family pays for a plan', async () => {
   const family = await join('Private Family', 'family');
   await connect(admin, family, cook, chosen);
@@ -66,12 +84,12 @@ test('notice counts from today, across months', () => {
 
 test('a price keeps its paise from the plan to the receipt', async () => {
   for (const [name, price, exact] of [['Exact Family', '9000.50', 900050], ['Odd Family', '4999.49', 499949]]) {
-    await call('admin/plans/save', {category:'Nanny services', name:'For ' + name, price, period:'month', visits:20, visit_minutes:60}, admin);
+    await call('admin/plans/save', {category:'Babysitter', name:'For ' + name, price, period:'month', visits:20, visit_minutes:60}, admin);
     const made = (await call('admin/plans', {}, admin)).plans.find(item => item.name === 'For ' + name);
     await call('admin/plans/status', {id:made.id, status:'published', revision:made.revision}, admin);
-    const helper = await professional(admin, 'Helper for ' + name, {category:'Nanny services'});
+    const helper = await professional(admin, 'Helper for ' + name, {category:'Babysitter'});
     const family = await join(name, 'family');
-    const {enquiry} = await connect(admin, family, helper, {...chosen, category:'Nanny services', plan:made.id, plan_revision:made.revision});
+    const {enquiry} = await connect(admin, family, helper, {...chosen, category:'Babysitter', plan:made.id, plan_revision:made.revision});
     assert.equal((await call('dashboard', undefined, family)).requirements[0].plan_price_paise, exact);
     assert.equal((await call('admin/queue', {queue:'requests', search:name}, admin)).items[0].plan_price_paise, exact);
     assert.equal((await call('account/export', undefined, family)).requests[0].plan.price_paise, exact);

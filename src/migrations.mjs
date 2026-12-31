@@ -568,6 +568,23 @@ export const migrations = [
       for (const column of ['name_hi', 'summary_hi', 'includes_hi']) db.exec(`ALTER TABLE plans ADD COLUMN ${column} TEXT NOT NULL DEFAULT ''`);
       db.exec("ALTER TABLE policies ADD COLUMN body_hi TEXT NOT NULL DEFAULT ''");
     }
+  },
+  {
+    // Set when one price covers several months and is charged once. Empty means that the price repeats.
+    name: 'packages of several months',
+    up(db) {
+      for (const table of ['plans', 'agreements']) db.exec(`ALTER TABLE ${table} ADD COLUMN months INTEGER CHECK(months BETWEEN 2 AND 12)`);
+    }
+  },
+  {
+    // Two services became one. Agreements keep the name the family accepted, and so do their receipts.
+    name: 'babysitting and nanny services become babysitter',
+    up(db) {
+      const old = "category IN ('Babysitting','Nanny services')";
+      for (const table of ['professionals', 'requirements', 'plans']) db.exec(`UPDATE ${table} SET category='Babysitter' WHERE ${old}`);
+      // An area, or someone waiting, may have been listed for both.
+      for (const table of ['open_areas', 'waiting_list']) db.exec(`UPDATE OR IGNORE ${table} SET category='Babysitter' WHERE ${old}; DELETE FROM ${table} WHERE ${old}`);
+    }
   }
 ];
 

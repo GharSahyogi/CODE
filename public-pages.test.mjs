@@ -102,7 +102,11 @@ test('the planner counts a month of visits and suggests the closest plan', async
   assert.equal(visitsIn({days:[], periods:['evening']}), 0);
   const twice = {...plan, id:8, visits:44};
   assert.equal(closestPlan([plan, twice], 'Cooking', 43).id, 8);
-  assert.equal(closestPlan([plan, twice], 'Babysitting', 4), null);
+  assert.equal(closestPlan([plan, twice], 'Babysitter', 4), null);
+  // One price for three months is compared by what it costs a month.
+  const pack = {...plan, id:9, price_paise:plan.price_paise * 3 - 100, months:3};
+  assert.equal(closestPlan([plan, pack], 'Cooking', 22).id, 9);
+  assert.match(publicPage('/plans', template, {plans:[pack]}), /₹25,499 for 3 months[\s\S]*About ₹386 a visit/);
   assert.match(planner({plans:[plan]}), /name="plan" value="7"/);
   assert.match(planner(), /aren’t published yet/);
 });
@@ -126,6 +130,8 @@ test('assets revalidate with ETags, media is cached and broken links get a page'
     assert.equal(again.status, 304, path);
   }
   assert.match((await fetch(base + '/care/anek-latin.woff2')).headers.get('cache-control'), /max-age=604800/);
+  const moved = await fetch(base + '/services/nanny?lang=hi', {redirect:'manual'});
+  assert.deepEqual([moved.status, moved.headers.get('location')], [301, '/services/babysitting?lang=hi']);
   const missing = await fetch(base + '/nope', {headers:{Accept:'text/html'}});
   assert.equal(missing.status, 404);
   assert.match(await missing.text(), /We can’t find that page/);
@@ -133,14 +139,14 @@ test('assets revalidate with ETags, media is cached and broken links get a page'
   assert.equal(await plain.text(), 'Page unavailable.');
 });
 
-test('babysitting and nanny services explain how they differ and link to each other', async () => {
+test('babysitter and japa maid explain how they differ and link to each other', async () => {
   const {services} = await import('./public/services.js');
-  const [babysitting, nanny] = ['babysitting','nanny'].map(id => services.find(item => item.id === id));
-  for (const key of ['summary','chooseFor']) assert.notEqual(babysitting[key], nanny[key]);
-  assert.notEqual(babysitting.includes[0], nanny.includes[0]);
-  assert.notEqual(babysitting.excludes[0], nanny.excludes[0]);
-  assert.match(publicPage('/services/babysitting', template), /class="service-compare">[^<]+<a href="\/services\/nanny"/);
-  assert.match(publicPage('/services/nanny', template), /class="service-compare">[^<]+<a href="\/services\/babysitting"/);
+  const [sitter, japa] = ['babysitting','japa-maid'].map(id => services.find(item => item.id === id));
+  for (const key of ['summary','chooseFor']) assert.notEqual(sitter[key], japa[key]);
+  assert.match(publicPage('/services/babysitting', template), /class="service-compare">[^<]+<a href="\/services\/japa-maid"/);
+  assert.match(publicPage('/services/japa-maid', template), /class="service-compare">[^<]+<a href="\/services\/babysitting"/);
+  const {findServices} = await import('./public/catalogue-view.js');
+  for (const word of ['nanny', 'babysitting', 'baby sitter', 'नैनी']) assert.equal(findServices(word)[0].id, 'babysitting', word);
 });
 
 test('weekly, monthly and per-visit plans are compared over the same month', async () => {

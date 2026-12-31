@@ -49,10 +49,11 @@ test('demand with nobody to meet it comes first', () => {
   site.cook(127, 15);
   site.run("INSERT INTO open_areas(category,city,locality,locality_key) VALUES ('','pune','Baner','baner'),('Cooking','mumbai','','')");
   site.family(null, null, 'Aundh', 'submitted');
-  site.run("INSERT INTO waiting_list(user_id,category,city,locality,locality_key,created_at) VALUES (1,'Nanny services','pune','Kothrud','kothrud',1)");
+  site.run("INSERT INTO waiting_list(user_id,category,city,locality,locality_key,created_at) VALUES (1,'Babysitter','pune','Kothrud','kothrud',1)");
   const seen = site.cover().map(item => [item.category, item.city, item.locality, item.open, item.waiting, item.people.length, item.short]);
-  assert.deepEqual(seen[0], ['Cooking', 'pune', 'Aundh', 1, 0, 0, true]);
-  assert.deepEqual(seen.find(item => item[2] === 'Kothrud'), ['Nanny services', 'pune', 'Kothrud', 0, 1, 0, true]);
+  // Both have one family and nobody to send, so they share the top of the list, in order of name.
+  assert.deepEqual(seen[1], ['Cooking', 'pune', 'Aundh', 1, 0, 0, true]);
+  assert.deepEqual(seen[0], ['Babysitter', 'pune', 'Kothrud', 0, 1, 0, true]);
   assert.ok(seen.some(item => item[0] === 'Elderly care' && item[2] === 'Baner' && item[6]), 'opened for every service, but nobody offers this one');
   assert.deepEqual(seen.at(-1), ['Cooking', 'pune', 'Baner', 0, 0, 1, false]);
 });

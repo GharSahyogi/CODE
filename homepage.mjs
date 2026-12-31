@@ -5,7 +5,7 @@ import { services } from './public/services.js';
 import { planPrice, planPromise, plansFor, priceFrom, pricedFirst } from './public/site-data.js';
 
 const arrow = '<svg class="arrow" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h12M10 4l5 5-5 5"/></svg>';
-// The same scenes, wide enough to fill a banner. The nanny is a cut-out, so one picture suits both.
+// The same scenes, wide enough to fill a banner.
 const widePictures = {...servicePictures, babysitting:['childcare-wide', 1073, 1024], cooking:['cooking-wide', 1409, 1024], 'elderly-care':['companionship-wide', 1413, 1024]};
 // Decorative: the words beside each photo say the same thing.
 const picture = (id, {wide = false, eager = false} = {}) => {
@@ -151,10 +151,10 @@ export function homepage(site = {}) {
     <section class="shell band take-part">
       <div class="home-heading"><div>${tag('Get involved')}
         <h2>Work with us, <span class="swoosh">or help us plan</span></h2></div>
-        <p>For cooks, nannies and carers, and for families who want a say in what we offer.</p></div>
+        <p>For cooks, babysitters and carers, and for families who want a say in what we offer.</p></div>
       <div class="part-cards">
         <article><div class="part-art part-badge"><div><span>GharSahyogi</span><img src="/care/bowl-nanny.webp" width="430" height="430" loading="lazy" alt=""><strong>This could be you</strong></div></div>
-          <h3>Looking for work as a cook, nanny or carer?</h3>
+          <h3>Looking for work as a cook, babysitter or carer?</h3>
           <p>List your skills, the areas you serve and the days you’re free. You choose which families to work with.</p>
           <button type="button" class="part-link" data-action="professional">Create professional account<i>${arrow}</i></button></article>
         <article><div class="part-art part-card"><div><span>Founding 100</span><img src="/brand-mark.svg" width="44" height="44" alt=""></div></div>

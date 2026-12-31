@@ -43,13 +43,14 @@ const assets = new Map([
   ['/logo.webp', ['logo.webp','image/webp']],
   ['/icons/baby.svg', ['icons/baby.svg','image/svg+xml']],
   ['/icons/users.svg', ['icons/users.svg','image/svg+xml']],
+  ['/icons/milk.svg', ['icons/milk.svg','image/svg+xml']],
   ['/icons/cooking-pot.svg', ['icons/cooking-pot.svg','image/svg+xml']],
   ['/icons/heart-handshake.svg', ['icons/heart-handshake.svg','image/svg+xml']],
   ['/icons/map-pin.svg', ['icons/map-pin.svg','image/svg+xml']],
   ['/icons/search.svg', ['icons/search.svg','image/svg+xml']],
   ['/icons/smartphone.svg', ['icons/smartphone.svg','image/svg+xml']],
 
-  ...['team','childcare','cooking','companionship','childcare-wide','cooking-wide','companionship-wide','bowl-babysitting','bowl-nanny','bowl-cooking','bowl-elderly-care'].map(name => [`/care/${name}.webp`, [`care/${name}.webp`, 'image/webp']]),
+  ...['team','childcare','cooking','companionship','childcare-wide','cooking-wide','companionship-wide','bowl-babysitting','bowl-nanny','bowl-cooking','bowl-elderly-care','japa-maid','bowl-japa-maid'].map(name => [`/care/${name}.webp`, [`care/${name}.webp`, 'image/webp']]),
   ['/care/flowers.svg', ['care/flowers.svg','image/svg+xml']],
   ['/care/anek-latin.woff2', ['care/anek-latin.woff2','font/woff2']],
   ['/care/anek-rupee.woff2', ['care/anek-rupee.woff2','font/woff2']],
@@ -101,6 +102,12 @@ let missing = {}; // The Hindi "page not found", kept so that broken links cost 
 
 // Serves robots.txt, the sitemap, server-rendered public pages and static assets.
 export function servePublic(req, res, path, site = () => ({})) {
+  // Nanny services joined babysitting, so saved links and search results still work.
+  if (req.method === 'GET' && path === '/services/nanny') {
+    res.writeHead(301, {Location:'/services/babysitting' + new URL(req.url, 'http://localhost').search});
+    res.end();
+    return;
+  }
   if (req.method === 'GET' && path === '/robots.txt') {
     res.setHeader('Content-Type', 'text/plain');
     res.end('User-agent: *\nAllow: /\nSitemap: https://gharsahyogi.in/sitemap.xml\n');

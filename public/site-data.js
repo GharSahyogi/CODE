@@ -14,7 +14,8 @@ export function replacePlans(plans) {
   if (element) element.textContent = JSON.stringify({ ...siteData(), plans });
 }
 
-export const planPrice = plan => `${paise(plan.price_paise)} per ${plan.period}`;
+// "₹8,500 per month", or "₹60,000 for 3 months" when one price covers them all.
+export const planPrice = plan => paise(plan.price_paise) + (plan.months ? ` for ${plan.months} months` : ` per ${plan.period}`);
 export const planTerms = plan => [
   plan.visits && (plan.period === 'visit' ? '' : `${plan.visits} ${plan.visits === 1 ? 'visit' : 'visits'} a ${plan.period}`),
   plan.visit_minutes && `${visitLength(plan.visit_minutes)} each visit`,
@@ -22,7 +23,7 @@ export const planTerms = plan => [
 ].filter(Boolean).join(', ');
 
 // What one visit comes to, so plans of different sizes can be compared.
-const eachVisit = plan => plan.visits && plan.period !== 'visit' ? `About ${paise(Math.round(plan.price_paise / plan.visits / 100) * 100)} a visit` : '';
+const eachVisit = plan => plan.visits && plan.period !== 'visit' ? `About ${paise(Math.round(plan.price_paise / (plan.visits * (plan.months ?? 1)) / 100) * 100)} a visit` : '';
 
 export const planLines = plan => plan.includes ? `<ul class="inclusions" data-own>${plan.includes.split('\n').map(line => `<li>${escape(line)}</li>`).join('')}</ul>` : '';
 // Plans side by side. The same facts sit on the same line in each, and the price is always shown.

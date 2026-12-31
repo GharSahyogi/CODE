@@ -89,7 +89,7 @@ test('only a listed professional who fits the request can be asked for', async (
     const {result} = await call('requirements', {...care, professional:cook.id, ...changes}, family, 409);
     assert.match(result.error, pattern);
   };
-  await ask({category:'Babysitting'}, /offers cooking/);
+  await ask({category:'Babysitter'}, /listed under cooking/);
   await ask({locality:'Kothrud'}, /serves Baner and Aundh in Pune/);
   await ask({city:'mumbai'}, /serves Baner and Aundh in Pune/);
   await ask({days:['sun'], periods:['morning']}, /usually free on Mondays and Tuesdays, in the evening/);

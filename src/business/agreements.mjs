@@ -21,7 +21,7 @@ const payUnits = ['visit', 'hour', 'month'];
 // request instead of reading every visit: this runs for every agreement whenever the team looks at what is owed.
 const workFor = request => `SELECT v.id,v.starts_at,date((v.starts_at+19800000)/1000,'unixepoch') AS day FROM enquiries e CROSS JOIN visits v ON v.enquiry_id=e.id WHERE e.requirement_id=${request} AND v.status='completed'
   UNION SELECT v.id,v.starts_at,date((v.starts_at+19800000)/1000,'unixepoch') FROM enquiries e CROSS JOIN visits o ON o.enquiry_id=e.id CROSS JOIN visit_replacements x ON x.visit_id=o.id CROSS JOIN visits v ON v.id=x.new_visit_id WHERE e.requirement_id=${request} AND o.status='moved' AND v.status='completed'`;
-const columns = `a.id,a.enquiry_id,i.requirement_id,a.family_id,a.professional_id,a.plan_id,a.category,a.title,a.includes,a.visits,a.visit_minutes,a.price_paise,a.full_price_paise,a.discount_percent,a.period,
+const columns = `a.id,a.enquiry_id,i.requirement_id,a.family_id,a.professional_id,a.plan_id,a.category,a.title,a.includes,a.visits,a.visit_minutes,a.price_paise,a.full_price_paise,a.discount_percent,a.period,a.months,
   a.notice_days,a.starts_on,a.ends_on,a.status,a.revision,a.end_reason,a.created_at,a.answered_at,p.name AS professional_name,
   (SELECT count(*) FROM (${workFor('i.requirement_id')}) w WHERE w.day>=a.starts_on AND (a.ends_on IS NULL OR w.day<=a.ends_on)) AS completed_visits`;
 const from = `FROM agreements a JOIN enquiries i ON i.id=a.enquiry_id JOIN users p ON p.id=a.professional_id JOIN users f ON f.id=a.family_id`;
@@ -40,7 +40,7 @@ function dueDates(all, item, totals) {
   const paid = unitsPaid(item, totals);
   if (totals.balance > 0) return { owed_since:item.period !== 'visit' ? periodStart(item, paid) : all(`SELECT day FROM (${workFor('?')}) WHERE day>=? AND day<=? ORDER BY starts_at LIMIT 1 OFFSET ?`,
     item.requirement_id, item.requirement_id, item.starts_on, item.ends_on ?? '9999', paid)[0]?.day ?? item.starts_on, next_due:null };
-  const next = item.period === 'visit' ? null : periodStart(item, paid);
+  const next = item.period === 'visit' || (item.months && paid) ? null : periodStart(item, paid);
   return { owed_since:null, next_due:next && item.status === 'active' && !(item.ends_on && item.ends_on < next) ? next : null };
 }
 // Every agreement that has ever charged something, for the team's lists of what is owed.
@@ -124,7 +124,7 @@ export function agreementRoutes(deps) {
       const rows = all(`SELECT ${columns},a.pay_paise,a.pay_unit,f.name AS family_name ${from} WHERE ${where} AND a.id<? ORDER BY a.id DESC LIMIT ?`, before, pageSize + 1);
       const items = withPayments(all, rows.slice(0, pageSize), true);
       return { items, filter, nextBefore:rows.length > pageSize ? items.at(-1).id : null,
-        plans: all(`SELECT id,category,name,includes,visits,visit_minutes,price_paise,period,notice_days FROM plans WHERE status<>'retired' ORDER BY category,name`),
+        plans: all(`SELECT id,category,name,includes,visits,visit_minutes,price_paise,period,months,notice_days FROM plans WHERE status<>'retired' ORDER BY category,name`),
         // Connected introductions that still need an agreement.
         ready: all(`SELECT e.id,r.id AS request_id,r.category,r.schedule,r.plan_id,r.plan_terms,f.name AS family_name,p.name AS professional_name
           ,r.family_id FROM enquiries e JOIN requirements r ON r.id=e.requirement_id JOIN users f ON f.id=r.family_id JOIN users p ON p.id=e.professional_id
@@ -154,9 +154,9 @@ export function agreementRoutes(deps) {
         if (percent !== 0 && percent !== memberDiscount(deps, pair.family_id)) fail(409, 'The Founding 100 discount for this family changed. Refresh and check the price.');
         const price = discounted(terms.price_paise, percent);
         if (price < 100) fail(400, 'Enter a price of at least ₹1.');
-        const id = Number(run(`INSERT INTO agreements(enquiry_id,family_id,professional_id,plan_id,category,title,includes,visits,visit_minutes,price_paise,period,notice_days,
-          starts_on,status,revision,pay_paise,pay_unit,created_by,created_at,full_price_paise,discount_percent) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,'offered',1,?,?,?,?,?,?)`,
-          enquiry, pair.family_id, pair.professional_id, plan, pair.category, title, terms.includes, terms.visits, terms.visit_minutes, price, terms.period, terms.notice_days,
+        const id = Number(run(`INSERT INTO agreements(enquiry_id,family_id,professional_id,plan_id,category,title,includes,visits,visit_minutes,price_paise,period,months,notice_days,
+          starts_on,status,revision,pay_paise,pay_unit,created_by,created_at,full_price_paise,discount_percent) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,'offered',1,?,?,?,?,?,?)`,
+          enquiry, pair.family_id, pair.professional_id, plan, pair.category, title, terms.includes, terms.visits, terms.visit_minutes, price, terms.period, terms.months, terms.notice_days,
           starts_on, pay, pay === null ? null : body.pay_unit, user.id, now(), percent ? terms.price_paise : null, percent || null).lastInsertRowid);
         audit(user.id, 'agreement_offered', id);
         notices.notify(pair.family_id, 'agreement_offered', id);
@@ -329,7 +329,7 @@ export function agreementRoutes(deps) {
     'POST /api/payments/receipt': ({ body, user }) => {
       if (!user) fail(401, 'Sign in to see this receipt.');
       const item = get(`SELECT p.id,p.kind,p.status,p.method,p.amount_paise,p.reference,p.paid_on,p.receipt_number,p.recorded_at,p.void_reason,p.issued_by,p.issued_to,
-        a.family_id,a.title,a.category,a.period,a.price_paise FROM payments p JOIN agreements a ON a.id=p.agreement_id WHERE p.id=? AND p.receipt_number IS NOT NULL`, recordId(body));
+        a.family_id,a.title,a.category,a.period,a.months,a.price_paise FROM payments p JOIN agreements a ON a.id=p.agreement_id WHERE p.id=? AND p.receipt_number IS NOT NULL`, recordId(body));
       if (!item || (user.role !== 'admin' && item.family_id !== user.id)) fail(404, 'Receipt unavailable.');
       const { family_id, issued_by, ...receipt } = item;
       return { receipt:{ ...receipt, business:JSON.parse(issued_by) } };
