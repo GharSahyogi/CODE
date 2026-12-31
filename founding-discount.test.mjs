@@ -40,9 +40,10 @@ test('the family accepts, and is charged, the price after the discount', async (
   assert.equal((await ready(enquiry)).discount, 20);
   // The setting changed while the form was open, so the team has to look again.
   await offer(enquiry, { discount:true, discount_percent:25 }, 409);
-  await offer(enquiry, { discount:true, discount_percent:'20' });
+  await offer(enquiry, { discount:true, discount_percent:'20', months:3, monthly_price:'4000' });
   const [offered] = (await dashboard(family)).agreements;
   assert.deepEqual([offered.price_paise, offered.full_price_paise, offered.discount_percent], [720040, 900050, 20]);
+  assert.equal(offered.monthly_price_paise, 320000, 'the monthly price for stopping early has the discount too');
   await call('agreements/answer', { id:offered.id, revision:offered.revision, answer:'accept' }, family);
 
   // Changing or ending the discount never touches what a family has agreed to.

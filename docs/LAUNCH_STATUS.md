@@ -22,6 +22,7 @@ Every step is built and tested. Nothing new shows to the public until it is fill
 | After the plan: reaching people | Built. Mobile numbers, the address for booked visits, and joining links for people without an email | Numbers are optional until you tick the box in Booking rules. The team makes links when it needs them |
 | After the plan: regular visits | Built. The same days every week, accepted once and booked four weeks ahead until someone stops them | Professionals use it from a connected introduction. The team can do it for them |
 | After the plan: sharing a daily plan | Built. A second professional takes the days the first one doesn't work, under the same agreement | Matches, Connected, Share these visits |
+| After the plan: packages | Built. One price for several months, its monthly price for stopping early, and ending by itself | Set **Months covered** on a plan, and check the monthly price when you send the terms |
 | After the plan: Founding 100 discount and priority | Built. The discount is off | Business details, Founding 100 discount. Members already come first in the queue |
 | After the plan: outside check of the site | Built. GitHub asks the site if it is well about every 15 minutes | Starts once it is on the main branch |
 | After the plan: money | Built. Who owes what and since when, paying from a UPI app, reminders, and records of paying professionals | Add your UPI ID in Business details. Reminders are off until you choose them in Money |

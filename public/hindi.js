@@ -824,6 +824,20 @@ Object.assign(patterns, {
 Object.assign(lines, { 'We took an amount off what you owe. See your agreement for the reason.':'आपको जितना देना है, उसमें से कुछ रकम कम की गई है। वजह अपने एग्रीमेंट में देखें।' });
 Object.assign(patterns, { '₹{#0} taken off':'₹{0} कम किए गए' });
 
+// Packages of several months: the price for stopping early, and ending by themselves
+Object.assign(lines, {
+  'If you stop early':'बीच में बंद करने पर',
+  'Your package ends in two weeks. See your dashboard for the last day, and write to us if you’d like to carry on.':'आपका पैकेज दो हफ़्ते में पूरा होगा। आखिरी दिन डैशबोर्ड पर देखें, और आगे जारी रखना हो तो हमें लिखें।',
+  'This package is complete, and its regular visits have stopped. See your dashboard.':'यह पैकेज पूरा हो गया है और इसकी नियमित विज़िट बंद हो गई हैं। अपना डैशबोर्ड देखें।',
+  'The package ends before these visits would start. Agree what comes next first.':'ये विज़िट शुरू होने से पहले पैकेज पूरा हो जाएगा। पहले आगे का तय करें।',
+  'The package ends before that. Choose an earlier day.':'पैकेज उससे पहले पूरा हो जाएगा। कोई पहले का दिन चुनें।',
+  'We work it out and give the rest back.':'हिसाब हम करते हैं और बाकी पैसे लौटा देते हैं।'
+});
+Object.assign(patterns, {
+  'Visits are charged at ₹{#0} a month, and never more than ₹{#1} in all.':'विज़िट के पैसे ₹{0} महीने के हिसाब से लगेंगे, और कुल मिलाकर कभी ₹{1} से ज़्यादा नहीं।',
+  'You then pay for the visits you had at our monthly price of ₹{#0}, and never more than ₹{#1}.':'तब हो चुकी विज़िट के पैसे हमारी महीने वाली कीमत ₹{0} के हिसाब से लगते हैं, और कभी ₹{1} से ज़्यादा नहीं।'
+});
+
 // Wording that matches the terms: families pay us, and we pay the professionals
 Object.assign(lines, {
   'Work from us':'हमारी तरफ़ से काम',

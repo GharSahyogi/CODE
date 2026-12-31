@@ -614,6 +614,11 @@ export const migrations = [
         created_by INTEGER NOT NULL REFERENCES users(id), created_at INTEGER NOT NULL, void_reason TEXT, voided_by INTEGER REFERENCES users(id), voided_at INTEGER);
         CREATE INDEX charge_reductions_agreement ON charge_reductions(agreement_id)`);
     }
+  },
+  {
+    // What a month costs a family that stops a package early. Empty for everything else, and for packages from before this.
+    name: 'monthly price of a package',
+    up(db) { db.exec('ALTER TABLE agreements ADD COLUMN monthly_price_paise INTEGER CHECK(monthly_price_paise>0)'); }
   }
 ];
 

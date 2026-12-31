@@ -6,8 +6,11 @@ const daysBetween = (from, to) => Math.round((Date.parse(to + 'T00:00:00Z') - Da
 // Today's date in India, as YYYY-MM-DD.
 export const indiaDate = (time = Date.now()) => new Date(time + 330 * 60_000).toISOString().slice(0, 10);
 
-// The last day if a family cancels today: today itself, plus any notice it agreed to.
-export const lastDayAfterNotice = ({ notice_days }, today = indiaDate()) => new Date(Date.parse(today + 'T00:00:00Z') + (notice_days ?? 0) * day).toISOString().slice(0, 10);
+// The last day if a family cancels today: today itself, plus any notice it agreed to. A package is over on its own last day at the latest.
+export function lastDayAfterNotice(agreement, today = indiaDate()) {
+  const last = new Date(Date.parse(today + 'T00:00:00Z') + (agreement.notice_days ?? 0) * day).toISOString().slice(0, 10);
+  return agreement.months && coveredUntil(agreement) < last ? coveredUntil(agreement) : last;
+}
 
 // Cancelled before its first day: nothing was ever owed and no notice applies. Its last day is the day it was cancelled,
 // which is before it was due to start, so no week, month or visit falls inside it.
@@ -45,6 +48,15 @@ export function agreementTotals(agreement, payments, today = indiaDate()) {
 
 // What one visit is worth, by the rules at /cancellation: the price divided by the visits it covers.
 export const visitWorth = ({ price_paise, period, visits, months }) => period === 'visit' ? price_paise : visits ? Math.round(price_paise / (visits * (months ?? 1))) : null;
+
+// A family that stops a package early pays for the visits it had at the monthly price, and never more than the package.
+// What comes off the package price then, or null when nobody has to work it out.
+export function stoppedEarly(agreement, today = indiaDate()) {
+  const { status, months, monthly_price_paise, visits, ends_on, completed_visits, price_paise } = agreement;
+  if (status !== 'ended' || !months || !monthly_price_paise || !visits || neverStarted(agreement) || ends_on >= today || ends_on >= coveredUntil(agreement)) return null;
+  const each = Math.round(monthly_price_paise / visits);
+  return { visits:completed_visits, each, charge:Math.min(price_paise, completed_visits * each), off:Math.max(0, price_paise - completed_visits * each) };
+}
 
 // What a refund has to work with: the sums as they will stand on the last day once there is one, and otherwise today's.
 export const settledTotals = (agreement, payments, today = indiaDate()) =>
