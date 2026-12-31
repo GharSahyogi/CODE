@@ -6,14 +6,14 @@ import { setupHomepage, homeNavigation } from './homepage.js';
 import { setupPickers, suggest } from './picker.js';
 import { setupDatePickers } from './date-picker.js';
 import { languageLink, matchAccount, say, setupLanguage, startLanguage } from './language.js';
-import { describePlan, planComplete, readPlan, restorePlan } from './planner.js';
-import { startSlides } from './slides.js';
+import { keptTimes, readPlan, restorePlan } from './planner.js';
+import { play, setupSound, soundButton } from './sound.js';
 import { createApiClient } from './api-client.js';
 import { services } from './services.js';
 import { dayParts, weekdays } from './areas.js';
 import { foundingAdmin } from './founding-admin.js';
 import { escape, own, facts, field, form, panel, area, areaFields, checksDone, formBody, usualWeek, policyConsent, policyLinks, columns } from './components.js';
-import { findServices, plansPage, serviceDirectory, serviceIcon, servicePage, serviceUrl } from './catalogue-view.js';
+import { findServices, servicePage } from './catalogue-view.js';
 import { localityPreference, preferredArea, setupLocation } from './location.js';
 import { familyActivity, familyNavigation, familyOverview, memberSaving, nextNote, olderRequestsButton, openTimesList, requestCards, subscribeView } from './family-view.js';
 import { safetyPanel, statementView } from './care-view.js';
@@ -37,13 +37,11 @@ const main = document.querySelector('#main');
 const nav = document.querySelector('#nav');
 const landing = main.innerHTML;
 setupHomepage(main, nav);
+setupSound();
 setupPickers();
 setupDatePickers();
 restorePlan(main, siteData());
 setupLanguage(api, () => user);
-const search = document.querySelector('#header-search');
-const suggestions = document.querySelector('#service-suggestions');
-const searchStatus = document.querySelector('#search-status');
 const notice = document.querySelector('#notice');
 const operations = {section:'Requests',filters:{Requests:'all',Professionals:'all',Introductions:'all','Founding 100':'all'},search:{},offsets:{},business:{}};
 let queueRevision = 0;
@@ -131,7 +129,6 @@ let signIn = {google:false, apple:false, phone:false};
 let policies = []; // Published terms that a new account accepts.
 let categories = services.map(item => item.name);
 let toastTimer;
-let plannerProblem = ''; // What the message on screen says is missing from the homepage planner.
 let afterAuth;
 let directoryOffset = 0;
 let directoryRevision = 0;
@@ -141,11 +138,11 @@ const localityOptions = new Map();
 
 function notify(message, type = 'info') {
   clearTimeout(toastTimer);
-  plannerProblem = '';
   notice.hidden = false;
   notice.dataset.type = type;
   notice.querySelector('[data-notice-icon]').textContent = {success:'✓', error:'!', info:'i'}[type];
   notice.querySelector('p').textContent = message;
+  if (type === 'success') void play('success');
   if (type !== 'error') toastTimer = setTimeout(() => { notice.hidden = true; }, 6000);
 }
 
@@ -153,61 +150,6 @@ notice.querySelector('button').onclick = () => {
   clearTimeout(toastTimer);
   notice.hidden = true;
 };
-
-const serviceIsland = document.querySelector('.service-island');
-
-function updateServiceIsland() {
-  const legacyService = location.hash.startsWith('#service/') ? location.hash.slice(9) : '';
-  const activePath = legacyService ? serviceUrl(legacyService) : location.pathname;
-  const show = Boolean(main.querySelector('[data-service-grid], .service-next'));
-  serviceIsland.hidden = !show;
-  document.body.classList.toggle('has-service-island', show);
-  for (const link of serviceIsland.querySelectorAll('a')) {
-    const selected = link.pathname === activePath || (activePath === '/' && link.pathname === '/services');
-    if (selected) link.setAttribute('aria-current', activePath === '/' ? 'true' : 'page');
-    else link.removeAttribute('aria-current');
-  }
-}
-
-function renderServiceDestination(focusHeading) {
-  const service = services.find(item => serviceUrl(item.id) === location.pathname);
-  const catalogue = location.pathname === '/services';
-  search.value = new URLSearchParams(location.search).get('q') || '';
-  closeSuggestions();
-  render(service ? servicePage(service,siteData()) : catalogue ? serviceDirectory('h1') : location.pathname === '/plans' ? plansPage(siteData()) : landing, false);
-  const {title, description, url, structured} = metadata(location.pathname);
-  document.title = title;
-  document.querySelector('meta[name="description"]').content = description;
-  document.querySelector('meta[property="og:title"]').content = title;
-  document.querySelector('meta[property="og:url"]').content = url;
-  document.querySelector('link[rel="canonical"]').href = url;
-  document.querySelector('script[type="application/ld+json"]').textContent = JSON.stringify(structured);
-  const catalogueInput = main.querySelector('[data-catalogue-search] input');
-  if (catalogueInput) catalogueInput.value = search.value;
-  filterCatalogue();
-  if (!focusHeading) return;
-  window.scrollTo({top: 0, behavior: 'instant'});
-  const heading = main.querySelector('h1');
-  if (heading) {
-    heading.tabIndex = -1;
-    heading.focus({preventScroll: true});
-  }
-}
-
-serviceIsland.addEventListener('click', event => {
-  const link = event.target.closest('a[href]');
-  if (!link || event.defaultPrevented || event.button !== 0 ||
-      event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-  event.preventDefault();
-  if (link.href === location.href) return;
-  if (!history.state?.careNavigation) history.replaceState({...history.state, careNavigation: true}, '');
-  history.pushState({careNavigation: true}, '', link.pathname);
-  renderServiceDestination(true);
-});
-
-window.addEventListener('popstate', event => {
-  if (event.state?.careNavigation) renderServiceDestination(false);
-});
 
 function updateRequestArea() {
   const area = localityPreference();
@@ -228,10 +170,8 @@ function render(content, focus = true) {
   document.body.classList.remove('customer-mode','operations-mode');
   main.innerHTML = content;
   restorePlan(main, siteData());
-  startSlides(main);
   // A different page fades in. The same page with fresh details just changes.
-  if (calmly.matches && main.querySelector('h1')?.textContent !== before) main.animate({opacity:[0,1]},{duration:300,easing:'ease-out'});
-  updateServiceIsland();
+  if (calmly.matches && main.querySelector('h1')?.textContent !== before) main.animate({opacity:[0,1]},{duration:260,easing:'cubic-bezier(.23,1,.32,1)'});
   updateRequestArea();
   if (!focus) return;
   const heading = main.querySelector('h1');
@@ -250,52 +190,13 @@ function download(name,content,type) {
   Object.assign(document.createElement('a'),{href:url,download:name}).click();
   setTimeout(() => URL.revokeObjectURL(url),10_000);
 }
-function closeSuggestions() {
-  suggestions.hidden = true;
-  searchStatus.textContent = '';
-}
 function filterCatalogue() {
   const grid = main.querySelector('[data-service-grid]');
   if (!grid) return;
-  const matches = new Set(findServices(search.value).map(service => service.id));
+  const matches = new Set(findServices(main.querySelector('[data-catalogue-search] input').value).map(service => service.id));
   for (const row of grid.children) row.hidden = !matches.has(row.dataset.service);
   main.querySelector('[data-no-services]').hidden = Boolean(matches.size);
 }
-function showSuggestions() {
-  if (!search.value.trim()) { closeSuggestions(); return; }
-  const matches = findServices(search.value);
-  suggestions.innerHTML = matches.map(service =>
-    `<li><a href="${serviceUrl(service.id)}">${serviceIcon(service.id)}${escape(service.name)}</a></li>`).join('')
-    || '<li><p>No matching services.</p></li>';
-  suggestions.hidden = false;
-  searchStatus.textContent = matches.length ? `${matches.length} matching services. Use arrow keys to browse.` : 'No matching services.';
-}
-search.addEventListener('focus',showSuggestions);
-search.addEventListener('input',() => { showSuggestions(); filterCatalogue(); });
-search.form.addEventListener('focusout',event => {
-  if (!search.form.contains(event.relatedTarget)) closeSuggestions();
-});
-search.form.addEventListener('keydown',event => {
-  if (event.key === 'Escape' && !suggestions.hidden) {
-    event.preventDefault();
-    search.focus();
-    closeSuggestions();
-  }
-  if (!['ArrowDown','ArrowUp'].includes(event.key)) return;
-  if (suggestions.hidden) showSuggestions();
-  const links = [...suggestions.querySelectorAll('a')];
-  if (!links.length) return;
-  event.preventDefault();
-  const index = links.indexOf(document.activeElement);
-  const step = event.key === 'ArrowDown' ? 1 : -1;
-  links[index < 0 ? (step > 0 ? 0 : links.length - 1) : (index + step + links.length) % links.length].focus();
-});
-search.form.addEventListener('submit',event => {
-  const matches = findServices(search.value);
-  if (!search.value.trim() || matches.length !== 1) return;
-  event.preventDefault();
-  location.assign(serviceUrl(matches[0].id));
-});
 
 function auth(role, existingDialog = document.querySelector('#auth-dialog')) {
   const register = Boolean(role);
@@ -459,7 +360,7 @@ async function refresh() {
   ({user,categories,policies = [],signIn = {}} = await api('session'));
   if (user) await matchAccount(api,user);
   nav.innerHTML = user
-    ? `<span class="role-chip" data-own>${escape(user.name)}</span><button class="btn btn-secondary" data-action="dashboard">Dashboard</button><button class="btn btn-ghost" data-action="notifications" data-notification-count>Updates</button><button class="btn btn-ghost" data-action="account">Account</button>${user.role === 'admin' ? '' : languageLink('btn btn-ghost language-link')}<button class="btn btn-ghost" data-action="logout">Sign out</button>`
+    ? `<span class="role-chip" data-own>${escape(user.name)}</span><button class="btn btn-secondary" data-action="dashboard">Dashboard</button><button class="btn btn-ghost" data-action="notifications" data-notification-count>Updates</button><button class="btn btn-ghost" data-action="account">Account</button>${user.role === 'admin' ? '' : languageLink('btn btn-ghost language-link') + soundButton()}<button class="btn btn-ghost" data-action="logout">Sign out</button>`
     : homeNavigation();
   if (user?.role === 'admin') nav.insertAdjacentHTML('afterbegin','<button class="btn btn-ghost" data-action="founding-admin">Founding 100</button>');
   if (user) api('notifications').then(({unread}) => showUnread(unread)).catch(() => {});
@@ -748,7 +649,6 @@ function applyDirectoryFilters(formElement) {
 
 document.addEventListener('input', event => {
   if (event.target.matches('[data-catalogue-search] input')) {
-    search.value = event.target.value;
     filterCatalogue();
     return;
   }
@@ -776,12 +676,6 @@ document.addEventListener('focusin', event => {
   if (event.target.matches('[name="locality"], [name="localities"]')) void suggestLocalities(event.target.form);
 });
 document.addEventListener('change', event => {
-  // Once what was missing is chosen, the message about it goes.
-  const planner = event.target.closest('[data-planner]');
-  if (planner && plannerProblem && describePlan(readPlan(planner)) !== plannerProblem) {
-    plannerProblem = '';
-    notice.hidden = true;
-  }
   if (event.target.matches('[data-directory-form] [name="category"], [data-directory-form] [name="city"], [data-directory-form] [data-multi]')) void applyDirectoryFilters(event.target.form);
   if (event.target.matches('[data-city-select]')) void suggestLocalities(event.target.form);
   if (event.target.matches('form[data-api="requirements"] :is([name="plan"], [name="start_on"])')) void loadOpenTimes();
@@ -1064,12 +958,12 @@ document.addEventListener('submit',async event => {
   }
   if (element.matches('[data-planner]')) {
     event.preventDefault();
-    const plan = readPlan(element);
-    if (!planComplete(plan)) { notify(describePlan(plan),'error'); plannerProblem = describePlan(plan); return; }
-    if (user?.role === 'family') openSubscribe(plan.category,undefined,plan,undefined,plan.plan);
+    const {category, plan} = readPlan(element);
+    const times = keptTimes();
+    if (user?.role === 'family') openSubscribe(category,undefined,times,undefined,plan);
     else if (user) notify('Sign in with a family account to subscribe.','info');
     else {
-      afterAuth = {category:plan.category,times:plan,plan:plan.plan};
+      afterAuth = {category,times,plan};
       auth('family');
     }
     return;
@@ -1288,23 +1182,10 @@ const promptForLocation = setupLocation(api, () => {
     field.form.elements.city.value = preferredArea().city;
   }
 });
-for (const id of ['toggle-menu','toggle-search']) {
-  const toggle = document.getElementById(id);
-  const target = document.getElementById(toggle.getAttribute('aria-controls'));
-  toggle.onclick = () => {
-    const open = target.toggleAttribute('data-open');
-    toggle.setAttribute('aria-expanded',String(open));
-    const other = document.getElementById(id === 'toggle-menu' ? 'toggle-search' : 'toggle-menu');
-    document.getElementById(other.getAttribute('aria-controls')).removeAttribute('data-open');
-    other.setAttribute('aria-expanded','false');
-    if (open && id === 'toggle-search') search.focus();
-  };
-}
-search.value = new URLSearchParams(location.search).get('q') || '';
+document.querySelector('#toggle-menu').onclick = event => event.currentTarget.setAttribute('aria-expanded',String(nav.toggleAttribute('data-open')));
 const catalogueInput = main.querySelector('[data-catalogue-search] input');
-if (catalogueInput) catalogueInput.value = search.value;
+if (catalogueInput) catalogueInput.value = new URLSearchParams(location.search).get('q') || '';
 filterCatalogue();
-updateServiceIsland();
 updateRequestArea();
 try {
   await refresh();

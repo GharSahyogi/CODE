@@ -1,4 +1,4 @@
-import { servicePhoto } from './catalogue-view.js';
+import { drawing } from './catalogue-view.js';
 import { services } from './services.js';
 import { escape, own, facts, visitLength, usualWeek, badge, field, form, action, area, availability, areaFields, availabilityFields, checksDone, requestPrice } from './components.js';
 import { servesText } from './areas.js';
@@ -103,7 +103,7 @@ export function familyOverview(data) {
     <div class="entry-header"><h2 id="family-services">${data.requirements.length ? 'Add another service' : 'Choose your first plan'}</h2>
       <button class="btn btn-ghost" data-action="directory">Browse professionals</button></div>
     <div class="family-services">${services.map(service => `<article class="family-service">
-      ${servicePhoto(service.id, {described:false})}
+      ${drawing(service.id, {described:false})}
       <div><h3>${escape(service.name)}</h3><p>${escape(service.summary)}</p><p class="help-price">${priceFrom(service, site) || 'Prices coming soon'}</p></div>
       <div class="family-service-actions">
         <button type="button" class="btn btn-secondary" data-action="subscribe" data-category="${escape(service.name)}">${plansFor(service, site).length ? 'Choose a plan' : 'Tell me when it opens'}<span class="visually-hidden">: ${escape(service.name)}</span></button>

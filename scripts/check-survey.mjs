@@ -136,8 +136,7 @@ try {
 
   const team = await open({ width:1280, height:900 });
   await team.goto(base + '/');
-  await team.locator('.survey-invite img').scrollIntoViewIfNeeded();
-  if (shots) { await team.screenshot({ path:shots + '/home.png' }); await team.setViewportSize({ width:360, height:760 }); await team.locator('.survey-invite').scrollIntoViewIfNeeded(); await team.screenshot({ path:shots + '/home-phone.png' }); await team.setViewportSize({ width:1280, height:900 }); }
+  await team.locator('.site-footer a[href="/survey"]').waitFor();
   await team.locator('#nav [data-action=login]').click();
   await team.locator('#auth-dialog [name=email]').fill('admin@example.test');
   await team.locator('#auth-dialog [name=password]').fill(password);

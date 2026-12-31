@@ -1,83 +1,80 @@
-/* Anek by Ek Type (SIL OFL, see care/ANEK-OFL.txt). Variable weight 400–800 and width 75–100. */
-@font-face {
-  font-family: "Anek Latin";
-  src: url("/care/anek-latin.woff2") format("woff2");
-  font-weight: 400 800;
-  font-stretch: 75% 100%;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Anek Latin";
-  src: url("/care/anek-rupee.woff2") format("woff2");
-  font-weight: 400 800;
-  font-stretch: 75% 100%;
-  font-display: swap;
-  unicode-range: U+20B9;
-}
+/* Fraunces, Plus Jakarta Sans and Noto Sans Devanagari (SIL OFL, licences in fonts/). All three are variable, and
+   the browser fetches the Hindi one only for pages in Hindi. */
+@font-face { font-family: Fraunces; src: url("/fonts/fraunces.woff2") format("woff2"); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: Fraunces; src: url("/fonts/fraunces-rupee.woff2") format("woff2"); font-weight: 300 700; font-display: swap; unicode-range: U+20B9; }
+@font-face { font-family: Jakarta; src: url("/fonts/jakarta.woff2") format("woff2"); font-weight: 400 800; font-display: swap; }
+@font-face { font-family: Jakarta; src: url("/fonts/jakarta-rupee.woff2") format("woff2"); font-weight: 400 800; font-display: swap; unicode-range: U+20B9; }
+@font-face { font-family: Devanagari; src: url("/fonts/devanagari.woff2") format("woff2"); font-weight: 400 750; font-display: swap; unicode-range: U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+25CC, U+A830-A839, U+A8E0-A8FF; }
 
-/* Photos first. The colour on a page comes from the people in it, so everything around them is white or a plain grey.
-   The logo keeps its own green and orange. More in docs/DESIGN.md.
-   - Amber is for the main button and nothing else you can press.
-   - Plum is for what you have chosen, and for the dark band that closes a page. Pale plum means we are waiting for you.
-   - Red is for things that end or go wrong. */
+/* Space first. The page is one quiet colour, and the drawings bring the rest. More in docs/DESIGN.md.
+   - Tangerine is for the main button and nothing else you can press.
+   - Teal is for what you have chosen, and for the band about our checks. Cream means we are waiting for you.
+   - Red is for things that end or go wrong.
+   - Nothing casts a shadow. Things are set apart by space, a soft surface or a line you barely see. */
 :root {
   color-scheme: light;
 
   /* Colour */
-  --action: #f5a623;
-  --action-lit: #ffbb4a;  /* the main button under the pointer */
-  --plum: #572145;
-  --plum-lit: #743060;
-  --pen: #b8447f;
-  --warm: #c98bb3;        /* something is waiting for you */
-  --warm-soft: #fbf3f8;
-  --warm-deep: #8a3f6f;
-  --warm-lit: #d9a5c6;
-  --glyph: #7d2f63;       /* ticks, progress and lines: 3:1 on every surface */
-  --chosen: #efdce8;
-  --ink: #201620;
-  --muted: #61585f;
-  --white: #ffffff;
-  --page: #ffffff;
-  --water: #f6f5f6;       /* page openings */
-  --steel-50: #f9f8f9;
-  --steel-100: #f3f1f3;
-  --steel-200: #e1dde0;
-  --steel-500: #7a7178;   /* control outlines, 3:1 on white and steel-50 */
+  --action: #f26b2b;
+  --action-lit: #ff7f41;  /* the main button under the pointer */
+  --teal: #0e4d45;
+  --teal-lit: #17635a;
+  --pen: #0e4d45;
+  --warm: #e2b866;        /* something is waiting for you */
+  --warm-soft: #fff5dc;
+  --warm-deep: #8a5a10;
+  --glyph: #1c6f64;       /* ticks, progress and lines: 3:1 on every surface */
+  --chosen: #d9ebe3;
+  --ink: #1a2421;
+  --muted: #525e5a;
+  --white: #fdfdfb;       /* fields, and words on teal */
+  --page: #fbfbf8;
+  --mint: #eaf4ee;
+  --cream: #fff5dc;
+  --blush: #fceee8;
+  --stone-50: #f8f7f3;
+  --stone-100: #f4f3ee;
+  --stone-200: #e4e4dc;
+  --stone-500: #7a8782;   /* control outlines, 3:1 on the page and on stone-100 */
+  --line: rgb(26 36 33 / 9%);
   --danger: #a32a20;
-  --danger-tint: #fdeeec;
+  --danger-tint: #fceee8;
 
   /* Movement: answers at once, then settles. Things leave a little faster than they arrive. */
-  --settle: cubic-bezier(.22, .75, .3, 1);
+  --settle: cubic-bezier(.23, 1, .32, 1);
   --touch: .2s;
-  --arrive: .3s;
-  --leave: .2s;
+  --arrive: .28s;
+  --leave: .18s;
 
   --round: 99px;
   --surface: 24px;
   --field: 14px;
-  --lift: 0 18px 40px -20px rgb(32 22 32 / 30%);
-
-  /* Glass, for panels over a photo or a colour (docs/DESIGN.md) */
+  --edge: 0 0 0 1px rgb(26 36 33 / 14%);  /* around menus and messages that float over the page */
+  --header-glass: rgb(251 251 248 / 82%);
   --blur: blur(20px) saturate(1.5);
-  --edge: inset 0 0 0 1px rgb(255 255 255 / 42%), inset 0 1.5px 0 rgb(255 255 255 / 60%);
-  --glass-shadow: 0 18px 44px -20px rgb(24 8 18 / 55%);
-  --light-glass: rgb(255 255 255 / 72%);
-  --header-glass: rgb(255 255 255 / 74%);
 
-  /* Type: one family. Headlines are heavy and narrow; text stays at normal width. */
-  --body: "Anek Latin", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --narrow: 80%;
-  --step-1: .9rem;
+  /* Type: Fraunces for headings, Jakarta for everything else. */
+  --serif: Fraunces, Georgia, serif;
+  --body: Jakarta, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --step-1: .94rem;
   --step0: 1.0625rem;
-  --step1: 1.25rem;
-  --step2: 1.6rem;
-  --step3: clamp(2rem, 1.5rem + 2vw, 3rem);
-  --step4: clamp(2.4rem, 1.7rem + 3vw, 4rem);
-  --step5: clamp(2.9rem, 1.6rem + 5.2vw, 5.9rem);
+  --step1: 1.3rem;
+  --step2: clamp(1.6rem, 1.4rem + .8vw, 2.05rem);
+  --step3: clamp(2.1rem, 1.4rem + 2.6vw, 3.6rem);
+  --step4: clamp(2.5rem, 1.5rem + 3.6vw, 4.5rem);
+  --step5: clamp(2.6rem, 1.4rem + 4.6vw, 5.1rem);
 
-  --gutter: clamp(16px, 4vw, 48px);
-  --header: 82px;
+  --gutter: clamp(20px, 4vw, 40px);
+  --header: 68px;
+  --band: clamp(80px, 9.4vw, 128px);  /* the space above and below each part of a page */
 }
-@media (prefers-reduced-transparency: reduce) { :root { --light-glass: var(--white); --header-glass: var(--white); --blur: none; } }
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { :root { --light-glass: rgb(255 255 255 / 94%); --header-glass: var(--white); } }
+/* Hindi letters carry marks above and below, so their headings are smaller and never squeezed. */
+[lang=hi] {
+  --serif: Fraunces, Devanagari, Georgia, serif;
+  --body: Jakarta, Devanagari, system-ui, sans-serif;
+  --step3: clamp(1.9rem, 1.3rem + 2.1vw, 3rem);
+  --step4: clamp(2.1rem, 1.4rem + 2.6vw, 3.6rem);
+  --step5: clamp(2.2rem, 1.3rem + 3.4vw, 4rem);
+}
+@media (prefers-reduced-transparency: reduce) { :root { --header-glass: var(--page); --blur: none; } }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { :root { --header-glass: var(--page); } }

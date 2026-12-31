@@ -6,13 +6,14 @@
   <meta name="description" content="Monthly plans for cooking, childcare and non-medical elder care at home.">
   <title>GharSahyogi | Help for home and family</title>
   <link rel="icon" href="/favicon.png" type="image/png" sizes="96x96">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#fbfbf8">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="preload" href="/care/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/jakarta.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/design-system.css">
   <link rel="stylesheet" href="/style.css">
-  <link rel="stylesheet" href="/homepage.css">
+  <link rel="stylesheet" href="/pages.css">
   <script src="/app.js" type="module"></script>
 </head>
 <body>
@@ -20,17 +21,9 @@
 <header class="site-header">
   <div class="shell header-row">
     <a class="wordmark" href="/"><img src="/brand-mark.svg" width="40" height="40" alt="">GharSahyogi</a>
-    <button type="button" class="btn btn-ghost location-pill" id="choose-location"><img src="/icons/map-pin.svg" alt="" width="18" height="18"><span>Set area</span></button>
-    <button type="button" class="btn btn-ghost icon-control search-toggle" id="toggle-search" aria-label="Search services" aria-expanded="false" aria-controls="header-search-form"><img src="/icons/search.svg" alt="" width="20" height="20"></button>
-    <form action="/services" class="header-search" role="search" aria-label="Site" id="header-search-form">
-      <img src="/icons/search.svg" alt="" width="18" height="18">
-      <input id="header-search" name="q" type="search" aria-label="Search services" placeholder="Search services" aria-controls="service-suggestions" autocomplete="off">
-      <ul id="service-suggestions" class="suggestions" aria-label="Matching services" hidden></ul>
-      <span class="visually-hidden" id="search-status" role="status"></span>
-    </form>
     <a class="btn btn-ghost header-language" href="?lang=hi" lang="hi" hreflang="hi" translate="no" data-language="hi">हिन्दी</a>
     <button type="button" class="btn btn-ghost icon-control menu-toggle" id="toggle-menu" aria-label="Account and navigation" aria-expanded="false" aria-controls="nav"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
-    <nav aria-label="Main navigation" id="nav"><a href="/plans">Plans</a><a href="/services">Services</a><a href="/how-it-works">How it works</a><a href="/join">Work with us</a><a href="/help">Help</a><a class="btn btn-ghost language-link" href="?lang=hi" lang="hi" hreflang="hi" translate="no" data-language="hi">हिन्दी</a><button type="button" class="btn btn-dark" data-action="login">Sign in</button><a class="btn btn-primary" href="/plans">Choose a plan</a></nav>
+    <nav aria-label="Main navigation" id="nav"><a href="/services">Services</a><a href="/plans">Plans</a><a href="/how-it-works">How it works</a><a href="/help">Help</a><a class="nav-extra" href="/join">Work with us</a><a class="btn btn-ghost language-link" href="?lang=hi" lang="hi" hreflang="hi" translate="no" data-language="hi">हिन्दी</a><button type="button" class="btn btn-ghost" data-action="login">Sign in</button><a class="btn btn-primary" href="/plans">Choose a plan</a></nav>
   </div>
 </header>
 <dialog id="location-dialog" aria-labelledby="location-title">
@@ -53,22 +46,12 @@
   <!-- homepage -->
 </main>
 <footer class="site-footer"><div class="shell footer-grid">
-  <div class="footer-brand"><a class="wordmark" href="/"><img src="/brand-mark.svg" width="40" height="40" alt="">GharSahyogi</a><p>One Family. Every Essential Need. One Platform.</p></div>
-  <nav aria-label="Our services" class="footer-services">
-    <a href="/services/babysitting"><span class="service-tile" data-tint="babysitting"></span>Babysitter</a>
-    <a href="/services/japa-maid"><span class="service-tile" data-tint="japa-maid"></span>Japa maid</a>
-    <a href="/services/cooking"><span class="service-tile" data-tint="cooking"></span>Cooking</a>
-    <a href="/services/elderly-care"><span class="service-tile" data-tint="elderly-care"></span>Elderly care</a></nav>
-  <nav aria-label="Footer"><a href="/plans">Plans</a><a href="/services">Services</a><a href="/how-it-works">How it works</a><a href="/join">Work with us</a><a href="/help">Help</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>
-  <a class="language-link" href="?lang=hi" lang="hi" hreflang="hi" translate="no" data-language="hi">हिन्दी</a>
+  <div class="footer-brand"><a class="wordmark" href="/">GharSahyogi</a><p>One Family. Every Essential Need. One Platform.</p></div>
+  <nav aria-label="Our services"><p>Services</p><a href="/services/babysitting">Babysitter</a><a href="/services/japa-maid">Japa maid</a><a href="/services/elderly-care">Elderly care</a><a href="/services/cooking">Cooking</a></nav>
+  <nav aria-label="About GharSahyogi"><p translate="no">GharSahyogi</p><a href="/plans">Plans</a><a href="/how-it-works">How it works</a><a href="/join">Work with us</a><a href="/founding-100">Founding 100</a><a href="/survey">Household survey</a></nav>
+  <nav aria-label="Support"><p>Support</p><a href="/help">Help and contact</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>
+  <div class="footer-end"><button type="button" id="choose-location"><img src="/icons/map-pin.svg" alt="" width="18" height="18"><span>Set your area</span></button><a class="language-link" href="?lang=hi" lang="hi" hreflang="hi" translate="no" data-language="hi">हिन्दी</a></div>
 </div></footer>
-<nav class="service-island" aria-label="Switch service" hidden>
-  <a href="/services"><img src="/brand-mark.svg" width="22" height="22" alt=""><span>Browse</span></a>
-  <a href="/services/babysitting"><img src="/icons/baby.svg" width="22" height="22" alt=""><span>Babysitter</span></a>
-  <a href="/services/japa-maid"><img src="/icons/milk.svg" width="22" height="22" alt=""><span>Japa maid</span></a>
-  <a href="/services/cooking"><img src="/icons/cooking-pot.svg" width="22" height="22" alt=""><span>Cooking</span></a>
-  <a href="/services/elderly-care"><img src="/icons/heart-handshake.svg" width="22" height="22" alt=""><span>Elder care</span></a>
-</nav>
 <div id="notice" hidden><span data-notice-icon aria-hidden="true"></span><p role="status"></p><button type="button" class="btn btn-ghost" aria-label="Dismiss message">Dismiss</button></div>
 </body>
 </html>

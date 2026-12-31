@@ -1,86 +1,95 @@
 import { services } from './services.js';
-import { weekdays, dayParts, whenText } from './areas.js';
-import { escape, own, paise } from './components.js';
-import { planPrice, planTerms } from './site-data.js';
+import { whenText } from './areas.js';
+import { escape, own, paise, visitLength } from './components.js';
+import { kindName, planPrice, pricedFirst, startingService } from './site-data.js';
 
-// The homepage plan builder. The four services are four photos, and the chosen one opens up. Days and times use the
-// same ids as the subscription form, so the choice carries straight into it.
-const start = {category:'Cooking', days:['mon','tue','wed','thu','fri'], periods:['evening']};
-const partLabel = label => label.match(/^(.*?) \((.*)\)$/).slice(1);
-// Illustrative pictures, tall enough to fill a column.
-export const servicePictures = {babysitting:['babysitting-drawing', 1000, 1286], 'japa-maid':['japa-maid', 1000, 1286], cooking:['cooking-rotis', 1000, 1286], 'elderly-care':['elderly-walk', 1000, 1286]};
+// The price builder on the homepage and the Plans page. It only ever offers combinations the founder has published:
+// first the kind of help, then how often, then how long each visit is. What it ends on is a real plan.
+const oftenOf = plan => plan.months ? `${plan.months} months` : { visit:'One visit', week:'Every week', month:'Every month' }[plan.period];
+const hoursOf = plan => String(plan.visit_minutes ?? '');
+const hoursText = minutes => !minutes ? 'Agreed with you' : minutes % 60 ? visitLength(minutes) : `${minutes / 60} ${Number(minutes) === 60 ? 'hour' : 'hours'}`;
 
-// About how many visits a week like this comes to in a month.
-export const visitsIn = ({days, periods}) => Math.round(days.length * periods.length * 52 / 12);
+// What tells two plans apart when they are equally often and equally long: the kind of help the founder gave them, or
+// else the first part of their names ("Baby care" in "Baby care, 4 hours").
+const namings = [plan => plan.kind || '', plan => plan.name.replace(/,[^,]*$/, ''), plan => plan.name];
+const naming = plans => namings.find(name => new Set(plans.map(plan => [name(plan), oftenOf(plan), hoursOf(plan)].join('|'))).size === plans.length) ?? namings[2];
+
+// choice: {category, kind, often, hours}. Whatever isn't offered together falls back to the nearest that is.
+// kept: the id of a plan chosen earlier, which is the same in every language while the names are not.
+export function choosePlan(plans, choice) {
+  const offered = plans.filter(plan => plan.category === choice.category).sort((a, b) => a.price_paise - b.price_paise);
+  const steps = { kind:naming(offered), often:oftenOf, hours:hoursOf };
+  const before = offered.find(plan => plan.id === Number(choice.kept));
+  if (before) choice = Object.fromEntries(Object.entries(steps).map(([name, read]) => [name, read(before)]));
+  let left = offered;
+  const groups = Object.entries(steps).map(([name, read]) => {
+    const here = new Set(left.map(read));
+    const value = here.has(choice[name]) ? choice[name] : name === 'often' && here.has('Every month') ? 'Every month' : [...here][0];
+    const values = [...new Set(offered.map(read))];
+    if (name === 'hours') values.sort((a, b) => a - b);
+    if (name === 'often') values.sort((a, b) => (offered.find(plan => read(plan) === a).months ?? 0) - (offered.find(plan => read(plan) === b).months ?? 0));
+    left = left.filter(plan => read(plan) === value);
+    return { name, options:values.map(item => ({ value:item, open:here.has(item), chosen:item === value })) };
+  });
+  return { plan:left[0] ?? null, groups };
+}
 
 export function describePlan({category, days, periods}) {
-  if (!days.length) return 'Choose at least one day.';
+  if (!days.length) return 'Choose your days and times, or add them later.';
   if (!periods.length) return 'Choose at least one time of day.';
   return `${category} ${whenText({days, periods})}.`;
 }
-export const planComplete = plan => Boolean(plan.days.length && plan.periods.length);
 
+// The days and times on the homepage sit further down the page and belong to this form by its id.
 export function readPlan(form) {
   const data = new FormData(form);
-  return {category:data.get('category'), days:data.getAll('days'), periods:data.getAll('periods'), plan:data.get('plan') || ''};
+  return {category:data.get('category'), kind:data.get('kind') ?? undefined, often:data.get('often') ?? undefined, hours:data.get('hours') ?? undefined,
+    days:data.getAll('days'), periods:data.getAll('periods'), plan:data.get('plan') || ''};
 }
 
-// What a plan gives and costs over an average month, so weekly, monthly and per-visit prices can be compared.
-const weeksInMonth = 52 / 12;
-function overMonth(plan, visits) {
-  if (plan.period === 'visit') return {visits, cost:plan.price_paise * visits};
-  const times = plan.period === 'week' ? weeksInMonth : 1;
-  return {visits:plan.visits ? plan.visits * times : null, cost:Math.round(plan.price_paise * times / (plan.months ?? 1))};
-}
-// The published plan for this service that fits what was chosen. Months differ by a few days, so plans within half a week's
-// visits fit equally well, and the one that costs least over the month comes first. A price for each visit fits any number of
-// visits, so it is suggested only when the service has no weekly or monthly plan.
-export function closestPlan(plans = [], category, visits) {
-  const halfWeek = visits / weeksInMonth / 2;
-  const offered = plans.filter(plan => plan.category === category);
-  const regular = offered.filter(plan => plan.period !== 'visit');
-  const ranked = (regular.length ? regular : offered).map(plan => {
-    const month = overMonth(plan, visits);
-    return {plan, cost:month.cost, away:month.visits === null ? Number.MAX_VALUE : Math.max(0, Math.abs(month.visits - visits) - halfWeek)};
-  });
-  return ranked.sort((a, b) => a.away - b.away || a.cost - b.cost)[0]?.plan ?? null;
-}
+const questions = { kind:'Which kind of help fits best?', often:'How often?', hours:'How many hours a visit?' };
+const optionText = (name, value) => name === 'kind' ? kindName(value) : name === 'hours' ? hoursText(value) : value;
+const asked = groups => groups.filter(group => group.options.length > 1);
+const questionList = groups => asked(groups).map(({ name, options }) => `<fieldset class="options"><legend>${questions[name]}</legend>
+    <div>${options.map(option => `<label class="option"><input type="radio" name="${name}" value="${escape(option.value)}" ${option.chosen ? 'checked' : ''} ${option.open ? '' : 'disabled'}><span>${optionText(name, option.value)}</span></label>`).join('')}</div></fieldset>`).join('');
 
-function result(choice, plans) {
-  const visits = visitsIn(choice);
-  const plan = planComplete(choice) ? closestPlan(plans, choice.category, visits) : null;
-  return `<div role="status"><p data-plan-summary>${escape(describePlan(choice))}</p>
-      ${visits ? `<p class="planner-count">About ${visits} visits a month</p>` : ''}</div>
-    ${plan ? `<input type="hidden" name="plan" value="${plan.id}">
-      <div class="planner-plan"><p>Closest plan: <strong>${own(plan.name)}</strong></p>
-        <p class="plan-price">${planPrice(plan)}</p>
-        ${plan.period === 'month' && !plan.months ? '' : `<p>About ${paise(Math.round(overMonth(plan, visits).cost / 100) * 100)} a month</p>`}
-        ${planTerms(plan) ? `<p class="muted">${escape(planTerms(plan))}</p>` : ''}</div>
-      <div class="actions"><button class="btn btn-primary" type="submit">Choose this plan</button><a class="btn btn-ghost" href="/plans">Compare all plans</a></div>`
-    : `<div class="planner-plan"><p>${plans.some(item => item.category === choice.category) ? 'Choose your days and times to see your plan.' : 'Prices for this service aren’t published yet.'}</p></div>
-      <div class="actions"><button class="btn btn-primary" type="submit">${plans.some(item => item.category === choice.category) ? 'Choose this plan' : 'Tell me when it opens'}</button></div>`}`;
+// "₹8,500" as wheels that turn to the next price (pages.css).
+const wheels = text => [...text].map(letter => /\d/.test(letter) ? `<span class="wheel" data-digit="${letter}"><span>${[...'0123456789'].join('\n')}</span></span>` : `<span>${letter}</span>`).join('');
+const unitText = plan => planPrice(plan).replace(/^\S+ /, '');
+// What a visit and an hour come to, so plans of different sizes can be compared.
+function aboutText(plan) {
+  const visit = plan.period === 'visit' ? plan.price_paise : plan.visits && plan.price_paise / (plan.visits * (plan.months ?? 1));
+  if (!visit) return '';
+  const hour = plan.visit_minutes > 60 ? `${paise(Math.round(visit / plan.visit_minutes * 60 / 100) * 100)} an hour` : '';
+  return [plan.period === 'visit' ? '' : `${paise(Math.round(visit / 100) * 100)} a visit`, hour].filter(Boolean).join(', ');
 }
+const fact = ([name, value]) => value ? `<div><dt>${name}</dt><dd>${value}</dd></div>` : '';
 
-export function planner({plans = []} = {}) {
-  return `<form class="planner" data-planner aria-labelledby="planner-title">
-    <h2 id="planner-title">Build your plan</h2>
-    <fieldset class="planner-services"><legend class="visually-hidden">What do you need?</legend>
-      ${services.map(({id, name}) => {
-        const [file, width, height] = servicePictures[id];
-        return `<label data-service-photo="${id}"><input type="radio" name="category" value="${escape(name)}" ${name === start.category ? 'checked' : ''}>
-        <img src="/care/${file}.webp" width="${width}" height="${height}" alt=""><span><strong>${escape(name)}</strong></span></label>`;
-      }).join('')}
-    </fieldset>
-    <fieldset class="planner-days"><legend>Which days?</legend>
-      ${weekdays.map(([id, label]) => `<label data-day="${id}"><input type="checkbox" name="days" value="${id}" ${start.days.includes(id) ? 'checked' : ''}><span>${label}</span></label>`).join('')}
-    </fieldset>
-    <fieldset class="planner-times"><legend>What time of day?</legend>
-      ${dayParts.map(([id, label]) => {
-        const [name, hours] = partLabel(label);
-        return `<label><input type="checkbox" name="periods" value="${id}" ${start.periods.includes(id) ? 'checked' : ''}><span>${name}<small>${hours}</small></span></label>`;
-      }).join('')}
-    </fieldset>
-    <div class="planner-result" data-plan-result>${result(start, plans)}</div>
+function priceDetails({ plan, groups }, service) {
+  if (!plan) return `<p class="price-name">${escape(service.name)}</p><p class="price-soon">Prices coming soon</p>
+    <p class="muted">We haven’t published a plan for this service yet. We can tell you when it opens.</p>
+    <button class="btn btn-primary" type="submit">Tell me when it opens</button>`;
+  const timed = asked(groups).some(group => group.name === 'hours');
+  return `<input type="hidden" name="plan" value="${plan.id}"><p class="price-name">${own(plan.name)}</p>
+    <div class="price-figure" aria-hidden="true" data-price="${paise(plan.price_paise)}">${wheels(paise(plan.price_paise))}</div><p class="price-unit" aria-hidden="true">${unitText(plan)}</p>
+    <dl class="price-facts">${[['Visits', plan.period === 'visit' ? 'One' : plan.visits && `${plan.visits} a ${plan.period}`], ['Each visit', timed ? '' : hoursText(plan.visit_minutes)],
+      ['Notice to stop', plan.notice_days ? `${plan.notice_days} days` : 'None'], ['About', aboutText(plan)], ['Due before you approve someone', '₹0']].map(fact).join('')}</dl>
+    ${plan.summary ? `<p class="muted">${own(plan.summary)}</p>` : ''}
+    <button class="btn btn-primary" type="submit">Choose this plan</button>`;
+}
+const spoken = ({ plan }) => plan ? planPrice(plan) : 'Prices coming soon';
+
+export function planner(site = {}) {
+  const plans = site.plans ?? [];
+  const service = startingService(site);
+  const chosen = choosePlan(plans, { category:service.name });
+  return `<form class="planner" data-planner id="plan-form" aria-label="Build your plan">
+    <div class="planner-choices">
+      <fieldset class="options planner-services"><legend>What do you need?</legend>
+        <div>${pricedFirst(site).map(({ name }) => `<label class="option"><input type="radio" name="category" value="${escape(name)}" ${name === service.name ? 'checked' : ''}><span>${escape(name)}</span></label>`).join('')}</div></fieldset>
+      <div class="planner-questions" data-plan-questions="${escape(service.name)}">${questionList(chosen.groups)}</div>
+    </div>
+    <div class="price-panel" data-service="${service.id}"><p class="visually-hidden" role="status" data-plan-said>${spoken(chosen)}</p><div data-plan-price>${priceDetails(chosen, service)}</div></div>
   </form>`;
 }
 
@@ -88,26 +97,63 @@ export function planner({plans = []} = {}) {
 const saved = 'planner';
 const keep = choice => { try { sessionStorage.setItem(saved, JSON.stringify(choice)); } catch { /* Private windows may refuse. */ } };
 const kept = () => { try { return JSON.parse(sessionStorage.getItem(saved)); } catch { return null; } };
+// What someone has ticked so far, for pages that don't show the days themselves.
+export const keptTimes = () => ({ days:kept()?.days ?? [], periods:kept()?.periods ?? [] });
 
-const update = (form, site) => {
+function update(form, site, choice = readPlan(form)) {
   form.dataset.touched = ''; // What is on screen is now the visitor's own choice.
-  form.querySelector('[data-plan-result]').innerHTML = result(readPlan(form), site.plans ?? []);
-};
+  const service = services.find(item => item.name === choice.category);
+  const chosen = choosePlan(site.plans ?? [], choice);
+  const questions = form.querySelector('[data-plan-questions]');
+  // The same questions stay where they are, so the keyboard keeps its place. Only what can be chosen changes.
+  if (questions.dataset.planQuestions === choice.category) {
+    for (const { name, options } of chosen.groups) for (const option of options) {
+      const input = [...questions.querySelectorAll(`[name=${name}]`)].find(item => item.value === option.value);
+      if (input) Object.assign(input, { checked:option.chosen, disabled:!option.open });
+    }
+  } else {
+    questions.dataset.planQuestions = choice.category;
+    questions.innerHTML = questionList(chosen.groups);
+  }
+  form.querySelector('.price-panel').dataset.service = service.id;
+  form.querySelector('[data-plan-said]').textContent = spoken(chosen);
+  const price = form.querySelector('[data-plan-price]');
+  const before = price.querySelector('[data-price]');
+  price.innerHTML = priceDetails(chosen, service);
+  turn(before, price.querySelector('[data-price]'));
+  // Elsewhere on the page: the days, and the sample dashboard.
+  for (const line of document.querySelectorAll('[data-plan-summary]')) line.textContent = describePlan(choice);
+  for (const line of document.querySelectorAll('[data-plan-chosen]')) line.innerHTML = chosenPlan(chosen, service);
+  return chosen;
+}
+export const chosenPlan = ({ plan }, service) => plan ? `${own(plan.name)}<strong>${planPrice(plan)}</strong>` : `${escape(service.name)}<strong>Prices coming soon</strong>`;
+// Puts the old wheels back and turns them to the new price, when both have as many digits.
+function turn(before, after) {
+  if (!before || !after || before.dataset.price.length !== after.dataset.price.length) return;
+  const digits = [...after.dataset.price];
+  before.dataset.price = after.dataset.price;
+  after.replaceWith(before);
+  before.getBoundingClientRect(); // The browser has to see where they stood.
+  [...before.children].forEach((wheel, index) => { if (wheel.dataset.digit) wheel.dataset.digit = digits[index]; });
+}
+
 export function restorePlan(root, site) {
   const form = root.querySelector('[data-planner]');
   const choice = form && kept();
-  if (!choice || !Array.isArray(choice.days) || !Array.isArray(choice.periods)) return;
-  for (const input of form.querySelectorAll('[name=days], [name=periods]')) input.checked = choice[input.name].includes(input.value);
-  for (const input of form.querySelectorAll('[name=category]')) if (input.value === choice.category) input.checked = true;
-  update(form, site);
+  if (!choice || !services.some(service => service.name === choice.category)) return;
+  const times = [...form.elements].filter(input => ['days', 'periods'].includes(input.name));
+  for (const input of times) input.checked = choice[input.name]?.includes(input.value) ?? false;
+  for (const input of form.querySelectorAll('[name=category]')) input.checked = input.value === choice.category;
+  update(form, site, { days:[], periods:[], category:choice.category, kept:choice.plan, ...times.length ? readPlan(form) : keptTimes() });
 }
 
 export function setupPlanner(root, site) {
   root.addEventListener('change', event => {
-    const form = event.target.closest('[data-planner]');
-    if (!form) return;
-    const { category, days, periods } = readPlan(form);
-    keep({ category, days, periods });
-    update(form, site());
+    const form = event.target.form;
+    if (!form?.matches('[data-planner]')) return;
+    const choice = readPlan(form);
+    if (!form.elements.days) Object.assign(choice, keptTimes());
+    update(form, site(), choice);
+    keep({ category:choice.category, plan:readPlan(form).plan, days:choice.days, periods:choice.periods });
   });
 }

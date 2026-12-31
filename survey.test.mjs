@@ -110,7 +110,7 @@ test('a flood of answers stops at the limit', () => {
 test('the QR code opens the survey page, which comes in both languages', async () => {
   const svg = readFileSync(new URL('./public/survey-qr.svg', import.meta.url), 'utf8');
   assert.equal(svg, await QRCode.toString('https://gharsahyogi.in/survey', { errorCorrectionLevel:'Q', margin:4, type:'svg', width:300 }));
-  assert.match((await request('/')).text, /src="\/survey-qr\.svg"[\s\S]*href="\/survey"/);
+  assert.match((await request('/')).text, /href="\/survey">Household survey/);
   assert.doesNotMatch(readFileSync(new URL('./public/survey.js', import.meta.url), 'utf8'), /Founding/);
   assert.match((await request('/survey')).text, /<h1>Tell us about a normal day at home/);
   assert.match((await request('/survey?lang=hi')).text, /<html lang="hi">[\s\S]*<h1>अपने घर के एक आम दिन के बारे में बताएँ/);

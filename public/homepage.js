@@ -1,69 +1,63 @@
 import { languageLink } from './language.js';
 import { serviceUrl } from './catalogue-view.js';
 import { setupPlanner } from './planner.js';
-import { services } from './services.js';
 import { siteData } from './site-data.js';
-import { setupSlides, startSlides } from './slides.js';
+import { soundButton } from './sound.js';
 
-export const homeNavigation = () => `<a href="/plans">Plans</a><details class="care-menu"><summary>Services<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2.5 4.5 3.5 3.5 3.5-3.5"/></svg></summary><div><a href="/services">All services</a>${services.map(s => `<a href="${serviceUrl(s.id)}">${s.name}</a>`).join('')}</div></details>
-  <a href="/how-it-works">How it works</a><a href="/join">Work with us</a><a href="/help">Help</a>${languageLink('btn btn-ghost language-link')}
-  <button type="button" class="btn btn-dark" data-action="login">Sign in</button>
+const links = [['/services', 'Services'], ['/plans', 'Plans'], ['/how-it-works', 'How it works'], ['/help', 'Help']];
+const here = path => location.pathname === path || path === '/services' && location.pathname.startsWith('/services/');
+export const homeNavigation = () => `${links.map(([path, name]) => `<a href="${path}"${here(path) ? ' aria-current="page"' : ''}>${name}</a>`).join('')}<a class="nav-extra" href="/join">Work with us</a>
+  ${languageLink('btn btn-ghost language-link')}${soundButton()}
+  <button type="button" class="btn btn-ghost" data-action="login">Sign in</button>
   <a class="btn btn-primary" href="/plans">Choose a plan</a>`;
 
-// Straight to the prices for that service. Without this script the form searches the services instead.
+// The search on the homepage: choosing a service shows its drawing and price, and sending it opens its plans. Without
+// this script it searches the services instead.
+const chosenIn = form => form.elements.q.selectedOptions[0].dataset.id;
 function setupSearch(main) {
+  main.addEventListener('change', event => {
+    const form = event.target.form;
+    if (!form?.matches('[data-home-search]')) return;
+    const id = chosenIn(form);
+    for (const art of main.querySelectorAll('[data-art]')) art.toggleAttribute('data-current', art.dataset.art === id);
+    for (const price of form.querySelectorAll('[data-from]')) price.hidden = price.dataset.from !== id;
+  });
   main.addEventListener('submit', event => {
     if (!event.target.matches('[data-home-search]')) return;
     event.preventDefault();
-    location.href = serviceUrl(event.target.elements.q.selectedOptions[0].dataset.id) + '#care-plans';
+    location.href = serviceUrl(chosenIn(event.target)) + '#care-plans';
   });
 }
 
-// One answer is open at a time. On wide screens it appears beside the questions, like a reply in a chat.
-function setupQuestions(main) {
+// The sample dashboard: two questions with answers, and a date that shows the last day.
+const longDate = new Intl.DateTimeFormat('en-IN', { weekday:'short', day:'numeric', month:'short', year:'numeric', timeZone:'UTC' });
+function setupSample(main) {
   main.addEventListener('click', event => {
-    const chosen = event.target.closest('[data-ask]');
-    if (!chosen) return;
-    for (const button of main.querySelectorAll('[data-ask]')) {
-      const open = button === chosen;
-      button.setAttribute('aria-expanded', String(open));
-      button.nextElementSibling.hidden = !open;
-    }
+    const sample = event.target.closest('[data-sample]');
+    const button = event.target.closest('[data-sample-answer], [data-sample-again]');
+    if (!sample || !button) return;
+    const said = button.dataset.sampleAnswer;
+    sample.querySelector('[data-sample-ask]').hidden = Boolean(said);
+    for (const reply of sample.querySelectorAll('[data-sample-said]')) reply.hidden = reply.dataset.sampleSaid !== said;
+    sample.querySelector(said ? `[data-sample-said="${said}"] button` : '[data-sample-answer]').focus();
+  });
+  main.addEventListener('change', event => {
+    if (!event.target.matches('[data-cancel-on]')) return;
+    const plan = siteData().plans?.find(item => item.id === Number(main.querySelector('[data-planner] [name=plan]')?.value));
+    const day = event.target.valueAsNumber;
+    main.querySelector('[data-last-day]').textContent = Number.isNaN(day) ? 'You’ll see your last day before you confirm.'
+      : `Your last day would be ${longDate.format(day + (plan?.notice_days ?? 0) * 86_400_000)}.`;
   });
 }
 
 export function setupHomepage(main, nav) {
   setupPlanner(main, siteData);
-  setupSlides(main);
-  startSlides(main);
   setupSearch(main);
-  setupQuestions(main);
-  document.addEventListener('click', event => {
-    const menu = nav.querySelector('details');
-    if (menu && !menu.contains(event.target)) menu.open = false;
-  });
-  nav.addEventListener('pointerover', event => {
-    const menu = event.target.closest('.care-menu');
-    if (menu && event.pointerType === 'mouse' && !menu.open && !menu.contains(event.relatedTarget)) {
-      menu.open = true;
-      menu.dataset.hovered = '';
-    }
-  });
-  nav.addEventListener('click', event => {
-    const menu = event.target.closest('summary')?.parentElement;
-    if (menu?.hasAttribute('data-hovered') && menu.open && event.detail) {
-      event.preventDefault();
-      delete menu.dataset.hovered;
-    }
-  });
-  nav.addEventListener('pointerout', event => {
-    const menu = event.target.closest('.care-menu');
-    if (menu && event.pointerType === 'mouse' && !menu.contains(event.relatedTarget) && !menu.contains(document.activeElement)) menu.open = false;
-  });
+  setupSample(main);
   document.addEventListener('keydown', event => {
-    if (event.key !== 'Escape') return;
-    const menu = nav.querySelector('details[open]');
-    if (menu) { menu.open = false; menu.querySelector('summary').focus(); }
-    else if (nav.hasAttribute('data-open')) document.querySelector('#toggle-menu').click();
+    if (event.key !== 'Escape' || !nav.hasAttribute('data-open')) return;
+    const toggle = document.querySelector('#toggle-menu');
+    toggle.click();
+    toggle.focus();
   });
 }
