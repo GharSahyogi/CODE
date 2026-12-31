@@ -82,7 +82,9 @@ function openAreas({areas, waiting, limited}) {
 
 export function termsFields(plan = {}) {
   return `<div class="rate-fields">${field('Price (₹)', 'price', plan.price_paise ? plan.price_paise / 100 : '', 'text', 'required inputmode="decimal" maxlength="12"')}
-      ${choice('For each', 'period', [['month', 'Month'], ['week', 'Week'], ['visit', 'Visit']], plan.period ?? 'month')}</div>
+      ${choice('For each', 'period', [['month', 'Month'], ['week', 'Week'], ['visit', 'Visit']], plan.period ?? 'month')}
+      ${field('Months covered (optional)', 'months', plan.months ?? '', 'number', 'min="2" max="12" placeholder="Example: 3"')}</div>
+    <small>For a package, such as one price for 3 months. It is charged once and doesn’t renew.</small>
     <div class="rate-fields">${field('Visits in that time (optional)', 'visits', plan.visits ?? '', 'number', 'min="1" max="60"')}
       ${field('Minutes per visit (optional)', 'visit_minutes', plan.visit_minutes ?? '', 'number', 'min="1" max="1440"')}
       ${field('Days of notice to stop (optional)', 'notice_days', plan.notice_days ?? '', 'number', 'min="1" max="90"')}</div>

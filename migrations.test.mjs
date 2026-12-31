@@ -69,3 +69,19 @@ test('the Founding 100 migration adopts tables the campaign created at startup',
   assert.ok('enrolled_at' in row && 'invite_coupon' in row);
   assert.ok(db.prepare("SELECT 1 FROM sqlite_master WHERE name IN ('founding_family','founding_invite_coupon','founding_benefits')").all().length === 3);
 });
+
+test('babysitting and nanny services become one service and nobody is lost', () => {
+  const db = new DatabaseSync(':memory:');
+  migrate(db, migrations.slice(0, migrations.findIndex(m => m.name.startsWith('babysitting and nanny'))));
+  db.exec(`INSERT INTO users(id,email,name,password,role) VALUES (1,'f@example.test','F','','family'),(2,'n@example.test','N','','professional'),(3,'b@example.test','B','','professional'),(4,'c@example.test','C','','professional');
+    INSERT INTO professionals(user_id,category,locality,experience,skills,availability,charges,consent_at,visible,approved) VALUES (2,'Nanny services','Baner',1,'','',1,'x',1,1),(3,'Babysitting','Baner',1,'','',1,'x',1,1),(4,'Cooking','Baner',1,'','',1,'x',1,1);
+    INSERT INTO requirements(family_id,category,locality,schedule,budget,details) VALUES (1,'Nanny services','Baner','',1,'');
+    INSERT INTO open_areas(category,city,locality,locality_key) VALUES ('Babysitting','pune','Baner','baner'),('Nanny services','pune','Baner','baner'),('Nanny services','pune','Aundh','aundh'),('','pune','Kothrud','kothrud');
+    INSERT INTO waiting_list(user_id,category,city,locality,locality_key,created_at) VALUES (1,'Babysitting','pune','Wakad','wakad',1),(1,'Nanny services','pune','Wakad','wakad',2)`);
+  migrate(db);
+  const list = sql => db.prepare(sql).all().map(row => Object.values(row).join('|'));
+  assert.deepEqual(list('SELECT category FROM professionals ORDER BY user_id'), ['Babysitter', 'Babysitter', 'Cooking']);
+  assert.deepEqual(list('SELECT category FROM requirements'), ['Babysitter']);
+  assert.deepEqual(list('SELECT category,locality FROM open_areas ORDER BY locality'), ['Babysitter|Aundh', 'Babysitter|Baner', '|Kothrud']);
+  assert.deepEqual(list('SELECT category,locality FROM waiting_list'), ['Babysitter|Wakad']);
+});

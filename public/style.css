@@ -1131,7 +1131,7 @@ body:has(.care-home, .subpage-hero) .header-search { color: var(--ink); }
 /* ---------- Services ---------- */
 /* Each service has one colour and one icon. The icon is a shape filled with a colour, so it suits any background. */
 [data-tint=babysitting] { --tint: #c23b5e; --tint-soft: #fdeaef; --icon: url("/icons/baby.svg"); }
-[data-tint=nanny] { --tint: #7a3fa0; --tint-soft: #f3eafa; --icon: url("/icons/users.svg"); }
+[data-tint=japa-maid] { --tint: #8a6412; --tint-soft: #fbf2dd; --icon: url("/icons/milk.svg"); }
 [data-tint=cooking] { --tint: #b9520f; --tint-soft: #fdeede; --icon: url("/icons/cooking-pot.svg"); }
 [data-tint=elderly-care] { --tint: #2b5c9e; --tint-soft: #e8f0fb; --icon: url("/icons/heart-handshake.svg"); }
 .service-tile { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--tint); }
@@ -1146,7 +1146,7 @@ body:has(.care-home, .subpage-hero) .header-search { color: var(--ink); }
 /* Choosing a service shows its plans alone. Before that, every service is on the page. */
 .plans-page:has(> :target) > :not(:target) { display: none; }
 main:has(#plans-babysitting:target) .plan-tabs a[href="#plans-babysitting"],
-main:has(#plans-nanny:target) .plan-tabs a[href="#plans-nanny"],
+main:has(#plans-japa-maid:target) .plan-tabs a[href="#plans-japa-maid"],
 main:has(#plans-cooking:target) .plan-tabs a[href="#plans-cooking"],
 main:has(#plans-elderly-care:target) .plan-tabs a[href="#plans-elderly-care"] { background: #ffc766; box-shadow: 0 0 34px 2px rgb(255 178 71 / 45%); color: var(--ink); }
 .plans-service > div > p { margin-top: 10px; }

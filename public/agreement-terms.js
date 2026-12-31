@@ -13,11 +13,12 @@ export const lastDayAfterNotice = ({ notice_days }, today = indiaDate()) => new 
 // which is before it was due to start, so no week, month or visit falls inside it.
 export const neverStarted = ({ status, starts_on, ends_on }) => status === 'ended' && Boolean(ends_on) && ends_on < starts_on;
 
-// How many weeks or months have started, counting the first day. A month that starts on the 31st renews on
+// How many weeks or months have started, counting the first day. A price for several months is charged once, on the first day. A month that starts on the 31st renews on
 // the last day of a shorter month.
-export function periodsStarted({ period, starts_on, ends_on }, today = indiaDate()) {
+export function periodsStarted({ period, months, starts_on, ends_on }, today = indiaDate()) {
   const until = ends_on && ends_on < today ? ends_on : today;
   if (until < starts_on) return 0;
+  if (months) return 1;
   if (period === 'week') return Math.floor(daysBetween(starts_on, until) / 7) + 1;
   const [fromYear, fromMonth, fromDay] = parts(starts_on);
   const [year, month, date] = parts(until);
@@ -46,5 +47,7 @@ export function periodStart({ period, starts_on }, index) {
   const lastDay = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
   return first.toISOString().slice(0, 8) + String(Math.min(date, lastDay)).padStart(2, '0');
 }
+// The last day that a price for several months pays for.
+export const coveredUntil = ({ period, months, starts_on }) => new Date(Date.parse(periodStart({ period, starts_on }, months) + 'T00:00:00Z') - day).toISOString().slice(0, 10);
 // How many whole weeks, months or visits have been paid for. The next one is the oldest still owed.
 export const unitsPaid = ({ price_paise }, { paid }) => Math.floor(Math.max(0, paid) / price_paise);

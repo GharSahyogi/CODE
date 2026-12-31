@@ -84,7 +84,7 @@ export function closeVisits(deps, user, deleting = false) {
   }
 }
 
-// A professional can be in one place at a time. A family can have a cook and a nanny at home together, but not two cooks.
+// A professional can be in one place at a time. A family can have a cook and a babysitter at home together, but not two cooks.
 export const clashSql = `SELECT 1 ${join} WHERE v.status='confirmed' AND (e.professional_id=? OR (r.family_id=? AND r.category=?)) AND v.starts_at<? AND v.ends_at>?`;
 
 // The request and profile of two people who can book visits together, or stops.

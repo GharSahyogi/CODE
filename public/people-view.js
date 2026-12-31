@@ -68,7 +68,7 @@ export const linkMessage = ({link, name, language, days, hours}) => (days ? mess
 
 const roles = {family:'Family', professional:'Professional'};
 function peopleSection({people, waiting, search, more}) {
-  return panel('Invite someone who doesn’t use email', `<p class="muted">Many cooks and nannies prefer their phone. Speak to them first, then send them a link. They agree to your terms themselves when they open it.</p>
+  return panel('Invite someone who doesn’t use email', `<p class="muted">Many cooks and babysitters prefer their phone. Speak to them first, then send them a link. They agree to your terms themselves when they open it.</p>
       ${form('admin/people/invite', `<div class="rate-fields">${choice('Account for', 'role', [['professional', 'A professional'], ['family', 'A family']])}${choice('Language', 'language', [['hi', 'Hindi'], ['en', 'English']])}</div>` +
         field('Their name', 'name', '', 'text', 'required maxlength="80" autocomplete="off"') + field('Their mobile number', 'phone', '', 'tel', 'required maxlength="24" autocomplete="off"') +
         '<small>You get a message to paste into WhatsApp or a text. The link works once and expires after 7 days.</small>', 'Create link', 'Link created.')}`) +

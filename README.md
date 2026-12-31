@@ -2,7 +2,7 @@
 
 See [PRODUCT_PLAN.md](PRODUCT_PLAN.md) for the web, Android and iOS launch roadmap and [API.md](API.md) for the shared API and native session contract. The current deployment is for testing; launch development is in progress.
 
-GharSahyogi is an early-stage family-support platform concept for babysitting, nanny services, cooking and non-medical elderly care. The current local demo supports consent-based professional profiles, family requests and team-reviewed manual introductions. A locality-level pilot is still being explored; no customer traction, completed placements or AI integration is established.
+GharSahyogi is an early-stage family-support platform concept for babysitting, japa maid care, cooking and non-medical elderly care. The current local demo supports consent-based professional profiles, family requests and team-reviewed manual introductions. A locality-level pilot is still being explored; no customer traction, completed placements or AI integration is established.
 
 The product scope excludes maid and housekeeping services. Elderly care in this demo is non-medical. A professional can only be approved after the team records four checks (see Checks on professionals).
 
@@ -160,7 +160,7 @@ The family accepts once. Visits are then booked four weeks ahead, and topped up 
 - Days in the professional's time off, or already taken, are left out. Both sides see which days have no visit.
 - To change the days or time, send new regular days and choose which ones they replace.
 - Booking pauses while a professional's checks need renewing, and carries on once you approve them again. Reporting a problem with a check ends their regular visits.
-- A family can have a cook and a nanny at the same time. Two people for the same service can share the week, but not be there at the same time.
+- A family can have a cook and a babysitter at the same time. Two people for the same service can share the week, but not be there at the same time.
 - Several finished visits can be marked complete, or confirmed, with one press.
 
 The rules are in `src/routines.mjs`.

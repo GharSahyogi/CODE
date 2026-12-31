@@ -5,7 +5,7 @@ import { services } from './public/services.js';
 import { planPrice, planPromise, planTerms, plansFor, priceFrom, pricedFirst } from './public/site-data.js';
 
 // The picture in each window of the house, in the order they are built: two to a floor.
-const windows = [['nanny', 'nanny-window', 1000, 1286], ['cooking', 'cooking-stove', 1800, 1400], ['elderly-care', 'companionship-wide', 1413, 1024], ['babysitting', 'babysitting-drawing', 1000, 1286]];
+const windows = [['japa-maid', 'japa-maid', 1000, 1286], ['cooking', 'cooking-stove', 1800, 1400], ['elderly-care', 'companionship-wide', 1413, 1024], ['babysitting', 'babysitting-drawing', 1000, 1286]];
 
 const steps = [
   ['Choose a plan', 'Pick a service, your days and your times. The price is on the plan.', '₹0'],
@@ -86,7 +86,7 @@ function oneVisit(site) {
   if (!service) return '';
   const visits = plansFor(service, site).filter(plan => plan.period === 'visit').sort((a, b) => a.price_paise - b.price_paise);
   return `<section class="one-visit">
-      <img src="/care/companionship-wide.webp" width="1413" height="1024" loading="lazy" alt="">
+      ${service.id === 'babysitting' ? '<img src="/care/babysitting-book.webp" width="1800" height="1400" loading="lazy" alt="">' : '<img src="/care/companionship-wide.webp" width="1413" height="1024" loading="lazy" alt="">'}
       <div class="one-visit-copy">
         <h2>Need someone just once?</h2>
         <p>Book a single visit, with no monthly plan.</p>
@@ -133,7 +133,7 @@ export function homepage(site = {}) {
 
     <section class="shell take-part">
       <article class="part-work"><img src="/care/cooking-rotis.webp" width="1000" height="1286" loading="lazy" alt="">
-        <div><h2>Looking for work as a cook, nanny or carer?</h2>
+        <div><h2>Looking for work as a cook, babysitter or carer?</h2>
           <p>List your skills, the areas you serve and the days you’re free. You choose which families to work with.</p>
           <button type="button" class="btn btn-secondary" data-action="professional">Create professional account</button></div></article>
       <article class="part-card"><h3>Received a Founding 100 card?</h3>

@@ -56,7 +56,7 @@ These terms are between you and {business}, {address}. By creating an account yo
 
 ## What we do
 
-We introduce families to people who offer babysitting, nanny services, cooking and non-medical elderly care. Our team reviews requests and profiles. An introduction goes ahead only when both sides agree.
+We introduce families to people who offer babysitting, japa maid care, cooking and non-medical elderly care. Our team reviews requests and profiles. An introduction goes ahead only when both sides agree.
 
 [Decide: whether professionals are your employees, or work for themselves and are introduced by you. This changes who is responsible for what, so take legal advice.]
 

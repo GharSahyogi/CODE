@@ -21,12 +21,12 @@ function world() {
   const deps = { ...db, now:() => time, audit:(actor, action, subject) => db.run('INSERT INTO audit(actor,action,subject) VALUES (?,?,?)', actor, action, subject) };
   const people = { admin:{ id:1, role:'admin' }, family:{ id:2, role:'family' }, cook:{ id:3, role:'professional' }, nanny:{ id:4, role:'professional' }, other:{ id:5, role:'family' } };
   for (const { id, role } of Object.values(people)) db.run('INSERT INTO users(id,email,name,password,role) VALUES (?,?,?,?,?)', id, id + '@x', role + id, '', role);
-  for (const [id, service] of [[3, 'Cooking'], [4, 'Nanny services']]) db.run("INSERT INTO professionals(user_id,category,locality,experience,skills,availability,charges,consent_at,visible,approved) VALUES (?,?,'Baner',1,'','',1,'x',1,1)", id, service);
+  for (const [id, service] of [[3, 'Cooking'], [4, 'Babysitter']]) db.run("INSERT INTO professionals(user_id,category,locality,experience,skills,availability,charges,consent_at,visible,approved) VALUES (?,?,'Baner',1,'','',1,'x',1,1)", id, service);
   const pair = (id, family, professional, service, extra = {}) => {
     db.run("INSERT INTO requirements(id,family_id,category,locality,schedule,budget,details,status,avail_days,avail_periods,duration_minutes) VALUES (?,?,?,'Baner','',1,'','connected',?,?,?)", id, family, service, extra.days ?? null, extra.periods ?? null, extra.minutes ?? null);
     db.run("INSERT INTO enquiries(id,requirement_id,professional_id,status) VALUES (?,?,?,'connected')", id, id, professional);
   };
-  pair(1, 2, 3, 'Cooking'); pair(2, 2, 4, 'Nanny services'); pair(3, 5, 3, 'Cooking');
+  pair(1, 2, 3, 'Cooking'); pair(2, 2, 4, 'Babysitter'); pair(3, 5, 3, 'Cooking');
   const routes = { ...routineRoutes(deps), ...visitRoutes(deps) };
   const call = (path, who, body) => routes['POST /api/' + path]({ user:people[who], body });
   const plan = { enquiry:1, days:['mon', 'tue', 'wed', 'thu', 'fri'], time:'18:00', duration_minutes:90, starts_on:'2027-01-04' };
@@ -107,7 +107,7 @@ test('who may suggest regular visits, and what they have to say', () => {
   site.offer({ agreed:true }, 'admin');
   assert.deepEqual([site.told('routine_offered'), site.told('routine_offered_for_you')], [[2], [3]]);
   // The days have to suit what both sides said about their week.
-  site.pair(4, 5, 4, 'Nanny services', { days:weekdaysOnly, periods:1, minutes:60 });
+  site.pair(4, 5, 4, 'Babysitter', { days:weekdaysOnly, periods:1, minutes:60 });
   assert.throws(() => site.offer({ enquiry:4, time:'18:00', duration_minutes:60 }, 'nanny'), { status:409, message:/suit both weeks/ });
   assert.throws(() => site.offer({ enquiry:4, time:'08:00', duration_minutes:90 }, 'nanny'), { status:400, message:/requested visit length/ });
   assert.ok(site.offer({ enquiry:4, time:'08:00', duration_minutes:60 }, 'nanny'));

@@ -57,10 +57,11 @@ test('earlier subscriptions get their exact price back only when the plan is unt
 
 test('saved plans for a single visit lose their notice, and nothing else changes', () => {
   const db = new DatabaseSync(':memory:');
-  migrate(db, migrations.slice(0, migrations.findIndex(item => item.name === 'no notice period on plans for a single visit')));
+  const step = migrations.findIndex(item => item.name === 'no notice period on plans for a single visit');
+  migrate(db, migrations.slice(0, step));
   for (const [id, period] of [[1, 'visit'], [2, 'month'], [3, 'week']]) db.prepare("INSERT INTO plans(id,category,name,summary,includes,visit_minutes,price_paise,period,notice_days,status,revision,updated_at) VALUES (?,'Elderly care','Company','','',120,59900,?,7,'published',3,5)").run(id, period);
   const before = db.prepare('SELECT * FROM plans ORDER BY id').all().map(row => ({...row}));
-  migrate(db);
+  migrate(db, migrations.slice(0, step + 1));
   const after = db.prepare('SELECT * FROM plans ORDER BY id').all().map(row => ({...row}));
   assert.deepEqual(after, [{...before[0], notice_days:null}, before[1], before[2]]);
 });

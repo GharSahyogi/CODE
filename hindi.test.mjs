@@ -28,6 +28,7 @@ test('composed sentences read correctly in Hindi', () => {
     'This takes over from your visits on Every day, 6:00 pm – 7:30 pm.':'यह इन विज़िट की जगह लेगा: हर दिन, शाम 6:00 – शाम 7:30।',
     'Mon, 11 Jan; Tue, 12 Jan':'सोम, 11 जनवरी; मंगल, 12 जनवरी',
     '18 more booked visits until Fri, 29 Jan, 2027':'शुक्र, 29 जनवरी, 2027 तक 18 और पक्की विज़िट',
+    '₹60,000 for 3 months':'3 महीने के ₹60,000', 'Accept “Dinners, weekdays” at ₹60,000 for 3 months, starting 25 Dec 2026?':'“Dinners, weekdays” मंज़ूर करें? कीमत: 3 महीने के ₹60,000, शुरू: 25 दिसंबर 2026',
     'Pay ₹9,000 by UPI':'UPI से ₹9,000 दें', '₹2,000, Bank transfer, 25 Dec 2026, reference 512':'₹2,000, बैंक ट्रांसफ़र, 25 दिसंबर 2026, नंबर 512',
     '4 years of experience, ₹100 per visit':'4 साल का अनुभव, ₹100 प्रति विज़िट',
     'Cooking on Mondays and Wednesdays, in the morning and at night.':'खाना बनाना: सोमवार और बुधवार, सुबह और रात।',
@@ -89,7 +90,7 @@ This payment has already been dealt with.|Write what was decided before closing 
 These answers were already deleted.|This message was already deleted.|Choose an approved, available profile in the same service and locality, with overlapping availability.|This request cannot receive a new introduction.|Administrator unavailable.|An account already uses this email. Invite a different address for team work.|An account already uses this email.|Ask another administrator to remove you.
 Change your own sign-in code in Account settings.|Sign-in codes are already off for this person.|This account uses sign-in codes. Sign in on the website.|This invitation has expired or was already used. Ask for a new one.|This invitation is no longer open.|Verify your email first, so the codes reach you.|That code is incorrect or has expired. Sign in again to get a new one.
 Online payment isn’t available yet.|Signature does not match.|The amount does not match the order.|Unknown order.|Finish these checks first: |Choose a listed report.|This person signs in with their own email and password.|This link is no longer open.|Agree these days with the professional first.|This family has nothing left to pay.|You already reminded this family today.|Choose a month that has started.|This has already been dealt with.
-Enter what they are paid for each visit or hour, or leave it empty.|Finish this professional’s checks before asking them.|The Founding 100 discount for this family changed. Refresh and check the price.|Save the English draft first.|Enter a discount from 0 to 50 percent.`.split(/[|\n]/));
+Enter what they are paid for each visit or hour, or leave it empty.|Finish this professional’s checks before asking them.|The Founding 100 discount for this family changed. Refresh and check the price.|Save the English draft first.|Enter a discount from 0 to 50 percent.|One price can cover 2 to 12 months. Choose Month, or leave the number of months empty.`.split(/[|\n]/));
 test('every message families and professionals can get when something goes wrong has a translation', () => {
   const skipped = ['./src/business/team.mjs', './src/business/copies.mjs', './src/business/reports.mjs', './src/business/attendance.mjs', './src/business/policy-drafts.mjs', './src/routes/operations.mjs', './src/checks.mjs'];
   const messages = [...files('./src/'), ...files('./src/business/'), ...files('./src/routes/')].filter(path => !skipped.includes(path))

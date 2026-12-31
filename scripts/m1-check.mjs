@@ -109,7 +109,7 @@ try {
       };
       await post('register', {name:'Family', email:`family${width}@example.test`, password:'local-family-test', role:'family'});
       for (let i = 0; i < 31; i++) {
-        const category = i % 2 ? 'Cooking' : 'Babysitting';
+        const category = i % 2 ? 'Cooking' : 'Babysitter';
         await post('requirements', {category, locality:'Sector 56', schedule:'Weekdays', budget:1, budget_unit:'month', details:'', again:true});
       }
       await page.context().clearCookies();
@@ -139,12 +139,12 @@ try {
       // First visit: no dialog in the way, and a planned week survives registration.
       await firstVisit.waitForSelector('#nav a.btn-primary[href="/plans"]',{state:'attached'});
       assert.equal(await firstVisit.locator('#location-dialog[open]').count(),0);
-      await firstVisit.locator('.planner-services label').filter({hasText:'Nanny'}).click();
+      await firstVisit.locator('.planner-services label').filter({hasText:'Babysitter'}).click();
       await firstVisit.locator('[data-day=mon]').click();
       await firstVisit.locator('[data-day=sun]').click();
       await firstVisit.locator('.planner-times label').filter({hasText:'Morning'}).click();
       assert.equal(await firstVisit.textContent('[data-plan-summary]'),
-        'Nanny services on Tuesdays, Wednesdays, Thursdays, Fridays and Sundays, in the morning and in the evening.');
+        'Babysitter on Tuesdays, Wednesdays, Thursdays, Fridays and Sundays, in the morning and in the evening.');
       await firstVisit.locator('[data-planner] [type=submit]').click();
       await firstVisit.fill('#auth-dialog [name=name]','Planner');
       await firstVisit.fill('#auth-dialog [name=email]',`planner${width}@example.test`);
@@ -154,7 +154,7 @@ try {
       // No plan is published here, so the family is offered an update instead of a form it can't finish.
       const request = firstVisit.locator('#customer-request');
       await request.waitFor();
-      assert.equal(await request.locator('[name=category]').inputValue(),'Nanny services');
+      assert.equal(await request.locator('[name=category]').inputValue(),'Babysitter');
       assert.equal(await request.locator('form').getAttribute('data-api'),'waiting-list/join');
       await firstVisit.close();
     }

@@ -1,7 +1,7 @@
 import { withAttempt } from './scripts/attempt.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { indiaDate, periodStart, unitsPaid } from './public/agreement-terms.js';
+import { coveredUntil, indiaDate, periodStart, unitsPaid } from './public/agreement-terms.js';
 import { openDatabase } from './src/db.mjs';
 import { bookRoutes, lateCount, owing, remindPayments } from './src/business/books.mjs';
 import { agreementRoutes, familyAgreements } from './src/business/agreements.mjs';
@@ -38,6 +38,21 @@ test('months and weeks start on the right day', () => {
   assert.deepEqual([1, 12, 13].map(from('month', '2027-12-15')), ['2028-01-15', '2028-12-15', '2029-01-15']);
   assert.deepEqual([0, 1, 9].map(from('week', '2026-12-28')), ['2026-12-28', '2027-01-04', '2027-03-01']);
   assert.deepEqual([[900, -5], [900, 0], [900, 899], [900, 900], [900, 2700]].map(([price_paise, paid]) => unitsPaid({ price_paise }, { paid })), [0, 0, 0, 1, 3]);
+});
+
+test('a price for several months is charged once and never renews', () => {
+  const site = world({ price:6000000 });
+  site.run('UPDATE agreements SET months=3 WHERE id=1');
+  assert.deepEqual(site.owes(), [[6000000, '2027-01-05', 0, 0]]);
+  site.pay('20000', 'P1');
+  site.pass(40);
+  assert.deepEqual(site.owes().map(([balance, since]) => [balance, since]), [[4000000, '2027-01-05']], 'the rest is still owed, and nothing is added');
+  site.pay('40000', 'P2', '2027-02-14');
+  assert.equal(site.first().next_due, null);
+  site.pass(120);
+  assert.deepEqual(site.owes(), []);
+  assert.equal(coveredUntil(site.first()), '2027-04-04');
+  assert.equal(coveredUntil({ period:'month', months:3, starts_on:'2027-01-31' }), '2027-04-29');
 });
 
 test('the team sees who owes, how much and since when', () => {

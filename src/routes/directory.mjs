@@ -13,7 +13,7 @@ export const listedPerson = (db, all, id) => withAreas(db, all(`SELECT p.*,u.nam
 export function requestedProfessional({ db, all }, id, service, wanted) {
   const person = listedPerson(db, all, id);
   if (!person) fail(409, 'This professional is no longer taking requests. Let our team choose someone, or pick another profile.');
-  if (person.category !== service) fail(409, `${person.name} offers ${person.category.toLowerCase()}. Choose that service, or let our team choose someone.`);
+  if (person.category !== service) fail(409, `${person.name} is listed under ${person.category.toLowerCase()}. Choose that service, or let our team choose someone.`);
   if (!areaMatches(person, wanted)) {
     fail(409, `${person.name} serves ${servesText(person)}. Enter one of those areas, or let our team choose someone.`);
   }

@@ -65,7 +65,7 @@ const exports = {
       .map(p => [p.id, p.paid_on, p.month, p.paid_to, rupees(p.amount_paise), p.method, p.reference, p.status === 'void' ? 'cancelled' : 'recorded', p.void_reason, p.by_name]) },
   agreements: { name:'agreements', head:['Agreement', 'Name', 'Service', 'Family', 'Professional', 'Price (₹)', 'Per', 'Starts', 'Last day', 'Status', 'Professional is paid (₹)', 'Per'],
     rows:(all, from, to, first, last) => all(`SELECT a.*,f.name AS family,p.name AS professional FROM agreements a JOIN users f ON f.id=a.family_id JOIN users p ON p.id=a.professional_id WHERE a.starts_on>=? AND a.starts_on<=? ORDER BY a.id`, first, last)
-      .map(a => [a.id, a.title, a.category, a.family, a.professional, rupees(a.price_paise), a.period, a.starts_on, a.ends_on, a.status, rupees(a.pay_paise), a.pay_unit]) }
+      .map(a => [a.id, a.title, a.category, a.family, a.professional, rupees(a.price_paise), a.months ? `${a.months} months` : a.period, a.starts_on, a.ends_on, a.status, rupees(a.pay_paise), a.pay_unit]) }
 };
 
 export function reportRoutes({ get, all, audit, now = Date.now }) {

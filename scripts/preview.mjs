@@ -13,14 +13,15 @@ const admin = await signInAdmin();
 const plans = [
   ['Cooking', 'Weekday dinners', 'One fresh dinner, five evenings a week.', 'Dinner for up to four people\nYour menu and spice level\nKitchen counter left clean', 22, 90, 8500],
   ['Cooking', 'Breakfast and dinner', 'Two meals a day, six days a week.', 'Breakfast and dinner for up to four\nKitchen counter left clean', 52, 90, 16500],
-  ['Nanny services', 'Weekday daytime', 'Regular care while you work.', 'Meals, naps and play\nSchool-day routine\nDaily handover', 22, 480, 24000],
+  ['Babysitter', 'Weekday daytime', 'Regular care while you work.', 'Meals, naps and play\nSchool-day routine\nDaily handover', 22, 480, 24000],
   ['Elderly care', 'Morning companion', 'Company, five mornings a week.', 'Conversation and company\nHelp with the morning routine\nUpdates to one family contact', 22, 180, 14000],
   ['Elderly care', 'Two-hour visit', 'Company for an afternoon.', 'Conversation, a walk or a game', null, 120, 500, 'visit'],
-  ['Elderly care', 'Four-hour visit', 'Company while you are out.', 'Conversation, a walk or a game', null, 240, 800, 'visit']
-  // Babysitting has no plan, to show what families see before a price is published.
+  ['Elderly care', 'Four-hour visit', 'Company while you are out.', 'Conversation, a walk or a game', null, 240, 800, 'visit'],
+  ['Japa maid', 'Baby care, half days', 'For babies aged 3 to 9 months.', 'Bathing, massage and naps\nBaby clothes and feeding equipment', 26, 240, 12000],
+  ['Japa maid', 'Mother and baby, 3 months', 'One price for the first 3 months.', 'Newborn care\nMassage and help for the mother', null, 720, 60000, 'month', 3]
 ];
-for (const [category, name, summary, includes, visits, visit_minutes, price, period = 'month'] of plans) {
-  await call('admin/plans/save', {category, name, summary, includes, visits, visit_minutes, price, period, notice_days:7}, admin);
+for (const [category, name, summary, includes, visits, visit_minutes, price, period = 'month', months = ''] of plans) {
+  await call('admin/plans/save', {category, name, summary, includes, visits, visit_minutes, price, period, months, notice_days:7}, admin);
 }
 const saved = (await call('admin/plans', {}, admin)).plans;
 for (const plan of saved) await call('admin/plans/status', {id:plan.id, status:'published', revision:plan.revision}, admin);
@@ -28,7 +29,7 @@ const dinners = saved.find(plan => plan.name === 'Weekday dinners');
 
 const asha = await professional(admin, 'Asha Pillai', {skills:'Maharashtrian and South Indian home cooking. Hindi and Marathi.', experience:8});
 const sunita = await professional(admin, 'Sunita More', {skills:'Everyday vegetarian meals. Hindi and Marathi.', experience:5});
-await professional(admin, 'Rekha Joshi', {category:'Nanny services', skills:'Toddlers and school routines. Hindi and English.', experience:6, periods:['morning', 'afternoon']});
+await professional(admin, 'Rekha Joshi', {category:'Babysitter', skills:'Toddlers and school routines. Hindi and English.', experience:6, periods:['morning', 'afternoon']});
 
 const wanted = {plan:dinners.id, plan_revision:dinners.revision, days:['mon', 'tue', 'wed', 'thu', 'fri'], schedule:'Weekdays, 7 pm', details:'Dinner for four. No peanuts.', detailsShown:true};
 const meera = await join('Meera Shah', 'family');
