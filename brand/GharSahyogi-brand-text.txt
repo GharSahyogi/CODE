@@ -1,0 +1,85 @@
+GHARSAHYOGI BRAND TEXT
+The words from the brand book, safe to copy in English and Hindi.
+
+
+A BRIEF TO PASTE
+For a designer or an AI tool. Add what you need at the end, and attach the logo.
+
+You are making something for GharSahyogi, a home help service in Gurugram, India (gharsahyogi.in). Services: babysitter, japa maid, elderly care and cooking.
+
+Idea: families know who is coming, when, and what it costs. Main line: “Regular help at home, one monthly price.” In Hindi: “घर पर नियमित मदद, एक मासिक कीमत पर।”
+
+Voice: calm, plain, honest, respectful. Short sentences, facts first, no exclamation marks, no emoji. Say professional, plan, visit, four checks. Never say maid (except the service name “japa maid”), package, slot, guaranteed or 100% safe. In Hindi always use आप. Don’t invent prices, ratings, reviews or customer numbers. Check the website before naming a service or a price.
+
+Look: lots of empty space, one idea, at most one bright thing. Background off-white #FBFBF8, or a soft colour: babysitter #FFF5DC, japa maid #FCEEE8, elderly care #EAF4EE, cooking #F4F3EE. Teal #0E4D45 for checks and safety, with off-white text. Text #1A2421, smaller text #525E5A. Tangerine #F26B2B only for the main button, with dark text. No shadows, gradients, glow or frames.
+
+Type: Fraunces, weight 420, for headings. Plus Jakarta Sans for everything else. Noto Sans Devanagari for Hindi.
+
+Pictures: one hand-inked drawing of a household object, with flat colour slipping slightly off the line. No people, no stock photos, no cartoon faces. Use the attached logo as it is.
+
+What I need:
+
+
+OUR LINES
+
+Regular help at home, one monthly price.
+घर पर नियमित मदद, एक मासिक कीमत पर।
+Use: the main line. Posters, leaflets and the first post.
+
+Help at home, on the days you need it.
+घर पर मदद, जिन दिनों ज़रूरत हो।
+Use: Small spaces: visiting cards, app stores, bios.
+
+See the full price before you choose.
+चुनने से पहले पूरी कीमत देखें।
+Use: Anything about plans and money.
+
+Four checks before you meet.
+मिलने से पहले चार जाँच।
+Use: Anything about safety. Always say where to read what they can’t tell you.
+
+Let’s find the right person for your home.
+आइए, आपके घर के लिए सही व्यक्ति ढूँढें।
+Use: The last line, next to a button.
+
+
+MESSAGES
+Names, times and places are made up.
+
+Introduction
+Hello Meera ji, this is GharSahyogi. We’ve found someone for your home, and all four checks are complete. See their profile, then say yes or ask for someone else.
+नमस्ते मीरा जी, यह GharSahyogi है। आपके घर के लिए हमें एक प्रोफ़ेशनल मिले हैं और उनकी चारों जाँच पूरी हैं। उनकी प्रोफ़ाइल देखें, फिर हाँ कहें या किसी और के लिए कहें।
+
+Running late
+Sunita ji will reach you at 9:30 today, not 9:00. We’re sorry for the wait.
+सुनीता जी आज 9:00 की जगह 9:30 बजे पहुँचेंगी। इंतज़ार के लिए माफ़ करें।
+
+Our mistake
+No one came this morning. That was our mistake, and we’re sorry. Would you like a visit tomorrow at the same time?
+आज सुबह कोई नहीं आया। यह हमारी गलती थी, माफ़ करें। क्या कल इसी समय विज़िट रखें?
+
+Cancelling
+Your plan will stop on 14 January. Your visits continue until then. Thank you for having us in your home.
+आपका प्लान 14 जनवरी को बंद होगा। तब तक विज़िट चलती रहेंगी। हमें अपने घर में जगह देने के लिए धन्यवाद।
+
+To a professional
+Hello Sunita ji. A family in Sector 57 would like to meet you on Monday at 10 am. Would that suit you?
+नमस्ते सुनीता जी। सेक्टर 57 का एक परिवार सोमवार सुबह 10 बजे आपसे मिलना चाहता है। क्या यह समय आपके लिए ठीक है?
+
+
+COLOURS
+
+Off-white: #FBFBF8, RGB 251, 251, 248, Bare paper. The page. Most of everything is this.
+Ink: #1A2421, RGB 26, 36, 33, C0  M0  Y0  K100. Headings and text.
+Teal: #0E4D45, RGB 14, 77, 69, C90  M40  Y65  K45. The name, what is chosen, anything about our checks.
+Tangerine: #F26B2B, RGB 242, 107, 43, C0  M70  Y90  K0. The main button, or the one thing to notice.
+Grey-green: #525E5A, RGB 82, 94, 90, C0  M0  Y0  K75. Smaller text that supports a heading.
+Stamp yellow: #FFCB52, RGB 255, 203, 82, C0  M20  Y78  K0. The stamp, only on teal.
+Brass: #D99A2B, RGB 217, 154, 43, C12  M42  Y95  K2. Inside drawings. Never words or buttons.
+Red: #A32A20, RGB 163, 42, 32, C22  M95  Y100  K14. Cancelling, errors and calling 112.
+Logo green: #064B32, RGB 6, 75, 50, C92  M40  Y85  K45. The roof in the logo, nowhere else.
+Logo orange: #E9611B, RGB 233, 97, 27, C2  M75  Y100  K0. The family in the logo, nowhere else.
+Cream: #FFF5DC, RGB 255, 245, 220, C0  M3  Y15  K0. Babysitter.
+Blush: #FCEEE8, RGB 252, 238, 232, C0  M8  Y7  K0. Japa maid.
+Mint: #EAF4EE, RGB 234, 244, 238, C9  M0  Y8  K0. Elderly care.
+Stone: #F4F3EE, RGB 244, 243, 238, C4  M3  Y6  K0. Cooking.
