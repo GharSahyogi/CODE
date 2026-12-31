@@ -3,7 +3,7 @@
 import QRCode from 'qrcode';
 import { agreementTotals, indiaDate, lastDayAfterNotice, leftToPay, periodStart, settledTotals, takenOff, unitsPaid } from '../../public/agreement-terms.js';
 import { requireRole } from '../auth.mjs';
-import { alreadyPaid, askFirst, paymentNumber, sameDay, wantsAnother } from '../attempts.mjs';
+import { alreadyPaid, askFirst, attempts, paymentNumber, sameDay, wantsAnother } from '../attempts.mjs';
 import { fail } from '../http.mjs';
 import { paise } from '../money.mjs';
 import { notifier } from '../notifications.mjs';
@@ -26,12 +26,14 @@ const columns = `a.id,a.enquiry_id,i.requirement_id,a.family_id,a.professional_i
   (SELECT count(*) FROM (${workFor('i.requirement_id')}) w WHERE w.day>=a.starts_on AND (a.ends_on IS NULL OR w.day<=a.ends_on)) AS completed_visits`;
 const from = `FROM agreements a JOIN enquiries i ON i.id=a.enquiry_id JOIN users p ON p.id=a.professional_id JOIN users f ON f.id=a.family_id`;
 
+const reductionsOf = (all, id, forTeam = false) => all(`SELECT id,amount_paise,reason,created_at,voided_at,void_reason${forTeam ? ',(SELECT name FROM users WHERE id=created_by) AS recorded_by' : ''} FROM charge_reductions WHERE agreement_id=? ORDER BY id DESC`, id);
 function withPayments(all, items, forTeam = false, today = indiaDate()) {
   return items.map(item => {
     const payments = all(`SELECT id,kind,status,method,amount_paise,taken_off_paise,extra_paise,reference,paid_on,receipt_number,created_at,void_reason
       ${forTeam ? ',(SELECT name FROM users WHERE id=recorded_by) AS recorded_by' : ''} FROM payments WHERE agreement_id=? ORDER BY id DESC`, item.id);
-    const totals = agreementTotals(item, payments, today);
-    return { ...item, payments, totals, ...dueDates(all, item, totals) };
+    const reductions = reductionsOf(all, item.id, forTeam);
+    const totals = agreementTotals({ ...item, reductions }, payments, today);
+    return { ...item, payments, reductions, totals, ...dueDates(all, item, totals) };
   });
 }
 // Since when a family has owed, or when the next week or month falls due. A price for each visit is due when the visit is complete.
@@ -80,6 +82,7 @@ export function issueReceipt(deps, id, user, time) {
 export function agreementRoutes(deps) {
   const { get, all, run, transaction, audit, settings, now = Date.now } = deps;
   const notices = notifier(deps);
+  const sent = attempts({ get, run, now });
   const find = id => get('SELECT * FROM agreements WHERE id=?', id) ?? fail(404, 'Agreement unavailable.');
   function payment(body) {
     if (!methods.includes(body.method)) fail(400, 'Choose UPI, bank transfer or cash.');
@@ -95,7 +98,7 @@ export function agreementRoutes(deps) {
     VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`, agreement.id, kind, status, item.method, item.amount, item.reference, item.paid_on, user.id, now(), attempt, item.taken_off ?? 0, item.extra ?? 0).lastInsertRowid);
   // What is recorded on an agreement, worked out the way every screen does it.
   function sums(id) {
-    const [agreement] = all(`SELECT ${columns} ${from} WHERE a.id=?`, id);
+    const agreement = { ...all(`SELECT ${columns} ${from} WHERE a.id=?`, id)[0], reductions:reductionsOf(all, id) };
     const payments = all('SELECT kind,status,amount_paise,taken_off_paise,extra_paise FROM payments WHERE agreement_id=?', id);
     return { agreement, totals:settledTotals(agreement, payments, indiaDate(now())) };
   }
@@ -272,6 +275,38 @@ export function agreementRoutes(deps) {
         issueReceipt(deps, id, user, now());
         audit(user.id, kind + '_recorded', id);
         notices.notify(agreement.family_id, kind + '_recorded', id);
+      });
+    },
+
+    // Takes an amount off what a family owes, when no money goes back: a visit they don't pay for and haven't paid yet.
+    'POST /api/admin/charges/reduce': ({ body, user }) => {
+      requireRole(user, 'admin');
+      if (sent.done(user, 'charges/reduce', body)) return;
+      const id = recordId(body, 'agreement');
+      const amount = paise(body, 'amount');
+      if (amount < 100) fail(400, 'Enter an amount of at least ₹1.');
+      const reason = field(body, 'reason', 300);
+      transaction(() => {
+        const agreement = find(id);
+        if (!['active', 'ended'].includes(agreement.status)) fail(409, 'Take an amount off once the family has accepted the agreement.');
+        if (amount > sums(id).totals.due) fail(409, 'That is more than we have charged them.');
+        const saved = Number(run('INSERT INTO charge_reductions(agreement_id,amount_paise,reason,created_by,created_at) VALUES (?,?,?,?,?)', id, amount, reason, user.id, now()).lastInsertRowid);
+        sent.keep(user, 'charges/reduce', body);
+        audit(user.id, 'charge_reduced', saved);
+        notices.notify(agreement.family_id, 'charge_reduced', id);
+      });
+    },
+    'POST /api/admin/charges/restore': ({ body, user }) => {
+      requireRole(user, 'admin');
+      const id = recordId(body);
+      const reason = field(body, 'reason', 300);
+      transaction(() => {
+        const item = get('SELECT c.*,a.family_id FROM charge_reductions c JOIN agreements a ON a.id=c.agreement_id WHERE c.id=?', id);
+        if (!item) fail(404, 'Entry unavailable.');
+        if (item.voided_at) fail(409, 'This entry is already cancelled.');
+        run('UPDATE charge_reductions SET void_reason=?,voided_by=?,voided_at=? WHERE id=?', reason, user.id, now(), id);
+        audit(user.id, 'charge_restored', id);
+        notices.notify(item.family_id, 'payment_cancelled', item.agreement_id);
       });
     },
 

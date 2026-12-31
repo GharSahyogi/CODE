@@ -821,3 +821,5 @@ Object.assign(patterns, {
   '₹{#0} is no longer charged.':'₹{0} अब नहीं देने हैं।',
   '₹{#0} is extra from us.':'₹{0} हमारी तरफ़ से अतिरिक्त हैं।'
 });
+Object.assign(lines, { 'We took an amount off what you owe. See your agreement for the reason.':'आपको जितना देना है, उसमें से कुछ रकम कम की गई है। वजह अपने एग्रीमेंट में देखें।' });
+Object.assign(patterns, { '₹{#0} taken off':'₹{0} कम किए गए' });

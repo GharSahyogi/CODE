@@ -178,7 +178,7 @@ const descriptions = {
   copy_downloaded:'Backup of the whole site downloaded', copy_checked:'Backup checked', copy_returned:'Backup put on the server',
   report_exported:'Spreadsheet downloaded', retention_cleared:'Old records cleared', account_exported:'Someone downloaded their own data', settings_launch:'Launch checklist updated',
   openings_shared:'Open times shared', openings_hidden:'Open times hidden',
-  payment_recorded:'Payment recorded', refund_recorded:'Refund recorded', payment_cancelled:'Payment entry cancelled', settings_payments:'Payment details saved',
+  payment_recorded:'Payment recorded', refund_recorded:'Refund recorded', payment_cancelled:'Payment entry cancelled', charge_reduced:'Amount taken off what a family owes', charge_restored:'Amount put back on what a family owes', settings_payments:'Payment details saved',
   settings_business:'Business details saved', settings_booking:'Booking rules saved', settings_retention:'Retention periods saved',
   policy_draft_saved:'Policy draft saved', policy_published:'Policy published', policy_accepted:'Policy accepted', area_opened:'Area opened', area_closed:'Area closed',
   plan_saved:'Plan saved', plan_published:'Plan published', plan_draft:'Plan hidden', plan_retired:'Plan retired',

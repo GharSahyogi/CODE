@@ -22,6 +22,7 @@ const messages = {
   payment_reported: 'A family says they have paid. Check the account, then confirm the payment.',
   payment_recorded: 'We recorded your payment. Your receipt is ready.',
   refund_recorded: 'We recorded a refund to you. The receipt is ready.',
+  charge_reduced: 'We took an amount off what you owe. See your agreement for the reason.',
   payment_cancelled: 'We corrected an entry in your payments. See your agreement for the reason.',
   introduction_waiting: 'A family is still waiting for your answer. Please accept or decline.',
   decision_waiting: 'A professional is ready for you and is waiting for you to decide.',

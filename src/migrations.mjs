@@ -604,6 +604,16 @@ export const migrations = [
     up(db) {
       for (const column of ['taken_off_paise', 'extra_paise']) db.exec(`ALTER TABLE payments ADD COLUMN ${column} INTEGER NOT NULL DEFAULT 0`);
     }
+  },
+  {
+    // Amounts taken off what a family owes when no money goes back. Like payments, they are cancelled and never edited.
+    name: 'amounts taken off a charge',
+    up(db) {
+      db.exec(`CREATE TABLE charge_reductions(
+        id INTEGER PRIMARY KEY, agreement_id INTEGER NOT NULL REFERENCES agreements(id), amount_paise INTEGER NOT NULL CHECK(amount_paise>0), reason TEXT NOT NULL,
+        created_by INTEGER NOT NULL REFERENCES users(id), created_at INTEGER NOT NULL, void_reason TEXT, voided_by INTEGER REFERENCES users(id), voided_at INTEGER);
+        CREATE INDEX charge_reductions_agreement ON charge_reductions(agreement_id)`);
+    }
   }
 ];
 
