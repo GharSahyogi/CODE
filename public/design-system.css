@@ -26,7 +26,6 @@
   /* Colour */
   --action: #f5a623;
   --action-lit: #ffbb4a;  /* the main button under the pointer */
-  --night: #2a0e24;       /* the evening sky: page openings, the header over them and the footer */
   --plum: #572145;
   --plum-lit: #743060;
   --pen: #b8447f;
@@ -54,9 +53,9 @@
   --arrive: .3s;
   --leave: .2s;
 
-  --round: 10px;
-  --surface: 16px;
-  --field: 10px;
+  --round: 99px;
+  --surface: 24px;
+  --field: 14px;
   --lift: 0 18px 40px -20px rgb(32 22 32 / 30%);
 
   /* Glass, for panels over a photo or a colour (docs/DESIGN.md) */
@@ -66,9 +65,9 @@
   --light-glass: rgb(255 255 255 / 72%);
   --header-glass: rgb(255 255 255 / 74%);
 
-  /* Type: one family. Headlines are large, light in weight and full width, set close together. */
+  /* Type: one family. Headlines are heavy and narrow; text stays at normal width. */
   --body: "Anek Latin", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --narrow: 100%;
+  --narrow: 80%;
   --step-1: .9rem;
   --step0: 1.0625rem;
   --step1: 1.25rem;

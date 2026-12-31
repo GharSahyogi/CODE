@@ -4,21 +4,17 @@ GharSahyogi sells a monthly subscription for help at home. So the site has two j
 
 ## The idea
 
-The homepage is a home in the evening with its lights on. Each service is a lit window. Pointing at one, or choosing its service in the form, turns the other lights down. The same idea returns three times, each time with a job to do: the plan builder lights a window for every visit in the week, a service page opens on that service's own window, and the page ends over a street of homes.
-
-That is the one bold thing. Everything under it is quiet: white pages, large light headlines, thin lines between rows, and few boxes. Keep it that way. A new section should need no decoration of its own.
-
-The founder asked for this on 31 December 2026, because the layout before it followed another company's site too closely. Don't bring back what came from there: a photo slider, a row of service icons, coloured service cards, a phone drawn around the plan builder, answers shown as a chat, a floating header, or hand-drawn lines under headings.
+The homepage opens with a large photo panel and a search bar that asks who you need and where. Service cards, three steps, our checks, questions and a closing panel follow. The founder chose this layout, and the glass panels, on 27 December 2026.
 
 There are no star ratings, customer counts, reviews or app store buttons, because we can't show them to be true yet. When there are real reviews, they belong after the checks.
 
-Before that came a wall calendar on pale green, which the founder rejected on 26 December 2026. The lesson still holds: look at the page, and don't rely on the theory behind it.
+Earlier versions were a wall calendar on pale green, which the founder rejected on 26 December 2026, and then four photos that opened when chosen. The lesson from the first still holds: look at the page, and don't rely on the theory behind it.
 
 ## Glass
 
-Window glass is the only glass: the name on each window, and the form over the evening sky. It blurs what is behind it.
+Glass panels blur what is behind them and have a thin bright edge. They sit only over a photo or a colour, because on white there is nothing to see through.
 
-- It is dark and carries white text. Automatic checks can't measure text over a blur, so measure it against a picture of the page whenever a photo changes.
+- Light glass carries dark text, and dark glass carries white text. Automatic checks can't measure text over a blur, so measure it against a picture of the page whenever a photo or a panel changes.
 - People who ask their device for less transparency get solid panels. So do browsers that can't blur.
 - Keep glass off forms, plans and dashboards, where reading matters most.
 
@@ -27,9 +23,8 @@ Window glass is the only glass: the name on each window, and the form over the e
 | Colour | Where | Why |
 | --- | --- | --- |
 | White and plain greys | Pages and quiet surfaces | The warmth comes from the photos, so nothing around them competes. |
-| Amber `#f5a623` | The main button, and light | The brightest thing on the page that isn't a photo, so the next step is easy to find. Text on it is dark, for contrast. Paler amber is lamplight: a lit window, a chosen day. |
-| Night `#2a0e24` | The evening sky at the top of public pages, and the footer | Plum after dark, so the lit windows stand out. |
-| Plum `#572145` | What you have chosen, and the band for one-time visits | The founder chose it over the logo's green and a navy, from pictures of the same page in each. It sits well with the reds, lilacs and wood in the photos. |
+| Amber `#f5a623` | The main button | The brightest thing on the page that isn't a photo, so the next step is easy to find. Text on it is dark, for contrast. |
+| Plum `#572145` | What you have chosen, the band for professionals and the footer | The founder chose it over the logo's green and a navy, from pictures of the same page in each. It sits well with the reds, lilacs and wood in the photos. |
 | Pale plum `#fbf3f8` | Something is waiting for you | An amber button stands out on it. |
 | Red `#a32a20` | Cancelling and errors | |
 
@@ -39,7 +34,7 @@ Research does not pick a palette. Elliot's review calls the field "nascent" and 
 
 | What the research says | What we do |
 | --- | --- |
-| People judge how a site looks within 50 ms, and prefer pages that are simple and familiar. [4] | One idea per section, a familiar header, and the form where people expect it. |
+| People judge how a site looks within 50 ms, and prefer pages that are simple and familiar. [4] | One idea per section, a familiar header, and the search bar where people expect it. |
 | Too many options hurt most when choices are complex and people are unsure what they want. [5] Other researchers dispute the size of this effect. [6] | The page suggests one closest plan. Comparing all of them is one link away. |
 | Nearly every subscription site Baymard tested uses a side-by-side plan grid. One tester left a site that had no price on the plan page. [7] | Plans share the same rows. The price, visits and notice are on every plan, and in the form. |
 
@@ -51,15 +46,15 @@ Research does not pick a palette. Elliot's review calls the field "nascent" and 
 
 ## Type
 
-One family, Anek, drawn in India for several Indian scripts. Headlines are large, medium in weight and set close together. Corners are nearly square on photos and windows, and a little rounder on things you press. Studies find that typefaces carry a personality and that it affects first impressions [10]; we found no good evidence that a typeface makes people trust a service.
+One family, Anek, drawn in India for several Indian scripts. Headlines are heavy and narrow. Text stays at normal width. Studies find that typefaces carry a personality and that it affects first impressions [10]; we found no good evidence that a typeface makes people trust a service.
 
 ## Movement
 
-When the homepage opens, the lights come on one room after another, within two seconds. Nothing else moves by itself. Changes that answer someone, such as a light going on, take 100 to 500 ms. [11]
+The opening photos change every five seconds, until someone chooses a service, uses the search bar or presses pause. Most other changes take 100 to 300 ms. [11]
 
-No script listens to the wheel or the finger, so scrolling keeps the speed people are used to. Links within a page glide to their place.
+As a page scrolls, sections settle into place and the opening photo drifts a little slower than the text. The stylesheet ties this to the scroll position. No script listens to the wheel or the finger, so scrolling keeps the speed people are used to. Links within a page glide to their place.
 
-With "reduce motion" on, the lights are already on.
+With "reduce motion" on, nothing moves, and the photos stay on the first one.
 
 ## Photos
 
