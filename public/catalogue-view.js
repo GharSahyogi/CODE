@@ -82,7 +82,7 @@ const careGuidelines = {
     ['Outings and transport', 'Agree any pickup, transport or outings separately before the visit.']
   ],
   'japa-maid': [
-    ['Days, rest and cover', 'Agree the days, hours, breaks and weekly day off. A 12-hour day needs proper breaks, and someone else may cover days off.'],
+    ['Days, rest and cover', 'Agree the days, hours, breaks and weekly day off. Every day needs proper breaks, and someone else may cover days off.'],
     ['Mother’s care and consent', 'Massage and personal care happen only with the mother’s consent. She can change her mind at any time.'],
     ['Baby’s routine and safety', 'Give clear instructions for feeding, sleep and bathing. Ask your doctor about anything medical.']
   ],
