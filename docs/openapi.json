@@ -4980,6 +4980,13 @@
                   "discount_percent": {
                     "type": "integer",
                     "description": "The discount shown for this family. Refused if it has changed."
+                  },
+                  "monthly_price": {
+                    "type": [
+                      "string",
+                      "number"
+                    ],
+                    "description": "Needed with months. What a month of the same care costs, in rupees. A family that stops a package early pays for its visits at this price."
                   }
                 },
                 "required": [

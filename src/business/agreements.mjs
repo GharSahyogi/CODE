@@ -1,14 +1,14 @@
 // An agreement fixes what a family pays for a connected professional. The team offers it, and it starts only
 // when the family accepts. Payments are recorded against it, never edited: a mistake is cancelled with a reason.
 import QRCode from 'qrcode';
-import { agreementTotals, indiaDate, lastDayAfterNotice, leftToPay, periodStart, settledTotals, takenOff, unitsPaid } from '../../public/agreement-terms.js';
+import { agreementTotals, coveredUntil, indiaDate, lastDayAfterNotice, leftToPay, periodStart, settledTotals, takenOff, unitsPaid } from '../../public/agreement-terms.js';
 import { requireRole } from '../auth.mjs';
 import { alreadyPaid, askFirst, attempts, paymentNumber, sameDay, wantsAnother } from '../attempts.mjs';
 import { fail } from '../http.mjs';
 import { paise } from '../money.mjs';
 import { notifier } from '../notifications.mjs';
 import { dateOf, field, recordId } from '../validation.mjs';
-import { stopEverything, stopRoutines } from '../routines.mjs';
+import { limitRoutines, stopEverything, stopRoutines } from '../routines.mjs';
 import { discounted, memberDiscount } from './founding-discount.mjs';
 import { readTerms } from './plans.mjs';
 import { policiesToAccept } from './policies.mjs';
@@ -21,7 +21,7 @@ const payUnits = ['visit', 'hour', 'month'];
 // request instead of reading every visit: this runs for every agreement whenever the team looks at what is owed.
 const workFor = request => `SELECT v.id,v.starts_at,date((v.starts_at+19800000)/1000,'unixepoch') AS day FROM enquiries e CROSS JOIN visits v ON v.enquiry_id=e.id WHERE e.requirement_id=${request} AND v.status='completed'
   UNION SELECT v.id,v.starts_at,date((v.starts_at+19800000)/1000,'unixepoch') FROM enquiries e CROSS JOIN visits o ON o.enquiry_id=e.id CROSS JOIN visit_replacements x ON x.visit_id=o.id CROSS JOIN visits v ON v.id=x.new_visit_id WHERE e.requirement_id=${request} AND o.status='moved' AND v.status='completed'`;
-const columns = `a.id,a.enquiry_id,i.requirement_id,a.family_id,a.professional_id,a.plan_id,a.category,a.title,a.includes,a.visits,a.visit_minutes,a.price_paise,a.full_price_paise,a.discount_percent,a.period,a.months,
+const columns = `a.id,a.enquiry_id,i.requirement_id,a.family_id,a.professional_id,a.plan_id,a.category,a.title,a.includes,a.visits,a.visit_minutes,a.price_paise,a.full_price_paise,a.discount_percent,a.period,a.months,a.monthly_price_paise,
   a.notice_days,a.starts_on,a.ends_on,a.status,a.revision,a.end_reason,a.created_at,a.answered_at,p.name AS professional_name,
   (SELECT count(*) FROM (${workFor('i.requirement_id')}) w WHERE w.day>=a.starts_on AND (a.ends_on IS NULL OR w.day<=a.ends_on)) AS completed_visits`;
 const from = `FROM agreements a JOIN enquiries i ON i.id=a.enquiry_id JOIN users p ON p.id=a.professional_id JOIN users f ON f.id=a.family_id`;
@@ -51,6 +51,29 @@ export const familyAgreements = (all, id, today = indiaDate()) => withPayments(a
 // Professionals see what they are paid, never what the family pays.
 export const professionalAgreements = (all, id) => all(`SELECT a.id,a.enquiry_id,a.category,a.title,a.includes,a.visits,a.visit_minutes,a.starts_on,a.ends_on,a.status,a.pay_paise,a.pay_unit
   FROM agreements a WHERE a.professional_id=? AND a.status IN ('active','ended') ORDER BY a.status='active' DESC,a.id DESC LIMIT 50`, id);
+
+// A package is charged once and doesn't renew, so it ends by itself the day after its last day. Ones accepted before the
+// site set a last day get theirs here.
+export function endPackages(deps, now = Date.now()) {
+  const { all, run, transaction } = deps;
+  let ended = 0;
+  transaction(() => {
+    for (const item of all("SELECT * FROM agreements WHERE status='active' AND months IS NOT NULL")) {
+      const last = coveredUntil(item);
+      if (last >= indiaDate(now)) {
+        if (item.ends_on !== last) { run('UPDATE agreements SET ends_on=? WHERE id=?', last, item.id); limitRoutines(deps, item.enquiry_id, last, now); }
+        continue;
+      }
+      run("UPDATE agreements SET status='ended',ends_on=?,end_reason='The package is complete',revision=revision+1 WHERE id=?", last, item.id);
+      stopRoutines(deps, item.enquiry_id, last, now);
+      const notices = notifier(deps);
+      for (const person of [item.family_id, item.professional_id]) notices.notify(person, 'package_ended', item.id);
+      notices.admins('team_package_ended', item.id);
+      ended++;
+    }
+  });
+  return ended;
+}
 
 // Used when an account closes. The records stay; the arrangement stops today.
 export function endAgreements({ all, run, notify }, user, reason) {
@@ -165,6 +188,10 @@ export function agreementRoutes(deps) {
       const plan = body.plan === undefined || body.plan === '' ? null : recordId(body, 'plan');
       const pay = body.pay === undefined || body.pay === '' ? null : paise(body, 'pay');
       if (pay !== null && !payUnits.includes(body.pay_unit)) fail(400, 'Choose whether the professional is paid per visit, hour or month.');
+      // The rules charge a package that stops early at the monthly price, so the family has to see it before it accepts.
+      if (terms.months && !String(body.monthly_price ?? '').trim()) fail(400, 'Enter the monthly price for the same care. The family pays by it if they stop the package early.');
+      const monthly = terms.months ? paise(body, 'monthly_price') : null;
+      if (monthly !== null && monthly * terms.months < terms.price_paise) fail(400, 'The monthly price can’t be less than a month of the package costs.');
       transaction(() => {
         const pair = get(`SELECT e.id,e.professional_id,r.family_id,r.category FROM enquiries e JOIN requirements r ON r.id=e.requirement_id
           JOIN users f ON f.id=r.family_id JOIN users p ON p.id=e.professional_id
@@ -178,9 +205,9 @@ export function agreementRoutes(deps) {
         const price = discounted(terms.price_paise, percent);
         if (price < 100) fail(400, 'Enter a price of at least ₹1.');
         const id = Number(run(`INSERT INTO agreements(enquiry_id,family_id,professional_id,plan_id,category,title,includes,visits,visit_minutes,price_paise,period,months,notice_days,
-          starts_on,status,revision,pay_paise,pay_unit,created_by,created_at,full_price_paise,discount_percent) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,'offered',1,?,?,?,?,?,?)`,
+          starts_on,status,revision,pay_paise,pay_unit,created_by,created_at,full_price_paise,discount_percent,monthly_price_paise) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,'offered',1,?,?,?,?,?,?,?)`,
           enquiry, pair.family_id, pair.professional_id, plan, pair.category, title, terms.includes, terms.visits, terms.visit_minutes, price, terms.period, terms.months, terms.notice_days,
-          starts_on, pay, pay === null ? null : body.pay_unit, user.id, now(), percent ? terms.price_paise : null, percent || null).lastInsertRowid);
+          starts_on, pay, pay === null ? null : body.pay_unit, user.id, now(), percent ? terms.price_paise : null, percent || null, monthly === null ? null : discounted(monthly, percent)).lastInsertRowid);
         audit(user.id, 'agreement_offered', id);
         notices.notify(pair.family_id, 'agreement_offered', id);
       });
@@ -208,7 +235,10 @@ export function agreementRoutes(deps) {
         if (item.status !== 'offered' || item.revision !== recordId(body, 'revision')) fail(409, 'This agreement changed. Refresh and read it again.');
         const accept = body.answer === 'accept';
         if (accept && policiesToAccept(all, user.id).length) fail(409, 'Please read and accept our terms first. They are at the top of your dashboard.');
-        run('UPDATE agreements SET status=?,answered_at=?,revision=revision+1 WHERE id=?', accept ? 'active' : 'declined', now(), id);
+        // A package has its last day from the start.
+        const last = accept && item.months ? coveredUntil(item) : null;
+        run('UPDATE agreements SET status=?,answered_at=?,ends_on=?,revision=revision+1 WHERE id=?', accept ? 'active' : 'declined', now(), last, id);
+        if (last) limitRoutines(deps, item.enquiry_id, last, now());
         audit(user.id, accept ? 'agreement_accepted' : 'agreement_declined', id);
         notices.admins(accept ? 'agreement_accepted' : 'agreement_declined', id);
         if (accept) notices.notify(item.professional_id, 'agreement_started', id);
@@ -248,6 +278,7 @@ export function agreementRoutes(deps) {
         const today = indiaDate(now());
         const early = chosen < item.starts_on && today < item.starts_on;
         if (chosen < item.starts_on && !early) fail(400, 'The last day cannot be before the start.');
+        if (item.months && chosen > coveredUntil(item)) fail(400, 'The package ends before that. Choose an earlier day.');
         const ends_on = early ? today : chosen;
         run("UPDATE agreements SET status='ended',ends_on=?,end_reason=?,revision=revision+1 WHERE id=?", ends_on, reason, id);
         if (early) stopEverything(deps, item.enquiry_id, now());

@@ -721,7 +721,7 @@ document.addEventListener('click', async event => {
   if (plan) {
     const chosen = JSON.parse(plan.dataset.fillPlan);
     const fields = plan.closest('details').querySelector('form').elements;
-    const values = {plan:chosen.id,title:chosen.name,price:chosen.price_paise / 100,period:chosen.period,months:chosen.months,visits:chosen.visits,visit_minutes:chosen.visit_minutes,notice_days:chosen.notice_days,includes:chosen.includes};
+    const values = {plan:chosen.id,title:chosen.name,price:chosen.price_paise / 100,period:chosen.period,months:chosen.months,visits:chosen.visits,visit_minutes:chosen.visit_minutes,notice_days:chosen.notice_days,includes:chosen.includes,monthly_price:chosen.monthly_price_paise ? chosen.monthly_price_paise / 100 : ''};
     for (const [name, value] of Object.entries(values)) fields[name].value = value ?? '';
     fields.title.focus();
     return;

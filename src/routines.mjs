@@ -60,6 +60,16 @@ function fill(deps, routine, now) {
   run('UPDATE routines SET filled_until=? WHERE id=?', until, routine.id);
   return booked;
 }
+// The last day of the package these visits belong to, if there is one. Someone who shares the visits follows the first person's.
+const packageEnd = ({ get }, enquiry) => get(`SELECT a.ends_on FROM enquiries e JOIN agreements a ON a.enquiry_id=coalesce(e.relief_for,e.id)
+  WHERE e.id=? AND a.status='active' AND a.months IS NOT NULL AND a.ends_on IS NOT NULL`, enquiry)?.ends_on ?? null;
+const beyondPackage = 'The package ends before these visits would start. Agree what comes next first.';
+// Regular visits never go on after the package that pays for them.
+export function limitRoutines(deps, enquiry, ends_on, now = Date.now()) {
+  for (const routine of deps.all(`SELECT t.* FROM routines t JOIN enquiries e ON e.id=t.enquiry_id WHERE coalesce(e.relief_for,e.id)=? AND t.status='active' AND (t.ends_on IS NULL OR t.ends_on>?)`, enquiry, ends_on))
+    setLastDay(deps, routine, ends_on, now);
+}
+
 export function fillRoutines(deps, now = Date.now()) {
   let booked = 0;
   for (const { id } of deps.all("SELECT id FROM routines WHERE status='active'")) deps.transaction(() => {
@@ -186,6 +196,8 @@ export function routineRoutes(deps) {
       transaction(() => {
         if (user.role === 'professional' && !get('SELECT 1 FROM enquiries WHERE id=? AND professional_id=?', enquiry, user.id)) fail(404, 'Introduction unavailable.');
         const pair = connectedPair(deps, enquiry);
+        const last = packageEnd(deps, enquiry);
+        if (last && starts_on > last) fail(409, beyondPackage);
         if (pair.request.duration_minutes && pair.request.duration_minutes !== duration_minutes) fail(400, 'Use the requested visit length.');
         const replaces = body.replaces === undefined || body.replaces === '' ? null : recordId(body, 'replaces');
         if (replaces && !get("SELECT 1 FROM routines WHERE id=? AND enquiry_id=? AND status='active'", replaces, enquiry)) fail(409, 'These regular visits have changed. Refresh your dashboard.');
@@ -214,13 +226,15 @@ export function routineRoutes(deps) {
         // An old suggestion starts from today.
         const starts_on = later(routine.starts_on, indiaDate(now()));
         check(pair, { ...routine, starts_on }, routine);
+        const until = packageEnd(deps, routine.enquiry_id);
+        if (until && starts_on > until) fail(409, beyondPackage);
         if (routine.replaces) {
           const last = addDays(starts_on, -1);
           clear(deps, routine.replaces, starts_on, now());
           run("UPDATE routines SET ends_on=?,status=CASE WHEN ?<? THEN 'ended' ELSE status END,filled_until=min(coalesce(filled_until,?),?) WHERE id=? AND status='active'", last, last, indiaDate(now()), last, last, routine.replaces);
         }
-        run("UPDATE routines SET status='active',starts_on=?,accepted_at=? WHERE id=?", starts_on, now(), routine.id);
-        const booked = fill(deps, { ...routine, starts_on }, now());
+        run("UPDATE routines SET status='active',starts_on=?,ends_on=?,accepted_at=? WHERE id=?", starts_on, until, now(), routine.id);
+        const booked = fill(deps, { ...routine, starts_on, ends_on:until }, now());
         audit(user.id, 'routine_accepted', routine.id);
         notices.notify(routine.professional_id, 'routine_accepted', routine.id);
         return { ok:true, booked };
@@ -245,6 +259,8 @@ export function routineRoutes(deps) {
       if (ends_on < today) fail(400, 'Choose today or a later day.');
       transaction(() => {
         const routine = find(body, user, ['active']);
+        const package_end = packageEnd(deps, routine.enquiry_id);
+        if (package_end && ends_on > package_end) fail(409, 'The package ends before that. Choose an earlier day.');
         if (routine.ends_on === ends_on) return;
         setLastDay(deps, routine, ends_on, now());
         audit(user.id, 'routine_ended', routine.id);

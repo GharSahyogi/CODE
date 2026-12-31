@@ -22,6 +22,15 @@ export const planTerms = plan => [
   plan.notice_days && `${plan.notice_days} days’ notice to stop`
 ].filter(Boolean).join(', ');
 
+// The monthly plan for the same care as a package: the same service, hours and kind of help, and the same start to its name
+// ("Mother and baby care" in "Mother and baby care, 3 months"). Only when there is no doubt which one it is.
+export function monthlyTwin(pack, plans) {
+  if (!pack.months) return null;
+  const about = plan => plan.name.replace(/,[^,]*$/, '');
+  const same = plans.filter(plan => plan.period === 'month' && !plan.months && plan.visit_minutes === pack.visit_minutes && about(plan) === about(pack));
+  return same.length === 1 ? same[0] : null;
+}
+
 // What one visit comes to, so plans of different sizes can be compared.
 const eachVisit = plan => plan.visits && plan.period !== 'visit' ? `About ${paise(Math.round(plan.price_paise / (plan.visits * (plan.months ?? 1)) / 100) * 100)} a visit` : '';
 

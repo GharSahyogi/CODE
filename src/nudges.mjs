@@ -17,6 +17,9 @@ const waiting = [
   { kind:'agreement_waiting', after:24, sql:"SELECT a.id AS subject,a.family_id AS person,a.created_at AS since FROM agreements a WHERE a.status='offered'" },
   { kind:'visit_answer_waiting', after:24, sql:`SELECT v.id AS subject,r.family_id AS person,${since('visit_offered', 'v.id')} AS since FROM visits v JOIN enquiries e ON e.id=v.enquiry_id JOIN requirements r ON r.id=e.requirement_id
     WHERE v.status='offered' AND (v.series_id IS NULL OR v.series_id=v.id) AND v.starts_at>:now` },
+  // Two weeks before a package runs out, so there is time to agree what comes next.
+  ...['package_ending', 'team_package_ending'].map(kind => ({ kind, after:0, sql:`SELECT a.id AS subject,${kind === 'package_ending' ? 'a.family_id' : 'NULL'} AS person,unixepoch(a.ends_on)*1000-19800000-14*86400000 AS since
+    FROM agreements a WHERE a.status='active' AND a.months IS NOT NULL AND a.ends_on IS NOT NULL` })),
   // A month and a week before a check runs out. round tells one renewal from the next.
   ...['check_expiring', 'team_check_expiring'].map(kind => ({ kind, after:0, sql:`SELECT c.professional_id AS subject,${kind === 'check_expiring' ? 'c.professional_id' : 'NULL'} AS person,c.expires_at-d.days*86400000 AS since,c.expires_at/86400000*100+d.days AS round
     FROM professional_checks c JOIN professionals p ON p.user_id=c.professional_id AND p.approved=1 JOIN (SELECT 30 AS days UNION SELECT 7) d WHERE c.outcome='passed' AND c.expires_at>:now` })),

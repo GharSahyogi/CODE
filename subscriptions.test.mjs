@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { call, care, connect, join, professional, signInAdmin } from './scripts/test-app.mjs';
-import { agreementTotals, indiaDate, lastDayAfterNotice, neverStarted } from './public/agreement-terms.js';
+import { coveredUntil, agreementTotals, indiaDate, lastDayAfterNotice, neverStarted } from './public/agreement-terms.js';
 
 const admin = await signInAdmin();
 const cook = await professional(admin, 'Asha Pillai');
@@ -32,11 +32,15 @@ test('a plan can have one price for several months', async () => {
   const read = async () => await call('dashboard', undefined, family);
   const [request] = (await read()).requirements;
   assert.deepEqual([request.plan_price_paise, request.plan_months], [2400000, 3]);
-  await call('admin/agreements/offer', {enquiry, plan:saved.id, title:pack.name, price:'24000', period:'month', months:3, includes:'', starts_on:indiaDate()}, admin);
+  const terms = {enquiry, plan:saved.id, title:pack.name, price:'24000', period:'month', months:3, includes:'', starts_on:indiaDate()};
+  assert.match((await call('admin/agreements/offer', terms, admin, 400)).error, /monthly price/);
+  await call('admin/agreements/offer', {...terms, monthly_price:'7999'}, admin, 400); // Less than a month of the package.
+  await call('admin/agreements/offer', {...terms, monthly_price:'9000'}, admin);
   const [offered] = (await read()).agreements;
   await call('agreements/answer', {id:offered.id, revision:offered.revision, answer:'accept'}, family);
   const [active] = (await read()).agreements;
-  assert.deepEqual([active.months, active.totals.due, active.owed_since], [3, 2400000, indiaDate()]);
+  assert.deepEqual([active.months, active.monthly_price_paise, active.totals.due, active.owed_since], [3, 900000, 2400000, indiaDate()]);
+  assert.equal(active.ends_on, coveredUntil(active), 'the last day is known from the start');
 });
 
 test('a professional is never told what the family pays for a plan', async () => {
