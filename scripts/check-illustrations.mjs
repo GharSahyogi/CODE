@@ -54,6 +54,26 @@ try {
   await click('[data-preview]');
   await click('#preview [data-action]');
   await tab.locator('.auth-main').waitFor();
+  // At the bottom of the page the sticky menu must leave the invitation readable.
+  for (const lang of ['en','hi']) {
+    await tab.goto(base + '/?lang=' + lang);
+    for (const [width,height] of [[1425,731],[1280,720],[900,700],[390,844],[320,680]]) {
+      await tab.setViewportSize({width,height});
+      const layout = await tab.evaluate(async () => {
+        await document.fonts.ready;
+        window.scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'});
+        const bounds = selector => document.querySelector(selector).getBoundingClientRect();
+        const footer = bounds('.site-footer');
+        return {
+          readable:bounds('.closing h2').top >= bounds('.header-row').bottom,
+          flush:footer.left === 0 && footer.right === document.documentElement.clientWidth &&
+            Math.abs(footer.top - bounds('.closing').bottom) < 1,
+          fits:document.documentElement.scrollWidth <= innerWidth
+        };
+      });
+      assert.deepEqual(layout,{readable:true,flush:true,fits:true},lang + ' footer at ' + width);
+    }
+  }
   assert.deepEqual(errors,[]);
   console.log('Illustrations, responsive grids, prices, dashboard preview and waiting list handoff passed');
 } finally { await stop(); }
