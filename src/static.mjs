@@ -64,7 +64,6 @@ const assets = new Map([
   ['/app.js', ['app.js','text/javascript; charset=utf-8']],
   ['/style.css', ['style.css','text/css; charset=utf-8']],
   ['/logo.png', ['logo.png','image/png']],
-  ['/marketplace/home.jpg', ['marketplace/home.jpg','image/jpeg']],
   ['/metadata.js', ['metadata.js','text/javascript; charset=utf-8']],
   ['/services.js', ['services.js','text/javascript; charset=utf-8']],
   ['/survey.js', ['survey.js','text/javascript; charset=utf-8']],
@@ -81,9 +80,6 @@ const assets = new Map([
   ['/founding.js', ['founding.js','text/javascript; charset=utf-8']],
   ['/founding-admin.js', ['founding-admin.js','text/javascript; charset=utf-8']],
   ['/founding.css', ['founding.css','text/css; charset=utf-8']],
-  ['/founding-welcome.webp', ['founding-welcome.webp','image/webp']],
-  ['/founding-closing.webp', ['founding-closing.webp','image/webp']],
-  ['/founding-hamper.webp', ['founding-hamper.webp','image/webp']],
   ['/api-client.js', ['api-client.js','text/javascript; charset=utf-8']],
 ]);
 const week = 'public, max-age=604800';
