@@ -1,0 +1,8 @@
+{
+  "cards": [
+    { "file": "visiting-card-your-name", "example": true, "name": "Your name", "role": "Your role", "lines": ["Your phone number", "Your email", "gharsahyogi.in", "Gurugram"] }
+  ],
+  "ids": [
+    { "file": "id-card-front-EXAMPLE", "example": true, "name": "Sunita Devi", "role": "Professional, elderly care", "initials": "SD", "photo": "" }
+  ]
+}

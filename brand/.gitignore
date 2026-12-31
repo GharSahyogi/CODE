@@ -1,0 +1,14 @@
+# This repository is public. Cards with a person's name, phone or email stay out of it.
+print/source/details.json
+print/source/*.jpg
+print/source/*.jpeg
+print/visiting-card/visiting-card-*.pdf
+print/previews/visiting-card-*.png
+!print/previews/visiting-card-front.png
+!print/previews/visiting-card-back.png
+print/id-card/id-card-front-*.pdf
+!print/id-card/id-card-front-blank.pdf
+!print/id-card/id-card-front-EXAMPLE.pdf
+print/previews/id-card-front-*.png
+!print/previews/id-card-front-EXAMPLE.png
+print/GharSahyogi-print-files.zip

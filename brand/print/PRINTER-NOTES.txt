@@ -1,0 +1,35 @@
+GHARSAHYOGI: NOTES FOR THE PRINTER
+
+All print PDFs
+- CMYK. All letters are shapes, so no fonts are needed.
+- 3 mm bleed on every side, with corner marks. Print at 100%, don't "fit to page".
+- Please show a colour proof on the real paper before the full run.
+
+Main colours (C M Y K)
+- Teal        90 40 65 45
+- Tangerine    0 70 90  0
+- Logo green  92 40 85 45
+- Logo orange  2 75 100 0
+- Cream        0  3 15  0
+- Mint         9  0  8  0
+- Text         0  0  0 100
+
+Visiting cards: visiting-card/
+- visiting-card.pdf is the company card. Files with a person's name are personal cards.
+- 89 x 51 mm, two sides. Page 1 is the front, page 2 is the back.
+- Suggested paper: 350 gsm, matt, no gloss. The front has no background ink.
+
+Posters: poster/
+- Hindi and English, A4 and A3. One side.
+- Suggested paper: 170 gsm, matt.
+- Please scan the QR code on the proof.
+
+ID card: id-card/
+- 54 x 85.6 mm, upright, two sides, rounded corners. Standard PVC card.
+- id-card-back.pdf is the same for everyone.
+- id-card-front-blank.pdf has no name or photo. Don't print it as it is.
+- If you punch a slot, keep it within 7 mm of the top edge.
+
+Logo: logo/
+- pdf-for-print for printing, svg for signs and cutting, png for screens.
+- Use "colour" on light backgrounds and "on-teal" on teal.

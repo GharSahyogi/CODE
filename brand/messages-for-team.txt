@@ -1,0 +1,42 @@
+MESSAGE 1
+Attach: GharSahyogi-brand-book.pdf
+
+Hi all, our final brand book is ready. It covers how we speak, our logo, colours, fonts and drawings, along with examples.
+
+Please read page 3 first. It has the whole brand on one page.
+
+From now on, please follow this for anything we post, print or send to families. The same book is also online, if you want to open it on your phone:
+https://claude.ai/artifact/PB6EVSBwQdpWpS6L4DGYoE
+
+
+----------------------------------------
+
+MESSAGE 2
+Attach: GharSahyogi-brand-text.txt
+
+This file has our approved lines and ready messages in English and Hindi. Please copy the Hindi from here and not from the PDF, as the letters can break.
+
+If you are making something in ChatGPT, Claude or Canva:
+1. Paste the brief from the top of this file.
+2. Attach our logo.
+3. Write what you need.
+
+
+----------------------------------------
+
+MESSAGE 3
+Attach: GharSahyogi-brand-kit.zip
+
+This is the full kit with the brand book, all our logos and all our drawings. Please save it, and share it with any designer or printer we work with.
+
+
+----------------------------------------
+
+MESSAGE 4
+Nothing to attach
+
+I need two things from you at the earliest:
+1. Please read the Hindi in the brand book and tell me if any line sounds wrong.
+2. Please tell me if you want to change anything. If not, we will treat this as final.
+
+Before posting anything, please check that the service and price are live on gharsahyogi.in. Cooking does not have a price yet, so please do not advertise it for now.
