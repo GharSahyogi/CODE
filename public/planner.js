@@ -3,12 +3,10 @@ import { weekdays, dayParts, whenText } from './areas.js';
 import { escape, own, paise } from './components.js';
 import { planPrice, planTerms } from './site-data.js';
 
-// The homepage plan builder. The four services are four photos, and the chosen one opens up. Days and times use the
-// same ids as the subscription form, so the choice carries straight into it.
+// The homepage plan builder. Days and times use the same ids as the subscription form, so the choice carries straight
+// into it. The house beside it has a window for each time of each day, and lights the ones you choose.
 const start = {category:'Cooking', days:['mon','tue','wed','thu','fri'], periods:['evening']};
 const partLabel = label => label.match(/^(.*?) \((.*)\)$/).slice(1);
-// Illustrative pictures, tall enough to fill a column.
-export const servicePictures = {babysitting:['babysitting-drawing', 1000, 1286], 'japa-maid':['japa-maid', 1000, 1286], cooking:['cooking-rotis', 1000, 1286], 'elderly-care':['elderly-walk', 1000, 1286]};
 
 // About how many visits a week like this comes to in a month.
 export const visitsIn = ({days, periods}) => Math.round(days.length * periods.length * 52 / 12);
@@ -46,10 +44,13 @@ export function closestPlan(plans = [], category, visits) {
   return ranked.sort((a, b) => a.away - b.away || a.cost - b.cost)[0]?.plan ?? null;
 }
 
+// Decorative: the sentence under it says the same thing.
+const weekInLights = ({days, periods}) => `<div class="week-lights" aria-hidden="true">${dayParts.map(([part]) => weekdays.map(([day]) => `<i${days.includes(day) && periods.includes(part) ? ' class="is-lit"' : ''}></i>`).join('')).join('')}</div>`;
+
 function result(choice, plans) {
   const visits = visitsIn(choice);
   const plan = planComplete(choice) ? closestPlan(plans, choice.category, visits) : null;
-  return `<div role="status"><p data-plan-summary>${escape(describePlan(choice))}</p>
+  return `${weekInLights(choice)}<div role="status"><p data-plan-summary>${escape(describePlan(choice))}</p>
       ${visits ? `<p class="planner-count">About ${visits} visits a month</p>` : ''}</div>
     ${plan ? `<input type="hidden" name="plan" value="${plan.id}">
       <div class="planner-plan"><p>Closest plan: <strong>${own(plan.name)}</strong></p>
@@ -65,11 +66,8 @@ export function planner({plans = []} = {}) {
   return `<form class="planner" data-planner aria-labelledby="planner-title">
     <h2 id="planner-title">Build your plan</h2>
     <fieldset class="planner-services"><legend class="visually-hidden">What do you need?</legend>
-      ${services.map(({id, name}) => {
-        const [file, width, height] = servicePictures[id];
-        return `<label data-service-photo="${id}"><input type="radio" name="category" value="${escape(name)}" ${name === start.category ? 'checked' : ''}>
-        <img src="/care/${file}.webp" width="${width}" height="${height}" alt=""><span><strong>${escape(name)}</strong></span></label>`;
-      }).join('')}
+      ${services.map(({id, name, chooseFor}) => `<label><input type="radio" name="category" value="${escape(name)}" ${name === start.category ? 'checked' : ''}>
+        <img src="/care/square-${id}.webp" width="640" height="640" loading="lazy" alt=""><span><strong>${escape(name)}</strong><small>${escape(chooseFor)}</small></span></label>`).join('')}
     </fieldset>
     <fieldset class="planner-days"><legend>Which days?</legend>
       ${weekdays.map(([id, label]) => `<label data-day="${id}"><input type="checkbox" name="days" value="${id}" ${start.days.includes(id) ? 'checked' : ''}><span>${label}</span></label>`).join('')}

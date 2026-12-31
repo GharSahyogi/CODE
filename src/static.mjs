@@ -59,7 +59,6 @@ const assets = new Map([
   ['/picker.js', ['picker.js','text/javascript; charset=utf-8']],
   ['/planner.js', ['planner.js','text/javascript; charset=utf-8']],
   ['/homepage.js', ['homepage.js','text/javascript; charset=utf-8']],
-  ['/slides.js', ['slides.js','text/javascript; charset=utf-8']],
   ['/design-system.css', ['design-system.css','text/css; charset=utf-8']],
   ['/', ['index.html','text/html; charset=utf-8']],
   ['/app.js', ['app.js','text/javascript; charset=utf-8']],
