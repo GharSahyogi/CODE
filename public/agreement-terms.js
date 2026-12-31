@@ -31,15 +31,20 @@ export function periodsStarted({ period, months, starts_on, ends_on }, today = i
 //   taken off   for visits or days the family doesn't pay for. The charge comes down by as much, so nothing is left owing.
 //   paid ahead  the rest: money that was paid early, twice or by mistake. The charge stays as it was.
 //   extra       on top of what they paid, such as the 50% we add when we cancel late. It is a gift, so it settles nothing.
+// An amount can also be taken off without any money going back (agreement.reductions), for a family that hasn't paid yet.
 export function agreementTotals(agreement, payments, today = indiaDate()) {
   const count = agreement.period === 'visit' ? agreement.completed_visits ?? 0 : periodsStarted(agreement, today);
   const recorded = payments.filter(item => item.status === 'recorded');
   const sum = (kind, part = 'amount_paise') => recorded.filter(item => item.kind === kind).reduce((total, item) => total + (item[part] ?? 0), 0);
   const charged = ['active', 'ended'].includes(agreement.status) ? count * agreement.price_paise : 0;
-  const taken_off = sum('refund', 'taken_off_paise'), extra = sum('refund', 'extra_paise'), refunded = sum('refund') - extra;
+  const taken_off = (agreement.reductions ?? []).filter(item => !item.voided_at).reduce((total, item) => total + item.amount_paise, sum('refund', 'taken_off_paise'));
+  const extra = sum('refund', 'extra_paise'), refunded = sum('refund') - extra;
   const due = charged - taken_off, paid = sum('payment') - refunded;
   return { count, charged, taken_off, due, received:sum('payment'), refunded, extra, paid, balance:due - paid };
 }
+
+// What one visit is worth, by the rules at /cancellation: the price divided by the visits it covers.
+export const visitWorth = ({ price_paise, period, visits, months }) => period === 'visit' ? price_paise : visits ? Math.round(price_paise / (visits * (months ?? 1))) : null;
 
 // What a refund has to work with: the sums as they will stand on the last day once there is one, and otherwise today's.
 export const settledTotals = (agreement, payments, today = indiaDate()) =>

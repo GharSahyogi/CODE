@@ -1,7 +1,7 @@
 import { withAttempt } from './scripts/attempt.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { coveredUntil, indiaDate, periodStart, unitsPaid } from './public/agreement-terms.js';
+import { coveredUntil, indiaDate, periodStart, unitsPaid, visitWorth } from './public/agreement-terms.js';
 import { openDatabase } from './src/db.mjs';
 import { bookRoutes, lateCount, owing, remindPayments } from './src/business/books.mjs';
 import { agreementRoutes, familyAgreements } from './src/business/agreements.mjs';
@@ -143,6 +143,53 @@ test('cancelling a refund entry brings the charge back, and a payment can’t go
   assert.deepEqual(site.sums(), [9000, 0, 9000, 0, 0, 0]);
   site.call('admin/payments/void', 'admin', { id:payment.id, reason:'Wrong family' });
   assert.equal(site.sums().at(-1), 9000);
+});
+
+test('a family that hasn’t paid yet owes only the part we keep', () => {
+  const site = refunds();
+  const reduce = (amount, reason = 'No visit on 5 January') => site.call('admin/charges/reduce', 'admin', { agreement:1, amount:String(amount), reason });
+  assert.throws(() => site.call('admin/charges/reduce', 'family', { agreement:1, amount:'100', reason:'x' }), { status:403 });
+  assert.throws(() => reduce(100, ''), { status:400 });
+  assert.throws(() => reduce(9001), /more than we have charged/);
+  reduce(346);
+  assert.deepEqual(site.sums(), [9000, 346, 0, 0, 0, 8654]);
+  assert.deepEqual(site.owes(), [[865400, '2027-01-05', 0, 0]]);
+  assert.deepEqual(site.told('charge_reduced'), [2]);
+  site.pay('8654', 'P1');
+  assert.deepEqual([site.sums().at(-1), site.first().next_due], [0, '2027-02-05'], 'paying the rest settles the month');
+
+  // Stopping early after paying part of the month: the rest is taken off, and what is then paid ahead goes back.
+  const part = refunds();
+  part.pay('5000', 'P1');
+  part.end('2027-01-12');
+  part.call('admin/charges/reduce', 'admin', { agreement:1, amount:'6000', reason:'Stopped on 12 January' });
+  assert.equal(part.sums().at(-1), -2000);
+  part.refund(2000);
+  assert.deepEqual([part.sums(), part.owes()], [[9000, 6000, 5000, 2000, 0, 0], []]);
+
+  // For someone who has paid, it counts towards the next payment.
+  const paid = refunds();
+  paid.pay('9000', 'P1');
+  paid.call('admin/charges/reduce', 'admin', { agreement:1, amount:'346', reason:'No visit' });
+  paid.pass(31);
+  assert.equal(paid.sums().at(-1), 8654);
+});
+
+test('an amount taken off is sent once, stays in the records and can be cancelled', () => {
+  const site = refunds();
+  const once = { agreement:1, amount:'500', reason:'No visit', attempt:'0123456789abcdef' };
+  for (let i = 0; i < 2; i++) site.call('admin/charges/reduce', 'admin', once);
+  assert.equal(site.sums().at(-1), 8500);
+  const [{ id }] = site.first().reductions;
+  assert.throws(() => site.call('admin/charges/restore', 'admin', { id, reason:'' }), { status:400 });
+  site.call('admin/charges/restore', 'admin', { id, reason:'They came after all' });
+  assert.throws(() => site.call('admin/charges/restore', 'admin', { id, reason:'Again' }), /already cancelled/);
+  assert.deepEqual([site.sums().at(-1), site.first().reductions[0].void_reason], [9000, 'They came after all']);
+  assert.ok(!('recorded_by' in site.first().reductions[0]), 'families are not told who on the team did it');
+});
+
+test('one visit is worth its share of the price', () => {
+  assert.deepEqual([visitWorth({ price_paise:1769900, period:'month', visits:26 }), visitWorth({ price_paise:9000000, period:'month', visits:26, months:3 }), visitWorth({ price_paise:99900, period:'visit' }), visitWorth({ price_paise:1, period:'month', visits:null })], [68073, 115385, 99900, null]);
 });
 
 test('refunds recorded before the site asked what they were for count as they did', () => {

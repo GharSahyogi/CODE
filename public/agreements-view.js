@@ -1,5 +1,5 @@
 // Agreements, payments and receipts, as the family, the professional and the team see them.
-import { agreementTotals, coveredUntil, indiaDate, lastDayAfterNotice, leftToPay, neverStarted } from './agreement-terms.js';
+import { agreementTotals, coveredUntil, indiaDate, lastDayAfterNotice, leftToPay, neverStarted, visitWorth } from './agreement-terms.js';
 import { at, choice, hidden, quickForm, termsFields } from './business-view.js';
 import { empty, escape, own, facts, field, form, paise, panel, row } from './components.js';
 import { planPrice, planTerms, siteData } from './site-data.js';
@@ -19,8 +19,11 @@ function totals({totals:sum, status, owed_since, next_due}) {
   return facts([['Charged so far', paise(sum.charged)], ['Taken off', sum.taken_off ? paise(sum.taken_off) : ''], ['Paid', paise(sum.received)], ['Refunded', sum.refunded ? paise(sum.refunded) : ''], ['Extra from us', sum.extra ? paise(sum.extra) : ''], balance, ['Due since', sum.balance > 0 ? day(owed_since) : ''], ['Next payment', day(next_due)]]);
 }
 function paymentRows(item, team = false) {
-  if (!item.payments.length) return empty(team ? 'No payments recorded.' : 'No payments yet.');
-  return `<ul class="payment-list">${item.payments.map(entry => {
+  if (!item.payments.length && !item.reductions?.length) return empty(team ? 'No payments recorded.' : 'No payments yet.');
+  const reduced = (item.reductions ?? []).map(entry => `<li ${entry.voided_at ? 'data-void' : ''}><div><strong>${paise(entry.amount_paise)} taken off</strong><p class="muted">${[at(entry.created_at), team && entry.recorded_by && `recorded by ${escape(entry.recorded_by)}`].filter(Boolean).join(', ')}</p>
+        <p>${own(entry.reason)}</p>${entry.voided_at ? `<p>Cancelled: ${escape(entry.void_reason)}</p>` : ''}</div>
+      ${team && !entry.voided_at ? `<div class="actions"><details><summary>Cancel this entry</summary>${form('admin/charges/restore', hidden({id:entry.id}) + field('Reason', 'reason', '', 'text', 'required maxlength="300"') + '<small>They will owe this amount again, and see this reason.</small>', 'Cancel entry', 'Entry cancelled.')}</details></div>` : ''}</li>`).join('');
+  return `<ul class="payment-list">${reduced}${item.payments.map(entry => {
     const label = `${entry.kind === 'refund' ? 'Refund' : 'Payment'} of ${paise(entry.amount_paise)}`;
     const about = [methodNames[entry.method], day(entry.paid_on), entry.reference && `reference ${escape(entry.reference)}`, team && entry.recorded_by && `recorded by ${escape(entry.recorded_by)}`].filter(Boolean).join(', ');
     return `<li ${entry.status === 'void' ? 'data-void' : ''}><div><strong>${label}</strong><p class="muted">${about}</p>
@@ -37,12 +40,17 @@ const paymentFields = (balance = 0) => `<div class="rate-fields">${field('Amount
     ${field('Date paid', 'paid_on', indiaDate(), 'date', `required max="${indiaDate()}"`)}</div>
   ${field('Transaction reference (not needed for cash)', 'reference', '', 'text', 'maxlength="80" autocomplete="off"')}`;
 
+// What one visit is worth, so nobody has to work it out.
+const worth = item => visitWorth(item) ? `<p class="muted">One visit is worth ${paise(visitWorth(item))}. Half of that is ${paise(Math.round(visitWorth(item) / 2))}.</p>` : '';
+const reductionFields = item => `${worth(item)}${field('Amount to take off (₹)', 'amount', '', 'text', 'required inputmode="decimal" maxlength="12"')}${field('Reason', 'reason', '', 'text', 'required maxlength="300" placeholder="Example: No visit on 5 January"')}
+  <small>For visits or days they don’t have to pay for, when no money goes back. The family sees the amount and the reason. If they have already paid, it counts towards their next payment.</small>`;
+
 // What the refund is for decides whether the charge comes down too. An agreement with a last day works it out by itself.
 const refundFields = item => (item.status === 'active' ? `<fieldset><legend>What is it for?</legend>
       <label class="check"><input type="radio" name="refund_for" value="visits" required> Visits or days they don’t have to pay for</label>
       <label class="check"><input type="radio" name="refund_for" value="ahead"> Money they paid ahead, twice or by mistake</label></fieldset>`
     : '<p class="muted">What they paid ahead goes back first. The rest comes off what they were charged, so they won’t owe it.</p>') +
-  paymentFields() + field('Extra from us, included above (₹, optional)', 'extra', '', 'text', 'inputmode="decimal" maxlength="12"') +
+  worth(item) + paymentFields() + field('Extra from us, included above (₹, optional)', 'extra', '', 'text', 'inputmode="decimal" maxlength="12"') +
   '<small>Use this for money on top of what they paid, such as the 50% we add when we cancel late. This records a refund you have already sent. It does not move any money.</small>';
 
 // An agreement can start before it is accepted, so say what that means today.
@@ -65,7 +73,7 @@ export function familyAgreementPanels({agreements = [], payTo = {}}) {
     ${payTo.upi_id && leftToPay(item.totals.balance, item.payments) ? `<p><button type="button" class="btn btn-primary" data-action="pay-upi" data-id="${item.id}">Pay ${paise(leftToPay(item.totals.balance, item.payments))} by UPI</button></p>` : ''}
     ${item.status === 'active' && (payTo.upi_id || payTo.instructions) ? `<div class="pilot-note"><p><strong>How to pay</strong></p>${payTo.upi_id ? `<p>UPI: ${escape(payTo.upi_id)}</p>` : ''}${payTo.instructions ? `<p>${own(payTo.instructions)}</p>` : ''}</div>` : ''}
     ${item.includes ? `<details><summary>What’s included</summary>${lines(item.includes)}</details>` : ''}
-    <details ${item.payments.length ? 'open' : ''}><summary>Payments and receipts</summary>${paymentRows(item)}</details>
+    <details ${item.payments.length || item.reductions?.length ? 'open' : ''}><summary>Payments and receipts</summary>${paymentRows(item)}</details>
     ${item.totals.balance > 0 || item.status === 'active' ? `<details><summary>Tell us you’ve paid</summary>${form('payments/tell', hidden({agreement:item.id}) + paymentFields(item.totals.balance) + '<small>We check our account before the payment counts, then your receipt appears here. Never send card numbers or a UPI PIN.</small>', 'Send to our team', 'Thank you. We’ll check and confirm it here.')}</details>` : ''}
     ${item.status === 'active' ? `<details><summary>Cancel subscription</summary>${indiaDate() < item.starts_on ? `<p>It hasn’t started yet, so it stops at once and you owe nothing. Any visits already booked are cancelled.</p>
       ${quickForm('agreements/cancel', {id:item.id, revision:item.revision}, 'Cancel subscription', 'Your subscription is cancelled.', {variant:'danger', confirm:'Cancel this subscription before it starts? You owe nothing.'})}` : `<p>${item.notice_days ? `Your plan has ${item.notice_days} days’ notice. ` : ''}If you cancel today, your last day is ${day(lastDayAfterNotice(item))}. Regular visits stop after it. Anything already owed stays due.</p>
@@ -101,8 +109,9 @@ export function agreementsSection({items, ready, plans, filter, nextBefore}) {
   const entry = item => row(`<div class="entry-header"><h3>${escape(item.title)}</h3>${badge(item.status, ending(item))}</div>
     ${facts([['Family', escape(item.family_name)], ['Professional', escape(item.professional_name)], ['Price', planPrice(item)], ['Discount', discountText(item)], ['Dates', runs(item)], ['Price covers', covers(item)], ['Terms', escape(planTerms(item))], ['Professional is paid', payText(item)], ['Reason it ended', escape(item.end_reason)]])}
     ${totals(item)}
-    ${['active', 'ended'].includes(item.status) ? `<details ${item.payments.length ? 'open' : ''}><summary>Payments</summary>${paymentRows(item, true)}</details>
+    ${['active', 'ended'].includes(item.status) ? `<details ${item.payments.length || item.reductions?.length ? 'open' : ''}><summary>Payments</summary>${paymentRows(item, true)}</details>
       <details><summary>Record a payment</summary>${form('admin/payments/record', hidden({agreement:item.id, kind:'payment'}) + paymentFields(item.totals.balance), 'Record payment', 'Payment recorded. The family can see the receipt.')}</details>
+      <details><summary>Take an amount off</summary>${form('admin/charges/reduce', hidden({agreement:item.id}) + reductionFields(item), 'Take it off', 'Taken off. The family can see it.')}</details>
       <details><summary>Record a refund</summary>${form('admin/payments/record', hidden({agreement:item.id, kind:'refund'}) + refundFields(item), 'Record refund', 'Refund recorded.')}</details>` : ''}
     ${item.status === 'offered' ? quickForm('admin/agreements/withdraw', {id:item.id}, 'Withdraw offer', 'Offer withdrawn.', {confirm:'Withdraw this offer?'}) : ''}
     ${item.status === 'active' && indiaDate() < item.starts_on ? `<details><summary>Cancel before it starts</summary>${form('admin/agreements/end', hidden({id:item.id, ends_on:indiaDate()}) + field('Reason', 'reason', '', 'text', 'required maxlength="300"') + '<small>It stops at once, nothing is owed, and any booked visits are cancelled. If they have already paid, record the refund.</small>', 'Cancel agreement', 'Agreement cancelled.')}</details>` : ''}

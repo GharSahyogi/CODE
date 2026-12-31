@@ -5317,6 +5317,20 @@
                   "again": {
                     "type": "boolean",
                     "description": "Save it although it looks like a second one (409 with code repeat)."
+                  },
+                  "refund_for": {
+                    "enum": [
+                      "visits",
+                      "ahead"
+                    ],
+                    "description": "Needed for a refund on an active agreement. visits: visits the family doesn’t pay for, which lowers the charge. ahead: money paid early or by mistake, which doesn’t."
+                  },
+                  "extra": {
+                    "type": [
+                      "string",
+                      "number"
+                    ],
+                    "description": "The part of a refund that is on top of what the family paid, in rupees."
                   }
                 },
                 "required": [
@@ -5426,6 +5440,136 @@
         "summary": "Cancel a wrong entry",
         "x-role": "admin",
         "description": "The entry and its receipt number stay in the records, with the reason.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "integer"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          }
+        }
+      }
+    },
+    "/admin/charges/reduce": {
+      "post": {
+        "tags": [
+          "Agreements"
+        ],
+        "summary": "Take an amount off what a family owes",
+        "x-role": "admin",
+        "description": "For visits the family doesn’t pay for, when no money goes back.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "agreement": {
+                    "type": "integer"
+                  },
+                  "amount": {
+                    "type": [
+                      "string",
+                      "number"
+                    ],
+                    "description": "Rupees, with up to two decimal places."
+                  },
+                  "reason": {
+                    "type": "string"
+                  },
+                  "attempt": {
+                    "type": "string",
+                    "description": "16 to 64 letters, digits or dashes. Send the same one when trying again."
+                  }
+                },
+                "required": [
+                  "agreement",
+                  "amount",
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          }
+        }
+      }
+    },
+    "/admin/charges/restore": {
+      "post": {
+        "tags": [
+          "Agreements"
+        ],
+        "summary": "Cancel an amount that was taken off",
+        "x-role": "admin",
+        "description": "The family owes it again. The entry stays in the records, with the reason.",
         "requestBody": {
           "required": true,
           "content": {

@@ -941,7 +941,7 @@ document.addEventListener('click', async event => {
   finally { button.disabled = false; }
 });
 
-const savedOnce = ['requirements','payments/tell','admin/payments/record','admin/payouts/record'];
+const savedOnce = ['requirements','payments/tell','admin/payments/record','admin/payouts/record','admin/charges/reduce'];
 document.addEventListener('submit',async event => {
   const element = event.target;
   if (element.matches('[data-directory-form]')) {
