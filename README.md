@@ -54,7 +54,7 @@ This app can run as a small single-instance demo. The SQLite database must live 
    ADMIN_PASSWORD=use-a-long-unique-password
    ```
 
-   Leave `PORT` to Railway. Configure `/healthz` as the service health-check path. On Railway, sign-in rate limits use the visitor address from the edge's `X-Real-IP` header automatically. Behind any other reverse proxy that sets `X-Real-IP` or appends `X-Forwarded-For`, set `TRUST_PROXY=1`; never set it when clients connect directly.
+   Set `RAILWAY_DEPLOYMENT_DRAINING_SECONDS=10`, so that the old copy has time to finish before a new release takes over; otherwise Railway may report a crash. Leave `PORT` to Railway. Configure `/healthz` as the service health-check path. On Railway, sign-in rate limits use the visitor address from the edge's `X-Real-IP` header automatically. Behind any other reverse proxy that sets `X-Real-IP` or appends `X-Forwarded-For`, set `TRUST_PROXY=1`; never set it when clients connect directly.
 4. Generate a public domain and verify that `/healthz` returns `{"status":"ok"}`. Test registration and the manual introduction workflow with synthetic data, then redeploy once to confirm the database persists.
 
 Do not enter real family or professional records into a public demo. Email verification is available but optional. The app has no public access gate. Safety reports and support messages reach the team, but the site can't make sure someone answers them. Back up the volume before using any non-disposable records.

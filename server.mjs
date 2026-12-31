@@ -140,16 +140,17 @@ if (process.env.GHARS_TEST !== '1') {
   hourly();
   setInterval(hourly, 3_600_000).unref();
   let sending = false;
+  let stopping = false;
   // Notifications go out on their own, so a slow email never delays them.
   let pushing = false;
   setInterval(async () => {
-    if (pushing) return;
+    if (pushing || stopping) return;
     pushing = true;
     try { await sendDuePushes(database, { origin: process.env.PUBLIC_ORIGIN || 'https://gharsahyogi.in' }); } catch (error) { void report(error, 'phone notifications'); }
     finally { pushing = false; }
   }, 5_000).unref();
   setInterval(async () => {
-    if (sending) return;
+    if (sending || stopping) return;
     sending = true;
     try { queueVisitReminders(database); await sendNotificationEmails(); } catch (error) { void report(error, 'reminders and update emails'); }
     finally { sending = false; }
@@ -158,5 +159,19 @@ if (process.env.GHARS_TEST !== '1') {
   const host = process.env.HOST || '127.0.0.1';
   server.listen(Number(process.env.PORT ?? 3000), host, () => {
     console.log('GharSahyogi listening at http://' + host + ':' + server.address().port);
+  });
+  // The host sends this to the old copy at each release. Finishing what is under way and leaving with 0 tells it that all is
+  // well. Without this, every release looks like a crash.
+  process.once('SIGTERM', () => {
+    stopping = true;
+    console.log('Stopping, as asked. Finishing what is under way.');
+    setTimeout(() => process.exit(0), 8_000).unref();
+    // Browsers keep a connection open after their answer. Those that are done don't hold up the release.
+    setInterval(() => server.closeIdleConnections(), 100).unref();
+    server.close(async () => {
+      while (sending || pushing) await new Promise(resolve => setTimeout(resolve, 50));
+      database.db.close();
+      process.exit(0);
+    });
   });
 }
