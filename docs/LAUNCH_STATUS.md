@@ -46,7 +46,7 @@ Every step is built and tested. Nothing new shows to the public until it is fill
 ## Known limits
 
 - One server and one database file. This is fine for a first city. Move to PostgreSQL before running more than one server.
-- A weekly or monthly price is charged in full from the first day of each period. There is no part-period charge, so settle those with a refund or a new agreement.
+- A weekly or monthly price is charged in full from the first day of each period. There is no part-period charge, so settle those with a refund, which also takes the amount off the charge. A family that hasn’t paid yet can’t have an amount taken off.
 - Regular visits do not know about public holidays. Cancel those days one at a time, or have the professional add time off before those weeks are booked.
 - The site can't see your bank account. It opens the family's UPI app and keeps records, and your team checks that the money arrived.
 - Statements use booked visit lengths and show monthly pay for a full month. They are not payslips.

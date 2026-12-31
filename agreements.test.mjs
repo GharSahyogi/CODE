@@ -28,7 +28,7 @@ test('periods are counted from the start date in India', () => {
   const totals = agreementTotals({status:'active', period:'visit', price_paise:50000, completed_visits:3}, [
     {kind:'payment', status:'recorded', amount_paise:120000}, {kind:'refund', status:'recorded', amount_paise:20000},
     {kind:'payment', status:'reported', amount_paise:999}, {kind:'payment', status:'void', amount_paise:999}]);
-  assert.deepEqual(totals, {count:3, due:150000, paid:100000, balance:50000});
+  assert.deepEqual([totals.count, totals.due, totals.paid, totals.balance], [3, 150000, 100000, 50000]);
   assert.equal(agreementTotals({status:'offered', period:'month', starts_on:'2020-01-01', price_paise:1}, []).due, 0);
 });
 
@@ -91,8 +91,9 @@ test('payments are recorded once, corrected openly and numbered in order', async
   [item] = await mine(family);
   assert.equal(item.totals.balance, 900000 - 510050);
 
-  await call('admin/payments/record', {agreement:id, kind:'refund', method:'upi', amount:'6000', reference:'R1', paid_on:today}, admin, 409);
-  await call('admin/payments/record', {agreement:id, kind:'refund', method:'upi', amount:'100', reference:'R1', paid_on:today}, admin);
+  await call('admin/payments/record', {agreement:id, kind:'refund', method:'upi', amount:'6000', refund_for:'visits', reference:'R1', paid_on:today}, admin, 409);
+  await call('admin/payments/record', {agreement:id, kind:'refund', method:'upi', amount:'100', reference:'R1', paid_on:today}, admin, 400); // What for?
+  await call('admin/payments/record', {agreement:id, kind:'refund', method:'upi', amount:'100', refund_for:'visits', reference:'R1', paid_on:today}, admin);
   [item] = await mine(family);
   const year = today.slice(5) >= '04-01' ? Number(today.slice(2, 4)) : Number(today.slice(2, 4)) - 1;
   assert.deepEqual(item.payments.map(entry => entry.receipt_number), [`GSR/${year}-${year + 1}/0001`, `GS/${year}-${year + 1}/0002`, `GS/${year}-${year + 1}/0001`]);

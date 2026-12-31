@@ -161,7 +161,7 @@ select {
 }
 input[type=file] { padding: 8px; }
 input::file-selector-button { min-height: 32px; margin-right: 12px; padding: 4px 14px; border: 0; border-radius: var(--round); background: var(--stone-100); color: var(--ink); font: 650 .95rem var(--body); cursor: pointer; }
-input[type=checkbox] { width: 22px; height: 22px; flex: 0 0 22px; margin: 0; accent-color: var(--glyph); }
+.check input[type=radio], input[type=checkbox] { width: 22px; height: 22px; flex: 0 0 22px; margin: 0; accent-color: var(--glyph); }
 fieldset { margin: 0; padding: 0; border: 0; gap: 14px; }
 legend { padding: 0; margin-bottom: 10px; font-weight: 600; }
 .check, .consent { display: flex; align-items: center; gap: 12px; min-height: 44px; font-weight: 400; }
