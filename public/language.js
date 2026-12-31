@@ -4,6 +4,8 @@ export const language = () => document.documentElement.lang === 'hi' ? 'hi' : 'e
 const chosen = () => document.cookie.match(/(?:^|; )lang=(en|hi)(?:;|$)/)?.[1];
 const remember = value => { document.cookie = `lang=${value}; Path=/; Max-Age=31536000; SameSite=Lax${location.protocol === 'https:' ? '; Secure' : ''}`; };
 
+const servedInHindi = language() === 'hi';
+let restore;
 let translated = text => text;
 // For the browser's own question boxes, and for text we put into a field. The page itself is watched.
 export const say = text => translated(text);
@@ -11,7 +13,7 @@ export const say = text => translated(text);
 async function showHindi() {
   const { inHindi, watchPage } = await import('./translate.js');
   translated = inHindi;
-  watchPage();
+  restore = watchPage();
 }
 export async function startLanguage() {
   // A shared link such as /?lang=hi has done its work once the page is here.
@@ -54,6 +56,16 @@ export function setupLanguage(api, currentUser) {
     event.preventDefault();
     remember(link.dataset.language);
     if (currentUser()) await api('account/language', { language:link.dataset.language }).catch(() => {});
+    // Preserve open controls and unsaved input when the English source is already on the device.
+    if (!servedInHindi && !document.querySelector('[data-own="legal"],[data-own="hindi"]')) {
+      if (link.dataset.language === 'hi') await showHindi();
+      else {
+        restore?.();
+        translated = text => text;
+      }
+      for (const item of document.querySelectorAll('[data-language]')) item.outerHTML = languageLink(item.className);
+      return;
+    }
     // The dashboard has no address of its own.
     if (document.querySelector('#main > .workspace')) history.replaceState(null, '', '/#dashboard');
     location.reload();

@@ -1,3 +1,5 @@
+import { scene } from './scenes.js';
+import { comparison } from './compare.js';
 import { notYet, openText, planCards, planPromise, plansFor, priceFrom, pricedFirst } from './site-data.js';
 import { services } from './services.js';
 import { escape } from './components.js';
@@ -9,18 +11,7 @@ const serviceIcons = {
   'elderly-care': 'heart-handshake'
 };
 
-// Illustrative images, cut square from the full pictures in /care. The value is the size in pixels and the description.
-const servicePhotos = {
-  babysitting: [640, 'Drawing with a child at home'],
-  'japa-maid': [640, 'Holding a smiling baby by a window'],
-  cooking: [640, 'Cooking vegetables in a home kitchen'],
-  'elderly-care': [480, 'Sharing tea and conversation with an older adult']
-};
-
-export function servicePhoto(id, {described = true, eager = false} = {}) {
-  const [size, alt] = servicePhotos[id];
-  return `<span class="bowl-photo"><img src="/care/square-${id}.webp" width="${size}" height="${size}" alt="${described ? alt : ''}"${eager ? ' fetchpriority="high"' : ' loading="lazy"'}></span>`;
-}
+export const servicePhoto = id => `<span class="bowl-photo">${scene(id)}</span>`;
 
 export const serviceUrl = id => '/services/' + id;
 export const serviceIcon = id => `<img src="/icons/${serviceIcons[id]}.svg" width="24" height="24" alt="">`;
@@ -118,6 +109,7 @@ export function servicePage(service, site = {}) {
   <div class="shell service-detail-body">
     <section id="care-plans" class="service-next" aria-labelledby="care-plans-title">
       <h2 id="care-plans-title">Plans and prices</h2>
+      ${comparison(site,service.id,0,true)}
       ${plans.length ? `${planCards(plans)}<p class="muted">${planPromise}</p>` : notYet(service.name)}
     </section>
     <section id="care-scope" aria-labelledby="care-scope-title">
@@ -154,7 +146,7 @@ export const plansPage = (site = {}) => `<section class="subpage-hero"><div clas
     <p class="service-lead">${planPromise} Cancel from your dashboard at any time.</p>
     <nav class="page-links plan-tabs" aria-label="On this page">${pricedFirst(site).map(service => `<a href="#plans-${service.id}">${serviceTile(service.id)}${escape(service.name)}</a>`).join('')}</nav>
   </div></section>
-  <div class="shell plans-page">${pricedFirst(site).map(service => `<section id="plans-${service.id}" aria-labelledby="plans-${service.id}-title">
+  <div class="shell">${comparison(site)}</div><div class="shell plans-page">${pricedFirst(site).map(service => `<section id="plans-${service.id}" aria-labelledby="plans-${service.id}-title">
     <div class="plans-service">${servicePhoto(service.id, {described:false})}<div><h2 id="plans-${service.id}-title">${escape(service.name)}</h2>
       <p>${escape(service.summary)}</p><a href="${serviceUrl(service.id)}">What’s covered<span class="visually-hidden"> by ${escape(service.name)}</span></a></div></div>
     ${plansFor(service, site).length ? planCards(plansFor(service, site)) : notYet(service.name)}

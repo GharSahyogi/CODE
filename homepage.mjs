@@ -1,17 +1,13 @@
+import { planner } from './public/planner.js';
+import { scene as picture, spot } from './public/scenes.js';
+import { startingPrice, comparison } from './public/compare.js';
 import { serviceTile, serviceUrl } from './public/catalogue-view.js';
-import { escape, own } from './public/components.js';
-import { planner, servicePictures } from './public/planner.js';
+import { escape } from './public/components.js';
 import { services } from './public/services.js';
-import { planPrice, planPromise, plansFor, priceFrom, pricedFirst } from './public/site-data.js';
+import { planPromise, pricedFirst } from './public/site-data.js';
 
 const arrow = '<svg class="arrow" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h12M10 4l5 5-5 5"/></svg>';
 // Wide pictures of each service, to fill a banner.
-const widePictures = {babysitting:['babysitting-book', 1800, 1400], 'japa-maid':['japa-maid-wide', 1800, 1400], cooking:['cooking-stove', 1800, 1400], 'elderly-care':['companionship-wide', 1413, 1024]};
-// Decorative: the words beside each photo say the same thing.
-const picture = (id, {wide = false, eager = false} = {}) => {
-  const [file, width, height] = (wide ? widePictures : servicePictures)[id];
-  return `<img src="/care/${file}.webp" width="${width}" height="${height}" alt=""${eager ? ' fetchpriority="high"' : ' loading="lazy"'}>`;
-};
 const tag = text => `<p class="home-tag">${text}</p>`;
 
 const steps = [
@@ -36,15 +32,13 @@ const questions = [
   ['Who sees my address?', 'Only our team and your professional, and only while a visit is booked.']
 ];
 
-const features = ['See every visit in your schedule', 'Ask for a new visit time', 'Keep payments and receipts together', 'Cancel without calling us'];
 
 function hero(site) {
   const order = pricedFirst(site);
-  const priced = order.find(service => priceFrom(service, site));
-  return `<section class="hero" data-slides>
-      <div class="hero-photos">${order.map((service, index) => `<div data-slide="${service.id}"${index ? '' : ' data-current'}>${picture(service.id, {wide:true, eager:!index})}</div>`).join('')}</div>
+  return `<section class="shell hero" data-slides>
+      <div class="hero-art">${order.map((service, index) => `<div data-slide="${service.id}"${index ? '' : ' data-current'}>${picture(service.id)}</div>`).join('')}</div>
       <div class="hero-inner">
-        ${priced ? `<a class="hero-offer" href="${serviceUrl(priced.id)}">${serviceTile(priced.id)}<strong>${escape(priced.name)}</strong> <span>${priceFrom(priced, site)}</span>${arrow}</a>` : ''}
+        ${tag('Home care, on your terms')}
         <h1>Regular help at home, <span class="hero-mark">one monthly price.</span></h1>
         <p class="hero-lead">Tell us who you need and when. We find someone we’ve checked, and you approve them before anything starts.</p>
         <form class="hero-search" action="/services" data-home-search>
@@ -53,29 +47,11 @@ function hero(site) {
           <button type="button" class="hero-place" data-choose-area><span class="hero-label">In</span><span class="hero-value" data-home-area>Set your area</span></button>
           <button class="btn btn-primary" type="submit">See plans${arrow}</button>
         </form>
-        <div class="hero-tabs">
-          <button type="button" class="hero-pause" data-slides-pause aria-label="Play the photos"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path class="is-pause" d="M4 3h3v10H4zM9 3h3v10H9z"/><path class="is-play" d="M5 3l8 5-8 5z"/></svg></button>
-          ${order.map((service, index) => `<button type="button" data-show="${service.id}" aria-pressed="${!index}">${serviceTile(service.id)}<span>${escape(service.name)}</span></button>`).join('')}
+        <p class="starting" data-starting>${startingPrice(order[0],site)}</p>
+        </div><div class="hero-tabs">
+          <button type="button" class="hero-pause" data-slides-pause aria-label="Play illustrations"><svg class="slide-ring" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" pathLength="1" fill="none" stroke="currentColor" stroke-width="2"/></svg><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path class="is-pause" d="M4 3h3v10H4zM9 3h3v10H9z"/><path class="is-play" d="M5 3l8 5-8 5z"/></svg></button>
+          ${order.map((service, index) => `<button type="button" data-price="${startingPrice(service,site)}" data-show="${service.id}" aria-pressed="${!index}">${serviceTile(service.id)}<span>${escape(service.name)}</span></button>`).join('')}
         </div>
-      </div>
-    </section>`;
-}
-
-// Prices for a single visit, for services that have them.
-function oneVisit(site) {
-  const service = services.find(item => plansFor(item, site).some(plan => plan.period === 'visit'));
-  if (!service) return '';
-  const visits = plansFor(service, site).filter(plan => plan.period === 'visit').sort((a, b) => a.price_paise - b.price_paise);
-  return `<section class="home-panel one-visit">
-      ${picture(service.id, {wide:true})}
-      <div class="one-visit-prices"><p><strong>${escape(service.name)}</strong></p>
-        <ul>${visits.slice(0, 5).map(plan => `<li>${own(plan.name)}<b>${planPrice(plan)}</b></li>`).join('')}</ul></div>
-      <div class="one-visit-copy">
-        <p class="one-visit-tag">One-time visits</p>
-        <h2>Need someone <span>just once?</span></h2>
-        <p>Book a single visit, with no monthly plan.</p>
-        <a class="btn btn-primary" href="${serviceUrl(service.id)}#care-plans">See visit prices${arrow}</a>
-      </div>
     </section>`;
 }
 
@@ -84,32 +60,33 @@ export function homepage(site = {}) {
   return `<div class="care-home">
     ${hero(site)}
 
-    <nav class="shell service-row" aria-label="Services">${services.map(service => `<a href="${serviceUrl(service.id)}">${serviceTile(service.id)}${escape(service.name)}</a>`).join('')}</nav>
 
     <section class="shell band" id="services">
       ${tag('Our services')}
       <h2>Four kinds of help <span class="swoosh">for your home</span></h2>
       <p class="home-lead">Each one is a separate plan, so you only pay for what you need.</p>
-      <div class="service-cards">${services.map(service => `<a href="${serviceUrl(service.id)}" data-tint="${service.id}" data-service-photo="${service.id}">
+      <div class="service-cards">${services.map(service => `<a href="${serviceUrl(service.id)}" data-tint="${service.id}" data-service-art="${service.id}">
         ${picture(service.id)}
         ${serviceTile(service.id)}
         <span class="service-card-glass"><span class="service-card-text"><strong>${escape(service.name)}</strong>
           <span>${escape(service.summary)}</span>
           <small>${escape(service.chooseFor)}</small></span>
-        <span class="service-card-foot"><b>${priceFrom(service, site) || 'See what’s covered'}</b><i>${arrow}</i></span></span>
+        <span class="service-card-foot"><b>${startingPrice(service,site)}</b><i>${arrow}</i></span></span>
       </a>`).join('')}</div>
     </section>
 
-    ${oneVisit(site)}
+    <div class="shell" id="compare">${comparison(site)}</div>
 
     <section class="shell band how" id="how-it-works">
       <div class="how-copy">
         ${tag('How it works')}
         <h2>Help at home, <span class="swoosh">in three steps</span></h2>
-        <ol class="big-steps">${steps.map(([title, text]) => `<li><h3>${title}</h3><p>${text}</p></li>`).join('')}</ol>
+        <ol class="big-steps">${steps.map(([title,text],i)=>`<li>${spot(["calendar","person","home"][i])}<button data-step="${i}">${title}</button><p>${text}</p></li>`).join('')}</ol>
       </div>
-      <div class="how-phone"><div class="handset">${planner(site)}</div></div>
+      <div class="how-phone"><div class="handset"><div data-simulator></div></div></div>
     </section>
+
+    <section class="shell weekly">${planner(site)}</section>
 
     <section class="home-panel review">
       <div class="review-copy">
@@ -118,7 +95,7 @@ export function homepage(site = {}) {
         <p>Our team completes these before an introduction. You can see when each one was done.</p>
         <p class="review-advice">No check can guarantee how someone will behave. Meet in person, ask your own questions and be at home for the first visits.</p>
       </div>
-      <dl class="review-list">${review.map(([name, does, limit]) => `<div><dt>${name}</dt><dd>${does}</dd><dd class="review-limit"><span>What it can’t tell you</span>${limit}</dd></div>`).join('')}</dl>
+      <div class="review-list">${review.map(([name,does,limit],i)=>`<details><summary>${spot(["person","pin","people","check"][i])}<span>${name}</span></summary><h3>What we do</h3><p>${does}</p><h3>What it can’t tell you</h3><p>${limit}</p></details>`).join('')}</div>
     </section>
 
     <section class="shell band">
@@ -153,7 +130,7 @@ export function homepage(site = {}) {
         <h2>Work with us, <span class="swoosh">or help us plan</span></h2></div>
         <p>For cooks, babysitters and carers, and for families who want a say in what we offer.</p></div>
       <div class="part-cards">
-        <article><div class="part-art part-badge"><div><span>GharSahyogi</span><img src="/care/square-japa-maid.webp" width="640" height="640" loading="lazy" alt=""><strong>This could be you</strong></div></div>
+        <article><div class="part-art part-badge"><div><span>GharSahyogi</span>${picture('japa-maid')}<strong>This could be you</strong></div></div>
           <h3>Looking for work as a cook, babysitter or carer?</h3>
           <p>List your skills, the areas you serve and the days you’re free. You choose which families to work with.</p>
           <button type="button" class="part-link" data-action="professional">Create professional account<i>${arrow}</i></button></article>
@@ -168,18 +145,8 @@ export function homepage(site = {}) {
       </div>
     </section>
 
-    <section class="home-panel pocket">
-      <div>${tag('Your dashboard')}
-        <h2>Your plan, always with you</h2>
-        <p>Everything about your plan is in one place, on your phone or computer.</p>
-        <ul>${features.map(feature => `<li>${feature}</li>`).join('')}</ul></div>
-      <div class="handset pocket-phone" aria-hidden="true"><p>Your plan</p>
-        <div class="pocket-next">${picture('cooking')}<span><small>Your next visit</small><strong>Cooking</strong></span></div>
-        <p class="pocket-row">Your schedule</p><p class="pocket-row">Payments</p><p class="pocket-row">Receipts</p></div>
-    </section>
-
     <section class="home-panel closing">
-      ${picture('elderly-care', {wide:true})}
+      ${picture('elderly-care')}
       <div><h2>Let’s find the right person for your home.</h2>
         <p>${planPromise}</p>
         <div class="actions"><a class="btn btn-primary" href="/plans">Choose a plan${arrow}</a>${business.phone ? `<a class="btn closing-call" href="tel:${escape(business.phone.replace(/[^\d+]/g, ''))}" data-own>${escape(business.phone)}</a>` : ''}</div></div>

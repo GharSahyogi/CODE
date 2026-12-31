@@ -1,18 +1,16 @@
-// The photos that open the homepage. The bar above each service fills while its photo shows (homepage.css), and the next
-// photo follows when the bar is full. So the stylesheet sets the pace, and nothing advances in a hidden tab, while someone
-// uses the search bar, or for people who ask for less movement.
 const stillness = matchMedia('(prefers-reduced-motion: reduce)');
 
 function show(opening, id) {
-  for (const photo of opening.querySelectorAll('[data-slide]')) photo.toggleAttribute('data-current', photo.dataset.slide === id);
+  for (const drawing of opening.querySelectorAll('[data-slide]')) drawing.toggleAttribute('data-current', drawing.dataset.slide === id);
   for (const tab of opening.querySelectorAll('[data-show]')) tab.setAttribute('aria-pressed', String(tab.dataset.show === id));
   opening.querySelector(`option[data-id="${id}"]`).selected = true;
+  opening.querySelector('[data-starting]').textContent = opening.querySelector(`[data-show="${id}"]`).dataset.price;
   opening.querySelector('.hero-icon').dataset.tint = id;
 }
 
 function play(opening, playing) {
   opening.toggleAttribute('data-playing', playing);
-  opening.querySelector('[data-slides-pause]').setAttribute('aria-label', playing ? 'Pause the photos' : 'Play the photos');
+  opening.querySelector('[data-slides-pause]').setAttribute('aria-label', playing ? 'Pause illustrations' : 'Play illustrations');
 }
 
 // Called each time the homepage is drawn.
@@ -22,13 +20,14 @@ export function startSlides(main) {
 }
 
 export function setupSlides(main) {
-  main.addEventListener('animationend', event => {
-    const tab = event.target.closest('[data-show]');
+  stillness.addEventListener('change',()=>startSlides(main));
+  main.addEventListener('animationiteration', event => {
+    const tab = event.target.closest('[data-slides]')?.querySelector('[data-show][aria-pressed=true]');
     if (!tab || event.animationName !== 'fill') return;
     const next = tab.nextElementSibling ?? tab.parentElement.querySelector('[data-show]');
     show(tab.closest('[data-slides]'), next.dataset.show);
   });
-  // Choosing a service, here or in the search bar, keeps its photo.
+  // Choosing a service, here or in the search bar, pauses rotation.
   main.addEventListener('click', event => {
     const opening = event.target.closest('[data-slides]');
     const tab = event.target.closest('[data-show]');

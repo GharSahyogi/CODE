@@ -156,6 +156,7 @@ export const switchLink = (language, name) => `<a class="${name}" href="?lang=${
 export function watchPage(root = document) {
   const skip = 'script,style,[translate="no"],[data-own]';
   const done = new WeakMap();
+  const originals = new WeakMap();
   function text(node) {
     if (done.get(node) === node.data || (!latin.test(node.data) && node.data.trim() !== '.')) return;
     const parent = node.parentElement;
@@ -165,13 +166,20 @@ export function watchPage(root = document) {
     if (parent.localName === 'option' && !parent.hasAttribute('value')) parent.setAttribute('value', clean(node.data));
     const result = inHindi(node.data);
     done.set(node, result);
-    if (result !== node.data) node.data = result;
+    if (result !== node.data) {
+      originals.set(node, node.data);
+      node.data = result;
+    }
   }
   function attribute(element, name) {
     const value = element.getAttribute(name);
     if (!value || !latin.test(value) || element.closest(skip)) return;
     const result = inHindi(value);
-    if (result !== value) element.setAttribute(name, result);
+    if (result !== value) {
+      if (!originals.has(element)) originals.set(element, new Map());
+      originals.get(element).set(name, [value,result]);
+      element.setAttribute(name, result);
+    }
   }
   function visit(node) {
     if (node.nodeType === Node.TEXT_NODE) return text(node);
@@ -179,13 +187,29 @@ export function watchPage(root = document) {
     for (const name of attributes) if (node.hasAttribute(name)) attribute(node, name);
     for (const child of node.childNodes) visit(child);
   }
-  new MutationObserver(changes => {
+  const observer = new MutationObserver(changes => {
     for (const { type, target, attributeName, addedNodes } of changes) {
       if (type === 'characterData') text(target);
       else if (type === 'attributes') attribute(target, attributeName);
       else for (const node of addedNodes) visit(node);
     }
-  }).observe(root, { childList:true, subtree:true, characterData:true, attributes:true, attributeFilter:attributes });
+  });
+  observer.observe(root, { childList:true, subtree:true, characterData:true, attributes:true, attributeFilter:attributes });
   document.documentElement.lang = 'hi';
   visit(document.documentElement);
+  return () => {
+    observer.disconnect();
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      const original = originals.get(node);
+      if (!original) continue;
+      if (node.nodeType === Node.TEXT_NODE) {
+        if (node.data === done.get(node)) node.data = original;
+      } else for (const [name,[value,result]] of original) {
+        if (node.getAttribute(name) === result) node.setAttribute(name,value);
+      }
+    }
+    document.documentElement.lang = 'en';
+  };
 }

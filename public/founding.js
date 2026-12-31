@@ -1,3 +1,4 @@
+import { scene } from './scenes.js';
 import { createApiClient } from './api-client.js';
 import { escape, facts, own, policyConsent, privacyLink } from './components.js';
 import { setupLanguage, startLanguage } from './language.js';
@@ -57,11 +58,11 @@ function memberCard({ id = '', name, note }) {
   return `<article class="member-card">
     <p class="member-card-brand"><img src="/brand-mark.svg" width="22" height="22" alt=""> Founding 100</p>
     <svg class="member-card-places" viewBox="0 0 120 120" aria-hidden="true">${places(Number(id.slice(3)))}</svg>
-    <div class="member-id-code">${id ? escape(id) : 'GS-<i></i><i></i><i></i><span class="visually-hidden">your number, from 001 to 100</span>'}</div>
+    <div class="member-id-code">${id ? escape(id) : 'GS-001<span class="visually-hidden">your number, from 001 to 100</span>'}</div>
     <div class="member-card-name">${id ? `<h2 data-own>${escape(name)}</h2><p data-own>${escape(note)}</p>` : `<h2>${escape(name)}</h2><p>${escape(note)}</p>`}</div>
   </article>`;
 }
-const cardPreview = () => memberCard({ name: 'Your family name', note: 'Your card arrives after you register' });
+const cardPreview = () => memberCard({ name: 'Sample card', note: 'Your card arrives after you register' });
 
 // Every screen opens the same way: where you are, what this is, then the card or photo beside it.
 function opening({ title, lead = '', actions = '', aside = '' }) {
@@ -146,7 +147,7 @@ function welcomeScreen() {
     lead: 'Your household can be one of our first 100 families. Register with the code on your invitation, and we’ll prepare a card with your own membership number.',
     actions: `<button type="button" class="btn btn-primary" data-step="2">${member?.membership ? 'View your card' : 'Register your family'}</button>
       <button type="button" class="btn btn-secondary" data-step="3">See the benefits</button>`,
-    aside: `<div class="campaign-visual"><img src="/founding-welcome.webp" width="1440" height="810" fetchpriority="high" alt="Family together at home">
+    aside: `<div class="campaign-visual">${scene('japa-maid')}
       ${member?.membership ? memberCard({ id: member.membership.member_id, name: member.name, note: member.membership.locality }) : cardPreview()}</div>`
   });
 }
@@ -305,3 +306,16 @@ main.addEventListener('submit', async event => {
 setupLanguage(api, () => account);
 await startLanguage();
 await initialize();
+
+if (matchMedia('(hover:hover) and (prefers-reduced-motion:no-preference)').matches) {
+  main.addEventListener('pointermove',event=>{
+    const card = event.target.closest('.member-card');
+    if (!card) return;
+    const rect = card.getBoundingClientRect();
+    card.style.transform = `perspective(850px) rotateY(${12*((event.clientX-rect.left)/rect.width-.5)}deg) rotateX(${-12*((event.clientY-rect.top)/rect.height-.5)}deg)`;
+  });
+  main.addEventListener('pointerout',event=>{
+    const card = event.target.closest('.member-card');
+    if (card && !card.contains(event.relatedTarget)) card.style.transform = '';
+  });
+}

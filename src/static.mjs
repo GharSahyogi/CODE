@@ -1,4 +1,4 @@
-import { readFileSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { notFoundPage, publicPage, publicPagePaths } from '../public-pages.mjs';
 import { translatePage } from '../public/translate.js';
 import { fail, prefersHindi, sendPublic } from './http.mjs';
@@ -88,6 +88,12 @@ const assets = new Map([
   ['/api-client.js', ['api-client.js','text/javascript; charset=utf-8']],
 ]);
 const week = 'public, max-age=604800';
+for (const name of ['scenes','compare','experience','sounds']) assets.set('/'+name+'.js',[name+'.js','text/javascript']);
+for (const name of ['fraunces','plus-jakarta-sans','hindi']) assets.set('/care/'+name+'.woff2',['care/'+name+'.woff2','font/woff2']);
+const audio = '../node_modules/@anaarsonist/ruido/dist/';
+for (const name of readdirSync(new URL('../public/'+audio, import.meta.url))) {
+  if (/^(index|chunk-[A-Z0-9]+)\.js$/.test(name)) assets.set('/ruido/'+name,[audio+name,'text/javascript']);
+}
 const publicFile = name => new URL('../public/' + name, import.meta.url);
 
 // Pages come in the language chosen on this device. A link such as /services?lang=hi chooses it, so a Hindi page

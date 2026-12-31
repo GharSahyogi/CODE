@@ -10,6 +10,29 @@ export const services = { Babysitter:'बेबीसिटर', Babysitting:'�
   babysitter:'बेबीसिटर', babysitting:'बेबीसिटिंग', 'nanny services':'नैनी सेवा', 'japa maid':'जापा मेड', cooking:'खाना बनाना', 'elderly care':'बुज़ुर्गों की देखभाल', Nanny:'नैनी', 'Elder care':'बुज़ुर्ग' };
 
 export const lines = {
+  'Everyday help':'रोज़मर्रा के काम में मदद', 'Everyday help and continence care':'रोज़मर्रा के काम और शौच संबंधी देखभाल में मदद',
+  'If you choose to stop early, the visits you had are charged at our monthly price.':'अगर आप पहले बंद करते हैं तो हो चुकी विज़िट का शुल्क मासिक दर पर लगेगा।',
+  'Home care, on your terms':'घर की देखभाल, आपकी शर्तों पर', 'Sound off':'ध्वनि बंद', 'Sound on':'ध्वनि चालू',
+  'Pause illustrations':'चित्र रोकें', 'Play illustrations':'चित्र चलाएँ', 'Prices coming soon':'कीमतें जल्द आएँगी',
+  'One child · 9 months to under 4 years':'एक बच्चा · 9 महीने से 4 साल से कम', 'Care type':'देखभाल का प्रकार',
+  'Commitment':'अवधि', 'One visit':'एक विज़िट', 'Visit length':'हर विज़िट का समय', '3 months':'3 महीने',
+  '4 hours':'4 घंटे', '6 hours':'6 घंटे', '8 hours':'8 घंटे', 'First visit offer':'पहली विज़िट पर ऑफ़र',
+  'We confirm 4-hour plans before you book, as it depends on who is free.':'4 घंटे का प्लान उपलब्धता पर निर्भर है। बुकिंग से पहले हम इसकी पुष्टि करेंगे।',
+  'First 3 months after birth · with breaks':'जन्म के बाद पहले 3 महीने · बीच में आराम के साथ',
+  'Baby care only · 3 to 9 months':'केवल शिशु की देखभाल · 3 से 9 महीने', 'Non-medical care':'गैर-चिकित्सकीय देखभाल',
+  'Baby care':'शिशु की देखभाल', 'Mother and baby care':'माँ और शिशु की देखभाल',
+  'Daily living help':'रोज़मर्रा के काम में मदद', 'Daily living help with continence care':'रोज़मर्रा के काम और शौच संबंधी देखभाल में मदद',
+  'Preview booking terms':'बुकिंग की शर्तें देखें', 'Notify me':'मुझे बताएँ', 'What we do':'हम क्या करते हैं',
+  'You pay nothing until you’ve met and approved your professional and accepted the terms.':'प्रोफ़ेशनल से मिलकर उन्हें मंज़ूरी देने और शर्तें स्वीकार करने तक आपको कुछ नहीं देना है।',
+  'Your address stays private until a visit is booked. We never ask for card numbers or a UPI PIN.':'विज़िट बुक होने तक आपका पता निजी रहता है। हम कभी कार्ड नंबर या UPI PIN नहीं माँगते।',
+  'Cancel from your dashboard at any time. Your plan’s notice period applies.':'डैशबोर्ड से कभी भी रद्द करें। आपके प्लान की नोटिस अवधि लागू होगी।',
+  'Sign in to request an update when bookings open in your area.':'आपके इलाके में बुकिंग शुरू होने पर सूचना पाने के लिए साइन इन करें।',
+  'Dashboard preview':'डैशबोर्ड की झलक', 'Can Saturday start at 10 am?':'क्या शनिवार को सुबह 10 बजे शुरू करें?',
+  'Accept 10 am':'सुबह 10 बजे मंज़ूर', 'Keep 9 am':'सुबह 9 बजे ही रखें', 'Saturday · 10 am':'शनिवार · सुबह 10 बजे',
+  'Saturday · 9 am':'शनिवार · सुबह 9 बजे', 'Meet your professional':'अपने प्रोफ़ेशनल से मिलें',
+  'All four checks complete':'चारों जाँच पूरी हो गईं', 'No payments yet.':'अभी तक कोई भुगतान नहीं हुआ।',
+  'Safety reports':'सुरक्षा रिपोर्ट', 'Cancel with notice':'नोटिस देकर रद्द करें', 'Notice date':'नोटिस की तारीख',
+  '7 days’ notice':'7 दिन का नोटिस', 'Sample card':'कार्ड का नमूना', 'Try again':'फिर कोशिश करें',
   // Words that stay as they are
   GharSahyogi:'GharSahyogi', UPI:'UPI', 'Founding 100':'Founding 100', 'UPI PIN':'UPI PIN',
 

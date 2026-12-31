@@ -1,32 +1,13 @@
-/* Anek by Ek Type (SIL OFL, see care/ANEK-OFL.txt). Variable weight 400–800 and width 75–100. */
-@font-face {
-  font-family: "Anek Latin";
-  src: url("/care/anek-latin.woff2") format("woff2");
-  font-weight: 400 800;
-  font-stretch: 75% 100%;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Anek Latin";
-  src: url("/care/anek-rupee.woff2") format("woff2");
-  font-weight: 400 800;
-  font-stretch: 75% 100%;
-  font-display: swap;
-  unicode-range: U+20B9;
-}
-
-/* Photos first. The colour on a page comes from the people in it, so everything around them is white or a plain grey.
-   The logo keeps its own green and orange. More in docs/DESIGN.md.
-   - Amber is for the main button and nothing else you can press.
-   - Plum is for what you have chosen, and for the dark band that closes a page. Pale plum means we are waiting for you.
-   - Red is for things that end or go wrong. */
+@font-face { font-family: "Fraunces"; src: url("/care/fraunces.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Plus Jakarta Sans"; src: url("/care/plus-jakarta-sans.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Noto Sans Devanagari"; src: url("/care/hindi.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 :root {
   color-scheme: light;
 
   /* Colour */
-  --action: #f5a623;
+  --action: #e6ae48;
   --action-lit: #ffbb4a;  /* the main button under the pointer */
-  --plum: #572145;
+  --plum: #461e39;
   --plum-lit: #743060;
   --pen: #b8447f;
   --warm: #c98bb3;        /* something is waiting for you */
@@ -35,7 +16,7 @@
   --warm-lit: #d9a5c6;
   --glyph: #7d2f63;       /* ticks, progress and lines: 3:1 on every surface */
   --chosen: #efdce8;
-  --ink: #201620;
+  --ink: #1e161b;
   --muted: #61585f;
   --white: #ffffff;
   --page: #ffffff;
@@ -48,15 +29,15 @@
   --danger-tint: #fdeeec;
 
   /* Movement: answers at once, then settles. Things leave a little faster than they arrive. */
-  --settle: cubic-bezier(.22, .75, .3, 1);
+  --settle: cubic-bezier(.23,1,.32,1);
   --touch: .2s;
-  --arrive: .3s;
+  --arrive: .24s;
   --leave: .2s;
 
   --round: 99px;
   --surface: 24px;
   --field: 14px;
-  --lift: 0 18px 40px -20px rgb(32 22 32 / 30%);
+  --lift: 0 2px 4px #461e3908, 0 16px 38px -14px #461e3930;
 
   /* Glass, for panels over a photo or a colour (docs/DESIGN.md) */
   --blur: blur(20px) saturate(1.5);
@@ -66,7 +47,7 @@
   --header-glass: rgb(255 255 255 / 74%);
 
   /* Type: one family. Headlines are heavy and narrow; text stays at normal width. */
-  --body: "Anek Latin", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --body: "Plus Jakarta Sans", "Noto Sans Devanagari", system-ui, -apple-system, "Segoe UI", sans-serif;
   --narrow: 80%;
   --step-1: .9rem;
   --step0: 1.0625rem;
@@ -81,3 +62,31 @@
 }
 @media (prefers-reduced-transparency: reduce) { :root { --light-glass: var(--white); --header-glass: var(--white); --blur: none; } }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { :root { --light-glass: rgb(255 255 255 / 94%); --header-glass: var(--white); } }
+body { background:#fffbf5; font-variant-numeric:tabular-nums; }
+body :is(h1,h2,.wordmark) { font-family:Fraunces,"Noto Sans Devanagari",serif; letter-spacing:-.044em; font-weight:600; line-height:1.07 }
+:lang(hi) :is(h1,h2,.wordmark) { line-height:1.3; letter-spacing:normal }
+body .site-header .header-row { background:#fffbf5f7; border:1px solid #461e3912; box-shadow:0 2px 6px #461e3905,0 10px 32px #461e3908 }
+.site-header .wordmark { color:var(--plum); font-size:1.55rem }
+.scene { display:block; width:100%; height:auto; pointer-events:none }
+.sound { display:inline-flex; align-items:center; gap:6px; flex:none; border:1px solid #461e392a; background:white; padding:9px 12px; color:var(--plum); border-radius:40px; font-size:.78rem; font-weight:700 }
+.sound[aria-pressed=true] { background:#eef6f1 }
+@media(max-width:1540px) {
+  .sound span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+  .sound { padding:10px }
+}
+@media(max-width:760px) {
+  .site-header .header-row { padding-inline:10px; gap:5px }
+  .site-header .wordmark { font-size:clamp(1rem,4.4vw,1.3rem); gap:4px }
+  .site-header .wordmark img { width:27px; height:27px }
+  .site-header .sound { margin-left:auto }
+  .site-header .header-row .location-pill { display:none }
+}
+@media(max-width:385px) { .site-header .wordmark img { display:none } }
+button,.btn,summary,.member-card { transition:transform .2s var(--settle),opacity .2s var(--settle) }
+:is(button,.btn,summary):active:not(:disabled) { transform:scale(.97) }
+#nav,.care-menu div,.picker { transform-origin:top right }
+@media(hover:hover) { .btn:hover,.sound:hover { transform:translateY(-2px) } }
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after { animation:none!important; transition:none!important; scroll-behavior:auto!important }
+  :is(button,.btn,summary):active:not(:disabled),.btn:hover,.sound:hover { transform:none }
+}

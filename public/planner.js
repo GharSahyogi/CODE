@@ -1,14 +1,13 @@
+import { scene } from './scenes.js';
 import { services } from './services.js';
 import { weekdays, dayParts, whenText } from './areas.js';
 import { escape, own, paise } from './components.js';
 import { planPrice, planTerms } from './site-data.js';
 
-// The homepage plan builder. The four services are four photos, and the chosen one opens up. Days and times use the
+// The homepage plan builder. The four services are four drawings, and the chosen one opens up. Days and times use the
 // same ids as the subscription form, so the choice carries straight into it.
 const start = {category:'Cooking', days:['mon','tue','wed','thu','fri'], periods:['evening']};
 const partLabel = label => label.match(/^(.*?) \((.*)\)$/).slice(1);
-// Illustrative pictures, tall enough to fill a column.
-export const servicePictures = {babysitting:['babysitting-drawing', 1000, 1286], 'japa-maid':['japa-maid', 1000, 1286], cooking:['cooking-rotis', 1000, 1286], 'elderly-care':['elderly-walk', 1000, 1286]};
 
 // About how many visits a week like this comes to in a month.
 export const visitsIn = ({days, periods}) => Math.round(days.length * periods.length * 52 / 12);
@@ -66,9 +65,8 @@ export function planner({plans = []} = {}) {
     <h2 id="planner-title">Build your plan</h2>
     <fieldset class="planner-services"><legend class="visually-hidden">What do you need?</legend>
       ${services.map(({id, name}) => {
-        const [file, width, height] = servicePictures[id];
         return `<label data-service-photo="${id}"><input type="radio" name="category" value="${escape(name)}" ${name === start.category ? 'checked' : ''}>
-        <img src="/care/${file}.webp" width="${width}" height="${height}" alt=""><span><strong>${escape(name)}</strong></span></label>`;
+        ${scene(id)}<span><strong>${escape(name)}</strong></span></label>`;
       }).join('')}
     </fieldset>
     <fieldset class="planner-days"><legend>Which days?</legend>

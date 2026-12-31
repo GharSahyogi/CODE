@@ -1,3 +1,5 @@
+import { spot } from './scenes.js';
+import { setupPreview } from './experience.js';
 import {supportPanel,supportCases,supportMore} from './support.js';
 import { timeOffPanel, timeOffPreview } from './time-off.js';
 import { visitPanel, replacementPanel, replacementCandidates } from './visits.js';
@@ -37,6 +39,7 @@ const main = document.querySelector('#main');
 const nav = document.querySelector('#nav');
 const landing = main.innerHTML;
 setupHomepage(main, nav);
+setupPreview();
 setupPickers();
 setupDatePickers();
 restorePlan(main, siteData());
@@ -229,8 +232,9 @@ function render(content, focus = true) {
   main.innerHTML = content;
   restorePlan(main, siteData());
   startSlides(main);
+  setupPreview();
   // A different page fades in. The same page with fresh details just changes.
-  if (calmly.matches && main.querySelector('h1')?.textContent !== before) main.animate({opacity:[0,1]},{duration:300,easing:'ease-out'});
+  if (calmly.matches && main.querySelector('h1')?.textContent !== before) main.animate({opacity:[0,1]},{duration:220,easing:'cubic-bezier(.23,1,.32,1)'});
   updateServiceIsland();
   updateRequestArea();
   if (!focus) return;
@@ -241,7 +245,7 @@ function render(content, focus = true) {
   }
 }
 function workspace(title, content) {
-  render(`<section class="workspace"><header class="work-head"><div class="shell"><h1>${escape(title)}</h1></div></header>
+  render(`<section class="workspace"><header class="work-head"><div class="shell">${spot("home")}<h1>${escape(title)}</h1></div></header>
     <div class="shell work-body">${content}</div></section>`);
 }
 

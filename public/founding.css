@@ -1,6 +1,6 @@
 /* The Founding 100 campaign: a numbered card on still water. */
 /* The footer starts below the first screen, so it doesn't jump while the invitation loads. */
-.campaign main { display: flex; flex-direction: column; min-height: calc(100dvh - var(--header)); background: var(--steel-50); }
+.campaign main { display: flex; flex-direction: column; min-height: calc(100dvh - var(--header)); background:#fffbf5; color:var(--plum); }
 .campaign-links { display: flex; align-items: center; gap: 6px; margin-left: auto; }
 /* The logo leads to the website too, so a phone keeps only the language beside it. */
 @media (max-width: 560px) { .campaign-links [href="/"] { display: none; } }
@@ -12,7 +12,7 @@
 .campaign-top:only-child { flex: 1; }
 .campaign-top h1 { max-width: 15ch; font-size: clamp(2.6rem, 1.6rem + 4vw, 4.6rem); line-height: 1.06; letter-spacing: -.02em; }
 .campaign-top .actions { margin-top: 28px; }
-.campaign-opening { display: grid; gap: 40px; }
+.campaign-opening { display: grid; grid-template-columns:minmax(0,1fr); gap: 40px; }
 .campaign-body { padding-block: clamp(24px, 4vw, 56px); }
 .campaign-body > * + * { margin-top: 24px; }
 
@@ -33,16 +33,16 @@
   aspect-ratio: 1.6;
   padding: 7%;
   border-radius: 26px;
-  background: var(--white);
-  box-shadow: var(--lift);
+  background:radial-gradient(ellipse at 85% 20%,#803761,var(--plum) 68%); color:#fffbf5;
+  box-shadow:var(--lift);
   container-type: inline-size;
 }
 .member-card-brand { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; font-weight: 600; }
 .member-card-brand img { box-sizing: content-box; padding: 6px; border-radius: 50%; background: var(--white); }
-.member-id-code { grid-area: 2 / 1; align-self: center; font-size: clamp(2.6rem, 14cqi, 4.4rem); font-weight: 600; line-height: 1; letter-spacing: -.02em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.member-id-code { color:#ffdb8d; grid-area: 2 / 1; align-self: center; font-size: clamp(1.7rem, 14cqi, 4.4rem); font-weight: 600; line-height: 1; letter-spacing: -.02em; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .member-id-code i { display: inline-block; width: .5em; height: .5em; margin-left: .1em; border: .07em solid; border-radius: 50%; }
-.member-card-places { grid-area: 2 / 2 / 4 / 3; align-self: end; width: 100%; fill: var(--steel-200); }
-.own-place { fill: var(--warm-deep); }
+.member-card-places { grid-area: 2 / 2 / 4 / 3; align-self: end; width: 100%; fill:#fffbf56b; }
+.own-place { fill: var(--action) }
 .member-card-name { grid-area: 3 / 1; align-self: end; }
 .member-card h2 { font-size: 1.3rem; line-height: 1.15; letter-spacing: -.01em; }
 .member-card-name p { margin-top: 4px; font-size: var(--step-1); line-height: 1.3; }
@@ -87,3 +87,5 @@
   .campaign-steps { gap: 10px; }
   .campaign-steps li:not([aria-current]) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
+
+@media(max-width:480px) { .campaign .header-row { flex-wrap:wrap; justify-content:center; padding-block:10px; border-radius:24px } .campaign-links { width:100%; justify-content:center } }
