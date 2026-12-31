@@ -126,7 +126,7 @@ try {
   assert.match((await question).message(),/^प्रोफ़ेशनल से दूसरा समय माँगें\?/);
   await phone.getByText('नया समय माँगा गया। अभी की विज़िट पक्की रहेगी।').waitFor();
   const day = new Date(Date.now() + 8 * 86_400_000 + 330 * 60_000);
-  while (![1,2,3,4,5].includes(day.getUTCDay())) day.setUTCDate(day.getUTCDate() + 1);
+  while (day.getUTCDay() !== 1) day.setUTCDate(day.getUTCDate() + 1); // A Monday, the day this family asked for.
   await asha.post('visits/offer',{enquiry:asked.id,start:day.toISOString().slice(0,10) + 'T18:00',duration_minutes:60,weeks:3});
   await dashboard(phone);
   await check(phone,'visit-offers',['May Shah','Asha Pillai','Evenings']);
