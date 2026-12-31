@@ -130,12 +130,28 @@ test('money is exact', () => {
   for (const text of ['', '-5', '1.234', '1e3', 'abc', '99999999']) assert.throws(() => paise({price:text}, 'price'));
 });
 
+test('a plan for a single visit has no notice period', async () => {
+  const visit = {category:'Elderly care', name:'Two-hour visit', price:'599', period:'visit', visit_minutes:120, notice_days:7, includes:''};
+  await call('admin/plans/save', visit, admin);
+  const find = async () => (await call('admin/plans', {}, admin)).plans.find(plan => plan.name === visit.name);
+  let saved = await find();
+  assert.equal(saved.notice_days, null);
+  await call('admin/plans/status', {id:saved.id, status:'published', revision:saved.revision}, admin);
+  const shown = await page('/services/elderly-care');
+  assert.ok(shown.includes('2 hr each visit') && !shown.includes('notice to stop'));
+  // The same plan as a monthly one keeps its notice.
+  await call('admin/plans/save', {...visit, id:saved.id, revision:saved.revision, period:'month'}, admin);
+  saved = await find();
+  assert.equal(saved.notice_days, 7);
+  await call('admin/plans/status', {id:saved.id, status:'retired'}, admin);
+});
+
 test('plans are drafts until published and appear on their service page', async () => {
   const plan = {category:'Cooking', name:'Weekday dinners', price:'9000.50', period:'month', visits:20, visit_minutes:90, notice_days:7, includes:'- Dinner for four\nTidying the kitchen'};
   await call('admin/plans/save', {...plan, price:'free'}, admin, 400);
   await call('admin/plans/save', {...plan, period:'year'}, admin, 400);
   await call('admin/plans/save', plan, admin);
-  const [saved] = (await call('admin/plans', {}, admin)).plans;
+  const saved = (await call('admin/plans', {}, admin)).plans.find(item => item.name === plan.name);
   assert.equal(saved.price_paise, 900050);
   assert.ok(!(await page('/services/cooking')).includes('Weekday dinners'));
   await call('requirements', {...care, plan:saved.id, plan_revision:1}, family, 409);

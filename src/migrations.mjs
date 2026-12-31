@@ -570,6 +570,11 @@ export const migrations = [
     }
   },
   {
+    // Agreements keep the notice both sides accepted.
+    name: 'no notice period on plans for a single visit',
+    up(db) { db.exec("UPDATE plans SET notice_days=NULL WHERE period='visit'"); }
+  },
+  {
     // Set when one price covers several months and is charged once. Empty means that the price repeats.
     name: 'packages of several months',
     up(db) {

@@ -8,7 +8,7 @@ import { planPrice, planTerms } from './site-data.js';
 const start = {category:'Cooking', days:['mon','tue','wed','thu','fri'], periods:['evening']};
 const partLabel = label => label.match(/^(.*?) \((.*)\)$/).slice(1);
 // Illustrative pictures, tall enough to fill a column.
-export const servicePictures = {babysitting:['childcare', 509, 1024], 'japa-maid':['japa-maid', 1000, 1286], cooking:['cooking', 509, 1024], 'elderly-care':['companionship', 513, 1024]};
+export const servicePictures = {babysitting:['babysitting-drawing', 1000, 1286], 'japa-maid':['japa-maid', 1000, 1286], cooking:['cooking-rotis', 1000, 1286], 'elderly-care':['elderly-walk', 1000, 1286]};
 
 // About how many visits a week like this comes to in a month.
 export const visitsIn = ({days, periods}) => Math.round(days.length * periods.length * 52 / 12);
