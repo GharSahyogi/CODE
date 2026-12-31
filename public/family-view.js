@@ -26,7 +26,7 @@ const nextSteps = {
   submitted: 'We’re finding a professional for your days and area.',
   requested: 'We’ve asked a professional. We’re waiting for their answer.',
   accepted: 'A professional is ready. See their checks and decide.',
-  family_accepted: 'You approved your professional. Our team will connect you shortly.',
+  family_accepted: 'You approved your professional. Our team will confirm it shortly.',
   connected: 'You’re matched. Your visits and terms appear on your home page.',
   cancelled: 'You cancelled this before it started.'
 };
@@ -58,7 +58,7 @@ function requestCard(request, introductions) {
         <p>${item.relief_for ? 'They would come on the days your usual professional doesn’t. Your price stays the same.' : 'Approve them, or say no and we’ll look for someone else.'}</p>
         <div class="actions">${action('Approve','family/respond',item.id,'data-status="accepted"','primary')}
         ${action('Find someone else','family/respond',item.id,'data-status="declined" data-confirm="Say no to this professional? We’ll look for someone else."')}</div>
-      </div>` : `<div class="introduced"><p><strong>${own(item.professional_name)}</strong></p>${item.relief_for ? `<p class="muted">${item.status === 'connected' ? 'Shares your visits' : 'You approved them to share your visits. Our team will connect them shortly.'}</p>` : ''}${checksDone(item.checks)}</div>`).join('')}
+      </div>` : `<div class="introduced"><p><strong>${own(item.professional_name)}</strong></p>${item.relief_for ? `<p class="muted">${item.status === 'connected' ? 'Shares your visits' : 'You approved them to share your visits. Our team will confirm it shortly.'}</p>` : ''}${checksDone(item.checks)}</div>`).join('')}
     ${closed ? '<details><summary>Details</summary>' : ''}${facts([['Plan', own(request.plan_name)], [request.plan_name ? 'Price' : 'Budget', requestPrice(request)], ['Professional you chose', own(request.requested_name)], ['First visit wanted', request.requested_start ? visitTime(request.requested_start, request.duration_minutes) : ''],
       ['Start from', request.start_on ? day(request.start_on) : ''], ['Area', area(request)], ['Days', availability(request)], ['Exact times', own(request.schedule)], ['Each visit', visitLength(request.duration_minutes)], ['Details', own(request.details), 'long']])}${closed ? '</details>' : ''}
     ${closed ? '' : `<div class="family-service-actions">${action('Cancel','requirements/cancel',request.id,'data-confirm="Cancel this subscription before it starts? You owe nothing."','ghost')}</div>`}

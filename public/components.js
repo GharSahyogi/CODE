@@ -78,8 +78,8 @@ export function action(label, path, id, extras = '', variant = 'secondary') {
 export function rateFields(amountName, amount = '', unit = '') {
   const family = amountName === 'budget';
   return `<div class="rate-fields">
-    ${field(family ? 'Your budget (₹)' : 'Your rate (₹)', amountName, amount, 'number', 'required min="0" max="1000000"')}
-    <label>${family ? 'Budget period' : 'Rate period'}<select name="${amountName}_unit" required>
+    ${field(family ? 'Your budget (₹)' : 'Pay you’d like (₹)', amountName, amount, 'number', 'required min="0" max="1000000"')}
+    <label>${family ? 'Budget period' : 'Pay period'}<select name="${amountName}_unit" required>
       <option value="">Choose a period</option>
       ${rateUnits.map(value => `<option value="${value}" ${unit === value ? 'selected' : ''}>Per ${value}</option>`).join('')}
     </select></label>

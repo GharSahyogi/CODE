@@ -63,14 +63,14 @@ export function professionalView(data, categories, {urgent = '', later = '', hel
     areaFields({city:p.city, locality:p.localities?.length ? p.localities.join(', ') : p.locality ?? ''}, {multiple:true}) +
     field('Years of experience', 'experience', p.experience, 'number', 'required min="0" max="80"') +
     field('Skills, duties and languages offered', 'skills', p.skills, 'text', 'required maxlength="450"') +
-    availabilityFields(p, 'When are you available?', 'Families are only introduced when their requested times overlap.') +
+    availabilityFields(p, 'When are you available?', 'We only offer you families whose times match yours.') +
     field('Availability notes', 'availability', p.availability, 'text', 'required maxlength="180" placeholder="Example: Weekdays from 5 pm, alternate Saturdays"') +
     rateFields('charges', p.charges, p.charges_unit) +
     (user.phone ? '' : phoneField('', siteData().phone) + '<small>For our team to call you about your checks and visits. Nobody else sees it unless you choose to show it.</small>') +
     `<fieldset><legend>Visibility and consent</legend>
-      <label class="check"><input type="checkbox" name="visible" ${p.visible || !data.profile ? 'checked' : ''}> Consider my profile for introductions</label>
+      <label class="check"><input type="checkbox" name="visible" ${p.visible || !data.profile ? 'checked' : ''}> Offer me work with families</label>
       <label class="check"><input type="checkbox" name="directoryConsent" ${p.directory_consent_at ? 'checked' : ''}> Share my reviewed profile with signed-in families in the staff directory.</label>
-      <label class="check"><input type="checkbox" name="consent" required> I consent to GharSahyogi using these details to review my profile, carry out identity and background checks, and facilitate introductions.</label>
+      <label class="check"><input type="checkbox" name="consent" required> I consent to GharSahyogi using these details to review my profile, carry out identity and background checks, and offer me work with families.</label>
       <a href="/privacy">Privacy notice</a>
     </fieldset>`;
   const incoming = [...data.enquiries].sort((a, b) => Number(b.status === 'requested') - Number(a.status === 'requested'));
@@ -85,7 +85,7 @@ export function professionalView(data, categories, {urgent = '', later = '', hel
       (item.details_private ? '<p class="muted">The family wrote about duties. Ask our team about them before you start.</p>' : '') + sharing(item) + askedForYou(item) +
       (item.status === 'connected' && p.approved && p.visible && p.category === item.category ? routineForm(item, data.routines) + offerVisit(item) : '') +
       (item.status === 'requested' ? `<div class="actions">${action('Accept', 'enquiries/respond', item.id, 'data-status="accepted"', 'primary')}
-        ${action('Decline', 'enquiries/respond', item.id, 'data-status="declined" data-confirm="Decline this introduction?"', 'danger')}</div>` : '')
+        ${action('Decline', 'enquiries/respond', item.id, 'data-status="declined" data-confirm="Decline this family?"', 'danger')}</div>` : '')
     )).join('') || empty(p.approved ? 'No families yet. New ones appear here, and in Updates.' : 'Families will appear here once your profile is approved.'));
   const answerFirst = incoming[0]?.status === 'requested';
   return `<div class="columns professional-workspace">
@@ -96,7 +96,7 @@ export function professionalView(data, categories, {urgent = '', later = '', hel
     </div>
     <div class="column-side pro-side">${panel('Profile status', data.profile ? `<dl class="profile-summary">
       <div><dt>Review</dt><dd>${p.approved ? 'Approved' : checksLeft(p.checks).length ? 'Waiting for checks' : 'Pending team review'}</dd></div>
-      <div><dt>Introductions</dt><dd>${p.visible ? 'Open to introductions' : 'Paused'}</dd></div>
+      <div><dt>Work from us</dt><dd>${p.visible ? 'Open to work' : 'Paused'}</dd></div>
       <div><dt>Staff directory</dt><dd>${p.visible && p.approved && p.directory_consent_at ? 'Listed in directory' : 'Hidden'}</dd></div>
     </dl>` : empty('Create a profile so the team can review your experience and availability.'))}
     ${data.profile ? phoneChoice(p, user) : ''}${waiting ? '' : checkPanel}${help}</div>

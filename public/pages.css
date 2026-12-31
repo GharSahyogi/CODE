@@ -231,6 +231,7 @@ section.page-side { padding-block: clamp(56px, 6.6vw, 96px); }
 @media (max-width: 560px) { .plan { grid-template-columns: minmax(0, 1fr); } .plan-cost { justify-items: start; text-align: left; } }
 
 /* ---------- How it works, joining, help ---------- */
+.join-pay { max-width: 44ch; margin-top: 18px; font-weight: 600; }
 .split-list { padding: 0; padding-bottom: clamp(48px, 6vw, 80px); list-style: none; }
 .cream-band { padding-block: clamp(56px, 7vw, 100px); background: var(--cream); }
 .ready-ticks .check { min-height: 76px; font-size: 1.12rem; font-weight: 550; cursor: pointer; }
