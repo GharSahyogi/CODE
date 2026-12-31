@@ -21,8 +21,9 @@ try {
   await phone.locator('.header-language').click();
   await phone.getByRole('heading',{name:'घर पर नियमित मदद, एक मासिक कीमत पर।'}).waitFor();
   await check(phone,'home');
-  await phone.locator('.planner [value=mon]').uncheck({force:true});
+  for (const value of ['tue','wed','thu','fri','evening']) await phone.locator(`[form=plan-form][value=${value}]`).check({force:true});
   await phone.getByText('खाना बनाना: मंगलवार, बुधवार, गुरुवार और शुक्रवार, शाम।').waitFor();
+  for (const name of ['Approve','Relax']) { await phone.locator(`[name=step][value=${name.toLowerCase()}]`).check({force:true}); await check(phone,'home-' + name.toLowerCase()); }
   for (const [path,name] of [['/plans','plans'],['/services','services'],['/services/elderly-care','service'],['/how-it-works','how'],['/join','join'],['/help','help'],['/terms','terms'],['/nothing-here','missing']]) {
     await phone.goto(base + path);
     await check(phone,name);
@@ -34,7 +35,7 @@ try {
 
   // The area is stored under its real name, not the Hindi label.
   await phone.goto(base + '/');
-  await phone.locator('.hero-place').click();
+  await phone.locator('.home-place').click();
   await phone.getByRole('button',{name:'पुणे'}).click();
   await phone.locator('#locality').fill('Baner');
   await check(phone,'area');
@@ -42,7 +43,7 @@ try {
   assert.deepEqual(await phone.evaluate(() => Object.values(localStorage).sort()),['Baner','Pune']);
 
   // Mistakes are explained in Hindi, and signing up brings the language to the account.
-  await phone.locator('.planner [type=submit]').click();
+  await phone.locator('#plan-form [type=submit]').click();
   await check(phone,'sign-up');
   const dialog = phone.locator('#auth-dialog');
   await dialog.locator('[name=name]').fill('May Shah');
@@ -66,7 +67,7 @@ try {
   await phone.locator('form[data-api=requirements] .consent input').check();
   await phone.locator('form[data-api=requirements] [type=submit]').click();
   await phone.getByText('प्लान पक्का हो गया।').waitFor();
-  // Monday was unticked on the homepage before looking at other pages.
+  // These days were ticked on the homepage before looking at other pages.
   const [sent] = (await get('dashboard')).requirements;
   assert.deepEqual([sent.category,sent.city,sent.locality,sent.days,sent.periods,sent.budget_unit],['Cooking','pune','Baner',['tue','wed','thu','fri'],['evening'],'month']);
   await phone.getByText('Dinner for up to four. Request care').waitFor();
@@ -125,7 +126,7 @@ try {
   assert.match((await question).message(),/^प्रोफ़ेशनल से दूसरा समय माँगें\?/);
   await phone.getByText('नया समय माँगा गया। अभी की विज़िट पक्की रहेगी।').waitFor();
   const day = new Date(Date.now() + 8 * 86_400_000 + 330 * 60_000);
-  while (![1,2,3,4,5].includes(day.getUTCDay())) day.setUTCDate(day.getUTCDate() + 1);
+  while (day.getUTCDay() !== 1) day.setUTCDate(day.getUTCDate() + 1); // A Monday, the day this family asked for.
   await asha.post('visits/offer',{enquiry:asked.id,start:day.toISOString().slice(0,10) + 'T18:00',duration_minutes:60,weeks:3});
   await dashboard(phone);
   await check(phone,'visit-offers',['May Shah','Asha Pillai','Evenings']);

@@ -55,7 +55,7 @@ export function setupLocation(api, onSave) {
 
   function updateLabel() {
     const value = localityPreference();
-    trigger.querySelector('span').textContent = value || 'Set area';
+    trigger.querySelector('span').textContent = value || 'Set your area';
     trigger.title = value || 'Choose locality or PIN code';
   }
 

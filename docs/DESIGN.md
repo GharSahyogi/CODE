@@ -4,39 +4,33 @@ GharSahyogi sells a monthly subscription for help at home. So the site has two j
 
 ## The idea
 
-The homepage opens with a large photo panel and a search bar that asks who you need and where. Service cards, three steps, our checks, questions and a closing panel follow. The founder chose this layout, and the glass panels, on 27 December 2026.
+Space comes first. Each band of a page holds one idea, and nothing beside it competes. The homepage opens with one ink drawing, a short search and one button. Then come the four services one at a time, the price builder, three steps in a sample dashboard, our four checks and a closing panel. The founder chose this "calm" design on 31 December 2026, after comparing six versions on a canvas.
 
-There are no star ratings, customer counts, reviews or app store buttons, because we can't show them to be true yet. When there are real reviews, they belong after the checks.
+There are no star ratings, customer counts, reviews or app store buttons, because we can't show them to be true yet. The sample dashboard says that its person and visits are made up.
 
-Earlier versions were a wall calendar on pale green, which the founder rejected on 26 December 2026, and then four photos that opened when chosen. The lesson from the first still holds: look at the page, and don't rely on the theory behind it.
-
-## Glass
-
-Glass panels blur what is behind them and have a thin bright edge. They sit only over a photo or a colour, because on white there is nothing to see through.
-
-- Light glass carries dark text, and dark glass carries white text. Automatic checks can't measure text over a blur, so measure it against a picture of the page whenever a photo or a panel changes.
-- People who ask their device for less transparency get solid panels. So do browsers that can't blur.
-- Keep glass off forms, plans and dashboards, where reading matters most.
+Earlier versions were a wall calendar on pale green, four photos that opened when chosen, and glass panels over large photos. The founder set them aside as ordinary or as looking machine-made. The lesson still holds: look at the page, and don't rely on the theory behind it.
 
 ## Colour
 
 | Colour | Where | Why |
 | --- | --- | --- |
-| White and plain greys | Pages and quiet surfaces | The warmth comes from the photos, so nothing around them competes. |
-| Amber `#f5a623` | The main button | The brightest thing on the page that isn't a photo, so the next step is easy to find. Text on it is dark, for contrast. |
-| Plum `#572145` | What you have chosen, the band for professionals and the footer | The founder chose it over the logo's green and a navy, from pictures of the same page in each. It sits well with the reds, lilacs and wood in the photos. |
-| Pale plum `#fbf3f8` | Something is waiting for you | An amber button stands out on it. |
-| Red `#a32a20` | Cancelling and errors | |
+| Off-white `#fbfbf8` and `#f4f3ee` | Pages and quiet surfaces | Softer than white, so the ink drawings sit in the page. Pure white is only for the Google and Apple buttons, which must be white. |
+| Tangerine `#f26b2b` | The main button | One bright thing on a quiet page. Text on it is dark, for contrast. |
+| Teal `#0e4d45` | What you have chosen, and the band about our checks | Dark enough to carry pale text. |
+| Cream, blush, mint and stone | One behind each service, and cream where something is waiting for you | They tell the services apart without icons. |
+| Red `#a32a20` | Cancelling, errors and calling 112 | |
 
-Research does not pick a palette. Elliot's review calls the field "nascent" and asks for caution about real-world use, because the meaning of a colour depends on where it is seen. [3] An earlier review links light colours with positive feelings [1] and strong ones with arousal [2], and we took that too literally when we washed the site in pale green. What we rely on now is simpler: pictures compared side by side, enough contrast to read, and one colour for one job. The logo keeps its green and orange.
+Nothing casts a shadow, and there are no boxes around boxes. Space, a soft surface or a very faint line sets things apart. Rounded corners are only for large panels.
+
+Research does not pick a palette. Elliot's review calls the field "nascent" and asks for caution about real-world use, because the meaning of a colour depends on where it is seen. [3] An earlier review links light colours with positive feelings [1] and strong ones with arousal [2]. What we rely on is simpler: pictures compared side by side, enough contrast to read, and one colour for one job. The logo keeps its green and orange.
 
 ## Layout and choice
 
 | What the research says | What we do |
 | --- | --- |
-| People judge how a site looks within 50 ms, and prefer pages that are simple and familiar. [4] | One idea per section, a familiar header, and the search bar where people expect it. |
-| Too many options hurt most when choices are complex and people are unsure what they want. [5] Other researchers dispute the size of this effect. [6] | The page suggests one closest plan. Comparing all of them is one link away. |
-| Nearly every subscription site Baymard tested uses a side-by-side plan grid. One tester left a site that had no price on the plan page. [7] | Plans share the same rows. The price, visits and notice are on every plan, and in the form. |
+| People judge how a site looks within 50 ms, and prefer pages that are simple and familiar. [4] | One idea in each band and a familiar header. |
+| Too many options hurt most when choices are complex and people are unsure what they want. [5] Other researchers dispute the size of this effect. [6] | The price builder asks two or three short questions and shows one price. Every plan is listed below it on the Plans page. |
+| Nearly every subscription site Baymard tested uses a side-by-side plan grid. One tester left a site that had no price on the plan page. [7] | Every plan is a line in one list, with its price, visits and notice in the same place, and in the form. |
 
 ## Trust and the law
 
@@ -46,21 +40,23 @@ Research does not pick a palette. Elliot's review calls the field "nascent" and 
 
 ## Type
 
-One family, Anek, drawn in India for several Indian scripts. Headlines are heavy and narrow. Text stays at normal width. Studies find that typefaces carry a personality and that it affects first impressions [10]; we found no good evidence that a typeface makes people trust a service.
+Fraunces for headings, Plus Jakarta Sans for everything else, and Noto Sans Devanagari for Hindi. We serve the files ourselves, so no other company sees who visits. Prices use figures of equal width, so they line up. Hindi headings are smaller and have more room between lines, because its letters carry marks above and below. Studies find that typefaces carry a personality and that it affects first impressions [10]; we found no good evidence that a typeface makes people trust a service.
 
-## Movement
+## The price builder
 
-The opening photos change every five seconds, until someone chooses a service, uses the search bar or presses pause. Most other changes take 100 to 300 ms. [11]
+It offers only what the founder has published: the kind of help, how often, then how long. An answer that isn't sold together with the others is crossed out. When the founder hasn't named the kinds of help, they are read from the plans' names, such as "Baby care" in "Baby care, 4 hours" (`public/planner.js`). The price for a visit and an hour are worked out from the plan, not typed in.
 
-As a page scrolls, sections settle into place and the opening photo drifts a little slower than the text. The stylesheet ties this to the scroll position. No script listens to the wheel or the finger, so scrolling keeps the speed people are used to. Links within a page glide to their place.
+## Movement and sound
 
-With "reduce motion" on, nothing moves, and the photos stay on the first one.
+Most changes take 160 to 300 ms and start fast. [11] Price digits turn like wheels. With "reduce motion" on, nothing moves.
 
-## Photos
+Pressing and choosing make small wooden sounds (ruido.js, MIT). They are on until someone turns them off with the speaker in the menu, and that is remembered on the device. The file is fetched at the first press. The team's pages are silent.
 
-The photos are illustrative, not pictures of our professionals, and never carry a name or a caption that suggests it. Most were made with Adobe Firefly on 27 December 2026. Banners use wide ones, 1,800 by 1,400 pixels, and cards use tall ones, 1,000 by 1,286. The square ones are cut from those.
+## Drawings
 
-Pictures are kept on a visitor's device for a week, so a new picture needs a new file name. Look at made-up photos at full size first: one had a child with three hands.
+Each service has one ink drawing of objects, never of people: blocks and a top, a cradle, a park bench and cane, and a brass stove. A key, a kettle and a stamp are used elsewhere. They are SVG files in `public/drawings`, with their letters turned into shapes, so they need no fonts.
+
+Pictures are kept on a visitor's device for a week, so a changed picture needs a new file name.
 
 ## Limits
 

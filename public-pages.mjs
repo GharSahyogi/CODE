@@ -1,6 +1,6 @@
 import { policyHtml, policyKinds } from './public/policy-text.js';
 import { metadata } from './public/metadata.js';
-import { contactForm } from './public/contact-view.js';
+import { information, pageHead } from './information.mjs';
 import { escape } from './public/components.js';
 import { homepage } from './homepage.mjs';
 import { services } from './public/services.js';
@@ -30,7 +30,7 @@ const privacyText = `<h2>What we collect</h2>
 <h2>Checks on professionals</h2>
 <p>We record which checks our team completed, the type of document seen, the date and who checked it. We don’t store ID numbers or copies of documents. Families see that a check was completed and when, not which document was used. Deleting an account removes these records.</p>
 <h2>What is kept on your device</h2>
-<p>A cookie keeps you signed in, and another remembers your language. Your browser also remembers the area you chose and the days you ticked in the planner.</p>
+<p>A cookie keeps you signed in, and another remembers your language. Your browser also remembers the area you chose, the days you ticked in the planner and whether sounds are off.</p>
 <p>If you let your browser share your location, we use it once to fill in your area. We send the position, rounded to about 100 metres and without anything about you, to OpenStreetMap to get the area’s name. We don’t save the position with your account.</p>
 <p>Notifications are off until you turn them on. Your browser’s own service delivers them, for example Google for Chrome or Apple for Safari. Each message is encrypted, so that service can’t read it, and none include names or addresses. Signing out turns them off.</p>
 <h2>How long we keep it</h2>
@@ -70,9 +70,9 @@ const termsText = `<h2>Subscriptions and introductions</h2>
 <!-- contact -->`;
 
 const pilotInformation = {
-  '/how-it-works': ['How it works', 'From choosing a plan to your first visit, and how to stop.', '<ol class="step-list"><li><h2>Choose a plan</h2><p>Pick a service and a plan. The price, visits and notice are on it. Tell us your days, area and the duties you need help with.</p></li><li><h2>We find your professional</h2><p>Our team looks for someone who serves your area and is free on your days. You can also browse professionals and choose one yourself.</p></li><li><h2>You approve them</h2><p>See their completed checks, then say yes or ask for someone else.</p></li><li><h2>Start your month</h2><p>Accept the terms, then the professional sets regular days and you accept once. Add your address, which only our team and that professional can see.</p></li></ol><h2>Changing or stopping</h2><p>From your schedule, you can ask for a new time or a replacement. To stop, choose Cancel subscription on your dashboard. You’ll see your last day before you confirm.</p><p class="pilot-note">Before an introduction, our team sees the professional’s original photo ID, confirms their address, contacts two references and sees a police verification document. Checks can’t guarantee how someone will behave, so meet in person before work begins.</p><a class="btn btn-primary" href="/plans">Choose a plan</a>'],
-  '/join': ['Join as a professional', 'Share your caregiving or cooking experience and set your own availability.', '<h2>Share your experience and availability</h2><p>Create a profile for babysitting, japa maid care, cooking or non-medical elderly care. You choose whether to be considered for introductions and whether families can see your approved profile in the directory.</p><h2>What we need to check</h2><p>Before your first introduction, our team will ask to see your original photo ID, proof of where you live and a police verification document from the last 12 months. We’ll also contact two references. We don’t keep copies or ID numbers.</p><button class="btn btn-primary" data-action="professional">Create professional account</button>'],
-  '/help': ['Help and contact', 'Write to us, with or without an account.', '<h2>Send us a message</h2><p>You don’t need an account.</p>' + contactForm() + '<h2>Check your subscription</h2><p>Sign in to see your visits, payments and anything that needs your decision.</p><h2>Cancel your subscription</h2><p>Open your dashboard and choose Cancel subscription. You’ll see your last day before you confirm.</p><h2>If you have an account</h2><p>Families and professionals can message us from the Support section of their dashboard, about a visit, attendance or anything else. Replies appear there and in Updates.</p><h2>Report a safety concern</h2><p>Use Safety on your dashboard, or the link on any visit. Only our team can read it.</p><p class="pilot-note">We don’t monitor messages for emergencies. If someone is in danger, call 112.</p><button class="btn btn-primary" data-action="login">Sign in to your account</button>'],
+  '/how-it-works': ['How it works', 'From choosing a plan to your first visit, and how to stop.'],
+  '/join': ['Join as a professional', 'Share your caregiving or cooking experience and set your own availability.'],
+  '/help': ['Help and contact', 'Write to us, with or without an account.'],
   '/privacy': ['Privacy information', 'What we collect, why, who sees it and the choices you have.', privacyText],
   '/terms': ['Service terms', 'What you can expect from us, and what we ask of you.', termsText]
 };
@@ -114,51 +114,36 @@ function fillInformation(text, { business = {}, retention = {} }) {
 
 export function publicPage(path, template, site = {}) {
   if (!publicPagePaths(site).includes(path)) return null;
-  const information = { ...pilotInformation, ...published(site) };
+  const pages = { ...pilotInformation, ...published(site) };
   const { business = {} } = site;
-  if (['/privacy', '/terms'].includes(path) && !Object.hasOwn(published(site), path)) information[path] = information[path].map(text => fillInformation(text, site));
-  if (path === '/help' && (business.phone || business.email)) {
-    const [heading, lead, text] = information[path];
-    information[path] = [heading, lead, `<h2>Contact us</h2><p>${reachUs(business)}${business.support_hours ? `. ${escape(business.support_hours)}` : ''}</p>${text}`];
-  }
-  if (path === '/how-it-works' && site.direct) {
-    const [heading, lead, text] = information[path];
-    information[path] = [heading, lead, text.replace('choose one yourself.', 'choose one yourself: we ask them straight away, and you’re matched when they accept.')];
-  }
+  if (['/privacy', '/terms'].includes(path) && !Object.hasOwn(published(site), path)) pages[path] = pages[path].map(text => fillInformation(text, site));
   const service = services.find(s => path === '/services/' + s.id);
-  const {title, description, url, structured} = metadata(path, information[path]);
-  let html = withSite(template, site).replace(/<title>.*?<\/title>/, `<title>${escape(title)}</title>`)
+  const {title, description, url, structured} = metadata(path, pages[path]);
+  const html = withSite(template, site).replace(/<title>.*?<\/title>/, `<title>${escape(title)}</title>`)
     .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${escape(description)}">`)
     .replace('</head>', `<meta property="og:title" content="${escape(title)}">
   <meta property="og:type" content="website"><meta property="og:url" content="${url}">
   <link rel="canonical" href="${url}">
   <script type="application/ld+json">${JSON.stringify(structured).replaceAll('<', '\\u003c')}</script></head>`);
   if (path === '/') return html.replace('<!-- homepage -->', () => homepage(site));
-  let body = service ? servicePage(service, site) : path === '/plans' ? plansPage(site) : serviceDirectory('h1');
-  if (information[path]) {
-    const [heading, lead, text] = information[path];
-    const legal = ['/privacy', '/terms'].includes(path) || Object.hasOwn(published(site), path);
-    body = `<section class="subpage-hero">
-      <div class="shell">
-        <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">${heading}</span></nav>
-        <h1>${heading}</h1>
-        <p class="service-lead">${lead}</p>
-      </div>
-    </section>
-    <section class="editorial-body">
-      <div class="shell">
-        <article class="editorial-prose"${inHindi(site, path) ? ' data-own="hindi" lang="hi"' : legal ? ' data-own="legal"' : ''}>${text}</article>
-      </div>
-    </section>`;
-  }
+  const reach = [reachUs(business), business.support_hours && escape(business.support_hours)].filter(Boolean).join('. ');
+  const body = service ? servicePage(service, site) : path === '/plans' ? plansPage(site) : path === '/services' ? serviceDirectory(site)
+    : information[path] ? information[path](pages[path], site, reachUs(business) && reach) : policyPage(path, pages, site);
   return html.replace(/<main id="main">[\s\S]*?<\/main>/, () => `<main id="main">${body}</main>`);
+}
+
+function policyPage(path, pages, site) {
+  const [heading, lead, text] = pages[path];
+  const policies = Object.keys(pages).filter(item => !information[item]);
+  return `${pageHead(heading, lead, `<nav class="segments" aria-label="Policies">${policies.map(item => `<a href="${item}"${item === path ? ' aria-current="page"' : ''}>${pages[item][0]}</a>`).join('')}</nav>`)}
+    <section class="editorial-body shell">
+        <article class="editorial-prose"${inHindi(site, path) ? ' data-own="hindi" lang="hi"' : ' data-own="legal"'}>${text}</article>
+    </section>`;
 }
 
 export function notFoundPage(template, site = {}) {
   return withSite(template, site).replace(/<title>.*?<\/title>/, '<title>Page not found | GharSahyogi</title>')
     .replace('</head>', '<meta name="robots" content="noindex"></head>')
-    .replace(/<main id="main">[\s\S]*?<\/main>/, `<main id="main"><section class="subpage-hero"><div class="shell">
-      <h1>We can’t find that page</h1><p class="service-lead">The link may be old or mistyped.</p>
-      <div class="actions"><a class="btn btn-primary" href="/plans">See our plans</a><a class="btn btn-secondary" href="/">Go to the homepage</a></div>
-    </div></section></main>`);
+    .replace(/<main id="main">[\s\S]*?<\/main>/, `<main id="main">${pageHead('We can’t find that page', 'The link may be old or mistyped.',
+      '<div class="actions"><a class="btn btn-primary" href="/plans">See our plans</a><a class="btn btn-secondary" href="/">Go to the homepage</a></div>')}</main>`);
 }

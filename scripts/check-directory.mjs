@@ -79,7 +79,8 @@ try {
   await phone.locator('.directory-days label.pick',{hasText:'Sat'}).click();
   await phone.getByRole('button',{name:'Choose Asha Pillai'}).click();
   const wanted = phone.locator('form[data-api=requirements]');
-  const slot = wanted.locator('.open-time').nth(1);
+  // The first time on the last day: near the end of someone's hours, a longer plan wouldn't fit.
+  const slot = wanted.locator('.open-times [role=group]').last().locator('.open-time').first();
   const chosen = await slot.locator('input').getAttribute('value');
   await slot.click();
   await wanted.locator('.plan-choice label').nth(1).click();

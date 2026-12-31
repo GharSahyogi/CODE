@@ -66,16 +66,16 @@ test('request summaries distinguish visit lengths and unqualified legacy amounts
   assert.equal(visitLength(undefined),'');
 });
 
-test('the week planner uses request ids and describes a plan in plain words', async () => {
-  const {planner, describePlan, planComplete} = await import('./public/planner.js');
+test('the homepage asks for days and times with the ids a subscription uses, and says them in plain words', async () => {
+  const {describePlan} = await import('./public/planner.js');
   const {weekdays, dayParts} = await import('./public/areas.js');
-  const html = planner();
-  for (const [id] of [...weekdays, ...dayParts]) assert.match(html, new RegExp(`value="${id}"`));
+  const home = publicPage('/', template);
+  for (const [id] of [...weekdays, ...dayParts]) assert.match(home, new RegExp(`form="plan-form" name="(days|periods)" value="${id}"`));
   const plan = (days, periods) => ({category:'Cooking', days, periods});
   assert.equal(describePlan(plan(['mon','tue','wed','thu','fri'],['evening'])), 'Cooking on weekdays, in the evening.');
   assert.equal(describePlan(plan(['sun','mon'],['morning','night'])), 'Cooking on Mondays and Sundays, in the morning and at night.');
-  assert.equal(describePlan(plan([],['evening'])), 'Choose at least one day.');
-  assert.equal(planComplete(plan(['mon'],[])), false);
+  assert.equal(describePlan(plan([],['evening'])), 'Choose your days and times, or add them later.');
+  assert.equal(describePlan(plan(['mon'],[])), 'Choose at least one time of day.');
 });
 
 test('planned days and times arrive checked in the subscription form', async () => {
@@ -94,36 +94,44 @@ test('no page offers a request, and a service without a price says so', () => {
   assert.equal((publicPage('/plans', template, {plans:[plan]}).match(/aren’t published yet/g)).length, 3);
 });
 
-test('families choose the kind of help first when a service has more than one', async () => {
+test('plans of more than one kind are listed under the name of each kind', async () => {
   const {planChoice} = await import('./public/site-data.js');
   const make = (id, kind, price) => ({...plan, id, kind, price_paise:price, name:'Plan ' + id, summary:'About ' + kind});
   const plans = [make(1, 'Everyday help', 100000), make(2, 'Everyday help', 300000), make(3, 'More help', 200000), make(4, 'More help', 400000)];
   const page = publicPage('/services/cooking', template, {plans});
-  assert.equal(page.match(/type="radio" name="kind-cooking"/g).length, 2);
-  assert.match(page, /value="0" checked>\s*<span><strong[^>]*>(<span[^>]*>)?Everyday help[\s\S]*From ₹1,000 per month[\s\S]*More help[\s\S]*From ₹2,000 per month/);
-  assert.equal(page.match(/<div class="plan-list">/g).length, 2);
-  assert.ok(!publicPage('/services/cooking', template, {plans:plans.slice(0, 2)}).includes('kind-choice'), 'one kind needs no choice');
+  assert.match(page, /kind-heading"><span[^>]*>Everyday help[\s\S]*₹1,000 per month[\s\S]*₹3,000 per month[\s\S]*kind-heading"><span[^>]*>More help[\s\S]*₹2,000 per month[\s\S]*₹4,000 per month/);
+  assert.equal(page.match(/<ul class="plan-list">/g).length, 2);
+  assert.ok(!publicPage('/services/cooking', template, {plans:plans.slice(0, 2)}).includes('kind-heading'), 'one kind needs no heading');
   const form = planChoice(plans, 4);
   assert.deepEqual([...form.matchAll(/value="(\d)"[^>]*checked/g)].map(match => match[1]), ['4'], 'the plan they pressed stays chosen');
   assert.deepEqual([...form.matchAll(/value="(\d)"/g)].map(match => match[1]), ['1', '2', '3', '4']);
   assert.match(planChoice(plans), /value="1"[^>]*checked/);
 });
 
-test('the planner counts a month of visits and suggests the closest plan', async () => {
-  const {closestPlan, planner, visitsIn} = await import('./public/planner.js');
-  const weekdays = ['mon','tue','wed','thu','fri'];
-  assert.equal(visitsIn({days:weekdays, periods:['evening']}), 22);
-  assert.equal(visitsIn({days:weekdays, periods:['morning','evening']}), 43);
-  assert.equal(visitsIn({days:[], periods:['evening']}), 0);
-  const twice = {...plan, id:8, visits:44};
-  assert.equal(closestPlan([plan, twice], 'Cooking', 43).id, 8);
-  assert.equal(closestPlan([plan, twice], 'Babysitter', 4), null);
-  // One price for three months is compared by what it costs a month.
-  const pack = {...plan, id:9, price_paise:plan.price_paise * 3 - 100, months:3};
-  assert.equal(closestPlan([plan, pack], 'Cooking', 22).id, 9);
-  assert.match(publicPage('/plans', template, {plans:[pack]}), /₹25,499 for 3 months[\s\S]*About ₹386 a visit/);
-  assert.match(planner({plans:[plan]}), /name="plan" value="7"/);
-  assert.match(planner(), /aren’t published yet/);
+test('the price builder only ends on a published plan', async () => {
+  const {choosePlan, planner} = await import('./public/planner.js');
+  const offer = (id, name, period, hours, rupees, more = {}) => ({...plan, id, name, period, visit_minutes:hours * 60, visits:period === 'visit' ? null : 26, price_paise:rupees * 100, ...more});
+  const plans = [offer(1, 'One visit, 4 hours', 'visit', 4, 1000), offer(2, 'One visit, 6 hours', 'visit', 6, 1500), offer(3, 'Monthly, 4 hours', 'month', 4, 15000), offer(4, 'Monthly, 8 hours', 'month', 8, 25000)];
+  const pick = choice => choosePlan(plans, {category:'Cooking', ...choice}).plan.id;
+  assert.equal(pick({}), 3, 'it starts on the smallest monthly plan');
+  assert.equal(pick({often:'One visit', hours:'360'}), 2);
+  assert.equal(pick({often:'Every month', hours:'360'}), 3, 'no monthly plan is 6 hours, so it falls back');
+  const hours = choosePlan(plans, {category:'Cooking', often:'One visit'}).groups.find(group => group.name === 'hours').options;
+  assert.deepEqual(hours.map(option => [option.value, option.open]), [['240', true], ['360', true], ['480', false]]);
+  assert.equal(choosePlan(plans, {category:'Babysitter'}).plan, null);
+
+  // Two plans of the same length are told apart by the kind of help, or by their names when the founder gave no kind.
+  const same = [offer(5, 'Baby care, 8 hours', 'month', 8, 25000), offer(6, 'Mother and baby care, monthly', 'month', 8, 40000), offer(7, 'Mother and baby care, 3 months', 'month', 8, 90000, {months:3})];
+  const kinds = choosePlan(same, {category:'Cooking', kind:'Mother and baby care', often:'3 months'});
+  assert.deepEqual(kinds.groups[0].options.map(option => option.value), ['Baby care', 'Mother and baby care']);
+  assert.equal(kinds.plan.id, 7);
+  assert.equal(choosePlan(same, {category:'Cooking', kept:'7'}).plan.id, 7, 'a plan chosen earlier is found by its id');
+
+  const html = planner({plans:same.slice(2)});
+  assert.match(html, /name="plan" value="7"/);
+  assert.match(html, /₹90,000 for 3 months[\s\S]*₹1,154 a visit, ₹144 an hour/);
+  assert.match(planner(), /Prices coming soon[\s\S]*Tell me when it opens/);
+  assert.match(publicPage('/plans', template, {plans:same}), /₹90,000 for 3 months[\s\S]*About ₹1,154 a visit/);
 });
 
 test('assets revalidate with ETags, media is cached and broken links get a page', async t => {
@@ -144,7 +152,7 @@ test('assets revalidate with ETags, media is cached and broken links get a page'
     const again = await fetch(base + path, {headers:{'If-None-Match':first.headers.get('etag')}});
     assert.equal(again.status, 304, path);
   }
-  assert.match((await fetch(base + '/care/anek-latin.woff2')).headers.get('cache-control'), /max-age=604800/);
+  assert.match((await fetch(base + '/fonts/fraunces.woff2')).headers.get('cache-control'), /max-age=604800/);
   const moved = await fetch(base + '/services/nanny?lang=hi', {redirect:'manual'});
   assert.deepEqual([moved.status, moved.headers.get('location')], [301, '/services/babysitting?lang=hi']);
   const missing = await fetch(base + '/nope', {headers:{Accept:'text/html'}});
@@ -162,21 +170,4 @@ test('babysitter and japa maid explain how they differ and link to each other', 
   assert.match(publicPage('/services/japa-maid', template), /class="service-compare">[^<]+<a href="\/services\/babysitting"/);
   const {findServices} = await import('./public/catalogue-view.js');
   for (const word of ['nanny', 'babysitting', 'baby sitter', 'नैनी']) assert.equal(findServices(word)[0].id, 'babysitting', word);
-});
-
-test('weekly, monthly and per-visit plans are compared over the same month', async () => {
-  const {closestPlan, planner, visitsIn} = await import('./public/planner.js');
-  const offer = (id, period, visits, rupees) => ({...plan, id, period, visits, price_paise:rupees * 100});
-  const [few, weekly, single] = [offer(1, 'month', 15, 5000), offer(2, 'week', 5, 1500), offer(3, 'visit', null, 400)];
-  assert.equal(closestPlan([few, weekly], 'Cooking', 20).id, 2, 'five a week is about twenty a month');
-  assert.equal(closestPlan([offer(4, 'month', 8, 1000), offer(5, 'week', 1, 400)], 'Cooking', visitsIn({days:['fri'], periods:['evening']})).id, 5);
-  // Plans that fit equally well are ordered by what the month costs, not by the price of one week or visit.
-  const full = offer(6, 'month', 21, 6000);
-  assert.equal(closestPlan([single, weekly, full], 'Cooking', 22).id, 6);
-  assert.equal(closestPlan([single, weekly], 'Cooking', 22).id, 2);
-  assert.equal(closestPlan([offer(8, 'visit', null, 10), full], 'Cooking', 22).id, 6, 'a single visit is not suggested in place of a monthly plan');
-  assert.equal(closestPlan([single], 'Cooking', 22).id, 3);
-  assert.equal(closestPlan([offer(7, 'month', null, 10), full], 'Cooking', 22).id, 6, 'a plan that names no visits comes last');
-  assert.match(planner({plans:[weekly]}), /₹1,500 per week<\/p>\s*<p>About ₹6,500 a month/);
-  assert.doesNotMatch(planner({plans:[full]}), /<p>About/);
 });

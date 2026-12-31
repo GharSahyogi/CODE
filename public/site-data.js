@@ -32,32 +32,28 @@ export function kindsOf(plans) {
   for (const plan of [...plans].sort((a, b) => a.price_paise - b.price_paise)) kinds.set(plan.kind || '', [...kinds.get(plan.kind || '') ?? [], plan]);
   return [...kinds].map(([kind, plans]) => ({ kind, plans }));
 }
-const kindName = kind => kind ? own(kind) : 'Standard';
-// The choice shows one kind at a time (style.css), so it works before any script has loaded.
-export function planCards(plans, heading = 'h3') {
+export const kindName = kind => kind ? own(kind) : 'Standard';
+// Every plan on a line of its own, under a heading for each kind of help when there is more than one.
+export function planRows(plans, heading = 'h3') {
   const kinds = kindsOf(plans);
-  if (kinds.length < 2) return cards(plans, heading);
-  const name = 'kind-' + services.find(service => service.name === plans[0].category)?.id;
-  return `<div class="plan-kinds"><fieldset class="kind-choice"><legend>Which kind of help fits best?</legend>
-      ${kinds.map(({ kind, plans }, index) => `<label><input type="radio" name="${name}" value="${index}" ${index ? '' : 'checked'}>
-        <span><strong>${kindName(kind)}</strong><small>${own(plans[0].summary)}</small><b>From ${planPrice(plans[0])}</b></span></label>`).join('')}
-    </fieldset><p class="muted">Not sure? <a href="/help">Write to us</a> and we’ll help you decide.</p>
-    ${kinds.map(({ plans }) => cards(plans, heading, false)).join('')}</div>`;
+  if (kinds.length < 2) return rows(kinds.flatMap(item => item.plans), heading);
+  return kinds.map(({ kind, plans }) => `<p class="kind-heading">${kindName(kind)}</p>${rows(plans, heading)}`).join('');
 }
-// Plans side by side. The same facts sit on the same line in each, and the price is always shown.
-const cards = (plans, heading, summaries = true) => `<div class="plan-list">${plans.map(plan => `<article class="plan">
-      <${heading}>${own(plan.name)}</${heading}>
-      <p class="plan-summary">${summaries ? own(plan.summary) : ''}</p>
-      <div class="plan-cost"><p class="plan-price">${planPrice(plan)}</p>${eachVisit(plan) ? `<p class="muted">${eachVisit(plan)}</p>` : ''}</div>
-      <p class="plan-terms">${escape(planTerms(plan))}</p>
-      <div>${planLines(plan)}</div>
-      <button type="button" class="btn btn-primary" data-action="subscribe" data-category="${escape(plan.category)}" data-plan="${plan.id}">Choose this plan<span class="visually-hidden" data-own>: ${escape(plan.name)}</span></button>
-    </article>`).join('')}</div>`;
+const rows = (plans, heading) => `<ul class="plan-list">${plans.map(plan => `<li class="plan">
+      <div><${heading}>${own(plan.name)}</${heading}>
+        ${plan.summary ? `<p class="plan-summary">${own(plan.summary)}</p>` : ''}
+        ${planTerms(plan) ? `<p class="plan-terms">${escape(planTerms(plan))}</p>` : ''}
+        ${plan.includes ? `<details class="plan-includes"><summary>What’s included<span class="visually-hidden" data-own>: ${escape(plan.name)}</span></summary>${planLines(plan)}</details>` : ''}</div>
+      <div class="plan-cost"><p class="plan-price">${planPrice(plan)}</p>${eachVisit(plan) ? `<p class="muted">${eachVisit(plan)}</p>` : ''}
+        <button type="button" class="btn btn-secondary" data-action="subscribe" data-category="${escape(plan.category)}" data-plan="${plan.id}">Choose this plan<span class="visually-hidden" data-own>: ${escape(plan.name)}</span></button></div>
+    </li>`).join('')}</ul>`;
 export const notYet = category => `<div class="plan-soon"><p>Prices for this service aren’t published yet.</p>
   <button type="button" class="btn btn-secondary" data-action="subscribe" data-category="${escape(category)}">Tell me when it opens</button></div>`;
 export const plansFor = (service, site) => (site.plans ?? []).filter(plan => plan.category === service.name);
 // Services with a published price come first, so a page opens on something a family can choose today.
 export const pricedFirst = site => [...services].sort((a, b) => Boolean(plansFor(b, site).length) - Boolean(plansFor(a, site).length));
+// The service a page starts on: elderly care when it has a price, and otherwise the first that has one.
+export const startingService = site => pricedFirst(site).find(service => service.id === 'elderly-care' && plansFor(service, site).length) ?? pricedFirst(site)[0];
 // "From ₹8,500 per month", for the smallest plan.
 export function priceFrom(service, site) {
   const [cheapest] = plansFor(service, site).sort((a, b) => a.price_paise - b.price_paise);

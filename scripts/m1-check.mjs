@@ -61,16 +61,6 @@ try {
       assert.equal(await page.locator('.catalogue-grid article:visible').count(),1);
       await page.locator('[data-catalogue-search] input').fill('not-a-service');
       await page.getByText('No services match your search.').waitFor();
-      await page.evaluate(() => window.sameDocument = true);
-      const tabs = page.locator('.service-island');
-      assert.equal(await tabs.isVisible(), width < 1000);
-      // The tab bar is for small screens; its links still navigate in place.
-      await tabs.locator('a[href="/services/cooking"]').evaluate(link => link.click());
-      await page.waitForSelector('#care-guidelines');
-      assert.equal(await page.evaluate(() => document.querySelector('link[rel=canonical]').href),'https://gharsahyogi.in/services/cooking');
-      await page.goBack();
-      await page.waitForSelector('.catalogue-grid');
-      assert.ok(await page.evaluate(() => window.sameDocument));
       await page.click('#choose-location');
       await page.click('#city-list button:first-child');
       await page.fill('#locality','Sector 56');
@@ -140,12 +130,11 @@ try {
       await firstVisit.waitForSelector('#nav a.btn-primary[href="/plans"]',{state:'attached'});
       assert.equal(await firstVisit.locator('#location-dialog[open]').count(),0);
       await firstVisit.locator('.planner-services label').filter({hasText:'Babysitter'}).click();
-      await firstVisit.locator('[data-day=mon]').click();
-      await firstVisit.locator('[data-day=sun]').click();
-      await firstVisit.locator('.planner-times label').filter({hasText:'Morning'}).click();
+      const tick = value => firstVisit.locator('label').filter({has:firstVisit.locator(`[form=plan-form][value=${value}]`)}).click();
+      for (const value of ['tue','sun','morning','evening']) await tick(value);
       assert.equal(await firstVisit.textContent('[data-plan-summary]'),
-        'Babysitter on Tuesdays, Wednesdays, Thursdays, Fridays and Sundays, in the morning and in the evening.');
-      await firstVisit.locator('[data-planner] [type=submit]').click();
+        'Babysitter on Tuesdays and Sundays, in the morning and in the evening.');
+      await firstVisit.locator('#plan-form [type=submit]').click();
       await firstVisit.fill('#auth-dialog [name=name]','Planner');
       await firstVisit.fill('#auth-dialog [name=email]',`planner${width}@example.test`);
       await firstVisit.fill('#auth-dialog [name=password]','local-planner-test');
@@ -164,8 +153,7 @@ try {
     for (const path of ['/','/services/cooking','/?lang=hi','/services/cooking?lang=hi']) {
       await laptop.goto(base + path);
       await laptop.evaluate(() => document.fonts.ready);
-      await laptop.evaluate(() => { document.querySelector('.location-pill span').textContent = 'Sector 49, Gurugram, Delhi NCR'; });
-      for (const width of [1110,1180,1240,1250,1280,1366,1400,1410,1440]) {
+      for (const width of [1041,1100,1180,1280,1366,1440]) {
         await laptop.setViewportSize({width,height:800});
         const spare = await laptop.evaluate(() => {
           const row = document.querySelector('.header-row').getBoundingClientRect().right;
@@ -176,9 +164,10 @@ try {
     }
     await laptop.setViewportSize({width:1280,height:800});
     await laptop.goto(base + '/services/cooking?lang=en');
-    await laptop.locator('#toggle-search').click();
-    await laptop.locator('#header-search').fill('nanny');
-    await laptop.locator('#service-suggestions').getByText('Babysitter').waitFor();
+    await laptop.goto(base + '/services');
+    await laptop.locator('[data-catalogue-search] input').fill('nanny');
+    await laptop.locator('.catalogue-card:visible h2').getByText('Babysitter').waitFor();
+    assert.equal(await laptop.locator('.catalogue-card:visible').count(),1);
     await laptop.close();
     await writeFile(out + '/results.json',JSON.stringify(results,null,2));
     assert.deepEqual(errors,[]);

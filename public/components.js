@@ -33,6 +33,9 @@ export const panel = (title, content, attributes = '') => `<section class="panel
 // end: reading for later. It sits under the main column, and comes last on a phone.
 export const columns = (main, side, end = '') => `<div class="columns"><div class="column-main">${main}</div><div class="column-side">${side}</div>${end ? `<div class="column-end">${end}</div>` : ''}</div>`;
 export const empty = message => `<p class="muted">${escape(message)}</p>`;
+// One of a few choices, side by side. They are ordinary radio buttons, so they work with a keyboard and before any script.
+export const segments = (name, legend, options, chosen) => `<fieldset class="segments"><legend class="visually-hidden">${legend}</legend>${options.map(([value, label]) =>
+  `<label><input type="radio" name="${name}" value="${value}" ${value === chosen ? 'checked' : ''}><span>${label}</span></label>`).join('')}</fieldset>`;
 export const field = (label, name, value = '', type = 'text', extra = '') =>
   `<label>${label}<input name="${name}" type="${type}" value="${escape(value)}" ${extra}></label>`;
 

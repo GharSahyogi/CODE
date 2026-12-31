@@ -89,7 +89,7 @@ export async function start(settings = {}) {
         window.scrollTo({top:from, behavior:'instant'});
         field.scrollIntoView({block:'nearest', behavior:'instant'});
         const box = field.getBoundingClientRect();
-        const bar = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)?.closest('.site-header,.family-nav,.service-island');
+        const bar = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)?.closest('.site-header,.family-nav');
         if (bar) covered.push(`${field.name || field.textContent.trim()} behind ${bar.className}`);
       }
       window.scrollTo({top:0, behavior:'instant'});
