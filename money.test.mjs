@@ -55,6 +55,103 @@ test('a price for several months is charged once and never renews', () => {
   assert.equal(coveredUntil({ period:'month', months:3, starts_on:'2027-01-31' }), '2027-04-29');
 });
 
+// The rules at /cancellation, with a month at ₹9,000 from 5 January 2027.
+function refunds(options) {
+  const site = world(options);
+  let number = 0;
+  const refund = (amount, more = {}) => site.call('admin/payments/record', 'admin', { agreement:1, kind:'refund', amount:String(amount), method:'upi', reference:'R' + ++number, paid_on:'2027-01-05', ...more });
+  const sums = () => { const { charged, taken_off, received, refunded, extra, balance } = site.first().totals; return [charged, taken_off, received, refunded, extra, balance].map(value => value / 100); };
+  return { ...site, refund, sums, end:date => site.run("UPDATE agreements SET status='ended',ends_on=? WHERE id=1", date) };
+}
+
+test('a family that gets money back for visits it doesn’t pay for owes nothing', () => {
+  const site = refunds();
+  site.pay('9000', 'P1');
+  assert.throws(() => site.refund(346), /what this refund is for/);
+  site.refund(346, { refund_for:'visits' });
+  assert.deepEqual(site.sums(), [9000, 346, 9000, 346, 0, 0]);
+  assert.deepEqual(site.owes(), [], 'nobody is asked to pay it back');
+  assert.equal(site.first().next_due, '2027-02-05', 'the month still counts as settled');
+  site.pass(31);
+  assert.deepEqual(site.owes().map(([balance, since]) => [balance, since]), [[900000, '2027-02-05']], 'only the new month is owed');
+});
+
+test('stopping early gives the rest back and leaves nothing owing', () => {
+  const site = refunds();
+  site.pay('9000', 'P1');
+  site.end('2027-01-15');
+  site.refund(4000);
+  assert.deepEqual(site.sums(), [9000, 4000, 9000, 4000, 0, 0]);
+  site.pass(60);
+  assert.deepEqual(site.owes(), []);
+  // A package for three months works the same way.
+  const pack = refunds({ price:9000000 });
+  pack.run('UPDATE agreements SET months=3 WHERE id=1');
+  pack.pay('90000', 'P1');
+  pack.end('2027-01-20');
+  pack.refund(50001);
+  assert.deepEqual([pack.sums().at(-1), pack.owes()], [0, []]);
+});
+
+test('money paid ahead goes back without changing what was charged', () => {
+  const site = refunds();
+  site.pay('18000', 'P1');
+  assert.throws(() => site.refund(9001, { refund_for:'ahead' }), /haven’t paid that much ahead/);
+  site.refund(9000, { refund_for:'ahead' });
+  assert.deepEqual(site.sums(), [9000, 0, 18000, 9000, 0, 0]);
+  // Stopping with a month paid ahead: that month goes back first, and only the rest comes off the charge.
+  const stopped = refunds();
+  stopped.pay('18000', 'P1');
+  stopped.end('2027-01-15');
+  stopped.refund(12000);
+  assert.deepEqual(stopped.sums(), [9000, 3000, 18000, 12000, 0, 0]);
+  // Before the first day nothing was charged, so everything goes back.
+  const early = refunds();
+  early.pay('9000', 'P1');
+  early.end('2027-01-04');
+  early.refund(9000);
+  assert.deepEqual(early.sums(), [0, 0, 9000, 9000, 0, 0]);
+  // The notice can run into a month that is already paid for. The sums are the ones of the last day.
+  const notice = refunds();
+  notice.pay('18000', 'P1');
+  notice.end('2027-02-10');
+  notice.refund(12000);
+  notice.pass(40);
+  assert.deepEqual([notice.sums().at(-1), notice.owes()], [0, []]);
+});
+
+test('the extra we add for cancelling late can be more than they paid, and settles nothing', () => {
+  const site = refunds();
+  site.pay('9000', 'P1');
+  assert.throws(() => site.refund(13500, { refund_for:'visits' }), /under “Extra”/);
+  site.refund(13500, { refund_for:'visits', extra:'4500' });
+  assert.deepEqual(site.sums(), [9000, 9000, 9000, 9000, 4500, 0]);
+  assert.throws(() => site.refund(100, { extra:'101' }), /cannot be more/);
+  // Someone who hasn't paid yet still gets it, and still owes the month.
+  const unpaid = refunds();
+  unpaid.refund(173, { extra:'173' });
+  assert.deepEqual(unpaid.sums(), [9000, 0, 0, 0, 173, 9000]);
+});
+
+test('cancelling a refund entry brings the charge back, and a payment can’t go before its refund', () => {
+  const site = refunds();
+  site.pay('9000', 'P1');
+  site.refund(4000, { refund_for:'visits' });
+  const [refund, payment] = site.first().payments;
+  assert.throws(() => site.call('admin/payments/void', 'admin', { id:payment.id, reason:'Wrong family' }), /Cancel the refund/);
+  site.call('admin/payments/void', 'admin', { id:refund.id, reason:'Never sent' });
+  assert.deepEqual(site.sums(), [9000, 0, 9000, 0, 0, 0]);
+  site.call('admin/payments/void', 'admin', { id:payment.id, reason:'Wrong family' });
+  assert.equal(site.sums().at(-1), 9000);
+});
+
+test('refunds recorded before the site asked what they were for count as they did', () => {
+  const site = refunds();
+  site.pay('18000', 'P1');
+  site.run("INSERT INTO payments(agreement_id,kind,status,method,amount_paise,reference,paid_on,created_by,created_at) VALUES (1,'refund','recorded','upi',900000,'OLD','2027-01-05',1,1)");
+  assert.deepEqual(site.sums(), [9000, 0, 18000, 9000, 0, 0]);
+});
+
 test('the team sees who owes, how much and since when', () => {
   const site = world();
   assert.deepEqual(site.owes(), [[900000, '2027-01-05', 0, 0]]);

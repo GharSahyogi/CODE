@@ -89,10 +89,10 @@ test('cash is recorded once, by the family and by the team, and each receipt is 
   await call('admin/payments/record', upi, admin);
   await call('admin/payments/record', upi, admin);
   await call('admin/payments/record', {...upi, attempt:randomUUID()}, admin, 409);
-  const refund = cash({kind:'refund', amount:'100'});
+  const refund = cash({kind:'refund', amount:'100', refund_for:'visits'});
   await call('admin/payments/record', refund, admin);
   await call('admin/payments/record', refund, admin);
-  assert.match((await call('admin/payments/record', cash({kind:'refund', amount:'100'}), admin, 409)).error, /refund/);
+  assert.match((await call('admin/payments/record', cash({kind:'refund', amount:'100', refund_for:'visits'}), admin, 409)).error, /refund/);
   item = await read();
   assert.equal(item.totals.paid, (500 + 500 + 501 + 700 - 100) * 100);
   const numbers = item.payments.map(entry => entry.receipt_number).filter(Boolean);

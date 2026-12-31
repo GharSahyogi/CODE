@@ -597,6 +597,13 @@ export const migrations = [
     up(db) {
       for (const column of ['kind', 'kind_hi']) db.exec(`ALTER TABLE plans ADD COLUMN ${column} TEXT NOT NULL DEFAULT ''`);
     }
+  },
+  {
+    // What a refund was for (public/agreement-terms.js). Refunds recorded before this keep 0 in both, and count as before.
+    name: 'what a refund was for',
+    up(db) {
+      for (const column of ['taken_off_paise', 'extra_paise']) db.exec(`ALTER TABLE payments ADD COLUMN ${column} INTEGER NOT NULL DEFAULT 0`);
+    }
   }
 ];
 

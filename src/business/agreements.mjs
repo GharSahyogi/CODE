@@ -1,7 +1,7 @@
 // An agreement fixes what a family pays for a connected professional. The team offers it, and it starts only
 // when the family accepts. Payments are recorded against it, never edited: a mistake is cancelled with a reason.
 import QRCode from 'qrcode';
-import { agreementTotals, indiaDate, lastDayAfterNotice, leftToPay, periodStart, unitsPaid } from '../../public/agreement-terms.js';
+import { agreementTotals, indiaDate, lastDayAfterNotice, leftToPay, periodStart, settledTotals, takenOff, unitsPaid } from '../../public/agreement-terms.js';
 import { requireRole } from '../auth.mjs';
 import { alreadyPaid, askFirst, paymentNumber, sameDay, wantsAnother } from '../attempts.mjs';
 import { fail } from '../http.mjs';
@@ -28,7 +28,7 @@ const from = `FROM agreements a JOIN enquiries i ON i.id=a.enquiry_id JOIN users
 
 function withPayments(all, items, forTeam = false, today = indiaDate()) {
   return items.map(item => {
-    const payments = all(`SELECT id,kind,status,method,amount_paise,reference,paid_on,receipt_number,created_at,void_reason
+    const payments = all(`SELECT id,kind,status,method,amount_paise,taken_off_paise,extra_paise,reference,paid_on,receipt_number,created_at,void_reason
       ${forTeam ? ',(SELECT name FROM users WHERE id=recorded_by) AS recorded_by' : ''} FROM payments WHERE agreement_id=? ORDER BY id DESC`, item.id);
     const totals = agreementTotals(item, payments, today);
     return { ...item, payments, totals, ...dueDates(all, item, totals) };
@@ -91,10 +91,30 @@ export function agreementRoutes(deps) {
     if (body.method !== 'cash' && !reference) fail(400, 'Enter the transaction reference.');
     return { method:body.method, amount, paid_on, reference };
   }
-  const insert = (agreement, kind, status, item, user, attempt) => Number(run(`INSERT INTO payments(agreement_id,kind,status,method,amount_paise,reference,paid_on,created_by,created_at,attempt)
-    VALUES (?,?,?,?,?,?,?,?,?,?)`, agreement.id, kind, status, item.method, item.amount, item.reference, item.paid_on, user.id, now(), attempt).lastInsertRowid);
-  const saved = (user, attempt, agreement, kind, item) => alreadyPaid(get('SELECT * FROM payments WHERE created_by=? AND attempt=?', user.id, attempt),
-    { agreement_id:agreement, kind, method:item.method, amount_paise:item.amount, paid_on:item.paid_on, reference:item.reference });
+  const insert = (agreement, kind, status, item, user, attempt) => Number(run(`INSERT INTO payments(agreement_id,kind,status,method,amount_paise,reference,paid_on,created_by,created_at,attempt,taken_off_paise,extra_paise)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`, agreement.id, kind, status, item.method, item.amount, item.reference, item.paid_on, user.id, now(), attempt, item.taken_off ?? 0, item.extra ?? 0).lastInsertRowid);
+  // What is recorded on an agreement, worked out the way every screen does it.
+  function sums(id) {
+    const [agreement] = all(`SELECT ${columns} ${from} WHERE a.id=?`, id);
+    const payments = all('SELECT kind,status,amount_paise,taken_off_paise,extra_paise FROM payments WHERE agreement_id=?', id);
+    return { agreement, totals:settledTotals(agreement, payments, indiaDate(now())) };
+  }
+  // Splits a refund into what comes off the charge, what was paid ahead and what is extra. A refund never leaves a family owing more.
+  const extraPart = body => body.kind !== 'refund' || body.extra === undefined || body.extra === '' ? 0 : paise(body, 'extra');
+  function refundParts(body, id, amount) {
+    const { agreement, totals } = sums(id);
+    const extra = extraPart(body);
+    if (extra > amount) fail(400, 'The extra part cannot be more than the refund.');
+    const back = amount - extra;
+    if (back > totals.paid) fail(409, 'That is more than this family has paid. If part of it is extra from us, enter that part under “Extra”.');
+    if (back && agreement.status === 'active' && !['visits', 'ahead'].includes(body.refund_for)) fail(400, 'Choose what this refund is for.');
+    if (body.refund_for === 'ahead' && agreement.status === 'active' && back > Math.max(0, -totals.balance)) fail(409, 'They haven’t paid that much ahead, so this would leave them owing it. If they don’t have to pay for some visits, choose that instead.');
+    const taken_off = takenOff(agreement, totals, back, body.refund_for);
+    if (taken_off > totals.due) fail(409, 'That is more than we have charged them. Record what they paid ahead as its own refund.');
+    return { taken_off, extra };
+  }
+  const saved = (user, attempt, agreement, kind, item, extra = 0) => alreadyPaid(get('SELECT * FROM payments WHERE created_by=? AND attempt=?', user.id, attempt),
+    { agreement_id:agreement, kind, method:item.method, amount_paise:item.amount, paid_on:item.paid_on, reference:item.reference, extra_paise:extra });
   // The same UPI or bank reference twice is almost always a mistake.
   function requireNew(item, except = 0) {
     if (item.reference && get(`SELECT 1 FROM payments WHERE method=? AND reference=? COLLATE NOCASE AND status<>'void' AND id<>?`, item.method, item.reference, except)) {
@@ -241,16 +261,13 @@ export function agreementRoutes(deps) {
       if (!['payment', 'refund'].includes(kind)) fail(400, 'Choose a payment or a refund.');
       const item = payment(body);
       const attempt = paymentNumber(body);
-      if (saved(user, attempt, recordId(body, 'agreement'), kind, item)) return;
+      if (saved(user, attempt, recordId(body, 'agreement'), kind, item, extraPart(body))) return;
       transaction(() => {
         const agreement = find(recordId(body, 'agreement'));
         if (!['active', 'ended'].includes(agreement.status)) fail(409, 'Record payments once the family has accepted the agreement.');
         requireNew(item);
         askAboutCash(body, user, { ...item, agreement:agreement.id, kind });
-        if (kind === 'refund') {
-          const paid = get(`SELECT coalesce(sum(CASE kind WHEN 'payment' THEN amount_paise ELSE -amount_paise END),0) AS total FROM payments WHERE agreement_id=? AND status='recorded'`, agreement.id).total;
-          if (item.amount > paid) fail(409, 'You cannot refund more than this family has paid.');
-        }
+        if (kind === 'refund') Object.assign(item, refundParts(body, agreement.id, item.amount));
         const id = insert(agreement, kind, 'reported', item, user, attempt);
         issueReceipt(deps, id, user, now());
         audit(user.id, kind + '_recorded', id);
@@ -318,8 +335,7 @@ export function agreementRoutes(deps) {
         const item = get('SELECT p.*,a.family_id FROM payments p JOIN agreements a ON a.id=p.agreement_id WHERE p.id=?', id);
         if (!item) fail(404, 'Payment unavailable.');
         if (item.status === 'void') fail(409, 'This entry is already cancelled.');
-        const paid = get(`SELECT coalesce(sum(CASE kind WHEN 'payment' THEN amount_paise ELSE -amount_paise END),0) AS total FROM payments WHERE agreement_id=? AND status='recorded'`, item.agreement_id).total;
-        if (item.status === 'recorded' && item.kind === 'payment' && paid - item.amount_paise < 0) fail(409, 'Cancel the refund for this agreement first.');
+        if (item.status === 'recorded' && item.kind === 'payment' && sums(item.agreement_id).totals.paid - item.amount_paise < 0) fail(409, 'Cancel the refund for this agreement first.');
         run("UPDATE payments SET status='void',void_reason=?,voided_by=?,voided_at=? WHERE id=?", reason, user.id, now(), id);
         audit(user.id, 'payment_cancelled', id);
         notices.notify(item.family_id, 'payment_cancelled', id);

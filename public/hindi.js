@@ -814,3 +814,10 @@ Object.assign(patterns, {
   '₹{#0} an hour':'हर घंटा ₹{0}',
   'Your last day would be {0}.':'आपका आखिरी दिन {0} होगा।'
 });
+
+// What a refund was for, on the family's payments
+Object.assign(lines, { 'Taken off':'कीमत में कमी', Refunded:'वापस मिला', 'Extra from us':'हमारी तरफ़ से अतिरिक्त' });
+Object.assign(patterns, {
+  '₹{#0} is no longer charged.':'₹{0} अब नहीं देने हैं।',
+  '₹{#0} is extra from us.':'₹{0} हमारी तरफ़ से अतिरिक्त हैं।'
+});

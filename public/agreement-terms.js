@@ -27,14 +27,27 @@ export function periodsStarted({ period, months, starts_on, ends_on }, today = i
 }
 
 // A price for each visit is owed once the visit is marked complete.
+// A refund can have three parts, and each changes the sums in its own way:
+//   taken off   for visits or days the family doesn't pay for. The charge comes down by as much, so nothing is left owing.
+//   paid ahead  the rest: money that was paid early, twice or by mistake. The charge stays as it was.
+//   extra       on top of what they paid, such as the 50% we add when we cancel late. It is a gift, so it settles nothing.
 export function agreementTotals(agreement, payments, today = indiaDate()) {
   const count = agreement.period === 'visit' ? agreement.completed_visits ?? 0 : periodsStarted(agreement, today);
   const recorded = payments.filter(item => item.status === 'recorded');
-  const sum = kind => recorded.filter(item => item.kind === kind).reduce((total, item) => total + item.amount_paise, 0);
-  const due = ['active', 'ended'].includes(agreement.status) ? count * agreement.price_paise : 0;
-  const paid = sum('payment') - sum('refund');
-  return { count, due, paid, balance:due - paid };
+  const sum = (kind, part = 'amount_paise') => recorded.filter(item => item.kind === kind).reduce((total, item) => total + (item[part] ?? 0), 0);
+  const charged = ['active', 'ended'].includes(agreement.status) ? count * agreement.price_paise : 0;
+  const taken_off = sum('refund', 'taken_off_paise'), extra = sum('refund', 'extra_paise'), refunded = sum('refund') - extra;
+  const due = charged - taken_off, paid = sum('payment') - refunded;
+  return { count, charged, taken_off, due, received:sum('payment'), refunded, extra, paid, balance:due - paid };
 }
+
+// What a refund has to work with: the sums as they will stand on the last day once there is one, and otherwise today's.
+export const settledTotals = (agreement, payments, today = indiaDate()) =>
+  agreementTotals(agreement, payments, agreement.status === 'ended' && agreement.ends_on > today ? agreement.ends_on : today);
+// How much of a refund comes off the charge. Once an agreement has a last day, what was paid ahead goes back first, because
+// no more will be charged. Before that the team says which it is: only they know why the money goes back.
+export const takenOff = (agreement, { balance }, amount, reason) =>
+  agreement.status === 'ended' ? amount - Math.min(amount, Math.max(0, -balance)) : reason === 'visits' ? amount : 0;
 
 // What is left to pay once the payments a family has told us about are taken off, so nobody pays twice.
 export const leftToPay = (balance, payments) => Math.max(0, balance - payments.filter(item => item.status === 'reported').reduce((sum, item) => sum + item.amount_paise, 0));
@@ -49,5 +62,5 @@ export function periodStart({ period, starts_on }, index) {
 }
 // The last day that a price for several months pays for.
 export const coveredUntil = ({ period, months, starts_on }) => new Date(Date.parse(periodStart({ period, starts_on }, months) + 'T00:00:00Z') - day).toISOString().slice(0, 10);
-// How many whole weeks, months or visits have been paid for. The next one is the oldest still owed.
-export const unitsPaid = ({ price_paise }, { paid }) => Math.floor(Math.max(0, paid) / price_paise);
+// How many whole weeks, months or visits are settled, by paying or by being taken off. The next one is the oldest still owed.
+export const unitsPaid = ({ price_paise }, { paid, taken_off = 0 }) => Math.floor(Math.max(0, paid + taken_off) / price_paise);
